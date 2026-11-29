@@ -10,6 +10,7 @@ import { PrismaClient, type PaymentMethod } from '../src/index';
 import { beachPointImageFor } from './beach-point-images';
 import { HOTELS } from './seed-hotels';
 import { seedDining } from './seed-dining';
+import { seedPhotographers } from './seed-photographers';
 import { BEACH_SPOT_CONTENT, COXS_BAZAR_ID, seedPlaces, seedWorkspaces } from './seed-places';
 
 const prisma = new PrismaClient();
@@ -425,6 +426,7 @@ async function main(): Promise<void> {
   }
   await seedDining(prisma, pointIds, { destinationId: COXS_BAZAR_ID, spotIds });
   await seedWorkspaces(prisma);
+  await seedPhotographers(prisma);
 
   // Demo bookings are disposable; catalogue rows above are preserved.
   // Food orders reference sunbed bookings (RESTRICT), so they go first.

@@ -7,6 +7,7 @@ import type {
   FoodOrderDto,
   OrderDto,
   PaymentDto,
+  PhotoJobDto,
   ReservationDto,
   TicketDto,
 } from '@coastline/api-contracts';
@@ -17,6 +18,7 @@ import { apiErrorMessage, isNotFound } from '@/lib/places-server';
 import {
   foodOrderToTrip,
   orderToTrip,
+  photoJobToTrip,
   reservationToTrip,
   tripRefKind,
   type TripItem,
@@ -50,7 +52,8 @@ type Params = { ref: string };
 type Loaded =
   | { kind: 'order'; order: OrderDto; trip: TripItem; place?: BeachPointSummary }
   | { kind: 'reservation'; reservation: ReservationDto; trip: TripItem }
-  | { kind: 'food'; food: FoodOrderDto; trip: TripItem };
+  | { kind: 'food'; food: FoodOrderDto; trip: TripItem }
+  | { kind: 'photo'; job: PhotoJobDto; trip: TripItem };
 
 async function load(ref: string): Promise<Loaded | { error: string } | null> {
   const kind = tripRefKind(ref);
@@ -76,6 +79,10 @@ async function load(ref: string): Promise<Loaded | { error: string } | null> {
         viewer.userId,
       );
       return { kind, reservation, trip: reservationToTrip(reservation) };
+    }
+    if (kind === 'photo') {
+      const job = await serverApi<PhotoJobDto>(`/photo-jobs/${path}`, viewer.userId);
+      return { kind, job, trip: photoJobToTrip(job) };
     }
     const food = await serverApi<FoodOrderDto>(`/dining/food-orders/${path}`, viewer.userId);
     return { kind, food, trip: foodOrderToTrip(food) };
@@ -193,6 +200,39 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
         />
       );
     }
+  } else if (data.kind === 'photo') {
+    const { job } = data;
+    payments = job.payments as unknown as PaymentDto[];
+    rows = [
+      { label: 'Photographer', value: job.photographerName },
+      { label: 'Shoot', value: `${job.shootDate} · ${job.timeSlot}` },
+      { label: 'Deposit paid', value: formatMoney(job.depositMinor, job.currency) },
+      {
+        label: job.finalTotalMinor !== null ? 'Final total' : 'Estimated total',
+        value: formatMoney(job.finalTotalMinor ?? job.estimatedTotalMinor, job.currency),
+      },
+      ...(job.deliveredCount !== null
+        ? [{ label: 'Delivered previews', value: `${job.deliveredCount} photos` }]
+        : []),
+      ...(job.deliveryLink
+        ? [
+            {
+              label: 'Gallery link',
+              value: (
+                <a
+                  href={job.deliveryLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary underline"
+                >
+                  Open gallery
+                </a>
+              ),
+            },
+          ]
+        : []),
+    ];
+    placeHref = '/photographers';
   } else if (data.kind === 'reservation') {
     const { reservation } = data;
     ticket = reservation.ticket;

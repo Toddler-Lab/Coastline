@@ -1,4 +1,10 @@
-import type { FoodOrderDto, OrderDto, OrderPhase, ReservationDto } from '@coastline/api-contracts';
+import type {
+  FoodOrderDto,
+  OrderDto,
+  OrderPhase,
+  PhotoJobDto,
+  ReservationDto,
+} from '@coastline/api-contracts';
 import type { ServiceKey } from './services';
 import type { Tone } from './tone';
 import { orderPhase } from './booking';
@@ -25,12 +31,13 @@ export interface TripItem {
   live: boolean;
 }
 
-export type TripRefKind = 'order' | 'reservation' | 'food';
+export type TripRefKind = 'order' | 'reservation' | 'food' | 'photo';
 
 export function tripRefKind(ref: string): TripRefKind | null {
   if (/^(BK|HTL)-/i.test(ref)) return 'order';
   if (/^RS-/i.test(ref)) return 'reservation';
   if (/^FO-/i.test(ref)) return 'food';
+  if (/^PJOB-/i.test(ref)) return 'photo';
   return null;
 }
 
@@ -135,4 +142,41 @@ export function foodOrderToTrip(order: FoodOrderDto): TripItem {
 
 export function isUpcoming(trip: TripItem): boolean {
   return trip.phase === 'UPCOMING' || trip.phase === 'ACTIVE';
+}
+
+export function photoJobToTrip(job: PhotoJobDto): TripItem {
+  const phase: OrderPhase =
+    job.status === 'CANCELLED'
+      ? 'CANCELLED'
+      : job.status === 'SETTLED'
+        ? 'PAST'
+        : job.status === 'IN_PROGRESS' || job.status === 'DELIVERED'
+          ? 'ACTIVE'
+          : 'UPCOMING';
+
+  const statusMap: Record<PhotoJobDto['status'], { label: string; tone: Tone }> = {
+    PENDING_PAYMENT: { label: 'Payment pending', tone: 'warn' },
+    AWAITING_APPROVAL: { label: 'Awaiting approval', tone: 'info' },
+    SCHEDULED: { label: 'Scheduled', tone: 'info' },
+    IN_PROGRESS: { label: 'Shooting', tone: 'success' },
+    DELIVERED: { label: 'Previews ready', tone: 'success' },
+    SETTLED: { label: 'Settled', tone: 'neutral' },
+    DISPUTED: { label: 'Disputed', tone: 'danger' },
+    CANCELLED: { label: 'Cancelled', tone: 'danger' },
+  };
+
+  return {
+    ref: job.publicRef,
+    service: 'photographers',
+    title: `Shoot with ${job.photographerName}`,
+    subtitle: `${job.destinationName}${job.spotName ? ` · ${job.spotName}` : ''}`,
+    dateKey: job.shootDate,
+    startAt: job.createdAt,
+    timeLabel: `${formatDateKey(job.shootDate)} · ${job.timeSlot}`,
+    phase,
+    status: statusMap[job.status],
+    amountMinor: job.finalTotalMinor ?? job.estimatedTotalMinor,
+    currency: job.currency,
+    live: job.status === 'IN_PROGRESS' || job.status === 'DELIVERED',
+  };
 }
