@@ -19,6 +19,7 @@ import { WorkspacesModule } from './modules/workspaces/workspaces.module';
 import { CheckoutModule } from './modules/checkout/checkout.module';
 import { SavedModule } from './modules/saved/saved.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { PhotographersModule } from './modules/photographers/photographers.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { PaymentsModule } from './modules/payments/payments.module';
     WorkspacesModule,
     CheckoutModule,
     SavedModule,
+    PhotographersModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: DemoAuthGuard },

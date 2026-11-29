@@ -172,6 +172,7 @@ model Destination {
   diningVenues      DiningVenue[]
   providers         Provider[]
   deskAssignments   DeskAssignment[]
+  quoteRequests     QuoteRequest[]
 
   @@index([isActive, sortOrder])
   @@map("destinations")
@@ -202,6 +203,8 @@ model Spot {
   hotels       Hotel[]
   diningVenues DiningVenue[]
   alerts       SpotAlert[]
+  photographers PhotographerProfile[]
+  quoteRequests QuoteRequest[]
 
   @@unique([destinationId, slug])
   @@index([destinationId, isActive, sortOrder])
@@ -278,8 +281,11 @@ model Provider {
 
   destination  Destination      @relation(fields: [destinationId], references: [id], onDelete: Restrict)
   members      ProviderMember[]
-  hotels       Hotel[]
-  diningVenues DiningVenue[]
+  hotels              Hotel[]
+  diningVenues        DiningVenue[]
+  photographerProfile PhotographerProfile?
+  bids                Bid[]
+  photoJobs           PhotoJob[]
 
   @@index([destinationId, status])
   @@map("providers")
@@ -363,6 +369,11 @@ model User {
   providerMembers ProviderMember[]
   deskAssignments DeskAssignment[]
   savedItems      SavedItem[]
+
+  // Photography
+  quoteRequests      QuoteRequest[] @relation("QuoteRequestTourist")
+  photoJobs          PhotoJob[]     @relation("PhotoJobTourist")
+  sentJobMessages    JobMessage[]   @relation("JobMessageSender")
 
   @@map("users")
 }
@@ -491,6 +502,7 @@ model Payment {
   orderId       String?        @map("order_id") @db.Uuid
   reservationId String?        @map("reservation_id") @db.Uuid
   foodOrderId   String?        @map("food_order_id") @db.Uuid
+  photoJobId    String?        @map("photo_job_id") @db.Uuid
   type          PaymentType
   // Chosen by the server (PAYMENT_PROVIDER), never by the client.
   provider      String         @default("SANDBOX")
@@ -505,10 +517,12 @@ model Payment {
   order       Order?            @relation(fields: [orderId], references: [id], onDelete: Cascade)
   reservation TableReservation? @relation(fields: [reservationId], references: [id], onDelete: Cascade)
   foodOrder   FoodOrder?        @relation(fields: [foodOrderId], references: [id], onDelete: Cascade)
+  photoJob    PhotoJob?         @relation(fields: [photoJobId], references: [id], onDelete: Cascade)
 
   @@index([orderId, createdAt])
   @@index([reservationId, createdAt])
   @@index([foodOrderId, createdAt])
+  @@index([photoJobId, createdAt])
   @@map("payments")
 }
 
@@ -917,4 +931,262 @@ model FoodOrderItem {
   @@index([foodOrderId])
   @@index([menuItemId])
   @@map("food_order_items")
+}
+
+// ---------------------------------------------------------------------------
+// Photography marketplace (WP-26, WP-27, WP-28)
+// ---------------------------------------------------------------------------
+
+enum PhotographerBookingMode {
+  INSTANT_BOOK
+  REQUEST_ONLY
+}
+
+enum PhotoPriceUnit {
+  PER_PACKAGE
+  PER_PHOTO
+  PER_HOUR
+}
+
+enum QuoteRequestStatus {
+  OPEN
+  ACCEPTED
+  CANCELLED
+  EXPIRED
+}
+
+enum BidStatus {
+  ACTIVE
+  COUNTERED
+  WITHDRAWN
+  ACCEPTED
+  DECLINED
+  CLOSED
+}
+
+enum BidCounterStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum PhotoJobStatus {
+  PENDING_PAYMENT
+  AWAITING_APPROVAL
+  SCHEDULED
+  IN_PROGRESS
+  DELIVERED
+  SETTLED
+  DISPUTED
+  CANCELLED
+}
+
+model PhotographerProfile {
+  id              String                  @id @default(uuid()) @db.Uuid
+  publicId        String                  @unique @map("public_id")
+  providerId      String                  @unique @map("provider_id") @db.Uuid
+  spotId          String?                 @map("spot_id") @db.Uuid
+  specialty       String
+  bio             String
+  languages       String[]                @default([])
+  styles          String[]                @default([])
+  bookingMode     PhotographerBookingMode @default(INSTANT_BOOK) @map("booking_mode")
+  responseMinutes Int                     @default(15) @map("response_minutes")
+  rating          Float                   @default(5.0)
+  reviewCount     Int                     @default(0) @map("review_count")
+  coverImage      String                  @map("cover_image")
+  secondaryImage  String?                 @map("secondary_image")
+  portfolioKeys   String[]                @default([]) @map("portfolio_keys")
+  isPublished     Boolean                 @default(true) @map("is_published")
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  provider Provider              @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  spot     Spot?                 @relation(fields: [spotId], references: [id], onDelete: SetNull)
+  packages PhotographerPackage[]
+  jobs     PhotoJob[]
+
+  @@index([isPublished, rating])
+  @@index([spotId])
+  @@map("photographer_profiles")
+}
+
+model PhotographerPackage {
+  id                  String         @id @default(uuid()) @db.Uuid
+  photographerId      String         @map("photographer_id") @db.Uuid
+  code                String
+  name                String
+  priceUnit           PhotoPriceUnit @map("price_unit")
+  unitPriceMinor      Int            @map("unit_price_minor")
+  includedCount       Int            @map("included_count")
+  extraUnitPriceMinor Int            @default(0) @map("extra_unit_price_minor")
+  durationMinutes     Int            @default(30) @map("duration_minutes")
+  deliveryHours       Int            @default(24) @map("delivery_hours")
+  format              String         @default("Edited JPEG")
+  currency            String         @default("BDT") @db.Char(3)
+  sortOrder           Int            @default(0) @map("sort_order")
+  isActive            Boolean        @default(true) @map("is_active")
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  photographer PhotographerProfile @relation(fields: [photographerId], references: [id], onDelete: Cascade)
+  bids         Bid[]
+  jobs         PhotoJob[]
+
+  @@unique([photographerId, code])
+  @@index([photographerId, isActive, sortOrder])
+  @@map("photographer_packages")
+}
+
+model QuoteRequest {
+  id            String             @id @default(uuid()) @db.Uuid
+  publicRef     String             @unique @map("public_ref")
+  touristId     String             @map("tourist_id") @db.Uuid
+  destinationId String             @map("destination_id") @db.Uuid
+  spotId        String?            @map("spot_id") @db.Uuid
+  shootDate     String             @map("shoot_date")
+  timeWindow    String             @map("time_window")
+  partySize     String             @map("party_size")
+  style         String
+  expectedCount Int                @default(20) @map("expected_count")
+  budgetMinor   Int?               @map("budget_minor")
+  currency      String             @default("BDT") @db.Char(3)
+  notes         String?
+  bidsCloseAt   DateTime           @map("bids_close_at") @db.Timestamptz(6)
+  status        QuoteRequestStatus @default(OPEN)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tourist     User        @relation("QuoteRequestTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  destination Destination @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  spot        Spot?       @relation(fields: [spotId], references: [id], onDelete: SetNull)
+  bids        Bid[]
+  job         PhotoJob?
+
+  @@index([status, bidsCloseAt])
+  @@index([destinationId, status])
+  @@index([touristId, createdAt])
+  @@map("quote_requests")
+}
+
+model Bid {
+  id                  String         @id @default(uuid()) @db.Uuid
+  requestId           String         @map("request_id") @db.Uuid
+  providerId          String         @map("provider_id") @db.Uuid
+  packageId           String?        @map("package_id") @db.Uuid
+  priceUnit           PhotoPriceUnit @map("price_unit")
+  unitPriceMinor      Int            @map("unit_price_minor")
+  includedCount       Int            @map("included_count")
+  extraUnitPriceMinor Int            @default(0) @map("extra_unit_price_minor")
+  estimatedTotalMinor Int            @map("estimated_total_minor")
+  deliveryHours       Int            @default(24) @map("delivery_hours")
+  message             String?
+  status              BidStatus      @default(ACTIVE)
+  revision            Int            @default(1)
+  currency            String         @default("BDT") @db.Char(3)
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  request  QuoteRequest         @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  provider Provider             @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  package  PhotographerPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  counter  BidCounter?
+  job      PhotoJob?
+
+  @@index([requestId, status])
+  @@index([providerId, createdAt])
+  @@map("bids")
+}
+
+model BidCounter {
+  id                     String           @id @default(uuid()) @db.Uuid
+  bidId                  String           @unique @map("bid_id") @db.Uuid
+  proposedUnitPriceMinor Int              @map("proposed_unit_price_minor")
+  proposedTotalMinor     Int              @map("proposed_total_minor")
+  message                String?
+  status                 BidCounterStatus @default(PENDING)
+  createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  bid Bid @relation(fields: [bidId], references: [id], onDelete: Cascade)
+
+  @@map("bid_counters")
+}
+
+model PhotoJob {
+  id                  String         @id @default(uuid()) @db.Uuid
+  publicRef           String         @unique @map("public_ref")
+  touristId           String         @map("tourist_id") @db.Uuid
+  providerId          String         @map("provider_id") @db.Uuid
+  photographerId      String         @map("photographer_id") @db.Uuid
+  requestId           String?        @unique @map("request_id") @db.Uuid
+  bidId               String?        @unique @map("bid_id") @db.Uuid
+  packageId           String?        @map("package_id") @db.Uuid
+  shootDate           String         @map("shoot_date")
+  timeSlot            String         @map("time_slot")
+  priceUnit           PhotoPriceUnit @map("price_unit")
+  unitPriceMinor      Int            @map("unit_price_minor")
+  includedCount       Int            @map("included_count")
+  extraUnitPriceMinor Int            @default(0) @map("extra_unit_price_minor")
+  depositMinor        Int            @map("deposit_minor")
+  estimatedTotalMinor Int            @map("estimated_total_minor")
+  deliveredCount      Int?           @map("delivered_count")
+  selectedCount       Int?           @map("selected_count")
+  finalTotalMinor     Int?           @map("final_total_minor")
+  deliveryLink        String?        @map("delivery_link")
+  deliveredAt         DateTime?      @map("delivered_at") @db.Timestamptz(6)
+  settledAt           DateTime?      @map("settled_at") @db.Timestamptz(6)
+  disputeReason       String?        @map("dispute_reason")
+  disputeResolution   String?        @map("dispute_resolution")
+  rating              Int?
+  reviewComment       String?        @map("review_comment")
+  reviewedAt          DateTime?      @map("reviewed_at") @db.Timestamptz(6)
+  status              PhotoJobStatus @default(SCHEDULED)
+  currency            String         @default("BDT") @db.Char(3)
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tourist      User                 @relation("PhotoJobTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  provider     Provider             @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  photographer PhotographerProfile  @relation(fields: [photographerId], references: [id], onDelete: Restrict)
+  request      QuoteRequest?        @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  bid          Bid?                 @relation(fields: [bidId], references: [id], onDelete: SetNull)
+  package      PhotographerPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  previews     JobPreview[]
+  messages     JobMessage[]
+  payments     Payment[]
+
+  @@index([touristId, createdAt])
+  @@index([providerId, status, shootDate])
+  @@index([status, deliveredAt])
+  @@map("photo_jobs")
+}
+
+model JobPreview {
+  id        String   @id @default(uuid()) @db.Uuid
+  jobId     String   @map("job_id") @db.Uuid
+  imageUrl  String   @map("image_url")
+  caption   String?
+  sortOrder Int      @default(0) @map("sort_order")
+  selected  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  job PhotoJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId, sortOrder])
+  @@map("job_previews")
+}
+
+model JobMessage {
+  id           String   @id @default(uuid()) @db.Uuid
+  jobId        String   @map("job_id") @db.Uuid
+  senderUserId String   @map("sender_user_id") @db.Uuid
+  body         String
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  job    PhotoJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  sender User     @relation("JobMessageSender", fields: [senderUserId], references: [id], onDelete: Restrict)
+
+  @@index([jobId, createdAt])
+  @@map("job_messages")
 }

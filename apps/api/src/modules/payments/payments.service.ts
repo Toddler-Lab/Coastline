@@ -7,7 +7,11 @@ import { PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider';
 type Tx = Prisma.TransactionClient;
 
 /** The parent a payment row belongs to (exactly one, enforced in SQL). */
-export type PaymentTarget = { orderId: string } | { reservationId: string } | { foodOrderId: string };
+export type PaymentTarget =
+  | { orderId: string }
+  | { reservationId: string }
+  | { foodOrderId: string }
+  | { photoJobId: string };
 
 export interface ChargeInput {
   target: PaymentTarget;

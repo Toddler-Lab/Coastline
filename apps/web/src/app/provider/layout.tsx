@@ -14,6 +14,8 @@ export const metadata: Metadata = {
  */
 export default async function ProviderLayout({ children }: { children: React.ReactNode }) {
   const viewer = await getViewer();
-  if (viewer.user?.role !== 'ADMIN') return <WorkspaceDenied workspace="provider" />;
+  if (viewer.user?.role !== 'PROVIDER' && viewer.user?.role !== 'ADMIN') {
+    return <WorkspaceDenied workspace="provider" />;
+  }
   return <WorkspaceShell workspace="provider">{children}</WorkspaceShell>;
 }
