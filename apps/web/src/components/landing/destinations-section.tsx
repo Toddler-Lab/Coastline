@@ -49,11 +49,12 @@ export function DestinationsSection({
         {/* 5 Destination Showcase Grid */}
         <div className="mt-10 grid gap-8 lg:grid-cols-2">
           {DRONE_DESTINATIONS.map((dest, idx) => {
-            const badge = KIND_BADGES[dest.kind] || {
-              en: dest.kind,
-              bn: dest.kind,
-              color: dest.accent,
-            };
+            const badge =
+              (dest.id === 'sundarbans' ? KIND_BADGES.MANGROVE : KIND_BADGES[dest.kind]) || {
+                en: dest.kind,
+                bn: dest.kind,
+                color: dest.accent,
+              };
             const isFullWidth = idx === 4; // Sundarbans spans full width on desktop
             const live = seededBySlug.get(dest.id);
             const isSeeded = hasLiveDestinations ? Boolean(live) : DEFAULT_SEEDED.has(dest.id);
@@ -61,14 +62,14 @@ export function DestinationsSection({
             return (
               <div
                 key={dest.id}
-                className={`group relative overflow-hidden rounded-3xl glass-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-2xl ${
+                className={`group relative flex flex-col overflow-hidden rounded-3xl glass-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-2xl ${
                   isFullWidth ? 'lg:col-span-2' : ''
                 }`}
               >
                 {/* Visual Media Header */}
                 <div
                   className={`relative w-full overflow-hidden bg-surface-alt ${
-                    isFullWidth ? 'aspect-[21/9] min-h-[260px]' : 'aspect-[16/9]'
+                    isFullWidth ? 'aspect-[16/9] lg:aspect-[21/9] min-h-[240px]' : 'aspect-[16/9]'
                   }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -77,16 +78,16 @@ export function DestinationsSection({
                     alt={dest.name}
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/58 via-black/10 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/10" />
 
                   {/* Status pill */}
                   <div className="absolute left-4 top-4 flex items-center gap-2">
                     {!isSeeded ? (
-                      <span className="rounded-full border border-white/35 bg-white/18 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]">
+                      <span className="rounded-full border border-white/22 bg-[#071316]/78 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md shadow-sm">
                         {lang === 'bn' ? 'শীঘ্রই আসছে' : 'Coming soon'}
                       </span>
                     ) : live ? (
-                      <span className="rounded-full border border-white/35 bg-white/18 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]">
+                      <span className="rounded-full border border-white/22 bg-[#071316]/78 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md shadow-sm">
                         {live.spotCount} {lang === 'bn' ? 'স্পট' : 'spots'}
                       </span>
                     ) : null}
@@ -95,7 +96,7 @@ export function DestinationsSection({
                   {/* Territory kind badge */}
                   <div className="absolute right-4 top-4">
                     <span
-                      className="rounded-full px-3 py-1 text-xs font-bold text-white shadow-md backdrop-blur-md"
+                      className="rounded-full border border-white/20 px-3 py-1 text-xs font-bold text-white shadow-md backdrop-blur-md"
                       style={{ backgroundColor: badge.color }}
                     >
                       {lang === 'bn' ? badge.bn : badge.en}
@@ -117,15 +118,15 @@ export function DestinationsSection({
                 </div>
 
                 {/* Destination Spots & Quick Actions */}
-                <div className="p-6 md:p-8">
-                  <div className="grid grid-cols-2 gap-4 pb-4 border-b border-line text-xs">
+                <div className="flex flex-1 flex-col p-6 md:p-8">
+                  <div className="grid grid-cols-1 gap-3 pb-4 border-b border-line text-xs sm:grid-cols-2 sm:gap-4">
                     <div>
                       <span className="text-muted block font-medium">Best Season</span>
                       <span className="font-bold text-fg mt-0.5 block">{dest.best}</span>
                     </div>
                     <div>
                       <span className="text-muted block font-medium">Getting There</span>
-                      <span className="font-bold text-fg mt-0.5 block truncate">{dest.getThere}</span>
+                      <span className="font-bold text-fg mt-0.5 block">{dest.getThere}</span>
                     </div>
                   </div>
 
@@ -140,15 +141,15 @@ export function DestinationsSection({
                           <Link
                             key={spot.id}
                             href={`/d/${dest.id}/s/${spot.id}`}
-                            className="inline-flex items-center gap-1 rounded-full bg-surface-alt px-3 py-1 text-xs font-medium text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
+                            className="glass-tile inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
                           >
-                            <MapPin className="size-3 text-muted group-hover:text-current" />
+                            <MapPin className="size-3 text-primary group-hover:text-current" />
                             {lang === 'bn' ? spot.bn : spot.name}
                           </Link>
                         ) : (
                           <span
                             key={spot.id}
-                            className="inline-flex items-center gap-1 rounded-full bg-surface-alt px-3 py-1 text-xs font-medium text-muted"
+                            className="glass-tile inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium text-muted"
                           >
                             <MapPin className="size-3" />
                             {lang === 'bn' ? spot.bn : spot.name}
@@ -159,7 +160,7 @@ export function DestinationsSection({
                   </div>
 
                   {/* Primary CTA */}
-                  <div className="mt-6 flex items-center justify-between pt-4 border-t border-line">
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4 mt-6 border-t border-line">
                     <span className="text-xs text-muted">
                       {isSeeded
                         ? 'Full territory guide, stays & activities'
@@ -172,12 +173,12 @@ export function DestinationsSection({
                         href={`/d/${dest.id}`}
                         data-fly
                         data-flyimg={`/media/places/${dest.hero}.webp`}
-                        className="inline-flex items-center gap-2 rounded-xl bg-action-bg px-5 py-2.5 text-xs font-bold text-action-fg shadow-md transition-all hover:bg-action-bg/90 hover:scale-105"
+                        className="inline-flex items-center gap-2 rounded-xl bg-action-bg px-5 py-2.5 text-xs font-bold text-action-fg shadow-md transition-all hover:bg-[#148f85]"
                       >
                         Explore {dest.name} <ArrowRight className="size-3.5" />
                       </Link>
                     ) : (
-                      <span className="inline-flex cursor-not-allowed items-center gap-2 rounded-xl bg-surface-alt px-5 py-2.5 text-xs font-semibold text-muted">
+                      <span className="glass-tile inline-flex cursor-not-allowed items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold text-muted">
                         {lang === 'bn' ? 'শীঘ্রই আসছে' : 'Coming soon'}
                       </span>
                     )}

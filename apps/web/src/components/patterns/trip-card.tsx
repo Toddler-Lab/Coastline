@@ -12,11 +12,11 @@ export function TripCard({ trip }: { trip: TripItem }) {
     <Link
       href={`/trips/${encodeURIComponent(trip.ref)}`}
       className={cn(
-        'group flex items-center gap-4 rounded-2xl border bg-surface p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg',
-        trip.live ? 'border-primary/50 shadow-primary/5' : 'border-line',
+        'glass-card group flex items-center gap-4 rounded-2xl p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg',
+        trip.live && 'border-primary/50',
       )}
     >
-      <span className="grid size-12 flex-none place-items-center rounded-2xl bg-primary/10 text-primary transition-transform group-hover:scale-105">
+      <span className="grid size-12 flex-none place-items-center rounded-2xl bg-primary/12 text-primary transition-transform group-hover:scale-105">
         <Icon aria-hidden className="size-6" />
       </span>
       <span className="min-w-0 flex-1">
@@ -25,8 +25,8 @@ export function TripCard({ trip }: { trip: TripItem }) {
             {trip.title}
           </span>
           {trip.live ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
-              <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-bold text-success">
+              <span className="size-1.5 rounded-full bg-success animate-pulse" />
               LIVE
             </span>
           ) : null}

@@ -44,9 +44,9 @@ export function SectionTabs({
   return (
     <nav
       aria-label={label}
-      className="no-print glass-panel sticky top-20 z-30 w-max max-w-full rounded-full px-3 lg:top-[88px]"
+      className="no-print sticky top-[76px] z-30 w-max max-w-full rounded-full border border-[var(--glass-edge)] bg-[var(--glass-chrome-scrolled)] px-2 backdrop-blur-2xl backdrop-saturate-180 shadow-[inset_0_1px_0_var(--glass-rim),var(--glass-card-shadow)] sm:px-3 lg:top-[92px]"
     >
-      <div ref={listRef} className="scrollbar-none flex gap-1 overflow-x-auto">
+      <div ref={listRef} className="scrollbar-none flex gap-0.5 overflow-x-auto sm:gap-1">
         {tabs.map((tab) => (
           <a
             key={tab.id}
@@ -55,7 +55,7 @@ export function SectionTabs({
             aria-current={active === tab.id ? 'true' : undefined}
             onClick={() => setActive(tab.id)}
             className={cn(
-              'relative inline-flex h-12 flex-none items-center px-3 text-label transition-colors',
+              'relative inline-flex h-11 flex-none items-center px-2.5 text-[13px] font-semibold transition-colors sm:px-3 sm:text-label',
               active === tab.id ? 'text-primary' : 'text-muted hover:text-fg',
             )}
           >

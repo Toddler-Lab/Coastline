@@ -37,20 +37,32 @@ export function ScrollReveal({
     const el = ref.current;
     if (!el) return;
 
+    // Immediately reveal elements already near or above the viewport.
+    const rect = el.getBoundingClientRect();
+    if (rect.top <= window.innerHeight + 160) {
+      setVisible(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight + 160) {
             setVisible(true);
             observer.disconnect();
             break;
           }
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' },
+      { threshold: 0.01, rootMargin: '160px 0px 160px 0px' },
     );
     observer.observe(el);
-    return () => observer.disconnect();
+
+    const fallback = window.setTimeout(() => setVisible(true), 1200);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(fallback);
+    };
   }, [lite]);
 
   return (

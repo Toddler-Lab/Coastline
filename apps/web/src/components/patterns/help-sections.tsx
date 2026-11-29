@@ -27,14 +27,16 @@ export function EmergencyContacts({ contacts }: { contacts?: EmergencyContactDto
             <a
               href={telHref(contact.phone)}
               className={cn(
-                'flex min-h-20 items-center gap-4 rounded-md border px-4 py-3',
-                primary ? 'border-danger/40 bg-danger/6 hover:bg-danger/10' : 'border-line bg-surface hover:bg-surface-alt',
+                'flex min-h-20 items-center gap-4 rounded-2xl border px-4 py-3 transition-colors',
+                primary
+                  ? 'border-danger/35 bg-[var(--danger-deep)] hover:border-danger/60'
+                  : 'glass-tile hover:bg-[var(--glass-tile-hover)]',
               )}
             >
               <span
                 className={cn(
                   'grid size-12 flex-none place-items-center rounded-full',
-                  primary ? 'bg-danger text-surface' : 'bg-primary-soft text-primary',
+                  primary ? 'bg-danger text-white' : 'bg-primary-soft text-primary',
                 )}
               >
                 <Phone aria-hidden className="size-6" />

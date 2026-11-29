@@ -35,13 +35,14 @@ Inside the Hub pages:
 3. **Drone HUD.** A decorative overlay (corner brackets, REC, timecode, coordinates, altitude) in a
    monospace face. It is `aria-hidden`, hidden on phones, and never carries information a visitor
    needs.
-4. **Glass surfaces (revised 2026-11-28).** Hub pages (`/`, `/d/[destination]`,
-   `/d/[destination]/s/[spot]`) use a 2-tier dual-theme luminous glass hierarchy (`--glass-surface`
-   and nested `--glass-card` with specular `--glass-rim` top borders) over a bright, minimally
-   scrimmed scenic backdrop, paired with persistent frosted glass visitor chrome (`LandingNav`,
-   `BottomBar`, `SiteFooter`). Discovery directories (`/destinations`, `/stays`, `/dining`,
-   `/sunbeds`, `/photographers`) pair `.glass-card` surfaces with a calm `.coastal-mesh` ambient
-   gradient; checkout flows and staff portals (`/provider`, `/desk`, `/admin`) stay solid.
+4. **Glass surfaces (revised 2026-11-29).** The platform uses one unified Deep Oceanic Dark Glass
+   palette (`--bg: #071316`) without light/dark theme switching. Hub pages (`/`, `/d/[destination]`,
+   `/d/[destination]/s/[spot]`) use single-tier smoked glass panels (`--glass-surface`) with
+   clean inset `.glass-tile` inner elements (avoiding stacked blur) over scenic video/photo
+   backdrops, paired with persistent smoked-glass visitor chrome (`LandingNav`, `BottomBar`,
+   `SiteFooter`). All other visitor pages pair `.glass-card` surfaces with the `.coastal-mesh`
+   aurora gradient; checkout flows and staff portals (`/provider`, `/desk`, `/admin`) use matching
+   solid deep oceanic slate tokens.
 5. **Parallax.** Allowed on the hero camera and on one full-bleed photo band per page; never on
    text or controls. Disabled under reduced motion.
 6. **Display type.** Hero and section titles may use a larger display size than `display`

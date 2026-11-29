@@ -131,14 +131,14 @@ export function AboutProjectSection({ lang = 'en' }: { lang?: 'en' | 'bn' }) {
           <div className="flex items-center gap-3">
             <Link
               href="/about"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface-alt px-4 py-2.5 text-xs font-bold text-fg hover:border-primary transition-colors"
+              className="glass-tile inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-fg hover:border-primary/45 hover:bg-[var(--glass-tile-hover)] transition-colors"
             >
               <FileText className="size-3.5" />
               {lang === 'bn' ? 'সম্পূর্ণ বিবরণ' : 'Full Project Spec'}
             </Link>
             <Link
               href="/destinations"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-action-bg px-5 py-2.5 text-xs font-bold text-action-fg shadow-md hover:bg-action-bg/90 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-action-bg px-5 py-2.5 text-xs font-bold text-action-fg shadow-md hover:bg-[#148f85] transition-colors"
             >
               {lang === 'bn' ? 'গন্তব্যগুলো দেখুন' : 'Explore Territories'} <ArrowRight className="size-3.5" />
             </Link>

@@ -101,20 +101,20 @@ export function DestinationHero({
           <div className="mt-5 flex flex-wrap items-center gap-2.5">
             <a
               href="#spots"
-              className="inline-flex items-center gap-1.5 rounded-full bg-action-bg px-4 py-2 text-xs font-bold text-action-fg shadow-md transition-transform hover:scale-105"
+              className="inline-flex items-center gap-1.5 rounded-full bg-action-bg px-4 py-2 text-xs font-bold text-action-fg shadow-md transition-all hover:bg-[#148f85]"
             >
               <MapPin className="size-3.5" />
               {lang === 'bn' ? `${spotCount}টি স্পট দেখুন` : `Explore ${spotCount} spots`}
             </a>
             <a
               href="#list"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/25"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/22 bg-[#071316]/62 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-[#071316]/82"
             >
               {lang === 'bn' ? 'বুকিং ও সেবা' : 'Stays & Dining'}
             </a>
             <a
-              href="#help"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/25"
+              href="#dhelp"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/22 bg-[#071316]/62 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-[#071316]/82"
             >
               {lang === 'bn' ? 'সহায়তা ও জরুরি' : 'Help & 999'}
             </a>
@@ -122,21 +122,22 @@ export function DestinationHero({
         </div>
       </header>
 
-      <div className="dl-wrap">
-        {topAlert ? (
-          <div className="dl-dest-alert" role={topAlert.severity === 'DANGER' ? 'alert' : 'status'}>
-            <AlertTriangle aria-hidden="true" className="size-5 shrink-0" />
-            <div>
-              <b>
-                {topAlert.title}{' '}
-                <span className="dl-sample">{topAlert.severity.toLowerCase()}</span>
-              </b>
-              {topAlert.body ? <div className="mt-1 text-sm">{topAlert.body}</div> : null}
+      <div className="px-3 sm:px-4">
+        <div className="mx-auto flex max-w-[1280px] flex-col gap-5">
+          {topAlert ? (
+            <div className="dl-dest-alert" role={topAlert.severity === 'DANGER' ? 'alert' : 'status'}>
+              <AlertTriangle aria-hidden="true" className="size-5 shrink-0" />
+              <div>
+                <b>
+                  {topAlert.title}{' '}
+                  <span className="dl-sample">{topAlert.severity.toLowerCase()}</span>
+                </b>
+                {topAlert.body ? <div className="mt-1 text-sm">{topAlert.body}</div> : null}
+              </div>
             </div>
-          </div>
-        ) : null}
+          ) : null}
 
-        <div className="dl-pulse-strip" role="region" aria-label="Destination overview">
+          <div className="dl-pulse-strip" role="region" aria-label="Destination overview">
           <div className="dl-pulse-cell">
             <div className="dl-pulse-icon">
               <Calendar className="size-5" />
@@ -178,7 +179,7 @@ export function DestinationHero({
           </div>
 
           <div className="dl-pulse-cell">
-            <div className="dl-pulse-icon text-emerald-600 dark:text-emerald-400 bg-emerald-500/10">
+            <div className="dl-pulse-icon text-success bg-success/15">
               <ShieldCheck className="size-5" />
             </div>
             <div className="dl-pulse-meta">
@@ -195,6 +196,7 @@ export function DestinationHero({
                     : '999 National Emergency'}
               </span>
             </div>
+          </div>
           </div>
         </div>
       </div>

@@ -3,172 +3,90 @@
 @import 'maplibre-gl/dist/maplibre-gl.css';
 
 /*
- * Coastline v2 design tokens (docs/design.md section 3).
+ * Coastline v2 design tokens — Single Unified Deep Oceanic Dark Glass theme.
  * Components use these role tokens only, never raw colour values.
- * Light is the default; dark applies by system preference unless the visitor
- * picked a theme, which the server writes to <html data-theme>.
  */
 
 :root {
-  color-scheme: light;
-  --bg: #f7f8f8;
-  --surface: #ffffff;
-  --surface-alt: #eef2f2;
-  --fg: #121a1c;
-  --muted: #56656a;
-  --line: #dde3e4;
-  --primary: #0e6e6a;
-  --primary-ink: #08403d;
-  --on-primary: #ffffff;
-  --action-bg: #0e6e6a;
+  color-scheme: dark;
+  --bg: #071316;
+  --surface: #0e1e22;
+  --surface-alt: #162b30;
+  --fg: #eef5f5;
+  --muted: #9eb5b8;
+  --line: rgb(255 255 255 / 0.12);
+  --primary: #38d6c7;
+  --primary-ink: #042825;
+  --on-primary: #042825;
+  --action-bg: #0f766e;
   --action-fg: #ffffff;
-  --primary-soft: #ddf2ef;
-  --sun: #e8a93a;
-  --sun-ink: #9a5b00;
-  --cream: #f6e7c8;
-  /* Luminous glassmorphism tokens (dual-theme) */
-  --glass: rgb(255 255 255 / 0.18);
-  --glass-strong: rgb(255 255 255 / 0.28);
-  --glass-border: rgb(255 255 255 / 0.38);
-  --glass-surface: rgb(255 255 255 / 0.56);
-  --glass-card: rgb(255 255 255 / 0.64);
-  --glass-card-hover: rgb(255 255 255 / 0.78);
-  --glass-chrome: rgb(255 255 255 / 0.18);
-  --glass-chrome-scrolled: rgb(255 255 255 / 0.72);
-  --glass-rim: rgb(255 255 255 / 0.82);
-  --glass-edge: rgb(14 40 38 / 0.11);
-  --glass-shadow: 0 18px 48px rgb(6 20 19 / 0.12);
-  --glass-card-shadow: 0 10px 30px rgb(6 20 19 / 0.08);
+  --primary-soft: rgb(56 214 199 / 0.14);
+  --sun: #f3c15a;
+  --sun-ink: #f3c15a;
+  --cream: #f7e6c4;
+
+  /* Single-tier + inset smoked glassmorphism tokens */
+  --glass: rgb(7 18 21 / 0.56);
+  --glass-strong: rgb(7 18 21 / 0.78);
+  --glass-border: rgb(255 255 255 / 0.16);
+  --glass-surface: rgb(9 23 27 / 0.66);
+  --glass-card: rgb(13 30 35 / 0.72);
+  --glass-card-hover: rgb(18 40 46 / 0.84);
+  --glass-tile: rgb(255 255 255 / 0.045);
+  --glass-tile-hover: rgb(255 255 255 / 0.085);
+  --glass-chrome: rgb(7 18 21 / 0.72);
+  --glass-chrome-scrolled: rgb(6 16 19 / 0.94);
+  --glass-rim: rgb(255 255 255 / 0.16);
+  --glass-edge: rgb(255 255 255 / 0.13);
+  --glass-shadow: 0 22px 56px rgb(0 0 0 / 0.42);
+  --glass-card-shadow: 0 14px 36px rgb(0 0 0 / 0.3);
+
   --on-media: #ffffff;
   --on-media-muted: rgb(255 255 255 / 0.88);
-  --ink: #0c1a19;
-  --ink-2: #3b4a48;
+  --ink: #071316;
+  --ink-2: #b9ccce;
   --coral: #e2603f;
-  --accent-sea-alt: #1679a6;
-  --accent-forest-alt: #2f7d46;
-  --accent-lake-alt: #1e8c9a;
-  --accent-hill-alt: #6b7f2a;
-  --accent-mangrove: #3e6b4a;
-  --primary-hover: #7be1d8;
-  --on-primary-dark: #00302d;
-  --danger-deep: #2a0f0b;
-  --danger-hover: #8e1c15;
-  --danger-bright: #ff4d3d;
+  --accent-sea-alt: #38bdf8;
+  --accent-forest-alt: #4ade80;
+  --accent-lake-alt: #60a5fa;
+  --accent-hill-alt: #eab308;
+  --accent-mangrove: #34d399;
+  --primary-hover: #148f85;
+  --on-primary-dark: #042825;
+  --danger-deep: rgb(127 29 29 / 0.48);
+  --danger-hover: #991b1b;
+  --danger-bright: #ff5c4d;
   --danger-soft-fg: #ffb4a3;
-  --sun-soft-bg: #fff6e3;
-  --sun-soft-border: #f0d49a;
-  --sun-soft-fg: #5c3d00;
-  --sun-soft-bg-dark: #241d10;
+  --sun-soft-bg: rgb(62 42 12 / 0.72);
+  --sun-soft-border: rgb(243 193 90 / 0.34);
+  --sun-soft-fg: #f7deb0;
+  --sun-soft-bg-dark: rgb(42 29 9 / 0.76);
   --stage-scrim:
     linear-gradient(
       180deg,
-      rgba(6, 16, 15, 0.55) 0%,
-      rgba(6, 16, 15, 0) 26%,
-      rgba(6, 16, 15, 0) 50%,
-      rgba(6, 16, 15, 0.78) 100%
+      rgba(5, 14, 16, 0.58) 0%,
+      rgba(5, 14, 16, 0.12) 28%,
+      rgba(5, 14, 16, 0.14) 54%,
+      rgba(5, 14, 16, 0.82) 100%
     ),
-    radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.45) 100%);
-  --success: #1e7b3a;
-  --warn: #9a5b00;
-  --danger: #b3261e;
-  --info: #1f5fa8;
-  --scrim: rgb(0 0 0 / 0.45);
-  --shadow: 0 6px 24px rgb(18 26 28 / 0.1);
+    radial-gradient(120% 90% at 50% 40%, transparent 50%, rgba(0, 0, 0, 0.48) 100%);
+  --success: #5ce082;
+  --warn: #f3c15a;
+  --danger: #ff7b72;
+  --info: #7bb4ff;
+  --scrim: rgb(2 8 10 / 0.72);
+  --shadow: 0 12px 32px rgb(0 0 0 / 0.45);
 
-  --accent-sea: #0b7a8f;
-  --accent-forest: #2f7d32;
-  --accent-lake: #2457a6;
-  --accent-hill: #8a5a1f;
-  --accent-heritage: #8e3b46;
-  --accent-neutral: #4f5b62;
-  --accent: var(--accent-neutral);
+  --accent-sea: #38d6c7;
+  --accent-forest: #6ee7b7;
+  --accent-lake: #7dd3fc;
+  --accent-hill: #fbbf24;
+  --accent-heritage: #fda4af;
+  --accent-neutral: #9eb5b8;
+  --accent: var(--accent-sea);
 
   --topbar-h: 64px;
   --bottombar-h: 64px;
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: #0f1415;
-  --surface: #171d1e;
-  --surface-alt: #1f2728;
-  --fg: #e8eeee;
-  --muted: #9aabae;
-  --line: #2c3638;
-  --primary: #5fd0c6;
-  --primary-ink: #042422;
-  --on-primary: #00302d;
-  --action-bg: #08403d;
-  --action-fg: #e8eeee;
-  --primary-soft: #123b39;
-  --sun: #f2c46d;
-  --sun-ink: #c2871f;
-  --cream: #f6e7c8;
-  --success: #7bd88f;
-  --warn: #f2c46d;
-  --danger: #ff8a80;
-  --info: #8db8f2;
-  --scrim: rgb(0 0 0 / 0.6);
-  --shadow: 0 6px 24px rgb(0 0 0 / 0.45);
-  --glass-surface: rgb(11 24 26 / 0.48);
-  --glass-card: rgb(255 255 255 / 0.08);
-  --glass-card-hover: rgb(255 255 255 / 0.14);
-  --glass-chrome: rgb(255 255 255 / 0.14);
-  --glass-chrome-scrolled: rgb(14 26 28 / 0.68);
-  --glass-rim: rgb(255 255 255 / 0.22);
-  --glass-edge: rgb(255 255 255 / 0.15);
-  --glass-shadow: 0 22px 56px rgb(0 0 0 / 0.36);
-  --glass-card-shadow: 0 14px 36px rgb(0 0 0 / 0.28);
-
-  --accent-sea: #6fd3e6;
-  --accent-forest: #8fd694;
-  --accent-lake: #93b7f0;
-  --accent-hill: #e3b474;
-  --accent-heritage: #eba2ab;
-  --accent-neutral: #b2bec4;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --bg: #0f1415;
-    --surface: #171d1e;
-    --surface-alt: #1f2728;
-    --fg: #e8eeee;
-    --muted: #9aabae;
-    --line: #2c3638;
-    --primary: #5fd0c6;
-    --primary-ink: #042422;
-    --on-primary: #00302d;
-    --action-bg: #08403d;
-    --action-fg: #e8eeee;
-    --primary-soft: #123b39;
-    --sun: #f2c46d;
-    --sun-ink: #c2871f;
-    --cream: #f6e7c8;
-    --success: #7bd88f;
-    --warn: #f2c46d;
-    --danger: #ff8a80;
-    --info: #8db8f2;
-    --scrim: rgb(0 0 0 / 0.6);
-    --shadow: 0 6px 24px rgb(0 0 0 / 0.45);
-    --glass-surface: rgb(11 24 26 / 0.48);
-    --glass-card: rgb(255 255 255 / 0.08);
-    --glass-card-hover: rgb(255 255 255 / 0.14);
-    --glass-chrome: rgb(255 255 255 / 0.14);
-    --glass-chrome-scrolled: rgb(14 26 28 / 0.68);
-    --glass-rim: rgb(255 255 255 / 0.22);
-    --glass-edge: rgb(255 255 255 / 0.15);
-    --glass-shadow: 0 22px 56px rgb(0 0 0 / 0.36);
-    --glass-card-shadow: 0 14px 36px rgb(0 0 0 / 0.28);
-
-    --accent-sea: #6fd3e6;
-    --accent-forest: #8fd694;
-    --accent-lake: #93b7f0;
-    --accent-hill: #e3b474;
-    --accent-heritage: #eba2ab;
-    --accent-neutral: #b2bec4;
-  }
 }
 
 /* Destination accent, set by the operator per destination. */
@@ -319,7 +237,7 @@
 
   html {
     -webkit-text-size-adjust: 100%;
-    scroll-padding-top: calc(var(--topbar-h) + 64px);
+    scroll-padding-top: calc(var(--topbar-h) + 84px);
     overflow-x: clip;
   }
 
@@ -395,9 +313,13 @@
   max-height: calc(100dvh - 48px);
   border-radius: 20px 20px 0 0;
   padding: 0;
-  border: 0;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-chrome-scrolled);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    var(--glass-shadow);
 }
 .sheet[open] {
   animation: sheet-up 220ms ease-out;
@@ -588,8 +510,8 @@
 
 @utility glass-panel {
   background: var(--glass-surface);
-  backdrop-filter: blur(26px) saturate(185%);
-  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
   border: 1px solid var(--glass-edge);
   box-shadow:
     inset 0 1px 0 var(--glass-rim),
@@ -598,47 +520,51 @@
 
 @utility glass-card {
   background: var(--glass-card);
-  backdrop-filter: blur(20px) saturate(175%);
-  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
   border: 1px solid var(--glass-edge);
   box-shadow:
     inset 0 1px 0 var(--glass-rim),
     var(--glass-card-shadow);
 }
 
+@utility glass-tile {
+  background: var(--glass-tile);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+/* Prevent double-blur glass-on-glass when cards sit inside a smoked glass panel */
+.dl-glass-panel .glass-card,
+.glass-panel .glass-card {
+  background: var(--glass-tile);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+.dl-glass-panel .glass-card:hover,
+.glass-panel .glass-card:hover {
+  background: var(--glass-tile-hover);
+}
+
 @utility glass-nav {
   background: var(--glass-chrome);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
   border: 1px solid var(--glass-border);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.45),
-    0 12px 32px rgb(6 20 19 / 0.14);
+    inset 0 1px 0 var(--glass-rim),
+    0 12px 32px rgb(0 0 0 / 0.34);
 }
 
 @utility coastal-mesh {
   background-color: var(--bg);
   background-image:
-    radial-gradient(75% 55% at 10% 0%, rgb(14 110 106 / 0.13) 0%, transparent 65%),
-    radial-gradient(65% 50% at 92% 12%, rgb(11 122 143 / 0.12) 0%, transparent 62%),
-    radial-gradient(60% 50% at 50% 95%, rgb(232 169 58 / 0.09) 0%, transparent 65%);
+    radial-gradient(80% 55% at 10% 0%, rgb(56 214 199 / 0.14) 0%, transparent 65%),
+    radial-gradient(65% 50% at 90% 10%, rgb(36 112 196 / 0.18) 0%, transparent 62%),
+    radial-gradient(60% 50% at 50% 95%, rgb(243 193 90 / 0.07) 0%, transparent 65%);
   background-attachment: fixed;
-}
-
-:root[data-theme='dark'] .coastal-mesh {
-  background-image:
-    radial-gradient(75% 55% at 10% 0%, rgb(95 208 198 / 0.14) 0%, transparent 65%),
-    radial-gradient(65% 50% at 92% 12%, rgb(36 87 166 / 0.18) 0%, transparent 62%),
-    radial-gradient(60% 50% at 50% 95%, rgb(242 196 109 / 0.08) 0%, transparent 65%);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .coastal-mesh {
-    background-image:
-      radial-gradient(75% 55% at 10% 0%, rgb(95 208 198 / 0.14) 0%, transparent 65%),
-      radial-gradient(65% 50% at 92% 12%, rgb(36 87 166 / 0.18) 0%, transparent 62%),
-      radial-gradient(60% 50% at 50% 95%, rgb(242 196 109 / 0.08) 0%, transparent 65%);
-  }
 }
 
 @keyframes drone {

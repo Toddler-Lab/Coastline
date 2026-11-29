@@ -18,6 +18,7 @@ import {
 } from '@/lib/places';
 import { SERVICES } from '@/lib/services';
 import { findDroneSpot } from '@/lib/scenic-places-data';
+import { venueFallbackImage } from '@/lib/imagery';
 import { Badge } from '@/components/ui/badge';
 import { PriceUnit } from '@/components/ui/display';
 import { AerialImage, Photo } from './spot-hub-sections';
@@ -48,7 +49,7 @@ function TypeBadge({ service }: { service: 'stay' | 'food' | 'sunbeds' }) {
   const meta = SERVICES[service];
   const Icon = meta.icon;
   return (
-    <span className="glass-card absolute left-3 top-3 inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-caption font-semibold text-fg">
+    <span className="absolute left-3 top-3 inline-flex h-7 items-center gap-1.5 rounded-full border border-white/20 bg-[#071316]/80 px-3 text-caption font-semibold text-white backdrop-blur-md shadow-sm">
       <Icon aria-hidden className="size-3.5 text-primary" />
       {meta.label}
     </span>
@@ -67,7 +68,7 @@ export function HotelCard({ hotel, spotName }: { hotel: HotelSummaryDto; spotNam
           <h3 className="text-base font-bold text-fg transition-colors group-hover:text-primary">{hotel.name}</h3>
           {hotel.starRating > 0 ? (
             <span
-              className="inline-flex flex-none items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400"
+              className="inline-flex flex-none items-center gap-1 rounded-full bg-warn/15 px-2 py-0.5 text-xs font-semibold text-warn"
               aria-label={`${hotel.starRating}-star hotel`}
             >
               <Star aria-hidden className="size-3.5 fill-current text-warn" />
@@ -100,10 +101,11 @@ export function VenueCard({ venue }: { venue: DiningVenueSummary }) {
     : venue.reservationsEnabled
       ? 'Reserve a table'
       : VENUE_KIND_LABELS[venue.kind];
+  const imageSrc = venue.imageUrl || venueFallbackImage(venue);
   return (
     <CardShell href={listingHref(venueListingId(venue))}>
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-alt">
-        <Photo src={venue.imageUrl} alt={venue.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        <Photo src={imageSrc} alt={venue.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
         <TypeBadge service="food" />
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-4">
@@ -177,7 +179,7 @@ export function SpotCard({
             className="h-full w-full"
           />
         )}
-        <span className="absolute left-3 top-3 rounded-full border border-white/35 bg-white/18 px-2.5 py-0.5 text-xs font-medium text-white backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]">
+        <span className="absolute left-3 top-3 rounded-full border border-white/20 bg-[#071316]/80 px-2.5 py-0.5 text-xs font-semibold text-white backdrop-blur-md shadow-sm">
           {SPOT_KIND_LABELS[spot.kind]}
         </span>
       </div>

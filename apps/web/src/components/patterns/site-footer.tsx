@@ -6,8 +6,8 @@ import { LogoMark } from './logo';
 
 export function SiteFooter() {
   return (
-    <footer className="no-print relative z-10 mt-16 border-t border-[var(--glass-edge)] bg-[var(--glass-surface)] backdrop-blur-2xl backdrop-saturate-180 shadow-[inset_0_1px_0_var(--glass-rim)]">
-      <div className="dl-wrap py-12 md:py-16">
+    <footer className="no-print relative z-10 mt-16 border-t border-[var(--glass-edge)] bg-[var(--glass-chrome-scrolled)] backdrop-blur-2xl backdrop-saturate-180 shadow-[inset_0_1px_0_var(--glass-rim)] pb-[calc(var(--bottombar-h)+env(safe-area-inset-bottom)+16px)] lg:pb-0">
+      <div className="mx-auto w-full max-w-[1280px] px-4 py-12 sm:px-6 lg:px-10 md:py-14">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5">
           {/* Brand & Purpose */}
           <div className="lg:col-span-2">

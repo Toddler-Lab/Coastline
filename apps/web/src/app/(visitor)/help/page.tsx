@@ -41,10 +41,10 @@ export default function HelpPage() {
       />
 
       {/* Emergency banner */}
-      <div className="mt-4 rounded-3xl border border-danger/30 bg-danger-soft/20 p-5 shadow-sm">
+      <div className="mt-4 rounded-3xl border border-danger/35 bg-[var(--danger-deep)] p-5 shadow-sm backdrop-blur-xl">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-2xl bg-danger-soft text-danger">
+            <span className="grid size-11 place-items-center rounded-2xl bg-danger/15 text-danger">
               <Phone className="size-5" />
             </span>
             <div>
@@ -54,7 +54,7 @@ export default function HelpPage() {
           </div>
           <a
             href="tel:999"
-            className="rounded-full bg-danger px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-danger/90 transition-colors"
+            className="rounded-full bg-danger px-4 py-2 text-xs font-bold text-[#071316] shadow-md hover:brightness-110 transition-all"
           >
             Call 999
           </a>
@@ -71,7 +71,7 @@ export default function HelpPage() {
         </h2>
         <div className="space-y-3">
           {FAQ.map((item) => (
-            <details key={item.q} className="group rounded-2xl border border-line bg-surface p-4 shadow-sm">
+            <details key={item.q} className="glass-card group rounded-2xl p-4">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-sm text-fg">
                 {item.q}
                 <ChevronDown aria-hidden className="size-4 text-muted transition-transform group-open:rotate-180" />

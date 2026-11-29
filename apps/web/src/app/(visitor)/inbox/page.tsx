@@ -32,9 +32,9 @@ export default function InboxPage() {
 
       <div className="mt-6 space-y-4">
         {/* Live Safety Announcement Card */}
-        <div className="rounded-3xl border border-line bg-surface p-6 shadow-sm">
+        <div className="glass-card rounded-3xl p-6">
           <div className="flex items-start gap-4">
-            <span className="grid size-11 flex-none place-items-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <span className="grid size-11 flex-none place-items-center rounded-2xl bg-success/15 text-success">
               <Sparkles className="size-5" />
             </span>
             <div className="min-w-0 flex-1">
@@ -48,7 +48,7 @@ export default function InboxPage() {
               <div className="mt-3 flex gap-2">
                 <Link
                   href="/trips"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary hover:bg-action-bg hover:text-action-fg transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-primary/12 px-3 py-1 text-xs font-semibold text-primary hover:bg-action-bg hover:text-action-fg transition-colors"
                 >
                   <CalendarDays className="size-3.5" /> View Active Trips →
                 </Link>
@@ -58,7 +58,7 @@ export default function InboxPage() {
         </div>
 
         {/* Empty State Card */}
-        <div className="rounded-3xl border border-line/60 bg-surface/50 p-8 text-center backdrop-blur-sm">
+        <div className="glass-card rounded-3xl p-8 text-center">
           <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-surface-alt text-muted">
             <Inbox className="size-6" />
           </div>

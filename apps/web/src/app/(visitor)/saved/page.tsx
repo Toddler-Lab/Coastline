@@ -65,7 +65,7 @@ export default function SavedPage() {
               className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all ${
                 isSelected
                   ? 'bg-action-bg text-action-fg shadow-md'
-                  : 'border border-line bg-surface text-muted hover:bg-surface-alt hover:text-fg'
+                  : 'glass-card text-muted hover:border-primary/40 hover:text-fg'
               }`}
             >
               {tab.label}
@@ -100,7 +100,7 @@ export default function SavedPage() {
           {filtered.map((item) => (
             <div
               key={`${item.type}-${item.key}`}
-              className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-line bg-surface p-4 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md"
+              className="glass-card group relative flex flex-col justify-between overflow-hidden rounded-2xl p-4 transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">

@@ -144,12 +144,12 @@ export default async function StaysPage({
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/42 via-transparent to-transparent" />
                 {hotel.isFeatured ? (
-                  <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-bold text-white shadow-md">
+                  <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#071316]/80 px-3 py-1 text-xs font-bold text-primary backdrop-blur-md shadow-sm">
                     <Sparkles className="size-3" /> Featured Stay
                   </span>
                 ) : null}
                 {hotel.starRating > 0 ? (
-                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full border border-white/35 bg-white/20 px-2.5 py-1 text-xs font-bold text-amber-300 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]">
+                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#071316]/80 px-2.5 py-1 text-xs font-bold text-warn backdrop-blur-md shadow-sm">
                     <Star className="size-3 fill-current" /> {hotel.starRating} Stars
                   </span>
                 ) : null}
@@ -169,7 +169,7 @@ export default async function StaysPage({
                     <span className="truncate">{formatDistance(hotel.distanceMeters)} to beach</span>
                   </p>
 
-                  <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                  <p className="mt-1 text-xs text-success font-medium">
                     {hotel.availableRoomsCount > 0
                       ? `${hotel.availableRoomsCount} rooms available tonight`
                       : 'Select dates for availability'}
