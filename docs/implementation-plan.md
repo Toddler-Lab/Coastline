@@ -275,7 +275,7 @@ delivered and what remains open:
 |---|---|---|
 | WP-01 harness | GitHub Actions CI workflow (`.github/workflows/ci.yml`), Vitest + Testing Library in `apps/web`, Playwright smoke suite (`apps/web/e2e/smoke.spec.ts`), unused placeholder API module folders removed | Full Playwright journey coverage deferred to WP-30 |
 | WP-02 tokens | Role tokens light/dark, destination accents, Inter + Hind Siliguri + Instrument Serif + JetBrains Mono, theme cookie | Consolidate `drone-landing.css` aliases and extra ad-hoc tokens |
-| WP-03 components | `components/ui` and `components/patterns`; sheets use native modal `<dialog>` | `/dev/components` gallery; keyboard/focus tests for sheets/dialogs/tabs/chips/steppers |
+| WP-03 components | `components/ui` and `components/patterns`; sheets use native modal `<dialog>`; local `/dev/components` gallery; keyboard/focus unit tests | None |
 | WP-04 shells & roles | `TOURIST`, `PROVIDER`, `DESK`, `ADMIN`; `provider_members` + `desk_assignments` migration, `WorkspacesModule`, guards, shells, switcher | Engine-wide provider/desk scoping beyond dining + desk lookup |
 | WP-05 places | `destinations`, `spots`, `emergency_contacts`, `spot_alerts` migration; `PlacesModule`; Cox's Bazar, Sylhet, Rangamati seeds | Drop legacy `HotelZone` (`hotels.zone`), backfill non-null `area`, optional `hero_video` / `spot` media |
 | WP-06 listings | `Provider` model exists | `provider_service_types`, `listings`, `listing_media`, `listing_revisions`, generic `/listings` & `/providers` APIs |
@@ -290,7 +290,7 @@ Status key: `☑` Done · `◐` Partial · `☐` Open
 |---|---|---|
 | 01 | Quality harness | ☑ |
 | 02 | Tokens, theme and type | ☑ |
-| 03 | Component library | ◐ |
+| 03 | Component library | ☑ |
 | 04 | Workspace shells and roles | ☑ |
 | 05 | Destinations and spots | ◐ |
 | 06 | Providers and listings core | ☐ |
