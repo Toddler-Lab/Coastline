@@ -9,6 +9,10 @@ build/
 coverage/
 playwright-report/
 test-results/
+*.tsbuildinfo
+
+# Worktrees
+.worktrees/
 
 # Local environment and secrets
 .env
@@ -19,3 +23,7 @@ test-results/
 *.log
 .DS_Store
 Thumbs.db
+
+# Generated web assets
+apps/web/public/maplibre-gl-worker.mjs
+
