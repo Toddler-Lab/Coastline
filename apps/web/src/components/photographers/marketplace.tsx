@@ -1,6 +1,21 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import type { PhotoJobDto, QuoteRequestDto } from '@coastline/api-contracts';
+import {
+  acceptBid as apiAcceptBid,
+  counterBid as apiCounterBid,
+  createQuoteRequest as apiCreateQuoteRequest,
+  directBookPhotographer as apiDirectBook,
+  disputeJob as apiDisputeJob,
+  getPhotographer as apiGetPhotographer,
+  listMyPhotoJobs as apiListMyJobs,
+  listMyQuoteRequests as apiListMyRequests,
+  listPhotographers as apiListPhotographers,
+  reviewJob as apiReviewJob,
+  selectJobPhotos as apiSelectJobPhotos,
+  sendJobMessage as apiSendJobMessage,
+} from '@/lib/photographers';
 import {
   Camera,
   Check,
@@ -80,8 +95,46 @@ function SamplePhoto({ name, alt, className }: { name: string; alt: string; clas
   );
 }
 
+const DESTINATION_SLUG_MAP: Record<string, string> = {
+  'Cox’s Bazar': 'coxs-bazar',
+  "Cox's Bazar": 'coxs-bazar',
+  Sylhet: 'sylhet',
+  Rangamati: 'rangamati',
+};
+
+function toUiPackage(p: {
+  id: string;
+  name: string;
+  priceUnit: 'PER_PACKAGE' | 'PER_PHOTO' | 'PER_HOUR';
+  unitPriceMinor: number;
+  includedCount: number;
+  extraUnitPriceMinor: number;
+  durationMinutes: number;
+  deliveryHours: number;
+  format: string;
+}): Package {
+  return {
+    id: p.id,
+    name: p.name,
+    unit: p.priceUnit === 'PER_PHOTO' ? 'photo' : p.priceUnit === 'PER_HOUR' ? 'hour' : 'package',
+    price: p.unitPriceMinor,
+    count: p.includedCount,
+    extra: p.extraUnitPriceMinor,
+    duration: `${p.durationMinutes} minutes`,
+    delivery: `Within ${p.deliveryHours} hours`,
+    format: p.format,
+  };
+}
+
 export function PhotographerMarketplace() {
   const [view, setView] = useState<View>('discover');
+  const [livePhotographers, setLivePhotographers] = useState<Photographer[]>([...photographers]);
+  const [livePackagesByPublicId, setLivePackagesByPublicId] = useState<Record<string, Package[]>>(
+    {},
+  );
+  const [activeJob, setActiveJob] = useState<PhotoJobDto | null>(null);
+  const [activeRequest, setActiveRequest] = useState<QuoteRequestDto | null>(null);
+  const [acceptedBidId, setAcceptedBidId] = useState<string | null>(null);
   const [location, setLocation] = useState('All destinations');
   const [style, setStyle] = useState('All styles');
   const [search, setSearch] = useState('');
@@ -110,8 +163,106 @@ export function PhotographerMarketplace() {
   const [previewReady, setPreviewReady] = useState(false);
   const [studioSaved, setStudioSaved] = useState(false);
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    async function hydrateFromApi() {
+      try {
+        const [items, reqs, jobs] = await Promise.all([
+          apiListPhotographers(),
+          apiListMyRequests().catch(() => []),
+          apiListMyJobs().catch(() => []),
+        ]);
+        if (cancelled) return;
+        if (items.length > 0) {
+          const mapped: Photographer[] = items.map((item) => ({
+            id: item.publicId,
+            name: item.name,
+            location: item.destinationName,
+            spot: item.spotName ?? item.destinationName,
+            style: item.styles[0] ?? 'Couple',
+            rating: item.rating,
+            reviews: item.reviewCount,
+            response: `${item.responseMinutes} min`,
+            image: item.coverImage,
+            second: item.secondaryImage ?? item.coverImage,
+            bio: item.bio,
+            specialty: item.specialty,
+            languages: item.languages.join(' · '),
+            mode: item.bookingMode === 'INSTANT_BOOK' ? 'Instant Book' : 'Request only',
+          })) as unknown as Photographer[];
+          setLivePhotographers(mapped);
+        }
+        if (reqs.length > 0) {
+          const latest = reqs[0];
+          setActiveRequest(latest);
+          setRequest({
+            location: latest.destinationName,
+            date: latest.shootDate,
+            time: latest.timeWindow,
+            people: latest.partySize,
+            style: latest.style,
+            count: latest.expectedCount,
+            budget: latest.budgetMinor ?? 0,
+            notes: latest.notes ?? '',
+          });
+          setRequestClosed(latest.status === 'CANCELLED' || latest.status === 'EXPIRED');
+          setAcceptedRequest(latest.status === 'ACCEPTED');
+        }
+        if (jobs.length > 0) {
+          const latestJob = jobs[0];
+          setActiveJob(latestJob);
+          const matchedPhotographer =
+            (items.length > 0
+              ? (items.find((i) => i.publicId === latestJob.photographerPublicId) as
+                  | Photographer
+                  | undefined)
+              : undefined) ??
+            photographers.find((p) => p.id === latestJob.photographerPublicId) ??
+            photographers[0];
+          const jobPackage: Package = {
+            id: latestJob.id,
+            name: latestJob.packageName ?? 'Photography session',
+            unit:
+              latestJob.priceUnit === 'PER_PHOTO'
+                ? 'photo'
+                : latestJob.priceUnit === 'PER_HOUR'
+                  ? 'hour'
+                  : 'package',
+            price: latestJob.unitPriceMinor,
+            count: latestJob.includedCount,
+            extra: latestJob.extraUnitPriceMinor,
+            duration: '30 minutes',
+            delivery: 'Within 24 hours',
+            format: 'Edited JPEG',
+          };
+          setBooking({
+            photographer: matchedPhotographer,
+            pack: jobPackage,
+            date: latestJob.shootDate,
+            time: latestJob.timeSlot,
+            total: latestJob.estimatedTotalMinor,
+            deposit: latestJob.depositMinor,
+            awaitingApproval: latestJob.status === 'AWAITING_APPROVAL',
+          });
+          setPreviewReady(
+            latestJob.status === 'DELIVERED' || latestJob.status === 'SETTLED',
+          );
+          setSettled(latestJob.status === 'SETTLED');
+          setReviewed(Boolean(latestJob.reviewedAt));
+        }
+      } catch {
+        // Keep demo-data fallback when API is unavailable (e.g. unit tests)
+      }
+    }
+    void hydrateFromApi();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const total = estimatedTotal(pack, pack.count);
-  const visible = photographers
+  const visible = livePhotographers
     .filter(
       (p) =>
         (location === 'All destinations' || p.location === location) &&
@@ -133,30 +284,84 @@ export function PhotographerMarketplace() {
 
   function openProfile(p: Photographer) {
     setProfile(p);
-    setPack(p.id === 'sami' ? packages[2] : packages[0]);
+    const cached = livePackagesByPublicId[p.id];
+    if (cached && cached.length > 0) {
+      setPack(cached[0]);
+    } else {
+      setPack(p.id === 'sami' ? packages[2] : packages[0]);
+    }
     setCheckout(false);
     setFromBid(false);
+    void apiGetPhotographer(p.id)
+      .then((detail) => {
+        if (detail.packages.length > 0) {
+          const uiPacks = detail.packages.map(toUiPackage);
+          setLivePackagesByPublicId((prev) => ({ ...prev, [p.id]: uiPacks }));
+          setPack(uiPacks[0]);
+        }
+      })
+      .catch(() => {
+        // Ignore in offline/test mode
+      });
   }
   function confirmBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!profile) return;
+    const bookedProfile = profile;
+    const bookedPack = pack;
+    const bookedDate = bookingDate;
+    const bookedTime = bookingTime;
+    const isFromBid = fromBid;
+    const bidIdToAccept = acceptedBidId;
+
     setBooking({
-      photographer: profile,
-      pack,
-      date: bookingDate,
-      time: bookingTime,
+      photographer: bookedProfile,
+      pack: bookedPack,
+      date: bookedDate,
+      time: bookedTime,
       total,
       deposit: Math.round(total / 5),
-      awaitingApproval: profile.mode === 'Request only',
+      awaitingApproval: bookedProfile.mode === 'Request only',
     });
     setProfile(null);
-    if (fromBid) setAcceptedRequest(true);
+    if (isFromBid) setAcceptedRequest(true);
     setView('shoots');
     setPreviewReady(false);
     setSettled(false);
     setReviewed(false);
     setSelectedPhotos(Array.from({ length: 20 }, (_, i) => i));
     setNotice('Demo deposit recorded. No money moved. Your shoot is ready to preview.');
+
+    void (async () => {
+      try {
+        let createdJob: PhotoJobDto | null = null;
+        if (isFromBid && bidIdToAccept) {
+          createdJob = await apiAcceptBid(bidIdToAccept, { paymentMethod: 'BKASH' });
+        } else if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(bookedPack.id)) {
+          createdJob = await apiDirectBook(bookedProfile.id, {
+            packageId: bookedPack.id,
+            shootDate: bookedDate,
+            timeSlot: bookedTime,
+            paymentMethod: 'BKASH',
+          });
+        }
+        if (createdJob) {
+          setActiveJob(createdJob);
+          setBooking({
+            photographer: bookedProfile,
+            pack: bookedPack,
+            date: bookedDate,
+            time: bookedTime,
+            total: createdJob.estimatedTotalMinor,
+            deposit: createdJob.depositMinor,
+            awaitingApproval: createdJob.status === 'AWAITING_APPROVAL',
+          });
+          setNotice(`Booking ${createdJob.publicRef} created with SANDBOX deposit.`);
+        }
+      } catch {
+        // Keep preview fallback if API is unreachable
+      }
+    })();
   }
   function postRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -168,15 +373,24 @@ export function PhotographerMarketplace() {
       return;
     }
     end.setCustomValidity('');
+    const loc = String(data.get('location'));
+    const date = String(data.get('date'));
+    const time = `${data.get('start')}–${data.get('end')}`;
+    const people = String(data.get('people'));
+    const reqStyle = String(data.get('style'));
+    const count = Number(data.get('count'));
+    const budgetMinor = Math.round(Number(data.get('budget')) * 100);
+    const notes = String(data.get('notes'));
+
     setRequest({
-      location: String(data.get('location')),
-      date: String(data.get('date')),
-      time: `${data.get('start')}–${data.get('end')}`,
-      people: String(data.get('people')),
-      style: String(data.get('style')),
-      count: Number(data.get('count')),
-      budget: Math.round(Number(data.get('budget')) * 100),
-      notes: String(data.get('notes')),
+      location: loc,
+      date,
+      time,
+      people,
+      style: reqStyle,
+      count,
+      budget: budgetMinor,
+      notes,
     });
     setRequestClosed(false);
     setAcceptedRequest(false);
@@ -186,6 +400,26 @@ export function PhotographerMarketplace() {
     setNotice(
       'Request preview created. The offers below are samples, not responses from real photographers.',
     );
+
+    void (async () => {
+      try {
+        const slug = DESTINATION_SLUG_MAP[loc] ?? 'coxs-bazar';
+        const createdReq = await apiCreateQuoteRequest({
+          destinationSlug: slug,
+          shootDate: date,
+          timeWindow: time,
+          partySize: people,
+          style: reqStyle,
+          expectedCount: count,
+          budgetMinor: budgetMinor > 0 ? budgetMinor : undefined,
+          notes: notes || undefined,
+        });
+        setActiveRequest(createdReq);
+        setNotice(`Request ${createdReq.publicRef} posted to verified photographers.`);
+      } catch {
+        // Keep preview fallback
+      }
+    })();
   }
   function acceptBid(p: Photographer, price: number) {
     if (!request) return;
@@ -565,7 +799,9 @@ export function PhotographerMarketplace() {
                 <Card className="p-5">
                   <div className="flex flex-wrap justify-between gap-3">
                     <div>
-                      <Badge tone="neutral">Sample request · PH-DEMO</Badge>
+                      <Badge tone={activeRequest ? 'primary' : 'neutral'}>
+                        {activeRequest ? `Request · ${activeRequest.publicRef}` : 'Sample request · PH-DEMO'}
+                      </Badge>
                       <h3 className="mt-3 text-title">
                         {request.style} shoot at {request.location}
                       </h3>
@@ -760,10 +996,21 @@ export function PhotographerMarketplace() {
                   </div>
                   <form
                     className="mt-4 flex items-end gap-2"
-                    onSubmit={(e) => {
+                    onSubmit={async (e) => {
                       e.preventDefault();
-                      setNotice(`Demo message saved: “${message}”. No message was sent.`);
+                      const text = message;
                       setMessage('');
+                      if (activeJob) {
+                        try {
+                          const updated = await apiSendJobMessage(activeJob.publicRef, { body: text });
+                          setActiveJob(updated);
+                          setNotice(`Message sent on ${activeJob.publicRef}.`);
+                          return;
+                        } catch {
+                          // fallback below
+                        }
+                      }
+                      setNotice(`Demo message saved: “${text}”. No message was sent.`);
                     }}
                   >
                     <Field
@@ -895,8 +1142,22 @@ export function PhotographerMarketplace() {
                           {!reviewed ? (
                             <form
                               className="mt-5 space-y-3"
-                              onSubmit={(e) => {
+                              onSubmit={async (e) => {
                                 e.preventDefault();
+                                const ratingEl = e.currentTarget.elements.namedItem(
+                                  'shoot-rating',
+                                ) as HTMLSelectElement | null;
+                                const ratingVal = Number(ratingEl?.value ?? 5);
+                                if (activeJob) {
+                                  try {
+                                    const updated = await apiReviewJob(activeJob.publicRef, {
+                                      rating: ratingVal,
+                                    });
+                                    setActiveJob(updated);
+                                  } catch {
+                                    // ignore in preview
+                                  }
+                                }
                                 setReviewed(true);
                                 setNotice('Demo review saved for this completed shoot.');
                               }}
@@ -925,7 +1186,18 @@ export function PhotographerMarketplace() {
                           <Button
                             className="mt-4 w-full"
                             disabled={!selectedCount}
-                            onClick={() => {
+                            onClick={async () => {
+                              if (activeJob && activeJob.status === 'DELIVERED') {
+                                try {
+                                  const updated = await apiSelectJobPhotos(activeJob.publicRef, {
+                                    selectedCount,
+                                    paymentMethod: 'BKASH',
+                                  });
+                                  setActiveJob(updated);
+                                } catch {
+                                  // ignore in preview
+                                }
+                              }
                               setSettled(true);
                               setNotice(
                                 'Selection settled in the preview. No payment or refund was processed.',
