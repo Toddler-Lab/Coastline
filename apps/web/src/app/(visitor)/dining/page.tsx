@@ -7,6 +7,7 @@ import { getViewer } from '@/lib/session';
 import { apiErrorMessage } from '@/lib/places-server';
 import { formatMoney, hoursRange } from '@/lib/format';
 import { listingHref, venueListingId } from '@/lib/places';
+import { venueFallbackImage } from '@/lib/imagery';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 
@@ -135,77 +136,74 @@ export default async function DiningPage({
         </div>
       ) : (
         <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredVenues.map((venue) => (
-            <Link
-              key={venue.id}
-              href={listingHref(venueListingId(venue))}
-              className="glass-card group flex flex-col overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
-            >
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-alt">
-                {venue.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
+          {filteredVenues.map((venue) => {
+            const imageSrc = venue.imageUrl || venueFallbackImage(venue);
+            return (
+              <Link
+                key={venue.id}
+                href={listingHref(venueListingId(venue))}
+                className="glass-card group flex flex-col overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
+              >
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-alt">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={venue.imageUrl}
+                    src={imageSrc}
                     alt={venue.name}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
-                ) : (
-                  <div className="grid h-full w-full place-items-center bg-surface-alt text-muted">
-                    <UtensilsCrossed className="size-10" />
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/42 via-transparent to-transparent" />
-                {venue.deliveryEnabled ? (
-                  <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-emerald-500 px-3 py-1 text-xs font-bold text-white shadow-md">
-                    <Sparkles className="size-3" /> Delivers to Sunbed
-                  </span>
-                ) : venue.reservationsEnabled ? (
-                  <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-bold text-white shadow-md">
-                    Reserve a Table
-                  </span>
-                ) : null}
-              </div>
-
-              <div className="flex flex-1 flex-col justify-between p-5">
-                <div>
-                  <h3 className="text-base font-bold text-fg group-hover:text-primary transition-colors">
-                    {venue.name}
-                  </h3>
-                  {venue.nameBn ? (
-                    <p className="font-bn text-xs text-muted mt-0.5">{venue.nameBn}</p>
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                  {venue.deliveryEnabled ? (
+                    <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#071316]/80 px-3 py-1 text-xs font-bold text-success backdrop-blur-md shadow-sm">
+                      <Sparkles className="size-3" /> Delivers to Sunbed
+                    </span>
+                  ) : venue.reservationsEnabled ? (
+                    <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#071316]/80 px-3 py-1 text-xs font-bold text-primary backdrop-blur-md shadow-sm">
+                      Reserve a Table
+                    </span>
                   ) : null}
-
-                  <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
-                    <MapPin className="size-3.5 flex-none" />
-                    <span>{venue.beachPointName ?? 'Town center'}</span>
-                    <span>·</span>
-                    <Clock className="size-3.5 flex-none" />
-                    <span>{hoursRange(venue.openHour, venue.closeHour)}</span>
-                  </p>
-
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {venue.cuisineTags.map((tag) => (
-                      <span key={tag} className="rounded-full bg-surface-alt px-2.5 py-0.5 text-[11px] font-medium text-muted">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
                 </div>
 
-                <div className="mt-5 flex items-center justify-between border-t border-line/60 pt-4">
+                <div className="flex flex-1 flex-col justify-between p-5">
                   <div>
-                    <span className="text-[10px] uppercase tracking-wider text-muted">Items from</span>
-                    <p className="text-base font-extrabold text-fg">
-                      {venue.priceFromMinor !== null ? formatMoney(venue.priceFromMinor, 'BDT') : '—'}
+                    <h3 className="text-base font-bold text-fg group-hover:text-primary transition-colors">
+                      {venue.name}
+                    </h3>
+                    {venue.nameBn ? (
+                      <p className="font-bn text-xs text-muted mt-0.5">{venue.nameBn}</p>
+                    ) : null}
+
+                    <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
+                      <MapPin className="size-3.5 flex-none" />
+                      <span>{venue.beachPointName ?? 'Town center'}</span>
+                      <span>·</span>
+                      <Clock className="size-3.5 flex-none" />
+                      <span>{hoursRange(venue.openHour, venue.closeHour)}</span>
                     </p>
+
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {venue.cuisineTags.map((tag) => (
+                        <span key={tag} className="glass-tile rounded-full px-2.5 py-0.5 text-[11px] font-medium text-muted">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                  <span className="inline-flex items-center rounded-xl bg-primary/10 px-4 py-2 text-xs font-bold text-primary group-hover:bg-action-bg group-hover:text-action-fg transition-colors">
-                    Explore Menu →
-                  </span>
+
+                  <div className="mt-5 flex items-center justify-between border-t border-line/60 pt-4">
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wider text-muted">Items from</span>
+                      <p className="text-base font-extrabold text-fg">
+                        {venue.priceFromMinor !== null ? formatMoney(venue.priceFromMinor, 'BDT') : '—'}
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center rounded-xl bg-primary/12 px-4 py-2 text-xs font-bold text-primary group-hover:bg-action-bg group-hover:text-action-fg transition-colors">
+                      Explore Menu →
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </Link>
-          ))}
+              </Link>
+            );
+          })}
         </div>
       )}
     </div>

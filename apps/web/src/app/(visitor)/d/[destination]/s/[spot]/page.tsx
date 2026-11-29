@@ -48,7 +48,6 @@ import {
   BackLink,
   CardRow,
   CardRowItem,
-  ImageCredit,
   ServiceTile,
   ServiceTileGrid,
 } from '@/components/patterns/spot-hub-sections';
@@ -120,7 +119,7 @@ export default async function SpotPage({ params }: { params: Promise<Params> }) 
 
   const tabs = [
     { id: 'book', label: 'Explore & Book' },
-    { id: 'know', label: 'Know Before You Go' },
+    { id: 'know', label: 'Before You Go' },
     { id: 'help', label: 'Help & Safety' },
   ];
 
@@ -153,7 +152,7 @@ export default async function SpotPage({ params }: { params: Promise<Params> }) 
               type="SPOT"
               itemKey={`${destination.slug}/${spot.slug}`}
               label={spot.name}
-              className="border border-white/35 bg-white/18 text-white backdrop-blur-md hover:bg-white/28 shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]"
+              className="border border-white/22 bg-[#071316]/72 text-white backdrop-blur-md hover:bg-[#071316]/90 shadow-sm"
             />
           }
         />
@@ -161,42 +160,42 @@ export default async function SpotPage({ params }: { params: Promise<Params> }) 
         <div className="dl-glass-feed mt-6 space-y-6">
           <div className="dl-glass-panel mx-auto max-w-[1280px] overflow-hidden rounded-3xl">
             {/* Interactive Quick-Action HUD Bar */}
-            <div className="grid grid-cols-2 divide-x divide-[var(--glass-edge)] md:grid-cols-4">
+            <div className="grid grid-cols-2 divide-x divide-y divide-[var(--glass-edge)] md:grid-cols-4 md:divide-y-0">
               {point && point.totalBeds > 0 ? (
                 <Link
                   href={sunbedPickerHref({ code: point.code })}
-                  className="group flex items-center gap-3 p-4 transition-colors hover:bg-primary-soft/30"
+                  className="group flex items-center gap-2.5 p-3 sm:gap-3 sm:p-4 transition-colors hover:bg-primary-soft/30"
                 >
-                  <div className="grid size-10 flex-none place-items-center rounded-xl bg-primary/12 text-primary transition-transform group-hover:scale-110">
-                    <Umbrella className="size-5" />
+                  <div className="grid size-9 sm:size-10 flex-none place-items-center rounded-xl bg-primary/12 text-primary transition-transform group-hover:scale-110">
+                    <Umbrella className="size-4 sm:size-5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-muted">Sunbeds</p>
-                    <p className="truncate text-sm font-semibold text-fg">
+                    <p className="text-[11px] sm:text-xs font-medium text-muted">Sunbeds</p>
+                    <p className="text-xs sm:text-sm font-semibold leading-snug text-fg">
                       {point.freeBeds} free ·{' '}
                       {formatMoney(point.defaultHourlyPriceMinor, point.currency)}/hr
                     </p>
                   </div>
                 </Link>
               ) : (
-                <div className="flex items-center gap-3 p-4 text-muted">
-                  <div className="grid size-10 flex-none place-items-center rounded-xl bg-surface-alt/70">
-                    <Clock className="size-5" />
+                <div className="flex items-center gap-2.5 p-3 sm:gap-3 sm:p-4 text-muted">
+                  <div className="grid size-9 sm:size-10 flex-none place-items-center rounded-xl bg-surface-alt/70">
+                    <Clock className="size-4 sm:size-5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-medium">Opening Hours</p>
-                    <p className="truncate text-sm font-semibold">{hours ?? 'Open Daily'}</p>
+                    <p className="text-[11px] sm:text-xs font-medium">Opening Hours</p>
+                    <p className="text-xs sm:text-sm font-semibold leading-snug">{hours ?? 'Open Daily'}</p>
                   </div>
                 </div>
               )}
 
-              <div className="flex items-center gap-3 p-4">
-                <div className="grid size-10 flex-none place-items-center rounded-xl bg-surface-alt/70 text-fg">
-                  <Ticket className="size-5" />
+              <div className="flex items-center gap-2.5 p-3 sm:gap-3 sm:p-4">
+                <div className="grid size-9 sm:size-10 flex-none place-items-center rounded-xl bg-surface-alt/70 text-fg">
+                  <Ticket className="size-4 sm:size-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-muted">Entry Fee</p>
-                  <p className="truncate text-sm font-semibold text-fg">
+                  <p className="text-[11px] sm:text-xs font-medium text-muted">Entry Fee</p>
+                  <p className="text-xs sm:text-sm font-semibold leading-snug text-fg">
                     {spot.entryInfo ?? 'Free Entry'}
                   </p>
                 </div>
@@ -206,29 +205,29 @@ export default async function SpotPage({ params }: { params: Promise<Params> }) 
                 href={directions}
                 target="_blank"
                 rel="noreferrer"
-                className="group flex items-center gap-3 p-4 transition-colors hover:bg-surface-alt/40"
+                className="group flex items-center gap-2.5 p-3 sm:gap-3 sm:p-4 transition-colors hover:bg-surface-alt/40"
               >
-                <div className="grid size-10 flex-none place-items-center rounded-xl bg-surface-alt/70 text-fg transition-transform group-hover:scale-110">
-                  <Navigation className="size-5" />
+                <div className="grid size-9 sm:size-10 flex-none place-items-center rounded-xl bg-surface-alt/70 text-fg transition-transform group-hover:scale-110">
+                  <Navigation className="size-4 sm:size-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-muted">Directions</p>
-                  <p className="truncate text-sm font-semibold text-fg group-hover:text-primary flex items-center gap-1">
-                    Open in Maps <ExternalLink className="size-3" />
+                  <p className="text-[11px] sm:text-xs font-medium text-muted">Directions</p>
+                  <p className="text-xs sm:text-sm font-semibold leading-snug text-fg group-hover:text-primary flex items-center gap-1">
+                    Open in Maps <ExternalLink className="size-3 flex-none" />
                   </p>
                 </div>
               </a>
 
               <a
                 href={`tel:${firstNumber.phone}`}
-                className="group flex items-center gap-3 p-4 transition-colors hover:bg-danger/10"
+                className="group flex items-center gap-2.5 p-3 sm:gap-3 sm:p-4 transition-colors hover:bg-danger/10"
               >
-                <div className="grid size-10 flex-none place-items-center rounded-xl bg-danger/15 text-danger transition-transform group-hover:scale-110">
-                  <Phone className="size-5" />
+                <div className="grid size-9 sm:size-10 flex-none place-items-center rounded-xl bg-danger/15 text-danger transition-transform group-hover:scale-110">
+                  <Phone className="size-4 sm:size-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-danger">Emergency Hotline</p>
-                  <p className="truncate text-sm font-semibold text-danger">{firstNumber.phone}</p>
+                  <p className="text-[11px] sm:text-xs font-medium text-danger">Emergency Hotline</p>
+                  <p className="text-xs sm:text-sm font-semibold leading-snug text-danger">{firstNumber.phone}</p>
                 </div>
               </a>
             </div>
@@ -325,7 +324,7 @@ export default async function SpotPage({ params }: { params: Promise<Params> }) 
                     <div className="space-y-4">
                       {/* Drone spot tips */}
                       {droneSpot && droneSpot.know.length > 0 ? (
-                        <div className="glass-card rounded-2xl p-5">
+                        <div className="glass-tile rounded-2xl p-5">
                           <div className="flex items-center gap-2 mb-3">
                             <Sparkles className="size-5 text-accent" />
                             <h3 className="text-base font-semibold">Local Tips & Insights</h3>
@@ -334,7 +333,7 @@ export default async function SpotPage({ params }: { params: Promise<Params> }) 
                             {droneSpot.know.map((tip) => (
                               <li
                                 key={tip}
-                                className="flex items-start gap-2 rounded-xl bg-surface-alt/65 p-3"
+                                className="flex items-start gap-2 rounded-xl bg-white/[0.04] border border-white/[0.08] p-3"
                               >
                                 <span className="size-1.5 rounded-full bg-accent mt-2 flex-none" />
                                 <span>{tip}</span>
@@ -345,7 +344,7 @@ export default async function SpotPage({ params }: { params: Promise<Params> }) 
                       ) : null}
 
                       {spot.content.rules.length > 0 ? (
-                        <div className="glass-card rounded-2xl p-5">
+                        <div className="glass-tile rounded-2xl p-5">
                           <div className="flex items-center gap-2 mb-3">
                             <ScrollText className="size-5 text-primary" />
                             <h3 className="text-base font-semibold">Guidelines & Regulations</h3>
@@ -359,7 +358,7 @@ export default async function SpotPage({ params }: { params: Promise<Params> }) 
                       ) : null}
 
                       {point ? (
-                        <div className="glass-card rounded-2xl p-5">
+                        <div className="glass-tile rounded-2xl p-5">
                           <div className="flex items-center gap-2 mb-3">
                             <Umbrella className="size-5 text-primary" />
                             <h3 className="text-base font-semibold">Sunbed Booking Policies</h3>
@@ -485,11 +484,11 @@ export default async function SpotPage({ params }: { params: Promise<Params> }) 
                   loading="lazy"
                   className="h-56 w-full object-cover transition-transform duration-700 group-hover:scale-105 md:h-72"
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-black/58 via-black/20 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#071316]/94 via-[#071316]/72 to-[#071316]/25" />
                 <div className="absolute inset-y-0 left-0 flex flex-col justify-center p-6 text-white md:p-10">
                   <span className="text-xs font-bold uppercase tracking-widest text-sun">Next spot</span>
                   <span className="mt-2 text-2xl font-extrabold md:text-4xl">{nextSpotHero.name}</span>
-                  <span className="mt-2 flex items-center gap-1 text-sm font-semibold">
+                  <span className="mt-2 flex items-center gap-1 text-sm font-semibold text-white/90">
                     {destination.name}{' '}
                     <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                   </span>

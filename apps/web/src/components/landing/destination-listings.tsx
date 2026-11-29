@@ -81,7 +81,7 @@ export function DestinationListings({
               className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
                 selectedFilterSpot === 'all'
                   ? 'bg-action-bg text-action-fg shadow-sm'
-                  : 'glass-card text-muted hover:border-primary/50 hover:text-fg'
+                  : 'glass-tile text-muted hover:border-primary/50 hover:text-fg'
               }`}
             >
               {lang === 'bn' ? 'সকল স্পট' : 'All Spots'}
@@ -99,7 +99,7 @@ export function DestinationListings({
                   className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
                     selectedFilterSpot === sSlug
                       ? 'bg-action-bg text-action-fg shadow-sm'
-                      : 'glass-card text-muted hover:border-primary/50 hover:text-fg'
+                      : 'glass-tile text-muted hover:border-primary/50 hover:text-fg'
                   }`}
                 >
                   {sName}
@@ -110,17 +110,23 @@ export function DestinationListings({
         </div>
 
         <div id="stays" style={{ marginTop: '28px' }}>
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-title font-bold text-fg flex items-center gap-2">
-              <Hotel className="size-5 text-primary" />
-              <span>{lang === 'bn' ? 'হোটেল ও বিচভিউ রিসোর্ট' : 'Popular stays & resorts'}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 className="text-title font-bold text-fg flex flex-wrap items-center gap-2">
+              <Hotel className="size-5 text-primary flex-none" />
+              <span>
+                {lang === 'bn'
+                  ? 'হোটেল ও রিসোর্ট'
+                  : destination.slug === 'coxs-bazar'
+                    ? 'Popular stays & resorts'
+                    : `Stays in ${destination.name}`}
+              </span>
               <span className="text-xs font-normal text-muted">
                 ({filteredHotels.length} {lang === 'bn' ? 'উপলব্ধ' : 'available'})
               </span>
             </h3>
             <Link
               href={`/d/${destination.slug}/stay`}
-              className="text-label text-primary hover:underline inline-flex items-center gap-1"
+              className="text-label text-primary hover:underline inline-flex items-center gap-1 flex-none"
             >
               <span>{lang === 'bn' ? 'সবগুলো হোটেল দেখুন' : 'See all stays'}</span>
               <ChevronRight className="size-4" />
@@ -135,26 +141,36 @@ export function DestinationListings({
               ))}
             </CardRow>
           ) : (
-            <p className="text-sm text-muted py-6">
-              {lang === 'bn'
-                ? 'নির্বাচিত স্পটে এই মুহূর্তে কোনো হোটেল পাওয়া যায়নি।'
-                : 'No hotels found for the selected spot filter.'}
-            </p>
+            <div className="glass-tile rounded-2xl p-5 text-sm text-muted">
+              {selectedFilterSpot !== 'all'
+                ? lang === 'bn'
+                  ? 'নির্বাচিত স্পটে এই মুহূর্তে কোনো হোটেল পাওয়া যায়নি। সব স্পট দেখুন।'
+                  : 'No stays matched this spot filter. Try viewing all spots.'
+                : lang === 'bn'
+                  ? `${destination.nameBn || destination.name}-এ নতুন হোটেল ও ইকো-কটেজ শীঘ্রই যুক্ত হচ্ছে।`
+                  : `Verified stays in ${destination.name} are being onboarded. Browse spots above or explore Cox's Bazar stays.`}
+            </div>
           )}
         </div>
 
         <div id="dining" style={{ marginTop: '40px' }}>
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-title font-bold text-fg flex items-center gap-2">
-              <Utensils className="size-5 text-amber-600" />
-              <span>{lang === 'bn' ? 'সিফুড ও খাবার রেস্তোরাঁ' : 'Places to eat & seafood'}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 className="text-title font-bold text-fg flex flex-wrap items-center gap-2">
+              <Utensils className="size-5 text-sun flex-none" />
+              <span>
+                {lang === 'bn'
+                  ? 'স্থানীয় খাবার ও রেস্তোরাঁ'
+                  : destination.slug === 'coxs-bazar'
+                    ? 'Places to eat & seafood'
+                    : `Local dining in ${destination.name}`}
+              </span>
               <span className="text-xs font-normal text-muted">
                 ({filteredVenues.length} {lang === 'bn' ? 'উপলব্ধ' : 'places'})
               </span>
             </h3>
             <Link
               href={`/d/${destination.slug}/food`}
-              className="text-label text-primary hover:underline inline-flex items-center gap-1"
+              className="text-label text-primary hover:underline inline-flex items-center gap-1 flex-none"
             >
               <span>{lang === 'bn' ? 'সবগুলো খাবার স্থান দেখুন' : 'See all dining'}</span>
               <ChevronRight className="size-4" />
@@ -169,11 +185,15 @@ export function DestinationListings({
               ))}
             </CardRow>
           ) : (
-            <p className="text-sm text-muted py-6">
-              {lang === 'bn'
-                ? 'নির্বাচিত স্পটে এই মুহূর্তে কোনো খাবার স্থান পাওয়া যায়নি।'
-                : 'No dining venues found for the selected spot filter.'}
-            </p>
+            <div className="glass-tile rounded-2xl p-5 text-sm text-muted">
+              {selectedFilterSpot !== 'all'
+                ? lang === 'bn'
+                  ? 'নির্বাচিত স্পটে এই মুহূর্তে কোনো খাবার স্থান পাওয়া যায়নি।'
+                  : 'No dining venues matched this spot filter. Try viewing all spots.'
+                : lang === 'bn'
+                  ? `${destination.nameBn || destination.name}-এ স্থানীয় রেস্তোরাঁ শীঘ্রই যুক্ত হচ্ছে।`
+                  : `Local dining kitchens in ${destination.name} are onboarding soon.`}
+            </div>
           )}
         </div>
       </div>

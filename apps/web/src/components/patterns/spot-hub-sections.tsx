@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { ArrowLeft, ChevronRight, ImageOff } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { IMAGERY_CREDIT, tileMosaic } from '@/lib/imagery';
+import { tileMosaic } from '@/lib/imagery';
 import { SERVICES, type ServiceKey } from '@/lib/services';
 
-/** Aerial imagery of the actual place, with its credit line. */
+/** Aerial imagery of the actual place. */
 export function AerialImage({
   latitude,
   longitude,
@@ -55,10 +55,6 @@ export function AerialImage({
       </div>
     </div>
   );
-}
-
-export function ImageCredit({ className }: { className?: string }) {
-  return <p className={cn('text-caption text-muted', className)}>{IMAGERY_CREDIT}</p>;
 }
 
 /** Photo or a quiet placeholder when there is none. Always 4:3 on cards. */
@@ -128,8 +124,8 @@ export function PageHeader({
         </Link>
       ) : null}
       <div className={cn('min-w-0 flex-1', visuallyHiddenOnDesktop && 'lg:sr-only')}>
-        <h1 className="truncate text-title-lg">{title}</h1>
-        {subtitle ? <p className="truncate text-body-sm text-muted">{subtitle}</p> : null}
+        <h1 className="text-title-lg">{title}</h1>
+        {subtitle ? <p className="mt-0.5 text-body-sm text-muted">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex flex-none items-center gap-1">{actions}</div> : null}
     </div>
@@ -179,7 +175,7 @@ export function ServiceTile({
       href={href}
       className="glass-card group flex min-h-24 flex-col justify-between gap-3 rounded-2xl p-3 transition-all hover:-translate-y-0.5 hover:border-primary/50 md:p-4"
     >
-      <span className="grid size-11 place-items-center rounded-full bg-primary-soft text-primary group-hover:bg-surface">
+      <span className="grid size-11 place-items-center rounded-full bg-primary-soft text-primary transition-colors group-hover:bg-action-bg group-hover:text-action-fg">
         <Icon aria-hidden className="size-6" />
       </span>
       <span>

@@ -79,39 +79,12 @@ export function HelpMenu({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-/** Screens where the floating Help button would cover the primary action. */
-function hidesHelpButton(pathname: string): boolean {
-  return (
-    pathname === '/' ||
-    /^\/d\/[^/]+$/.test(pathname) ||
-    pathname.startsWith('/checkout') ||
-    /^\/trips\/[^/]+/.test(pathname) ||
-    pathname.startsWith('/sunbeds/') ||
-    /^\/l\/[^/]+/.test(pathname) ||
-    pathname.startsWith('/help')
-  );
-}
-
+/**
+ * Help is docked in the top navigation bar on all screen sizes so a floating
+ * mobile FAB never overlaps cards, primary CTAs, or footer links.
+ */
 export function HelpButton() {
-  const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-
-  return (
-    <>
-      {!hidesHelpButton(pathname) ? (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-haspopup="dialog"
-          className="no-print fixed bottom-[calc(var(--bottombar-h)+16px+env(safe-area-inset-bottom))] right-4 z-40 inline-flex h-14 items-center gap-2 rounded-full bg-surface pl-4 pr-5 text-label text-fg shadow-soft ring-1 ring-line transition-transform hover:-translate-y-0.5 lg:hidden"
-        >
-          <LifeBuoy aria-hidden className="size-6 text-danger" />
-          Help
-        </button>
-      ) : null}
-      <HelpSheet open={open} onClose={() => setOpen(false)} />
-    </>
-  );
+  return null;
 }
 
 export function HelpSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -122,8 +95,14 @@ export function HelpSheet({ open, onClose }: { open: boolean; onClose: () => voi
   );
 }
 
-/** Top-bar Help item on expanded screens. */
-export function HelpTopButton({ className }: { className?: string } = {}) {
+/** Top-bar Help item across all screen sizes (compact icon on <600px, pill on >=600px). */
+export function HelpTopButton({
+  className,
+  compactOnMobile = false,
+}: {
+  className?: string;
+  compactOnMobile?: boolean;
+} = {}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -131,13 +110,16 @@ export function HelpTopButton({ className }: { className?: string } = {}) {
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
+        aria-label="Help"
+        title="Help"
         className={cn(
-          'inline-flex h-11 items-center gap-2 rounded-full border border-line px-4 text-label hover:bg-surface-alt',
+          'inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line text-label transition-colors hover:bg-surface-alt',
+          compactOnMobile ? 'w-11 px-0 sm:w-auto sm:px-4' : 'px-4',
           className,
         )}
       >
         <LifeBuoy aria-hidden className="size-5 text-danger" />
-        Help
+        <span className={compactOnMobile ? 'hidden sm:inline' : undefined}>Help</span>
       </button>
       <HelpSheet open={open} onClose={() => setOpen(false)} />
     </>

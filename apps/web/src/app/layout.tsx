@@ -7,7 +7,6 @@ import { LanguageProvider } from '@/components/patterns/language';
 import { ToastProvider } from '@/components/ui/toast';
 import { LANG_COOKIE, parseLanguage } from '@/lib/i18n';
 import { getDemoUsers, getViewer } from '@/lib/session';
-import { THEME_COOKIE, parseTheme } from '@/lib/theme';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -51,22 +50,17 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f7f8f8' },
-    { media: '(prefers-color-scheme: dark)', color: '#0f1415' },
-  ],
+  themeColor: '#071316',
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const store = await cookies();
-  const theme = parseTheme(store.get(THEME_COOKIE)?.value);
   const lang = parseLanguage(store.get(LANG_COOKIE)?.value);
   const [viewer, accounts] = await Promise.all([getViewer(), getDemoUsers()]);
 
   return (
     <html
       lang={lang}
-      data-theme={theme === 'system' ? undefined : theme}
       className={`${inter.variable} ${hind.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >

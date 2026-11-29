@@ -47,7 +47,7 @@ export function LanguageSwitch({ overMedia = false }: { overMedia?: boolean }) {
     <div
       className={
         overMedia
-          ? 'inline-flex items-center rounded-full border border-white/35 bg-white/18 p-0.5 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]'
+          ? 'inline-flex items-center rounded-full border border-white/22 bg-[#071316]/72 p-0.5 backdrop-blur-md shadow-sm'
           : 'inline-flex items-center rounded-full border border-line bg-surface-alt p-0.5'
       }
       role="group"
@@ -62,9 +62,7 @@ export function LanguageSwitch({ overMedia = false }: { overMedia?: boolean }) {
           className={
             'min-h-8 rounded-full px-2.5 text-xs font-bold transition-colors ' +
             (lang === code
-              ? overMedia
-                ? 'bg-white text-ink'
-                : 'bg-action-bg text-action-fg'
+              ? 'bg-action-bg text-action-fg'
               : overMedia
                 ? 'text-white/80 hover:text-white'
                 : 'text-muted hover:text-fg')

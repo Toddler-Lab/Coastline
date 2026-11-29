@@ -59,8 +59,8 @@ export function FixedVideoBackdrop({
         style={{
           background:
             scrimVariant === 'destination'
-              ? 'linear-gradient(180deg, rgba(6,16,15,0.18) 0%, rgba(6,16,15,0.06) 45%, rgba(6,16,15,0.34) 100%)'
-              : 'linear-gradient(105deg, rgba(6,16,15,0.34) 0%, rgba(6,16,15,0.12) 45%, rgba(6,16,15,0.04) 100%), linear-gradient(180deg, rgba(6,16,15,0.14) 0%, rgba(6,16,15,0) 32%, rgba(6,16,15,0.36) 100%)',
+              ? 'linear-gradient(180deg, rgba(6,16,15,0.52) 0%, rgba(6,16,15,0.24) 45%, rgba(6,16,15,0.52) 100%)'
+              : 'linear-gradient(105deg, rgba(6,16,15,0.42) 0%, rgba(6,16,15,0.16) 45%, rgba(6,16,15,0.06) 100%), linear-gradient(180deg, rgba(6,16,15,0.2) 0%, rgba(6,16,15,0) 32%, rgba(6,16,15,0.42) 100%)',
         }}
       />
     </div>

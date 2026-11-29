@@ -109,8 +109,8 @@ export function BangladeshMapSection({
                   onClick={() => setSelectedId(zone.id)}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
                     isSelected
-                      ? 'scale-105 shadow-md ring-2'
-                      : 'bg-surface/80 text-muted hover:bg-surface hover:text-fg'
+                      ? 'scale-105 shadow-md ring-2 ring-white/30'
+                      : 'glass-tile text-muted hover:bg-[var(--glass-tile-hover)] hover:text-fg'
                   }`}
                   style={
                     isSelected

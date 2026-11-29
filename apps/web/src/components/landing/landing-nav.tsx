@@ -127,7 +127,7 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
           {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
         </button>
 
-        <HelpTopButton className="dl-help-btn hidden sm:inline-flex" />
+        <HelpTopButton compactOnMobile className="dl-help-btn" />
 
         <div className="dl-lang hidden sm:flex" role="group" aria-label="Language">
           <button type="button" aria-pressed={lang === 'bn'} onClick={() => setLang('bn')}>

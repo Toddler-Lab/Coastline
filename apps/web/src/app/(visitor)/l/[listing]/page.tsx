@@ -21,6 +21,7 @@ import { serverApi } from '@/lib/api';
 import { getViewer } from '@/lib/session';
 import { apiErrorMessage, isNotFound } from '@/lib/places-server';
 import { listingHref, parseListingId } from '@/lib/places';
+import { venueFallbackImage } from '@/lib/imagery';
 import { SaveButton } from '@/components/patterns/save-button';
 import { formatDistance, formatMoney, hoursRange, slotLabel } from '@/lib/format';
 import { VENUE_KIND_LABELS } from '@/lib/dining/admin';
@@ -349,7 +350,7 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
           <HelpLink />
         </>
       }
-      gallery={<Gallery images={venue.imageUrl ? [venue.imageUrl] : []} alt={venue.name} />}
+      gallery={<Gallery images={[venue.imageUrl || venueFallbackImage(venue)]} alt={venue.name} />}
       bookingCard={card}
       bookingBar={
         primary ? (

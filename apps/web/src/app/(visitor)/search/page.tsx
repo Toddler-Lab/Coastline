@@ -58,7 +58,7 @@ export default async function SearchPage({
               title="Discover destinations, stays & experiences"
               body="Search across Bangladesh — find hotels, dining venues, sunbeds, and scenic viewpoints."
             />
-            <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+            <div className="glass-card rounded-2xl p-5">
               <p className="text-xs font-bold uppercase tracking-wider text-muted">
                 Popular Searches
               </p>
@@ -75,7 +75,7 @@ export default async function SearchPage({
                   <Link
                     key={term}
                     href={`/search?q=${encodeURIComponent(term)}`}
-                    className="rounded-full bg-surface-alt px-3.5 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
+                    className="glass-tile rounded-full px-3.5 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
                   >
                     {term}
                   </Link>
@@ -110,7 +110,7 @@ export default async function SearchPage({
                       <li key={entry.href + entry.label}>
                         <Link
                           href={entry.href}
-                          className="group flex min-h-16 items-center gap-3.5 rounded-2xl border border-line bg-surface p-3.5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+                          className="glass-card group flex min-h-16 items-center gap-3.5 rounded-2xl p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
                         >
                           <span className="grid size-11 flex-none place-items-center rounded-xl bg-primary/10 text-primary transition-transform group-hover:scale-105">
                             <Icon aria-hidden className="size-5" />

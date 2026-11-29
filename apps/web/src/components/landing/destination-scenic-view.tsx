@@ -10,7 +10,6 @@ import {
   type DroneSpot,
 } from '@/lib/scenic-places-data';
 import { useLanguage } from '@/components/patterns/language';
-import { MediaCreditsList } from '@/components/patterns/media-credits';
 import { FlyTransitionListener } from './fly-transition';
 import { FixedVideoBackdrop } from './fixed-video-backdrop';
 import { DestinationHero } from './destination-hero';
@@ -129,7 +128,7 @@ export function DestinationDroneView({ destination, inventory, slug }: Destinati
           onToggleLite={toggleLiteMode}
         />
 
-        <div className="dl-glass-feed space-y-5">
+        <div className="dl-glass-feed mt-5 space-y-5">
           <ScrollReveal lite={liteMode}>
             <div className="dl-glass-panel mx-auto max-w-[1280px] rounded-3xl">
               <DestinationSpotHub
@@ -168,10 +167,6 @@ export function DestinationDroneView({ destination, inventory, slug }: Destinati
               <DestinationSupport destination={destination} nextDest={nextDest} lang={lang} />
             </div>
           </ScrollReveal>
-
-          <section className="dl-glass-panel mx-auto max-w-[1280px] rounded-3xl px-6 py-6">
-            <MediaCreditsList />
-          </section>
         </div>
       </div>
     </div>

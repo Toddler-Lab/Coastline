@@ -1,9 +1,7 @@
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
 import {
   Briefcase,
   CircleHelp,
-  Compass,
   FileText,
   Info,
   Languages,
@@ -13,17 +11,14 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { getViewer } from '@/lib/session';
-import { THEME_COOKIE, parseTheme } from '@/lib/theme';
-import { Avatar, Card } from '@/components/ui/display';
+import { Avatar } from '@/components/ui/display';
 import { PageHeader, RowLink } from '@/components/patterns/spot-hub-sections';
-import { ThemeChoice } from '@/components/patterns/theme-choice';
 import { WorkspaceSwitcher } from '@/components/patterns/workspace-switcher';
 
 export const metadata: Metadata = { title: 'Profile | Coastline' };
 
 export default async function ProfilePage() {
   const viewer = await getViewer();
-  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
   const user = viewer.user;
 
   return (
@@ -35,8 +30,8 @@ export default async function ProfilePage() {
       />
 
       <div className="space-y-6">
-        {/* 2026 User Identity Terminal */}
-        <div className="relative overflow-hidden rounded-3xl border border-line bg-surface p-6 shadow-xl">
+        {/* User Identity Card */}
+        <div className="glass-card relative overflow-hidden rounded-3xl p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
               <div className="relative">
@@ -48,7 +43,7 @@ export default async function ProfilePage() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h2 className="text-xl font-extrabold text-fg">{user?.name ?? 'Guest Visitor'}</h2>
-                  <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                  <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary">
                     {user?.role ?? 'TOURIST'}
                   </span>
                 </div>
@@ -60,15 +55,15 @@ export default async function ProfilePage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 self-start rounded-full bg-surface-alt px-3 py-1.5 text-xs text-muted">
-              <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+            <div className="glass-tile flex items-center gap-2 self-start rounded-full px-3 py-1.5 text-xs text-muted">
+              <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
               <span>Session Active</span>
             </div>
           </div>
         </div>
 
         {/* Demo Persona Workspace Switcher */}
-        <section aria-labelledby="switch-title" className="rounded-3xl border border-line bg-surface p-6 shadow-sm">
+        <section aria-labelledby="switch-title" className="glass-card rounded-3xl p-6">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h2 id="switch-title" className="text-base font-bold text-fg flex items-center gap-2">
@@ -83,20 +78,19 @@ export default async function ProfilePage() {
           <WorkspaceSwitcher current="visitor" />
         </section>
 
-        {/* System Settings & Display Theme */}
-        <section aria-labelledby="settings-title" className="rounded-3xl border border-line bg-surface p-6 shadow-sm">
+        {/* System Settings & Language */}
+        <section aria-labelledby="settings-title" className="glass-card rounded-3xl p-6">
           <h2 id="settings-title" className="text-base font-bold text-fg flex items-center gap-2 mb-4">
             <Sparkles className="size-4 text-primary" />
-            Appearance & System
+            Language & Experience
           </h2>
-          <div className="space-y-4">
-            <ThemeChoice initial={theme} />
-            <div className="flex items-start gap-3 rounded-2xl bg-surface-alt p-4">
-              <Languages aria-hidden className="mt-0.5 size-5 flex-none text-muted" />
+          <div className="space-y-3">
+            <div className="glass-tile flex items-start gap-3 rounded-2xl p-4">
+              <Languages aria-hidden className="mt-0.5 size-5 flex-none text-primary" />
               <div>
                 <p className="text-xs font-bold text-fg">Language & Script</p>
                 <p className="text-xs text-muted mt-0.5">
-                  English (International) & <span lang="bn" className="font-semibold text-fg">বাংলা (বাংলাদেশ)</span>. Toggle using the language switch in the top bar.
+                  English (International) & <span lang="bn" className="font-semibold text-fg">বাংলা (বাংলাদেশ)</span>. Toggle anytime using the বাং / EN switch in the navigation bar or menu.
                 </p>
               </div>
             </div>

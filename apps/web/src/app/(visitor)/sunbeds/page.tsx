@@ -103,8 +103,8 @@ export default async function SunbedsHubPage() {
                       <Umbrella className="size-10" />
                     </div>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
-                  <span className="absolute left-3 top-3 rounded-full bg-emerald-500/90 px-3 py-1 text-xs font-bold text-white shadow-md backdrop-blur-md">
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
+                  <span className="absolute left-3 top-3 rounded-full border border-white/20 bg-[#071316]/80 px-3 py-1 text-xs font-bold text-success backdrop-blur-md shadow-sm">
                     {point.freeBeds} Free Now
                   </span>
                   <div className="absolute inset-x-0 bottom-0 p-4 text-white">

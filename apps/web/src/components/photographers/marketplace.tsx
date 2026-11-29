@@ -25,7 +25,6 @@ import { Avatar, Card, DetailRows, Money, Rating } from '@/components/ui/display
 import { Field, Input, Select, TextArea } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import { cn } from '@/lib/cn';
-import { MEDIA_CREDITS } from '@/lib/media-credits';
 import {
   estimatedTotal,
   galleryImages,
@@ -442,7 +441,10 @@ export function PhotographerMarketplace() {
                       alt={`${p.spot} destination inspiration for ${p.style.toLowerCase()} photography`}
                     />
                     <div className="absolute left-4 top-4">
-                      <Badge tone="primary">
+                      <Badge
+                        tone="primary"
+                        className="border border-white/20 bg-[#071316]/82 text-primary backdrop-blur-md shadow-sm"
+                      >
                         <ShieldCheck aria-hidden className="size-3.5" /> Demo verified
                       </Badge>
                     </div>
@@ -456,14 +458,14 @@ export function PhotographerMarketplace() {
                             : [...saved, p.id],
                         )
                       }
-                      className="glass-card absolute right-4 top-4 grid size-11 place-items-center rounded-full text-primary"
+                      className="absolute right-4 top-4 grid size-11 place-items-center rounded-full border border-white/20 bg-[#071316]/78 text-primary backdrop-blur-md hover:bg-[#071316]/92"
                     >
                       <Heart
                         aria-hidden
                         className={cn('size-5', saved.includes(p.id) && 'fill-current')}
                       />
                     </button>
-                    <span className="glass-card absolute bottom-4 left-4 rounded-full px-3 py-1.5 text-body-sm">
+                    <span className="absolute bottom-4 left-4 rounded-full border border-white/20 bg-[#071316]/82 px-3 py-1.5 text-body-sm text-white backdrop-blur-md">
                       {p.specialty}
                     </span>
                   </div>
@@ -1116,34 +1118,6 @@ export function PhotographerMarketplace() {
           </div>
         ))}
       </section>
-      <details className="text-body-sm text-muted">
-        <summary className="min-h-11 cursor-pointer py-3">
-          Destination image credits · illustrative portfolios
-        </summary>
-        <ul className="space-y-2">
-          {MEDIA_CREDITS.filter((c) =>
-            [
-              ...galleryImages,
-              'sylhet_tea',
-              'sylhet_jaflong',
-              'rangamati_kaptai_lake',
-              'rangamati_kaptai_islands',
-            ].some((name) => c.file.includes(name)),
-          ).map((c) => (
-            <li key={c.file}>
-              <a
-                className="text-primary underline"
-                href={c.source_url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {c.source_title}
-              </a>{' '}
-              · {c.author} · {c.license}
-            </li>
-          ))}
-        </ul>
-      </details>
 
       <Sheet
         open={profile !== null}

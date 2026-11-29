@@ -70,8 +70,8 @@ function SunbedPointCard({ point }: { point: BeachPointSummary }) {
             <h2 className="text-base font-bold text-fg transition-colors group-hover:text-primary">
               {point.name}
             </h2>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-              <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-0.5 text-xs font-semibold text-success">
+              <span className="size-1.5 rounded-full bg-success animate-pulse" />
               {point.freeBeds} free
             </span>
           </div>
@@ -273,14 +273,14 @@ export function ServiceListView({
             return (
               <li
                 key={pkg.id}
-                className="group flex flex-col justify-between rounded-3xl border border-line bg-surface p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
+                className="glass-card group flex flex-col justify-between rounded-3xl p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+                    <span className="grid size-12 place-items-center rounded-2xl bg-primary/12 text-primary">
                       <Icon className="size-6" />
                     </span>
-                    <span className="rounded-full bg-surface-alt px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-muted">
+                    <span className="glass-tile rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-muted">
                       {pkg.badge}
                     </span>
                   </div>
@@ -304,7 +304,7 @@ export function ServiceListView({
                   </p>
                   <Link
                     href={pkg.href}
-                    className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-action-bg px-4 py-2 text-xs font-bold text-action-fg shadow-md transition-all hover:bg-action-bg/90"
+                    className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-action-bg px-4 py-2 text-xs font-bold text-action-fg shadow-md transition-all hover:bg-[#148f85]"
                   >
                     {pkg.cta} <ArrowRight className="size-3.5" />
                   </Link>
@@ -313,7 +313,7 @@ export function ServiceListView({
             );
           })}
         </ul>
-        <div className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-4 text-xs text-muted">
+        <div className="glass-card flex items-start gap-3 rounded-2xl p-4 text-xs text-muted">
           <ShieldCheck className="size-4 flex-none text-primary mt-0.5" />
           <div>
             <span className="font-bold text-fg">Sealed Bids & Identity Verified:</span>{' '}

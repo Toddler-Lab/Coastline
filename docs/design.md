@@ -55,52 +55,46 @@ Bright, photo-led and calm. Photography of the actual places carries the emotion
 around it stays quiet: white and soft-grey surfaces, one deep teal brand colour, and a per-destination
 accent that tints hero areas and selected states. Shapes are soft but not bubbly.
 
-Avoid: neon, stock tropical imagery, dense dashboards on visitor pages. Dual-theme luminous glass
-surfaces (`glass-surface`, `glass-card`, `glass-chrome`, `glass-rim`) and localized legibility
-gradients are used on visitor Hub pages (`/`, `/d/[destination]`, `/d/[destination]/s/[spot]`),
-shared visitor chrome (`LandingNav`, `BottomBar`, `SiteFooter`), and discovery directories
-(`/destinations`, `/stays`, `/dining`, `/sunbeds`, `/photographers` over `.coastal-mesh`) while
-keeping checkout flows and provider/desk/admin workspaces solid for task speed (ADR-003). Uppercase
-technical labels are allowed only in the decorative drone HUD.
+Avoid: neon, stock tropical imagery, dense dashboards on visitor pages. A single unified Deep Oceanic Dark Glass theme applies across the platform: smoked luminous glass surfaces (`glass-panel`, `glass-card`, `glass-tile`) over scenic video backdrops on Hub pages (`/`, `/d/[destination]`, `/d/[destination]/s/[spot]`) and over the ambient `.coastal-mesh` aurora gradient on all other visitor pages, paired with persistent smoked-glass chrome (`LandingNav`, `BottomBar`, `SiteFooter`), while checkout flows and staff portals (`/provider`, `/desk`, `/admin`) use matching solid deep oceanic slate tokens for task speed (ADR-003). Uppercase technical labels are allowed only in the decorative drone HUD.
 
 ### 3.2 Colour roles
 
 Components use role tokens only, never raw values (`apps/web/src/app/globals.css` implements
-`text` as `--fg` and `border` as `--line`; visitor layout also loads `drone-landing.css` under
-`.drone-landing-scope`).
+`text` as `--fg` and `border` as `--line`; visitor layout also loads `scenic-landing.css` under
+`.drone-landing-scope`). Coastline uses one unified dark-oceanic glass palette across all screens.
 
-| Role | Light | Dark | Use |
-|---|---|---|---|
-| `bg` | `#F7F8F8` | `#0F1415` | Page background |
-| `surface` | `#FFFFFF` | `#171D1E` | Cards, sheets, bars |
-| `surface-alt` | `#EEF2F2` | `#1F2728` | Filled inputs, chips, skeletons |
-| `text` | `#121A1C` | `#E8EEEE` | Primary text |
-| `muted` | `#56656A` | `#9AABAE` | Secondary text, captions |
-| `border` | `#DDE3E4` | `#2C3638` | Dividers, outlines |
-| `primary` | `#0E6E6A` | `#5FD0C6` | Brand, primary buttons, links, selection |
-| `on-primary` | `#FFFFFF` | `#00302D` | Text on primary |
-| `action-bg` | `#0E6E6A` | `#08403D` | Filled actions and selected controls |
-| `action-fg` | `#FFFFFF` | `#E8EEEE` | Text and icons on filled actions |
-| `primary-soft` | `#DDF2EF` | `#123B39` | Selected chip, active tab background |
-| `accent` | per destination | per destination | Hero tint, destination badge |
-| `success` | `#1E7B3A` | `#7BD88F` | Confirmed, available |
-| `warn` | `#9A5B00` | `#F2C46D` | Caution alerts, pending |
-| `danger` | `#B3261E` | `#FF8A80` | Errors, emergency, cancelled |
-| `info` | `#1F5FA8` | `#8DB8F2` | Informational alerts |
-| `scrim` | `rgb(0 0 0 / 0.45)` | `rgb(0 0 0 / 0.6)` | Behind sheets and dialogs |
+| Role | Value | Use |
+|---|---|---|
+| `bg` | `#071316` | Page background |
+| `surface` | `#0E1E22` | Elevated solid panels, checkout, staff workspaces |
+| `surface-alt` | `#162B30` | Filled inputs, chips, skeletons |
+| `text` | `#EEF5F5` | Primary text |
+| `muted` | `#9EB5B8` | Secondary text, captions |
+| `border` | `rgb(255 255 255 / 0.12)` | Dividers, outlines |
+| `primary` | `#38D6C7` | Brand links, active indicators, focus rings |
+| `on-primary` | `#042825` | Text on primary |
+| `action-bg` | `#0F766E` | Filled actions and selected controls |
+| `action-fg` | `#FFFFFF` | Text and icons on filled actions |
+| `primary-soft` | `rgb(56 214 199 / 0.14)` | Selected chip, active tab background |
+| `accent` | per destination | Hero tint, destination badge |
+| `success` | `#5CE082` | Confirmed, available |
+| `warn` | `#F3C15A` | Caution alerts, pending |
+| `danger` | `#FF7B72` | Errors, emergency, cancelled |
+| `info` | `#7BB4FF` | Informational alerts |
+| `scrim` | `rgb(2 8 10 / 0.72)` | Behind sheets and dialogs |
 
 Destination accents, chosen by the operator per destination:
 
-| Accent | Light | Dark | Typical destination |
-|---|---|---|---|
-| `SEA` | `#0B7A8F` | `#6FD3E6` | Cox's Bazar, Kuakata, Saint Martin's |
-| `FOREST` | `#2F7D32` | `#8FD694` | Sylhet, Sundarbans |
-| `LAKE` | `#2457A6` | `#93B7F0` | Rangamati, Kaptai |
-| `HILL` | `#8A5A1F` | `#E3B474` | Bandarban, Khagrachari |
-| `HERITAGE` | `#8E3B46` | `#EBA2AB` | Old Dhaka, Paharpur, Bagerhat |
-| `NEUTRAL` | `#4F5B62` | `#B2BEC4` | Anything else |
+| Accent | Value | Typical destination |
+|---|---|---|
+| `SEA` | `#38D6C7` | Cox's Bazar, Kuakata, Saint Martin's |
+| `FOREST` | `#6EE7B7` | Sylhet, Sundarbans |
+| `LAKE` | `#7DD3FC` | Rangamati, Kaptai |
+| `HILL` | `#FBBF24` | Bandarban, Khagrachari |
+| `HERITAGE` | `#FDA4AF` | Old Dhaka, Paharpur, Bagerhat |
+| `NEUTRAL` | `#9EB5B8` | Anything else |
 
-All text on its background meets WCAG AA (4.5:1 body, 3:1 large text and icons) in both themes.
+All text on its background meets WCAG AA (4.5:1 body, 3:1 large text and icons).
 Status is never shown by colour alone: every status has a label and an icon.
 
 ### 3.3 Typography
@@ -136,7 +130,7 @@ Body text is never below 14 px. Bangla line height is 1.6 or more.
 ### 3.5 Imagery and icons
 
 - Photos are real images of the place, at 4:3 on cards and 16:9 or 21:9 on heroes, always with alt
-  text and a credit line where the licence requires it. Uploaded images are resized server side.
+  text. Uploaded images are resized server side.
 - Icons: Lucide, 20 px in body, 24 px in navigation, stroke 1.75. Each service type has one fixed
   icon used everywhere (tile, card badge, ticket, filter).
 
@@ -195,9 +189,9 @@ Bottom bar (compact and medium) or top bar (expanded): **Explore · Saved · Tri
 - **Profile** holds the account, language, theme, help centre, legal pages and the workspace
   switcher.
 
-The **Help button** is a floating round button (bottom right, above the bottom bar) on every
-visitor screen except checkout and ticket screens. It opens the Help sheet: Emergency, Lost and
-found, Report a problem, Help centre. On expanded screens Help is also a top-bar item.
+The **Help button** is docked in the top navigation bar across all screen sizes so it is always
+one tap away without overlapping cards, action bars, or footer links. It opens the Help sheet:
+Emergency, Lost and found, Report a problem, Help centre.
 
 The top bar on expanded screens holds: logo, destination switcher, search field, the five
 destinations, Help.
@@ -563,9 +557,8 @@ photos. Returns a reference; status appears in Trips, Reports.
 
 ### 7.13 Profile (`/profile`)
 
-Account details, language (Bangla, English), theme (system, light, dark), saved payment method
-labels (never credentials), workspace switcher, become a provider, help centre, about, terms,
-privacy.
+Account details, language (Bangla, English), saved payment method labels (never credentials),
+workspace switcher, become a provider, help centre, about, terms, privacy.
 
 ### 7.14 Provider portal
 
@@ -619,7 +612,7 @@ Patterns: `TopBar`, `BottomBar`, `Sidebar`, `WorkspaceSwitcher`, `DestinationSwi
 `NearbyList`, `LostItemCard`, `ClaimForm`, `ReportForm`, `DataTable` (responsive: cards on compact),
 `MetricCard`, `ApprovalDiff`, `ImageUploader`.
 
-Every component supports light and dark, Bangla text, keyboard use and a loading state.
+Every component supports Bangla text, keyboard use and a loading state.
 
 ## 9. Loading, empty, error and offline
 
@@ -669,5 +662,5 @@ and views that show a map. Images are served resized with `srcset` and lazy belo
   count, and the commission appears in admin finance.
 - Lost item: report, match, claim, hand over, all visible in Trips and the desk.
 - Help is reachable in one tap from every visitor screen.
-- Every page works at 320, 360, 768 and 1280 px, in light and dark, by keyboard, in Bangla and
-  English, and never scrolls sideways.
+- Every page works at 320, 360, 768 and 1280 px, by keyboard, in Bangla and English, and never
+  scrolls sideways.

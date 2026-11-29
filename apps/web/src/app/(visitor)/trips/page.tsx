@@ -69,8 +69,8 @@ export default async function TripsPage({
                 className={cn(
                   'inline-flex h-10 items-center gap-2 rounded-full px-4 text-xs font-semibold transition-all',
                   tab === item.id
-                    ? 'bg-action-bg text-action-fg shadow-md shadow-primary/20'
-                    : 'bg-surface-alt/70 text-muted hover:bg-surface-alt hover:text-fg',
+                    ? 'bg-action-bg text-action-fg shadow-md'
+                    : 'glass-tile text-muted hover:bg-[var(--glass-tile-hover)] hover:text-fg',
                 )}
               >
                 {item.label}

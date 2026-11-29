@@ -6,7 +6,6 @@ import type { SearchEntry } from '@/lib/search';
 import type { InventoryResult } from '@/lib/places-server';
 import { cn } from '@/lib/cn';
 import { useLanguage } from '@/components/patterns/language';
-import { MediaCreditsList } from '@/components/patterns/media-credits';
 import { DroneStage } from './scenic-hero';
 import { FixedVideoBackdrop } from './fixed-video-backdrop';
 import { DestinationsSection } from './destinations-section';
@@ -143,11 +142,6 @@ export function DroneLandingView({
               <LandingHelpSection lang={lang} />
             </div>
           </ScrollReveal>
-
-          {/* 9. Media attribution */}
-          <section className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl px-6 py-8">
-            <MediaCreditsList />
-          </section>
         </div>
       </div>
     </div>
