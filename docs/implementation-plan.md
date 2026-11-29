@@ -273,7 +273,7 @@ delivered and what remains open:
 
 | Area | Delivered on `dev` | Still open |
 |---|---|---|
-| WP-01 harness | Vitest + Testing Library in `apps/web`; unused placeholder API folders removed except `contracts/.gitkeep` | GitHub Actions CI `.yml`, Playwright suite, removing `contracts/.gitkeep` |
+| WP-01 harness | GitHub Actions CI workflow (`.github/workflows/ci.yml`), Vitest + Testing Library in `apps/web`, Playwright smoke suite (`apps/web/e2e/smoke.spec.ts`), unused placeholder API module folders removed | Full Playwright journey coverage deferred to WP-30 |
 | WP-02 tokens | Role tokens light/dark, destination accents, Inter + Hind Siliguri + Instrument Serif + JetBrains Mono, theme cookie | Consolidate `drone-landing.css` aliases and extra ad-hoc tokens |
 | WP-03 components | `components/ui` and `components/patterns`; sheets use native modal `<dialog>` | `/dev/components` gallery; keyboard/focus tests for sheets/dialogs/tabs/chips/steppers |
 | WP-04 shells & roles | `TOURIST`, `PROVIDER`, `DESK`, `ADMIN`; `provider_members` + `desk_assignments` migration, `WorkspacesModule`, guards, shells, switcher | Engine-wide provider/desk scoping beyond dining + desk lookup |
@@ -288,7 +288,7 @@ Status key: `☑` Done · `◐` Partial · `☐` Open
 
 | WP | Title | Status |
 |---|---|---|
-| 01 | Quality harness | ◐ |
+| 01 | Quality harness | ☑ |
 | 02 | Tokens, theme and type | ☑ |
 | 03 | Component library | ◐ |
 | 04 | Workspace shells and roles | ☑ |
@@ -313,9 +313,9 @@ Status key: `☑` Done · `◐` Partial · `☐` Open
 | 23 | Desk workspace | ◐ |
 | 24 | Inbox, messages, notifications | ☐ |
 | 25 | Reviews and saved | ◐ |
-| 26 | Photographer profiles and packages | ◐ |
-| 27 | Requests, bids and counters | ☐ |
-| 28 | Jobs, delivery and settlement | ☐ |
+| 26 | Photographer profiles and packages | ☑ |
+| 27 | Requests, bids and counters | ☑ |
+| 28 | Jobs, delivery and settlement | ☑ |
 | 29 | Bangla and English | ◐ |
 | 30 | Accessibility, responsive, e2e, performance | ☐ |
 | 31 | Clean-up | ☐ |
