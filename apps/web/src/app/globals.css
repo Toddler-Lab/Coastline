@@ -1,0 +1,711 @@
+@import 'tailwindcss';
+@import './scenic-landing.css';
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+/*
+ * Coastline v2 design tokens — Single Unified Deep Oceanic Dark Glass theme.
+ * Components use these role tokens only, never raw colour values.
+ */
+
+:root {
+  color-scheme: dark;
+  --bg: #071316;
+  --surface: #0e1e22;
+  --surface-alt: #162b30;
+  --fg: #eef5f5;
+  --muted: #9eb5b8;
+  --line: rgb(255 255 255 / 0.12);
+  --primary: #38d6c7;
+  --primary-ink: #042825;
+  --on-primary: #042825;
+  --action-bg: #0f766e;
+  --action-fg: #ffffff;
+  --primary-soft: rgb(56 214 199 / 0.14);
+  --sun: #f3c15a;
+  --sun-ink: #f3c15a;
+  --cream: #f7e6c4;
+
+  /* Single-tier + inset smoked glassmorphism tokens */
+  --glass: rgb(7 18 21 / 0.56);
+  --glass-strong: rgb(7 18 21 / 0.78);
+  --glass-border: rgb(255 255 255 / 0.16);
+  --glass-surface: rgb(9 23 27 / 0.66);
+  --glass-card: rgb(13 30 35 / 0.72);
+  --glass-card-hover: rgb(18 40 46 / 0.84);
+  --glass-tile: rgb(255 255 255 / 0.045);
+  --glass-tile-hover: rgb(255 255 255 / 0.085);
+  --glass-chrome: rgb(7 18 21 / 0.72);
+  --glass-chrome-scrolled: rgb(6 16 19 / 0.94);
+  --glass-rim: rgb(255 255 255 / 0.16);
+  --glass-edge: rgb(255 255 255 / 0.13);
+  --glass-shadow: 0 22px 56px rgb(0 0 0 / 0.42);
+  --glass-card-shadow: 0 14px 36px rgb(0 0 0 / 0.3);
+
+  --on-media: #ffffff;
+  --on-media-muted: rgb(255 255 255 / 0.88);
+  --ink: #071316;
+  --ink-2: #b9ccce;
+  --coral: #e2603f;
+  --accent-sea-alt: #38bdf8;
+  --accent-forest-alt: #4ade80;
+  --accent-lake-alt: #60a5fa;
+  --accent-hill-alt: #eab308;
+  --accent-mangrove: #34d399;
+  --primary-hover: #148f85;
+  --on-primary-dark: #042825;
+  --danger-deep: rgb(127 29 29 / 0.48);
+  --danger-hover: #991b1b;
+  --danger-bright: #ff5c4d;
+  --danger-soft-fg: #ffb4a3;
+  --sun-soft-bg: rgb(62 42 12 / 0.72);
+  --sun-soft-border: rgb(243 193 90 / 0.34);
+  --sun-soft-fg: #f7deb0;
+  --sun-soft-bg-dark: rgb(42 29 9 / 0.76);
+  --stage-scrim:
+    linear-gradient(
+      180deg,
+      rgba(5, 14, 16, 0.58) 0%,
+      rgba(5, 14, 16, 0.12) 28%,
+      rgba(5, 14, 16, 0.14) 54%,
+      rgba(5, 14, 16, 0.82) 100%
+    ),
+    radial-gradient(120% 90% at 50% 40%, transparent 50%, rgba(0, 0, 0, 0.48) 100%);
+  --success: #5ce082;
+  --warn: #f3c15a;
+  --danger: #ff7b72;
+  --info: #7bb4ff;
+  --scrim: rgb(2 8 10 / 0.72);
+  --shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+
+  --accent-sea: #38d6c7;
+  --accent-forest: #6ee7b7;
+  --accent-lake: #7dd3fc;
+  --accent-hill: #fbbf24;
+  --accent-heritage: #fda4af;
+  --accent-neutral: #9eb5b8;
+  --accent: var(--accent-sea);
+
+  --topbar-h: 64px;
+  --bottombar-h: 64px;
+}
+
+/* Destination accent, set by the operator per destination. */
+[data-accent='SEA'] {
+  --accent: var(--accent-sea);
+}
+[data-accent='FOREST'] {
+  --accent: var(--accent-forest);
+}
+[data-accent='LAKE'] {
+  --accent: var(--accent-lake);
+}
+[data-accent='HILL'] {
+  --accent: var(--accent-hill);
+}
+[data-accent='HERITAGE'] {
+  --accent: var(--accent-heritage);
+}
+[data-accent='NEUTRAL'] {
+  --accent: var(--accent-neutral);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-alt: var(--surface-alt);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-ink: var(--primary-ink);
+  --color-on-primary: var(--on-primary);
+  --color-action-bg: var(--action-bg);
+  --color-action-fg: var(--action-fg);
+  --color-primary-soft: var(--primary-soft);
+  --color-sun: var(--sun);
+  --color-sun-ink: var(--sun-ink);
+  --color-cream: var(--cream);
+  --color-accent: var(--accent);
+  --color-success: var(--success);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-scrim: var(--scrim);
+
+  --font-sans: var(--font-inter), var(--font-hind), system-ui, sans-serif;
+  --font-bangla: var(--font-hind), var(--font-inter), system-ui, sans-serif;
+  --font-serif: var(--font-instrument), Georgia, serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Menlo, Consolas, monospace;
+  --font-mono-hud: var(--font-jetbrains), ui-monospace, monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+
+  --shadow-soft: var(--shadow);
+}
+
+/* Compact < 600, medium 600-1023, expanded >= 1024 (design.md 4). */
+@theme {
+  --breakpoint-md: 37.5rem;
+  --breakpoint-lg: 64rem;
+}
+
+/* Type scale (design.md 3.3). */
+@utility text-display {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  @media (width >= 1024px) {
+    font-size: 40px;
+    line-height: 48px;
+  }
+}
+@utility text-title-lg {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+@utility text-title {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+@utility text-title-sm {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+@utility text-body {
+  font-size: 16px;
+  line-height: 24px;
+}
+@utility text-body-sm {
+  font-size: 14px;
+  line-height: 20px;
+}
+@utility text-label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+@utility text-caption {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Page side margins 16 / 24 / 32 and the 1200 content width (design.md 3.4). */
+@utility page {
+  width: 100%;
+  max-width: 1264px;
+  margin-inline: auto;
+  padding-inline: 16px;
+  @media (width >= 600px) {
+    padding-inline: 24px;
+  }
+  @media (width >= 1024px) {
+    padding-inline: 32px;
+  }
+}
+
+/* Horizontal rows that bleed to the screen edge on phones. */
+@utility bleed-row {
+  margin-inline: -16px;
+  padding-inline: 16px;
+  scroll-padding-inline: 16px;
+  @media (width >= 600px) {
+    margin-inline: -24px;
+    padding-inline: 24px;
+    scroll-padding-inline: 24px;
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: calc(var(--topbar-h) + 84px);
+    overflow-x: clip;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 24px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+
+  :lang(bn) {
+    font-family: var(--font-bangla);
+    line-height: 1.65;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--primary-soft);
+    color: var(--fg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  dialog {
+    color: var(--fg);
+  }
+
+  dialog::backdrop {
+    background: var(--scrim);
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sheets: bottom sheet on compact screens, centred dialog from 1024. */
+.sheet {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: calc(100dvh - 48px);
+  border-radius: 20px 20px 0 0;
+  padding: 0;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-chrome-scrolled);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    var(--glass-shadow);
+}
+.sheet[open] {
+  animation: sheet-up 220ms ease-out;
+}
+@media (width >= 1024px) {
+  .sheet {
+    margin: auto;
+    max-width: 560px;
+    border-radius: 20px;
+  }
+  .sheet[open] {
+    animation: fade-in 180ms ease-out;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 200ms ease-out;
+}
+
+.skeleton {
+  background: var(--surface-alt);
+  border-radius: 8px;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------------------------------------------------------------- Map ---- */
+
+.maplibregl-map {
+  font-family: var(--font-sans);
+}
+
+.maplibregl-ctrl-attrib {
+  font-size: 11px;
+}
+
+.maplibregl-ctrl-group {
+  border-radius: 12px !important;
+  overflow: hidden;
+}
+
+.maplibregl-ctrl-group button {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+.point-marker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.point-marker__pin {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--fg);
+  border: 2px solid var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: var(--shadow);
+}
+
+.point-marker__card {
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--fg);
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+}
+
+.point-marker[aria-pressed='true'] .point-marker__pin,
+.point-marker:hover .point-marker__pin {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.bed-marker {
+  min-width: 44px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  border: 2px solid var(--success);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+
+.bed-marker--selected {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.bed-marker--mine {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  border-style: dashed;
+}
+
+.bed-marker--booked {
+  background: var(--surface-alt);
+  border-color: var(--danger);
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.bed-marker--off {
+  background: var(--surface-alt);
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.bed-marker:disabled {
+  cursor: not-allowed;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Drone landing immersive utilities (DL-02, ADR-003) */
+@utility text-display-xl {
+  font-size: clamp(46px, 7.4vw, 112px);
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  font-weight: 800;
+}
+
+@utility text-display-dest {
+  font-size: clamp(56px, 9vw, 150px);
+  line-height: 0.88;
+  letter-spacing: -0.05em;
+  font-weight: 800;
+}
+
+@utility glass-panel {
+  background: var(--glass-surface);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    var(--glass-shadow);
+}
+
+@utility glass-card {
+  background: var(--glass-card);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    var(--glass-card-shadow);
+}
+
+@utility glass-tile {
+  background: var(--glass-tile);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+/* Prevent double-blur glass-on-glass when cards sit inside a smoked glass panel */
+.dl-glass-panel .glass-card,
+.glass-panel .glass-card {
+  background: var(--glass-tile);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+.dl-glass-panel .glass-card:hover,
+.glass-panel .glass-card:hover {
+  background: var(--glass-tile-hover);
+}
+
+@utility glass-nav {
+  background: var(--glass-chrome);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    0 12px 32px rgb(0 0 0 / 0.34);
+}
+
+@utility coastal-mesh {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(80% 55% at 10% 0%, rgb(56 214 199 / 0.14) 0%, transparent 65%),
+    radial-gradient(65% 50% at 90% 10%, rgb(36 112 196 / 0.18) 0%, transparent 62%),
+    radial-gradient(60% 50% at 50% 95%, rgb(243 193 90 / 0.07) 0%, transparent 65%);
+  background-attachment: fixed;
+}
+
+@keyframes drone {
+  0% {
+    transform: scale(1.12) translate3d(-2%, 1.5%, 0) rotate(-0.6deg);
+  }
+  100% {
+    transform: scale(1.02) translate3d(2%, -1.5%, 0) rotate(0.5deg);
+  }
+}
+
+@keyframes dive {
+  from {
+    transform: scale(1.45) translate3d(0, 4%, 0) rotate(-2deg);
+    filter: blur(6px) saturate(1.3);
+  }
+  to {
+    transform: scale(1.12) translate3d(-2%, 1.5%, 0) rotate(-0.6deg);
+    filter: none;
+  }
+}
+
+@keyframes reveal-circle {
+  to {
+    clip-path: circle(150% at var(--cx, 50%) var(--cy, 50%));
+  }
+}
+
+@keyframes mist-drift {
+  to {
+    transform: translate3d(18%, -4%, 0);
+  }
+}
+
+@keyframes hud-blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes text-swap {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: none;
+  }
+}
+
+@keyframes pin-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+@keyframes bar-fill {
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes scroll-cue {
+  0% {
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+  50% {
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+  51% {
+    transform-origin: bottom;
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+}
+
+@keyframes card-swap-in {
+  from {
+    opacity: 0;
+    transform: scale(1.15);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: none;
+  }
+}
+
+.animate-drone {
+  animation: drone 22s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.animate-dive {
+  animation: dive 1.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-reveal {
+  clip-path: circle(0% at var(--cx, 50%) var(--cy, 50%));
+  animation: reveal-circle 1.5s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+}
+
+.animate-mist {
+  animation: mist-drift 40s linear infinite alternate;
+}
+
+.animate-swap {
+  animation: text-swap 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-blink {
+  animation: hud-blink 1.2s steps(2) infinite;
+}
+
+.animate-pulse-ring {
+  animation: pin-pulse 2.4s ease-out infinite;
+}
+
+.animate-card-in {
+  animation: card-swap-in 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
