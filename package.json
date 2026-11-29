@@ -16,6 +16,7 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r --if-present test",
+    "test:e2e": "pnpm --filter @coastline/web test:e2e",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,yaml,yml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,yaml,yml}\"",
     "db:up": "node scripts/db-up.mjs",
