@@ -84,6 +84,9 @@ async function load(ref: string): Promise<Loaded | { error: string } | null> {
       const job = await serverApi<PhotoJobDto>(`/photo-jobs/${path}`, viewer.userId);
       return { kind, job, trip: photoJobToTrip(job) };
     }
+    if (kind === 'activity') {
+      return null;
+    }
     const food = await serverApi<FoodOrderDto>(`/dining/food-orders/${path}`, viewer.userId);
     return { kind, food, trip: foodOrderToTrip(food) };
   } catch (error) {

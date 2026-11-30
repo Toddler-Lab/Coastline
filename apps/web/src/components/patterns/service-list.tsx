@@ -17,6 +17,8 @@ import { formatMoney, hoursRange, slotLabel } from '@/lib/format';
 import { findDroneSpot } from '@/lib/scenic-places-data';
 import { ChipLink, ChipRow } from '@/components/ui/chip';
 import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
+import { ActivityCard } from '@/components/activities/activity-card';
+import { getActivitiesByCategory } from '@/lib/activities-data';
 import { HotelCard, VenueCard } from './listing-cards';
 import { AerialImage, PageHeader } from './spot-hub-sections';
 
@@ -322,9 +324,35 @@ export function ServiceListView({
         </div>
       </div>
     );
+  } else if (
+    service === 'tours' ||
+    service === 'rides' ||
+    service === 'boats' ||
+    service === 'tickets'
+  ) {
+    const items = getActivitiesByCategory(service, destination.slug, spotFilter).sort((a, b) =>
+      sort === 'price' ? a.priceMinor - b.priceMinor : b.rating - a.rating,
+    );
+    count = items.length;
+    body = (
+      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((item, idx) => (
+          <li key={item.slug}>
+            <ActivityCard activity={item} index={idx} />
+          </li>
+        ))}
+      </ul>
+    );
   }
 
-  const sortable = (service === 'stay' || service === 'food') && count > 1;
+  const sortable =
+    (service === 'stay' ||
+      service === 'food' ||
+      service === 'tours' ||
+      service === 'rides' ||
+      service === 'boats' ||
+      service === 'tickets') &&
+    count > 1;
 
   return (
     <div className="page pb-24" data-accent={destination.accent}>

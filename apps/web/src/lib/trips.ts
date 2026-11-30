@@ -1,5 +1,6 @@
 import type {
   FoodOrderDto,
+  OfferingBookingDto,
   OrderDto,
   OrderPhase,
   PhotoJobDto,
@@ -31,14 +32,46 @@ export interface TripItem {
   live: boolean;
 }
 
-export type TripRefKind = 'order' | 'reservation' | 'food' | 'photo';
+export type TripRefKind = 'order' | 'reservation' | 'food' | 'photo' | 'activity';
 
 export function tripRefKind(ref: string): TripRefKind | null {
   if (/^(BK|HTL)-/i.test(ref)) return 'order';
   if (/^RS-/i.test(ref)) return 'reservation';
   if (/^FO-/i.test(ref)) return 'food';
   if (/^PJOB-/i.test(ref)) return 'photo';
+  if (/^ACT-/i.test(ref)) return 'activity';
   return null;
+}
+
+export function offeringBookingToTrip(booking: OfferingBookingDto): TripItem {
+  const firstLine = booking.lines[0];
+  const startsAt = firstLine?.startsAt ?? booking.createdAt;
+  const dateKey = dhakaDateKey(new Date(startsAt));
+  const service: ServiceKey =
+    booking.listingType === 'RIDE'
+      ? 'rides'
+      : booking.listingType === 'BOAT'
+        ? 'boats'
+        : booking.listingType === 'TICKET'
+          ? 'tickets'
+          : 'tours';
+  const cancelled = booking.status === 'CANCELLED' || booking.status === 'EXPIRED';
+  const completed = booking.status === 'COMPLETED' || booking.status === 'CHECKED_IN';
+  const phase: OrderPhase = cancelled ? 'CANCELLED' : completed ? 'PAST' : 'UPCOMING';
+  return {
+    ref: booking.publicRef,
+    service,
+    title: booking.listingTitle,
+    subtitle: `${booking.spotName ?? booking.destinationName} · ${firstLine?.quantity ?? 1} booked`,
+    dateKey,
+    startAt: startsAt,
+    timeLabel: firstLine?.startsAt ? formatIsoTime(firstLine.startsAt) : formatDateKey(dateKey),
+    phase,
+    status: phaseStatus(phase),
+    amountMinor: booking.totalMinor,
+    currency: booking.currency,
+    live: false,
+  };
 }
 
 function phaseStatus(phase: OrderPhase): { label: string; tone: Tone } {

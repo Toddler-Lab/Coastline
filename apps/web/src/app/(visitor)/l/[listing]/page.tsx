@@ -15,7 +15,7 @@ import {
   Users,
   UtensilsCrossed,
 } from 'lucide-react';
-import type { DiningVenueDetail, HotelDetailDto } from '@coastline/api-contracts';
+import type { DiningVenueDetail, HotelDetailDto, ListingDetailDto } from '@coastline/api-contracts';
 import { CANCEL_CUTOFF_MINUTES, RESERVATION_CANCEL_CUTOFF_MINUTES } from '@coastline/api-contracts';
 import { serverApi } from '@/lib/api';
 import { getViewer } from '@/lib/session';
@@ -25,6 +25,12 @@ import { venueFallbackImage } from '@/lib/imagery';
 import { SaveButton } from '@/components/patterns/save-button';
 import { formatDistance, formatMoney, hoursRange, slotLabel } from '@/lib/format';
 import { VENUE_KIND_LABELS } from '@/lib/dining/admin';
+import {
+  ACTIVITY_CATEGORY_META,
+  getActivityBySlug,
+  type ActivityItem,
+} from '@/lib/activities-data';
+import { ActivityBookingPanel } from '@/components/activities/activity-booking-sheet';
 import { buttonClass } from '@/components/ui/button';
 import { Card, PriceUnit, Section } from '@/components/ui/display';
 import { Badge } from '@/components/ui/badge';
@@ -36,6 +42,7 @@ type Params = { listing: string };
 type Loaded =
   | { kind: 'hotel'; hotel: HotelDetailDto }
   | { kind: 'dining'; venue: DiningVenueDetail }
+  | { kind: 'activity'; activity: ActivityItem; liveListing: ListingDetailDto | null }
   | { kind: 'error'; message: string }
   | null;
 
@@ -43,6 +50,15 @@ async function load(id: string): Promise<Loaded> {
   const ref = parseListingId(id);
   if (!ref) return null;
   const viewer = await getViewer();
+  if (ref.kind === 'activity') {
+    const activity = getActivityBySlug(ref.slug);
+    if (!activity) return null;
+    const liveListing = await serverApi<ListingDetailDto>(
+      `/listings/${encodeURIComponent(ref.slug)}`,
+      viewer.userId,
+    ).catch(() => null);
+    return { kind: 'activity', activity, liveListing };
+  }
   try {
     if (ref.kind === 'hotel') {
       return {
@@ -72,6 +88,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     return { title: data.hotel.name, description: data.hotel.description };
   if (data?.kind === 'dining')
     return { title: data.venue.name, description: data.venue.description ?? undefined };
+  if (data?.kind === 'activity')
+    return { title: data.activity.title, description: data.activity.summary };
   return { title: 'Listing' };
 }
 
@@ -141,6 +159,109 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
   }
 
   const bookHref = `${listingHref(id)}/book`;
+
+  if (data.kind === 'activity') {
+    const { activity, liveListing } = data;
+    const catMeta = ACTIVITY_CATEGORY_META[activity.category];
+    const card = (
+      <Card className="p-5 shadow-soft">
+        <div className="mb-4 flex items-baseline justify-between border-b border-line pb-3">
+          <PriceUnit from minor={activity.priceMinor} unit={activity.priceUnitLabel} />
+          <span className="inline-flex items-center gap-1 rounded-full bg-warn/15 px-2.5 py-0.5 text-xs font-semibold text-warn">
+            <Star aria-hidden className="size-3.5 fill-current" />
+            {activity.rating.toFixed(1)} ({activity.reviewsCount})
+          </span>
+        </div>
+        <ActivityBookingPanel activity={activity} liveListing={liveListing} />
+      </Card>
+    );
+
+    return (
+      <DetailLayout
+        backHref={`/d/${activity.destinationSlug}/s/${activity.spotSlug}`}
+        backLabel={`Back to ${activity.spotName}`}
+        headerActions={<HelpLink />}
+        gallery={<Gallery images={activity.gallery} alt={activity.title} />}
+        bookingCard={card}
+        bookingBar={
+          <div className="flex items-center gap-3">
+            <PriceUnit
+              from
+              minor={activity.priceMinor}
+              unit={activity.priceUnitLabel}
+              className="flex-1"
+            />
+            <a href="#activity-book-panel" className={buttonClass('primary', 'lg')}>
+              Reserve
+            </a>
+          </div>
+        }
+      >
+        <header>
+          <Badge tone="primary">{catMeta.label}</Badge>
+          <h1 className="mt-2 text-title-lg">{activity.title}</h1>
+          <p lang="bn" className="text-body text-muted">
+            {activity.titleBn}
+          </p>
+          <p className="mt-1 flex items-center gap-1 text-body-sm text-muted">
+            <MapPin aria-hidden className="size-4" />
+            {activity.spotName} · {activity.destinationName} · {activity.providerName}
+          </p>
+        </header>
+
+        <FactChips
+          facts={[
+            { icon: Clock, label: activity.duration },
+            { icon: Users, label: activity.groupLimit },
+            { icon: MapPin, label: activity.spotName },
+          ]}
+        />
+
+        <Section title="About this experience">
+          <p className="text-body text-muted leading-relaxed">{activity.description}</p>
+        </Section>
+
+        <Section title="Highlights">
+          <ul className="space-y-2 text-body-sm text-fg">
+            {activity.highlights.map((item) => (
+              <li key={item} className="flex items-start gap-2.5">
+                <span className="mt-1.5 size-1.5 flex-none rounded-full bg-primary" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section title="What is included">
+          <div className="flex flex-wrap gap-2">
+            {activity.included.map((item) => (
+              <Badge key={item} tone="neutral">
+                {item}
+              </Badge>
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Safety & cancellation">
+          <Card className="space-y-2 p-4 text-body-sm text-muted">
+            <p className="flex items-start gap-2 text-fg">
+              <ScrollText aria-hidden className="mt-0.5 size-4 flex-none text-primary" />
+              <span>{activity.safetyNote}</span>
+            </p>
+            <p>{activity.cancellationText}</p>
+          </Card>
+        </Section>
+
+        <div id="activity-book-panel" className="lg:hidden">
+          <Section title="Book this activity">
+            <Card className="p-4">
+              <ActivityBookingPanel activity={activity} liveListing={liveListing} />
+            </Card>
+          </Section>
+        </div>
+      </DetailLayout>
+    );
+  }
 
   if (data.kind === 'hotel') {
     const { hotel } = data;

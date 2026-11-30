@@ -844,6 +844,10 @@ export interface ServiceCountsDto {
   food: number;
   /** Beach spots with bookable sunbeds. */
   sunbeds: number;
+  rides?: number;
+  boats?: number;
+  tours?: number;
+  tickets?: number;
 }
 
 export interface DestinationContentDto {
@@ -1003,3 +1007,5 @@ export type DeskLookupDto =
   | { kind: 'reservation'; reservation: AdminReservationDto };
 
 export * from './photographers';
+
+export * from './offerings';

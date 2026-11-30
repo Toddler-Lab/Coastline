@@ -10,8 +10,9 @@ import { CreateOrderDto } from '../bookings/dto/create-order.dto';
 import { CreateFoodOrderDto } from '../dining/delivery/dto/create-food-order.dto';
 import { CreateReservationDto } from '../dining/reservations/dto/create-reservation.dto';
 import { CreateHotelOrderDto } from '../hotels/dto/create-hotel-order.dto';
+import { CreateOfferingBookingDto } from '../offerings/dto/create-offering-booking.dto';
 
-export type QuoteKind = 'sunbed' | 'stay' | 'table' | 'food';
+export type QuoteKind = 'sunbed' | 'stay' | 'table' | 'food' | 'activity';
 
 function taka(minor: number): string {
   return `Tk ${(minor / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
@@ -42,7 +43,37 @@ export class CheckoutService {
         return this.table(await this.parse(CreateReservationDto, raw));
       case 'food':
         return this.food(await this.parse(CreateFoodOrderDto, raw));
+      case 'activity':
+        return this.activity(await this.parse(CreateOfferingBookingDto, raw));
     }
+  }
+
+  private async activity(dto: CreateOfferingBookingDto): Promise<CheckoutQuoteDto> {
+    const offering = await this.prisma.offering.findFirst({
+      where: {
+        id: dto.offeringId,
+        listingId: dto.listingId,
+        isActive: true,
+        listing: { status: 'ACTIVE', provider: { status: 'APPROVED' } },
+      },
+      include: { listing: { select: { title: true } } },
+    });
+    if (!offering) {
+      throw notFound('Offering not found.');
+    }
+    if (dto.quantity < offering.minQty || dto.quantity > offering.maxQty) {
+      throw unprocessable(`Choose between ${offering.minQty} and ${offering.maxQty}.`);
+    }
+    return this.total(
+      [
+        {
+          label: `${offering.listing.title} — ${offering.name}`,
+          detail: `${taka(offering.priceMinor)} × ${dto.quantity}`,
+          amountMinor: offering.priceMinor * dto.quantity,
+        },
+      ],
+      offering.currency,
+    );
   }
 
   private async parse<T extends object>(type: ClassConstructor<T>, raw: unknown): Promise<T> {
