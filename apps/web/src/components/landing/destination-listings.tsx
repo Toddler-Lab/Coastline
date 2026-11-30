@@ -224,7 +224,7 @@ export function DestinationListings({
               </span>
             </h3>
             <Link
-              href="/activities"
+              href={`/d/${destination.slug}/activities`}
               className="text-label text-primary hover:underline inline-flex items-center gap-1 flex-none"
             >
               <span>{lang === 'bn' ? 'সব অ্যাক্টিভিটি দেখুন' : 'Explore all activities'}</span>

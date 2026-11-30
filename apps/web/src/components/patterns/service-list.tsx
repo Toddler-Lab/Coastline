@@ -18,7 +18,11 @@ import { findDroneSpot } from '@/lib/scenic-places-data';
 import { ChipLink, ChipRow } from '@/components/ui/chip';
 import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 import { ActivityCard } from '@/components/activities/activity-card';
-import { getActivitiesByCategory } from '@/lib/activities-data';
+import {
+  getActivitiesByCategory,
+  getActivitiesForDestination,
+  getActivitiesForSpot,
+} from '@/lib/activities-data';
 import { HotelCard, VenueCard } from './listing-cards';
 import { AerialImage, PageHeader } from './spot-hub-sections';
 
@@ -325,12 +329,19 @@ export function ServiceListView({
       </div>
     );
   } else if (
+    service === 'activities' ||
     service === 'tours' ||
     service === 'rides' ||
     service === 'boats' ||
     service === 'tickets'
   ) {
-    const items = getActivitiesByCategory(service, destination.slug, spotFilter).sort((a, b) =>
+    const rawItems =
+      service === 'activities'
+        ? spotFilter
+          ? getActivitiesForSpot(destination.slug, spotFilter)
+          : getActivitiesForDestination(destination.slug)
+        : getActivitiesByCategory(service, destination.slug, spotFilter);
+    const items = [...rawItems].sort((a, b) =>
       sort === 'price' ? a.priceMinor - b.priceMinor : b.rating - a.rating,
     );
     count = items.length;

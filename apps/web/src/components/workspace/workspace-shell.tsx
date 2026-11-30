@@ -8,6 +8,7 @@ import {
   BookOpen,
   CalendarDays,
   ChefHat,
+  ChevronDown,
   ClipboardList,
   Ellipsis,
   Flag,
@@ -109,7 +110,12 @@ export function WorkspaceShell({
   const [moreOpen, setMoreOpen] = useState(false);
   const items = WORKSPACE_NAV[workspace];
   const root = `/${workspace}`;
-  const primary = items.filter((item) => item.primary).slice(0, 4);
+  const activeItems = items.filter((item) => !item.soon);
+  const soonItems = items.filter((item) => item.soon);
+  const [soonOpen, setSoonOpen] = useState(() =>
+    soonItems.some((item) => isActive(pathname, item.href, root)),
+  );
+  const primary = activeItems.filter((item) => item.primary).slice(0, 4);
   const moreActive = items.some(
     (item) => !primary.includes(item) && isActive(pathname, item.href, root),
   );
@@ -128,7 +134,7 @@ export function WorkspaceShell({
           className="flex-1 overflow-y-auto px-3 py-2"
         >
           <ul className="space-y-0.5">
-            {items.map((item) => {
+            {activeItems.map((item) => {
               const active = isActive(pathname, item.href, root);
               return (
                 <li key={item.href}>
@@ -144,12 +150,52 @@ export function WorkspaceShell({
                   >
                     <item.icon aria-hidden className="size-5" />
                     {item.label}
-                    {item.soon ? <SoonTag /> : null}
                   </Link>
                 </li>
               );
             })}
           </ul>
+          {soonItems.length > 0 ? (
+            <div className="mt-4 border-t border-line pt-3">
+              <button
+                type="button"
+                aria-expanded={soonOpen}
+                onClick={() => setSoonOpen((prev) => !prev)}
+                className="flex h-10 w-full items-center justify-between rounded-sm px-3 text-caption font-semibold uppercase tracking-wider text-muted hover:bg-surface-alt hover:text-fg"
+              >
+                <span>Coming soon ({soonItems.length})</span>
+                <ChevronDown
+                  aria-hidden
+                  className={cn('size-4 transition-transform', soonOpen && 'rotate-180')}
+                />
+              </button>
+              {soonOpen ? (
+                <ul className="mt-1 space-y-0.5">
+                  {soonItems.map((item) => {
+                    const active = isActive(pathname, item.href, root);
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          aria-current={active ? 'page' : undefined}
+                          className={cn(
+                            'flex h-10 items-center gap-3 rounded-sm px-3 text-body-sm transition-colors',
+                            active
+                              ? 'bg-primary-soft text-primary'
+                              : 'text-muted hover:bg-surface-alt hover:text-fg',
+                          )}
+                        >
+                          <item.icon aria-hidden className="size-4" />
+                          {item.label}
+                          <SoonTag />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
         </nav>
         <div className="flex items-center gap-2 border-t border-line p-3">
           <AccountMenuButton current={workspace} />
@@ -230,7 +276,7 @@ export function WorkspaceShell({
       </nav>
       <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={WORKSPACE_LABEL[workspace]}>
         <ul className="-mx-2">
-          {items.map((item) => (
+          {activeItems.map((item) => (
             <li key={item.href}>
               <Link
                 href={item.href}
@@ -239,11 +285,43 @@ export function WorkspaceShell({
               >
                 <item.icon aria-hidden className="size-5 text-muted" />
                 {item.label}
-                {item.soon ? <SoonTag /> : null}
               </Link>
             </li>
           ))}
         </ul>
+        {soonItems.length > 0 ? (
+          <div className="mt-3 border-t border-line pt-3">
+            <button
+              type="button"
+              aria-expanded={soonOpen}
+              onClick={() => setSoonOpen((prev) => !prev)}
+              className="flex min-h-11 w-full items-center justify-between rounded-sm px-2 text-caption font-semibold uppercase tracking-wider text-muted hover:bg-surface-alt hover:text-fg"
+            >
+              <span>Coming soon ({soonItems.length})</span>
+              <ChevronDown
+                aria-hidden
+                className={cn('size-4 transition-transform', soonOpen && 'rotate-180')}
+              />
+            </button>
+            {soonOpen ? (
+              <ul className="-mx-2 mt-1">
+                {soonItems.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={() => setMoreOpen(false)}
+                      className="flex min-h-11 items-center gap-3 rounded-sm px-2 text-body-sm text-muted hover:bg-surface-alt hover:text-fg"
+                    >
+                      <item.icon aria-hidden className="size-4" />
+                      {item.label}
+                      <SoonTag />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
       </Sheet>
     </div>
   );

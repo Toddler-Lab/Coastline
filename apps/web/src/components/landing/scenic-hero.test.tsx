@@ -119,11 +119,10 @@ describe('DroneLandingView', () => {
       </LanguageProvider>,
     );
 
-    expect(container.querySelectorAll('.dl-glass-panel').length).toBeGreaterThanOrEqual(7);
+    expect(container.querySelectorAll('.dl-glass-panel').length).toBe(3);
     expect(container.querySelectorAll('.glass-card').length).toBeGreaterThan(0);
-    expect(container.querySelector('section#about')?.className).not.toContain('bg-surface/30');
-    expect(container.querySelector('section#help')?.getAttribute('style') ?? '').not.toContain(
-      'var(--surface)',
-    );
+    expect(container.querySelector('section#services')?.className).not.toContain('bg-surface/30');
+    expect(container.querySelector('a[href="/activities"]')).not.toBeNull();
+    expect(container.querySelector('a[href="/photographers"]')).not.toBeNull();
   });
 });

@@ -10,6 +10,8 @@ import {
   type DroneSpot,
 } from '@/lib/scenic-places-data';
 import { useLanguage } from '@/components/patterns/language';
+import { SectionTabs } from '@/components/patterns/section-tabs';
+import { getActivitiesForDestination } from '@/lib/activities-data';
 import { FlyTransitionListener } from './fly-transition';
 import { FixedVideoBackdrop } from './fixed-video-backdrop';
 import { DestinationHero } from './destination-hero';
@@ -129,6 +131,26 @@ export function DestinationDroneView({ destination, inventory, slug }: Destinati
         />
 
         <div className="dl-glass-feed mt-5 space-y-5">
+          <div className="mx-auto flex max-w-[1280px] justify-center px-2">
+            <SectionTabs
+              label={lang === 'bn' ? `${destination.nameBn || destination.name} বিভাগসমূহ` : `${destination.name} sections`}
+              tabs={[
+                { id: 'spots', label: lang === 'bn' ? 'স্পটসমূহ' : 'Spots' },
+                ...(inventory.hotels.length > 0
+                  ? [{ id: 'stays', label: lang === 'bn' ? 'থাকা' : 'Stays' }]
+                  : []),
+                ...(inventory.venues.length > 0
+                  ? [{ id: 'dining', label: lang === 'bn' ? 'খাবার' : 'Dining' }]
+                  : []),
+                ...(getActivitiesForDestination(destination.slug).length > 0
+                  ? [{ id: 'activities', label: lang === 'bn' ? 'অ্যাক্টিভিটি' : 'Activities' }]
+                  : []),
+                { id: 'transit', label: lang === 'bn' ? 'জানুন' : 'Know' },
+                { id: 'dhelp', label: lang === 'bn' ? 'সহায়তা' : 'Help' },
+              ]}
+            />
+          </div>
+
           <ScrollReveal lite={liteMode}>
             <div className="dl-glass-panel mx-auto max-w-[1280px] rounded-3xl">
               <DestinationSpotHub
