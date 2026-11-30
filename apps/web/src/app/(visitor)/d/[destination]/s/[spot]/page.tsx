@@ -38,6 +38,12 @@ import { Card, Section } from '@/components/ui/display';
 import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 import { AlertList } from '@/components/patterns/alerts';
 import { HotelCard, VenueCard } from '@/components/patterns/listing-cards';
+import { ActivityCard } from '@/components/activities/activity-card';
+import {
+  getActivitiesForSpot,
+  getActivityCountsForSpot,
+  type ActivityCategory,
+} from '@/lib/activities-data';
 import {
   EmergencyContacts,
   HelpShortcuts,
@@ -89,7 +95,13 @@ export default async function SpotPage({ params }: { params: Promise<Params> }) 
   const inventory = await loadInventory(viewer.userId, destination.slug);
   const here = spotInventory(inventory, spot.slug);
   const point = here.spots[0] ?? null;
-  const services = servicesPresent(spot.services);
+  const spotActivities = getActivitiesForSpot(destination.slug, spot.slug);
+  const activityCounts = getActivityCountsForSpot(destination.slug, spot.slug);
+  const baseServices = servicesPresent(spot.services);
+  const activityServices = (['tours', 'rides', 'boats', 'tickets'] as ActivityCategory[]).filter(
+    (k) => activityCounts[k] > 0,
+  );
+  const services = [...baseServices, ...activityServices];
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${spot.latitude},${spot.longitude}`;
   const firstNumber = spot.emergencyContacts[0] ?? NATIONAL_EMERGENCY;
   const hours = spot.openHours ? hoursRange(spot.openHours.open, spot.openHours.close) : null;
@@ -259,12 +271,40 @@ export default async function SpotPage({ params }: { params: Promise<Params> }) 
                                   : `/d/${destination.slug}/s/${spot.slug}/${service}`
                               }
                               count={
-                                service === 'sunbeds' ? (point?.freeBeds ?? 0) : spot.services[service]
+                                service === 'sunbeds'
+                                  ? (point?.freeBeds ?? 0)
+                                  : service === 'tours' ||
+                                      service === 'rides' ||
+                                      service === 'boats' ||
+                                      service === 'tickets'
+                                    ? activityCounts[service]
+                                    : spot.services[service]
                               }
                               countLabel={service === 'sunbeds' ? 'free now' : undefined}
                             />
                           ))}
                         </ServiceTileGrid>
+
+                        {spotActivities.length > 0 ? (
+                          <div>
+                            <div className="mb-3 flex items-center justify-between">
+                              <h3 className="text-lg font-bold">Activities at {spot.name}</h3>
+                              <Link
+                                href={`/activities`}
+                                className="text-xs font-semibold text-primary hover:underline"
+                              >
+                                See all activities ({spotActivities.length}) →
+                              </Link>
+                            </div>
+                            <CardRow label={`Activities at ${spot.name}`}>
+                              {spotActivities.map((activity, idx) => (
+                                <CardRowItem key={activity.slug}>
+                                  <ActivityCard activity={activity} index={idx} />
+                                </CardRowItem>
+                              ))}
+                            </CardRow>
+                          </div>
+                        ) : null}
 
                         {here.venues.length > 0 ? (
                           <div>

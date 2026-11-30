@@ -44,7 +44,6 @@ const nextConfig: NextConfig = {
       { source: '/bookings', destination: '/trips', permanent: true },
       { source: '/bookings/:ref', destination: '/trips/:ref', permanent: true },
       { source: '/rides', destination: `/d/${LEGACY_DESTINATION}/rides`, permanent: true },
-      { source: '/activities', destination: `/d/${LEGACY_DESTINATION}/tours`, permanent: true },
       {
         source: '/admin/points',
         destination: `/admin/destinations/${LEGACY_DESTINATION}`,

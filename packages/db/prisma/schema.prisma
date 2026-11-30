@@ -173,6 +173,8 @@ model Destination {
   providers         Provider[]
   deskAssignments   DeskAssignment[]
   quoteRequests     QuoteRequest[]
+  listings          Listing[]
+  offeringBookings  OfferingBooking[]
 
   @@index([isActive, sortOrder])
   @@map("destinations")
@@ -205,6 +207,8 @@ model Spot {
   alerts       SpotAlert[]
   photographers PhotographerProfile[]
   quoteRequests QuoteRequest[]
+  listings      Listing[]
+  offeringBookings OfferingBooking[]
 
   @@unique([destinationId, slug])
   @@index([destinationId, isActive, sortOrder])
@@ -286,6 +290,8 @@ model Provider {
   photographerProfile PhotographerProfile?
   bids                Bid[]
   photoJobs           PhotoJob[]
+  listings            Listing[]
+  offeringBookings    OfferingBooking[]
 
   @@index([destinationId, status])
   @@map("providers")
@@ -373,6 +379,9 @@ model User {
   // Photography
   quoteRequests      QuoteRequest[] @relation("QuoteRequestTourist")
   photoJobs          PhotoJob[]     @relation("PhotoJobTourist")
+
+  // Generic Offering Engine
+  offeringBookings   OfferingBooking[] @relation("OfferingBookingTourist")
   sentJobMessages    JobMessage[]   @relation("JobMessageSender")
 
   @@map("users")
@@ -503,6 +512,7 @@ model Payment {
   reservationId String?        @map("reservation_id") @db.Uuid
   foodOrderId   String?        @map("food_order_id") @db.Uuid
   photoJobId    String?        @map("photo_job_id") @db.Uuid
+  bookingId     String?        @map("booking_id") @db.Uuid
   type          PaymentType
   // Chosen by the server (PAYMENT_PROVIDER), never by the client.
   provider      String         @default("SANDBOX")
@@ -516,13 +526,15 @@ model Payment {
 
   order       Order?            @relation(fields: [orderId], references: [id], onDelete: Cascade)
   reservation TableReservation? @relation(fields: [reservationId], references: [id], onDelete: Cascade)
-  foodOrder   FoodOrder?        @relation(fields: [foodOrderId], references: [id], onDelete: Cascade)
-  photoJob    PhotoJob?         @relation(fields: [photoJobId], references: [id], onDelete: Cascade)
+  foodOrder       FoodOrder?        @relation(fields: [foodOrderId], references: [id], onDelete: Cascade)
+  photoJob        PhotoJob?         @relation(fields: [photoJobId], references: [id], onDelete: Cascade)
+  offeringBooking OfferingBooking?  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
   @@index([orderId, createdAt])
   @@index([reservationId, createdAt])
   @@index([foodOrderId, createdAt])
   @@index([photoJobId, createdAt])
+  @@index([bookingId, createdAt])
   @@map("payments")
 }
 
@@ -1189,4 +1201,221 @@ model JobMessage {
 
   @@index([jobId, createdAt])
   @@map("job_messages")
+}
+
+
+// ---------------------------------------------------------------------------
+// Generic Offering Engine (WP-14 + WP-15)
+// ---------------------------------------------------------------------------
+
+enum ListingType {
+  RIDE
+  BOAT
+  TOUR
+  ACTIVITY
+  TICKET
+  SHOPPING
+  FACILITY
+}
+
+enum BookingMode {
+  TIME_SLOT
+  DEPARTURE
+  ENTRY
+  INFO
+}
+
+enum ListingStatus {
+  DRAFT
+  PENDING_REVIEW
+  ACTIVE
+  CHANGES_REQUESTED
+  REJECTED
+  SUSPENDED
+  ARCHIVED
+}
+
+enum OfferingPriceUnit {
+  PER_BOOKING
+  PER_PERSON
+  PER_SEAT
+  PER_HOUR
+  PER_PACKAGE
+  PER_TICKET
+}
+
+enum OfferingBookingStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  CANCELLED
+  EXPIRED
+  NO_SHOW
+}
+
+model Listing {
+  id                 String        @id @default(uuid()) @db.Uuid
+  publicId           String        @unique @map("public_id")
+  slug               String        @unique
+  providerId         String        @map("provider_id") @db.Uuid
+  destinationId      String        @map("destination_id") @db.Uuid
+  spotId             String?       @map("spot_id") @db.Uuid
+  type               ListingType
+  bookingMode        BookingMode   @map("booking_mode")
+  status             ListingStatus @default(ACTIVE)
+  title              String
+  titleBn            String?       @map("title_bn")
+  summary            String
+  description        String
+  latitude           Float?
+  longitude          Float?
+  attributes         Json          @default("{}") @db.JsonB
+  cancellationPolicy Json          @default("{}") @map("cancellation_policy") @db.JsonB
+  fromPriceMinor     Int           @map("from_price_minor")
+  currency           String        @default("BDT") @db.Char(3)
+  ratingAvg          Float         @default(4.8) @map("rating_avg")
+  ratingCount        Int           @default(0) @map("rating_count")
+  publishedAt        DateTime?     @map("published_at") @db.Timestamptz(6)
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  provider    Provider          @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  destination Destination       @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  spot        Spot?             @relation(fields: [spotId], references: [id], onDelete: SetNull)
+  media       ListingMedia[]
+  offerings   Offering[]
+  bookings    OfferingBooking[]
+
+  @@index([destinationId, type, status])
+  @@index([spotId, status])
+  @@index([providerId, status])
+  @@map("listings")
+}
+
+model ListingMedia {
+  id        String  @id @default(uuid()) @db.Uuid
+  listingId String  @map("listing_id") @db.Uuid
+  url       String
+  sortOrder Int     @default(0) @map("sort_order")
+  alt       String?
+  altBn     String? @map("alt_bn")
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, sortOrder])
+  @@map("listing_media")
+}
+
+model Offering {
+  id                  String            @id @default(uuid()) @db.Uuid
+  listingId           String            @map("listing_id") @db.Uuid
+  name                String
+  nameBn              String?           @map("name_bn")
+  description         String?
+  priceMinor          Int               @map("price_minor")
+  currency            String            @default("BDT") @db.Char(3)
+  priceUnit           OfferingPriceUnit @default(PER_PERSON) @map("price_unit")
+  includedCount       Int?              @map("included_count")
+  extraUnitPriceMinor Int?              @map("extra_unit_price_minor")
+  durationMinutes     Int?              @map("duration_minutes")
+  capacity            Int               @default(10)
+  minQty              Int               @default(1) @map("min_qty")
+  maxQty              Int               @default(8) @map("max_qty")
+  isActive            Boolean           @default(true) @map("is_active")
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing   Listing               @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  schedules OfferingSchedule[]
+  slots     OfferingSlot[]
+  lines     OfferingBookingLine[]
+
+  @@index([listingId, isActive])
+  @@map("offerings")
+}
+
+model OfferingSchedule {
+  id         String   @id @default(uuid()) @db.Uuid
+  offeringId String   @map("offering_id") @db.Uuid
+  daysOfWeek Int[]    @map("days_of_week")
+  startTimes String[] @map("start_times")
+  validFrom  DateTime @map("valid_from") @db.Date
+  validTo    DateTime @map("valid_to") @db.Date
+  isActive   Boolean  @default(true) @map("is_active")
+
+  offering Offering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+
+  @@index([offeringId, isActive])
+  @@map("offering_schedules")
+}
+
+model OfferingSlot {
+  id         String   @id @default(uuid()) @db.Uuid
+  offeringId String   @map("offering_id") @db.Uuid
+  startsAt   DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt     DateTime @map("ends_at") @db.Timestamptz(6)
+  capacity   Int
+  booked     Int      @default(0)
+  isBlocked  Boolean  @default(false) @map("is_blocked")
+
+  offering Offering              @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  lines    OfferingBookingLine[]
+
+  @@unique([offeringId, startsAt])
+  @@index([offeringId, startsAt])
+  @@map("offering_slots")
+}
+
+model OfferingBooking {
+  id                 String                @id @default(uuid()) @db.Uuid
+  publicRef          String                @unique @map("public_ref")
+  touristId          String                @map("tourist_id") @db.Uuid
+  listingId          String                @map("listing_id") @db.Uuid
+  providerId         String                @map("provider_id") @db.Uuid
+  destinationId      String                @map("destination_id") @db.Uuid
+  spotId             String?               @map("spot_id") @db.Uuid
+  status             OfferingBookingStatus @default(PENDING_PAYMENT)
+  totalMinor         Int                   @map("total_minor")
+  currency           String                @default("BDT") @db.Char(3)
+  commissionBps      Int                   @default(1000) @map("commission_bps")
+  cancellationPolicy Json                  @default("{}") @map("cancellation_policy") @db.JsonB
+  snapshot           Json                  @default("{}") @db.JsonB
+  holdExpiresAt      DateTime?             @map("hold_expires_at") @db.Timestamptz(6)
+  checkedInAt        DateTime?             @map("checked_in_at") @db.Timestamptz(6)
+  cancelledAt        DateTime?             @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason       String?               @map("cancel_reason")
+  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tourist     User                  @relation("OfferingBookingTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  listing     Listing               @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  provider    Provider              @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  destination Destination           @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  spot        Spot?                 @relation(fields: [spotId], references: [id], onDelete: SetNull)
+  lines       OfferingBookingLine[]
+  payments    Payment[]
+
+  @@index([touristId, createdAt])
+  @@index([providerId, status, createdAt])
+  @@index([status, holdExpiresAt])
+  @@map("bookings")
+}
+
+model OfferingBookingLine {
+  id             String  @id @default(uuid()) @db.Uuid
+  bookingId      String  @map("booking_id") @db.Uuid
+  offeringId     String  @map("offering_id") @db.Uuid
+  slotId         String? @map("slot_id") @db.Uuid
+  quantity       Int
+  unitPriceMinor Int     @map("unit_price_minor")
+  lineTotalMinor Int     @map("line_total_minor")
+  nameSnapshot   String  @map("name_snapshot")
+
+  booking  OfferingBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  offering Offering        @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  slot     OfferingSlot?   @relation(fields: [slotId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId])
+  @@map("booking_lines")
 }

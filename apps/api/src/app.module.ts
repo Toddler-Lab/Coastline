@@ -20,6 +20,8 @@ import { CheckoutModule } from './modules/checkout/checkout.module';
 import { SavedModule } from './modules/saved/saved.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { PhotographersModule } from './modules/photographers/photographers.module';
+import { ListingsModule } from './modules/listings/listings.module';
+import { OfferingsModule } from './modules/offerings/offerings.module';
 
 @Module({
   imports: [
@@ -44,6 +46,8 @@ import { PhotographersModule } from './modules/photographers/photographers.modul
     CheckoutModule,
     SavedModule,
     PhotographersModule,
+    ListingsModule,
+    OfferingsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: DemoAuthGuard },

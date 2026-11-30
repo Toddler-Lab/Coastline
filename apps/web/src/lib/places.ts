@@ -46,7 +46,10 @@ export const SPOT_KIND_LABELS: Record<SpotKind, string> = {
 
 /* Listings --------------------------------------------------------------- */
 
-export type ListingRef = { kind: 'hotel'; slug: string } | { kind: 'dining'; code: string };
+export type ListingRef =
+  | { kind: 'hotel'; slug: string }
+  | { kind: 'dining'; code: string }
+  | { kind: 'activity'; slug: string };
 
 export function hotelListingId(hotel: Pick<HotelSummaryDto, 'slug'>): string {
   return `hotel-${hotel.slug}`;
@@ -54,6 +57,10 @@ export function hotelListingId(hotel: Pick<HotelSummaryDto, 'slug'>): string {
 
 export function venueListingId(venue: Pick<DiningVenueSummary, 'code'>): string {
   return `dining-${venue.code.toLowerCase()}`;
+}
+
+export function activityListingId(slug: string): string {
+  return `activity-${slug}`;
 }
 
 export function listingHref(id: string): string {
@@ -67,6 +74,9 @@ export function parseListingId(id: string): ListingRef | null {
   }
   if (decoded.startsWith('dining-') && decoded.length > 7) {
     return { kind: 'dining', code: decoded.slice(7).toUpperCase() };
+  }
+  if (decoded.startsWith('activity-') && decoded.length > 9) {
+    return { kind: 'activity', slug: decoded.slice(9) };
   }
   return null;
 }
@@ -87,7 +97,7 @@ const SERVICE_ORDER: CountedService[] = ['stay', 'food', 'sunbeds'];
 
 /** Service types with at least one active listing; tiles show only these. */
 export function servicesPresent(counts: ServiceCountsDto): CountedService[] {
-  return SERVICE_ORDER.filter((key) => counts[key] > 0);
+  return SERVICE_ORDER.filter((key) => (counts[key] ?? 0) > 0);
 }
 
 export function inventoryCounts(inventory: PlaceInventory): ServiceCountsDto {

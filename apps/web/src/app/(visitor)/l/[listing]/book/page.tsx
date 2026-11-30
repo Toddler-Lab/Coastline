@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import type { DiningVenueDetail, HotelDetailDto } from '@coastline/api-contracts';
 import { serverApi } from '@/lib/api';
 import { getViewer } from '@/lib/session';
@@ -27,6 +27,9 @@ export default async function BookPage({
   const query = await searchParams;
   const ref = parseListingId(id);
   if (!ref) notFound();
+  if (ref.kind === 'activity') {
+    redirect(listingHref(id));
+  }
   const viewer = await getViewer();
   const today = dhakaDateKey();
   const backHref = listingHref(id);
