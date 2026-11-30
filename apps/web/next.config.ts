@@ -10,6 +10,7 @@ const LEGACY_DESTINATION = 'coxs-bazar';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  devIndicators: false,
   experimental: {
     agentUpgrade: 'security',
   },

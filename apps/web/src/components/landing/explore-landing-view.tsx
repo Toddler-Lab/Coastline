@@ -9,12 +9,8 @@ import { useLanguage } from '@/components/patterns/language';
 import { DroneStage } from './scenic-hero';
 import { FixedVideoBackdrop } from './fixed-video-backdrop';
 import { DestinationsSection } from './destinations-section';
-import { PlatformMetricsBar } from './platform-metrics-bar';
-import { BangladeshMapSection } from './bangladesh-map';
+import { ExploreServicesSection } from './explore-services-section';
 import { SpotsRailSection } from './spots-rail';
-import { AboutProjectSection } from './about-project-section';
-import { PhotographerPromoSection } from './photographer-promo';
-import { LandingHelpSection } from './landing-help';
 import { FlyTransitionListener } from './fly-transition';
 import { ScrollReveal } from './scroll-reveal';
 
@@ -83,7 +79,7 @@ export function DroneLandingView({
       {!liteMode ? <FlyTransitionListener /> : null}
 
       <div className="relative z-10">
-        {/* 1. Scenic hero stage */}
+        {/* 1. Scenic hero stage: primary place & search entry */}
         <DroneStage
           lang={lang}
           destinations={destinations}
@@ -94,52 +90,24 @@ export function DroneLandingView({
 
         {/* Glassmorphism scrolling content over persistent background video */}
         <div className="dl-glass-feed">
-          {/* 2. Destinations of Bangladesh: seeded regions + Coming soon */}
+          {/* 2. Destinations of Bangladesh */}
           <ScrollReveal lite={liteMode}>
             <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
               <DestinationsSection lang={lang} destinations={destinations} />
             </div>
           </ScrollReveal>
 
-          {/* 3. Interactive Bangladesh map covering regions and spots */}
+          {/* 3. Shared service discovery (live services + badged previews) */}
           <ScrollReveal lite={liteMode}>
             <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
-              <BangladeshMapSection lang={lang} destinations={destinations} />
+              <ExploreServicesSection lang={lang} />
             </div>
           </ScrollReveal>
 
-          {/* 4. Spots rail: filterable by region */}
+          {/* 4. Featured spots rail: filterable by region */}
           <ScrollReveal lite={liteMode}>
             <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
               <SpotsRailSection lang={lang} destinations={destinations} />
-            </div>
-          </ScrollReveal>
-
-          {/* 5. Platform metrics and environmental standards ribbon */}
-          <ScrollReveal lite={liteMode}>
-            <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl overflow-hidden">
-              <PlatformMetricsBar lang={lang} />
-            </div>
-          </ScrollReveal>
-
-          {/* 6. About Coastline project: mission, independence, and verified standards */}
-          <ScrollReveal lite={liteMode}>
-            <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
-              <AboutProjectSection lang={lang} />
-            </div>
-          </ScrollReveal>
-
-          {/* 7. Photographers: the signature service */}
-          <ScrollReveal lite={liteMode}>
-            <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
-              <PhotographerPromoSection lang={lang} />
-            </div>
-          </ScrollReveal>
-
-          {/* 8. Help: emergency, lost and found, reports, nearby facilities */}
-          <ScrollReveal lite={liteMode}>
-            <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
-              <LandingHelpSection lang={lang} />
             </div>
           </ScrollReveal>
         </div>

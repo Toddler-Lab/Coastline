@@ -17,31 +17,52 @@ import { cn } from '@/lib/cn';
 export const VISITOR_NAV: Array<{
   href: string;
   label: string;
+  labelBn: string;
   icon: LucideIcon;
   match: (path: string) => boolean;
 }> = [
   {
     href: '/',
     label: 'Explore',
+    labelBn: 'অন্বেষণ',
     icon: Compass,
     match: (path) =>
       path === '/' ||
       path.startsWith('/d/') ||
+      path.startsWith('/destinations') ||
       path.startsWith('/search') ||
       path.startsWith('/l/') ||
-      path.startsWith('/sunbeds'),
+      path.startsWith('/stays') ||
+      path.startsWith('/dining') ||
+      path.startsWith('/sunbeds') ||
+      path.startsWith('/activities') ||
+      path.startsWith('/photographers'),
   },
-  { href: '/saved', label: 'Saved', icon: Heart, match: (path) => path.startsWith('/saved') },
+  {
+    href: '/saved',
+    label: 'Saved',
+    labelBn: 'সংরক্ষিত',
+    icon: Heart,
+    match: (path) => path.startsWith('/saved'),
+  },
   {
     href: '/trips',
     label: 'Trips',
+    labelBn: 'ট্রিপ',
     icon: CalendarDays,
     match: (path) => path.startsWith('/trips'),
   },
-  { href: '/inbox', label: 'Inbox', icon: Inbox, match: (path) => path.startsWith('/inbox') },
+  {
+    href: '/inbox',
+    label: 'Inbox',
+    labelBn: 'ইনবক্স',
+    icon: Inbox,
+    match: (path) => path.startsWith('/inbox'),
+  },
   {
     href: '/profile',
     label: 'Profile',
+    labelBn: 'প্রোফাইল',
     icon: UserRound,
     match: (path) => path.startsWith('/profile'),
   },
