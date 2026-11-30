@@ -37,8 +37,16 @@ export function SectionTabs({
   }, [tabs]);
 
   useEffect(() => {
-    const link = listRef.current?.querySelector<HTMLElement>(`[data-tab="${active}"]`);
-    link?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const list = listRef.current;
+    if (!list) return;
+    const link = list.querySelector<HTMLElement>(`[data-tab="${active}"]`);
+    if (!link) return;
+    const targetLeft = Math.max(0, link.offsetLeft - (list.clientWidth - link.clientWidth) / 2);
+    if (typeof list.scrollTo === 'function') {
+      list.scrollTo({ left: targetLeft, behavior: 'smooth' });
+    } else {
+      list.scrollLeft = targetLeft;
+    }
   }, [active]);
 
   return (
