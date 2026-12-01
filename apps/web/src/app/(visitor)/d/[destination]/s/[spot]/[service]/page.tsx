@@ -7,6 +7,7 @@ import { SERVICES, isServiceKey } from '@/lib/services';
 import { ErrorState } from '@/components/ui/feedback-states';
 import { ServiceListView, type ListParams } from '@/components/patterns/service-list';
 import SpotPageContent from '@/components/landing/spot-page-content';
+import { ActivitiesMarketplace } from '@/components/activities/marketplace';
 
 type Params = { destination: string; spot: string; service: string };
 
@@ -58,6 +59,14 @@ export default async function SpotServicePage({
   }
   const spot = destination?.spots.find((item) => item.slug === spotSlug);
   if (!destination || !spot) notFound();
+  if (service === 'activities')
+    return (
+      <ActivitiesMarketplace
+        key={`${destination.slug}/${spot.slug}`}
+        destination={{ slug: destination.slug, name: destination.name }}
+        spotSlug={spot.slug}
+      />
+    );
   // A spot has at most one sunbed row; go straight to its picker.
   if (service === 'sunbeds' && spot.beachPointCode)
     redirect(sunbedPickerHref({ code: spot.beachPointCode }));

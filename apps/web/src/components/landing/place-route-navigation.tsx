@@ -15,6 +15,11 @@ export function PlaceRouteNavigation({ destination }: { destination: Destination
     ? [
         { id: 'overview', label: bn ? 'পরিচিতি' : 'Overview', href: base },
         { id: 'book', label: bn ? 'বুকিং' : 'Explore & Book', href: `${base}/book` },
+        {
+          id: 'photographers',
+          label: bn ? 'ফটোগ্রাফার' : 'Photographers',
+          href: `/d/${destination.slug}/photographers`,
+        },
         { id: 'know', label: bn ? 'জানুন' : 'Before You Go', href: `${base}/know` },
         { id: 'help', label: bn ? 'সহায়তা' : 'Help & Safety', href: `${base}/help` },
       ]
@@ -24,6 +29,11 @@ export function PlaceRouteNavigation({ destination }: { destination: Destination
         { id: 'stay', label: bn ? 'থাকা' : 'Stays', href: `${base}/stay` },
         { id: 'food', label: bn ? 'খাবার' : 'Dining', href: `${base}/food` },
         { id: 'activities', label: bn ? 'অ্যাক্টিভিটি' : 'Activities', href: `${base}/activities` },
+        {
+          id: 'photographers',
+          label: bn ? 'ফটোগ্রাফার' : 'Photographers',
+          href: `${base}/photographers`,
+        },
         { id: 'know', label: bn ? 'জানুন' : 'Know', href: `${base}/know` },
         { id: 'help', label: bn ? 'সহায়তা' : 'Help', href: `${base}/help` },
       ];
