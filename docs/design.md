@@ -198,7 +198,9 @@ destinations, Help.
 
 ### 5.2 Inside a destination and a spot
 
-A **section tab row** sits under the hero and sticks to the top when scrolled.
+A **section tab row** replaces the global links inside the top Coastline navbar on destination
+and spot hubs. The Coastline logo links to `/`. On narrower screens the section links scroll
+horizontally inside a second row of the same navbar; no separate navigation remains under the hero.
 
 - Destination: Overview · Spots · Stay · Food · Move · Do · Help
 - Spot: Overview · Book · Nearby · Know · Help

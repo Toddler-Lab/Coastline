@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from '@/lib/cn';
+import { useHubNavigation } from './hub-navigation';
 
 /**
  * Section tab row under a hub hero. Sticks to the top when scrolled and
@@ -17,6 +19,7 @@ export function SectionTabs({
 }) {
   const [active, setActive] = useState(tabs[0]?.id ?? '');
   const listRef = useRef<HTMLDivElement | null>(null);
+  const hubNavigation = useHubNavigation();
 
   useEffect(() => {
     const elements = tabs
@@ -49,10 +52,14 @@ export function SectionTabs({
     }
   }, [active]);
 
-  return (
+  const navigation = (
     <nav
       aria-label={label}
-      className="no-print sticky top-[76px] z-30 w-max max-w-full rounded-full border border-[var(--glass-edge)] bg-[var(--glass-chrome-scrolled)] px-2 backdrop-blur-2xl backdrop-saturate-180 shadow-[inset_0_1px_0_var(--glass-rim),var(--glass-card-shadow)] sm:px-3 lg:top-[92px]"
+      className={
+        hubNavigation
+          ? 'no-print w-full min-w-0'
+          : 'no-print sticky top-[76px] z-30 w-max max-w-full rounded-full border border-[var(--glass-edge)] bg-[var(--glass-chrome-scrolled)] px-2 backdrop-blur-2xl backdrop-saturate-180 shadow-[inset_0_1px_0_var(--glass-rim),var(--glass-card-shadow)] sm:px-3 lg:top-[92px]'
+      }
     >
       <div ref={listRef} className="scrollbar-none flex gap-0.5 overflow-x-auto sm:gap-1">
         {tabs.map((tab) => (
@@ -80,4 +87,9 @@ export function SectionTabs({
       </div>
     </nav>
   );
+  return hubNavigation
+    ? hubNavigation.target
+      ? createPortal(navigation, hubNavigation.target)
+      : null
+    : navigation;
 }

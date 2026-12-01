@@ -1,6 +1,16 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SectionTabs } from './section-tabs';
+import { HubNavigationProvider, useHubNavigation } from './hub-navigation';
+
+function HeaderTarget() {
+  const navigation = useHubNavigation();
+  return (
+    <header data-testid="hub-header">
+      <div ref={navigation?.setTarget} />
+    </header>
+  );
+}
 
 describe('SectionTabs', () => {
   beforeEach(() => {
@@ -18,6 +28,30 @@ describe('SectionTabs', () => {
 
   afterEach(() => {
     cleanup();
+  });
+
+  it('moves hub sections into the header without a duplicate lower navigation', () => {
+    render(
+      <HubNavigationProvider>
+        <HeaderTarget />
+        <main>
+          <SectionTabs
+            label="Destination sections"
+            tabs={[
+              { id: 'spots', label: 'Spots' },
+              { id: 'stays', label: 'Stays' },
+            ]}
+          />
+          <section id="spots" />
+          <section id="stays" />
+        </main>
+      </HubNavigationProvider>,
+    );
+    const navigation = screen.getByRole('navigation', { name: 'Destination sections' });
+    expect(screen.getByTestId('hub-header').contains(navigation)).toBe(true);
+    expect(screen.getAllByRole('link', { name: 'Stays' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('link', { name: 'Stays' }));
+    expect(screen.getByRole('link', { name: 'Stays' }).getAttribute('aria-current')).toBe('true');
   });
 
   it('renders accessible navigation and updates active tab on click', () => {
