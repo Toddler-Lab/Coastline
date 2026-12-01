@@ -1,7 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/cn';
+import { useHubNavigation } from './hub-navigation';
 
 /**
  * Section tab row under a hub hero. Sticks to the top when scrolled and
@@ -12,13 +16,18 @@ export function SectionTabs({
   tabs,
   label,
 }: {
-  tabs: Array<{ id: string; label: string }>;
+  tabs: Array<{ id: string; label: string; href?: string }>;
   label: string;
 }) {
   const [active, setActive] = useState(tabs[0]?.id ?? '');
   const listRef = useRef<HTMLDivElement | null>(null);
+  const hubNavigation = useHubNavigation();
+  const pathname = usePathname();
+  const routed = tabs.some((tab) => tab.href);
+  const current = routed ? tabs.find((tab) => tab.href === pathname)?.id : active;
 
   useEffect(() => {
+    if (routed) return;
     const elements = tabs
       .map((tab) => document.getElementById(tab.id))
       .filter((element): element is HTMLElement => Boolean(element));
@@ -34,12 +43,12 @@ export function SectionTabs({
     );
     elements.forEach((element) => observer.observe(element));
     return () => observer.disconnect();
-  }, [tabs]);
+  }, [tabs, routed]);
 
   useEffect(() => {
     const list = listRef.current;
     if (!list) return;
-    const link = list.querySelector<HTMLElement>(`[data-tab="${active}"]`);
+    const link = list.querySelector<HTMLElement>(`[data-tab="${current}"]`);
     if (!link) return;
     const targetLeft = Math.max(0, link.offsetLeft - (list.clientWidth - link.clientWidth) / 2);
     if (typeof list.scrollTo === 'function') {
@@ -47,24 +56,28 @@ export function SectionTabs({
     } else {
       list.scrollLeft = targetLeft;
     }
-  }, [active]);
+  }, [current, hubNavigation?.target]);
 
-  return (
+  const navigation = (
     <nav
       aria-label={label}
-      className="no-print sticky top-[76px] z-30 w-max max-w-full rounded-full border border-[var(--glass-edge)] bg-[var(--glass-chrome-scrolled)] px-2 backdrop-blur-2xl backdrop-saturate-180 shadow-[inset_0_1px_0_var(--glass-rim),var(--glass-card-shadow)] sm:px-3 lg:top-[92px]"
+      className={
+        hubNavigation
+          ? 'no-print w-full min-w-0'
+          : 'no-print sticky top-[76px] z-30 w-max max-w-full rounded-full border border-[var(--glass-edge)] bg-[var(--glass-chrome-scrolled)] px-2 backdrop-blur-2xl backdrop-saturate-180 shadow-[inset_0_1px_0_var(--glass-rim),var(--glass-card-shadow)] sm:px-3 lg:top-[92px]'
+      }
     >
       <div ref={listRef} className="scrollbar-none flex gap-0.5 overflow-x-auto sm:gap-1">
         {tabs.map((tab) => (
-          <a
+          <Link
             key={tab.id}
-            href={`#${tab.id}`}
+            href={tab.href ?? `#${tab.id}`}
             data-tab={tab.id}
-            aria-current={active === tab.id ? 'true' : undefined}
+            aria-current={current === tab.id ? (routed ? 'page' : 'true') : undefined}
             onClick={() => setActive(tab.id)}
             className={cn(
               'relative inline-flex h-11 flex-none items-center px-2.5 text-[13px] font-semibold transition-colors sm:px-3 sm:text-label',
-              active === tab.id ? 'text-primary' : 'text-muted hover:text-fg',
+              current === tab.id ? 'text-primary' : 'text-muted hover:text-fg',
             )}
           >
             {tab.label}
@@ -72,12 +85,17 @@ export function SectionTabs({
               aria-hidden
               className={cn(
                 'absolute inset-x-2 bottom-0 h-[3px] rounded-full transition-colors',
-                active === tab.id ? 'bg-primary' : 'bg-transparent',
+                current === tab.id ? 'bg-primary' : 'bg-transparent',
               )}
             />
-          </a>
+          </Link>
         ))}
       </div>
     </nav>
   );
+  return hubNavigation
+    ? hubNavigation.target
+      ? createPortal(navigation, hubNavigation.target)
+      : null
+    : navigation;
 }

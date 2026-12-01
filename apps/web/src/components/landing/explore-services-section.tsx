@@ -12,7 +12,7 @@ import { getLiveServices, getPreviewServices, serviceHref } from '@/lib/services
  */
 export function ExploreServicesSection({ lang }: { lang: 'en' | 'bn' }) {
   const liveServices = getLiveServices();
-  const previewServices = getPreviewServices();
+  const previewServices = getPreviewServices().filter((service) => service.key !== 'photographers');
 
   return (
     <section

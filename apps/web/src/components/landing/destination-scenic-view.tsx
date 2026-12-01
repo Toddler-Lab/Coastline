@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import type { DestinationDetailDto } from '@coastline/api-contracts';
 import type { InventoryResult } from '@/lib/places-server';
 import { cn } from '@/lib/cn';
@@ -10,13 +11,10 @@ import {
   type DroneSpot,
 } from '@/lib/scenic-places-data';
 import { useLanguage } from '@/components/patterns/language';
-import { SectionTabs } from '@/components/patterns/section-tabs';
-import { getActivitiesForDestination } from '@/lib/activities-data';
 import { FlyTransitionListener } from './fly-transition';
 import { FixedVideoBackdrop } from './fixed-video-backdrop';
 import { DestinationHero } from './destination-hero';
 import { DestinationSpotHub } from './destination-spot-hub';
-import { DestinationListings } from './destination-listings';
 import { DestinationSupport } from './destination-support';
 import { ScrollReveal } from './scroll-reveal';
 
@@ -26,12 +24,13 @@ export interface DestinationDroneViewProps {
   destination: DestinationDetailDto;
   inventory: InventoryResult;
   slug: string;
+  section?: 'spots' | 'know' | 'help';
 }
 
-export function DestinationDroneView({ destination, inventory, slug }: DestinationDroneViewProps) {
+export function DestinationDroneView({ destination, slug, section }: DestinationDroneViewProps) {
   const { lang } = useLanguage();
+  const router = useRouter();
   const [selectedSpotIdx, setSelectedSpotIdx] = useState(0);
-  const [selectedFilterSpot, setSelectedFilterSpot] = useState<string>('all');
   const [liteMode, setLiteMode] = useState(false);
 
   useEffect(() => {
@@ -105,10 +104,7 @@ export function DestinationDroneView({ destination, inventory, slug }: Destinati
 
   return (
     <div
-      className={cn(
-        'drone-landing-scope relative w-full text-fg',
-        liteMode && 'dl-lite',
-      )}
+      className={cn('drone-landing-scope relative w-full text-fg', liteMode && 'dl-lite')}
       style={{ '--accent': destination.accent } as React.CSSProperties}
     >
       <FixedVideoBackdrop
@@ -131,64 +127,38 @@ export function DestinationDroneView({ destination, inventory, slug }: Destinati
         />
 
         <div className="dl-glass-feed mt-5 space-y-5">
-          <div className="mx-auto flex max-w-[1280px] justify-center px-2">
-            <SectionTabs
-              label={lang === 'bn' ? `${destination.nameBn || destination.name} বিভাগসমূহ` : `${destination.name} sections`}
-              tabs={[
-                { id: 'spots', label: lang === 'bn' ? 'স্পটসমূহ' : 'Spots' },
-                ...(inventory.hotels.length > 0
-                  ? [{ id: 'stays', label: lang === 'bn' ? 'থাকা' : 'Stays' }]
-                  : []),
-                ...(inventory.venues.length > 0
-                  ? [{ id: 'dining', label: lang === 'bn' ? 'খাবার' : 'Dining' }]
-                  : []),
-                ...(getActivitiesForDestination(destination.slug).length > 0
-                  ? [{ id: 'activities', label: lang === 'bn' ? 'অ্যাক্টিভিটি' : 'Activities' }]
-                  : []),
-                { id: 'transit', label: lang === 'bn' ? 'জানুন' : 'Know' },
-                { id: 'dhelp', label: lang === 'bn' ? 'সহায়তা' : 'Help' },
-              ]}
-            />
-          </div>
+          {section === 'spots' && (
+            <ScrollReveal lite={liteMode}>
+              <div className="dl-glass-panel mx-auto max-w-[1280px] rounded-3xl">
+                <DestinationSpotHub
+                  destination={destination}
+                  droneDest={droneDest}
+                  droneSpot={droneSpot}
+                  selectedSpotIdx={selectedSpotIdx}
+                  onSelectSpot={(idx) => {
+                    setSelectedSpotIdx(idx);
+                  }}
+                  onJumpToListings={(spotSlug) => {
+                    router.push(`/d/${destination.slug}/stay?spot=${encodeURIComponent(spotSlug)}`);
+                  }}
+                  lang={lang}
+                />
+              </div>
+            </ScrollReveal>
+          )}
 
-          <ScrollReveal lite={liteMode}>
-            <div className="dl-glass-panel mx-auto max-w-[1280px] rounded-3xl">
-              <DestinationSpotHub
-                destination={destination}
-                droneDest={droneDest}
-                droneSpot={droneSpot}
-                selectedSpotIdx={selectedSpotIdx}
-                onSelectSpot={(idx, spotSlug) => {
-                  setSelectedSpotIdx(idx);
-                  setSelectedFilterSpot(spotSlug);
-                }}
-                onJumpToListings={(spotSlug) => {
-                  setSelectedFilterSpot(spotSlug);
-                  document.getElementById('list')?.scrollIntoView({ behavior: 'smooth' });
-                }}
-                lang={lang}
-              />
-            </div>
-          </ScrollReveal>
-
-          <ScrollReveal lite={liteMode}>
-            <div className="dl-glass-panel mx-auto max-w-[1280px] rounded-3xl">
-              <DestinationListings
-                destination={destination}
-                droneDest={droneDest}
-                inventory={inventory}
-                selectedFilterSpot={selectedFilterSpot}
-                onSelectFilterSpot={setSelectedFilterSpot}
-                lang={lang}
-              />
-            </div>
-          </ScrollReveal>
-
-          <ScrollReveal lite={liteMode}>
-            <div className="dl-glass-panel mx-auto max-w-[1280px] rounded-3xl overflow-hidden">
-              <DestinationSupport destination={destination} nextDest={nextDest} lang={lang} />
-            </div>
-          </ScrollReveal>
+          {(section === 'know' || section === 'help') && (
+            <ScrollReveal lite={liteMode}>
+              <div className="dl-glass-panel mx-auto max-w-[1280px] rounded-3xl overflow-hidden">
+                <DestinationSupport
+                  destination={destination}
+                  nextDest={nextDest}
+                  lang={lang}
+                  section={section}
+                />
+              </div>
+            </ScrollReveal>
+          )}
         </div>
       </div>
     </div>

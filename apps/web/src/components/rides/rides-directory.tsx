@@ -55,11 +55,16 @@ type TabMode = 'fixed' | 'custom';
 
 export function RidesDirectory({
   initialDestination = 'all',
+  destination,
+  spotSlug,
 }: {
   initialDestination?: 'all' | 'coxs-bazar' | 'sylhet' | 'rangamati';
-}) {
+  destination?: { slug: string; name: string };
+  spotSlug?: string;
+} = {}) {
+  const scopedDestSlug = destination?.slug;
   const [tab, setTab] = useState<TabMode>('fixed');
-  const [destFilter, setDestFilter] = useState<string>(initialDestination);
+  const [destFilter, setDestFilter] = useState<string>(scopedDestSlug ?? initialDestination);
   const [vehicleFilter, setVehicleFilter] = useState<'all' | VehicleType>('all');
   const [driverFilter, setDriverFilter] = useState<'all' | 'driver' | 'self'>('all');
   const [unitFilter, setUnitFilter] = useState<'all' | RidePriceUnit>('all');
@@ -95,6 +100,18 @@ export function RidesDirectory({
 
   return (
     <div className="page py-8 pb-24 space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-body-sm text-muted">
+        <span className="flex items-center gap-2">
+          <Car aria-hidden className="size-4 text-primary" /> Coastline rides /{' '}
+          {destination
+            ? spotSlug
+              ? `${destination.name} / ${spotSlug.replace(/-/g, ' ')} / Rides`
+              : `${destination.name} / Rides`
+            : 'All destinations'}
+        </span>
+        <Badge tone="info">Interactive UI preview</Badge>
+      </div>
+
       {/* Header & Fleet Quick-Fare Strip */}
       <header className="glass-panel rounded-3xl p-6 md:p-8 space-y-6">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
@@ -230,7 +247,7 @@ export function RidesDirectory({
             </button>
           </div>
 
-          {tab === 'fixed' && (
+          {tab === 'fixed' && !destination && (
             <div className="flex flex-wrap items-center gap-2">
               {DESTINATIONS.map((d) => {
                 const active = destFilter === d.slug;
