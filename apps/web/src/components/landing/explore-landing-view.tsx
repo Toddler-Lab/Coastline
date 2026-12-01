@@ -61,10 +61,7 @@ export function DroneLandingView({
 
   return (
     <div
-      className={cn(
-        'drone-landing-scope relative w-full text-fg',
-        liteMode && 'dl-lite',
-      )}
+      className={cn('drone-landing-scope relative w-full text-fg', liteMode && 'dl-lite')}
       data-accent={destination?.accent ?? 'NEUTRAL'}
     >
       {/* Persistent fixed 4K scenic video in background */}
