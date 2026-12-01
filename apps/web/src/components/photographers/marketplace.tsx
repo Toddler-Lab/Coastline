@@ -126,7 +126,9 @@ function toUiPackage(p: {
   };
 }
 
-export function PhotographerMarketplace() {
+export function PhotographerMarketplace({
+  destination,
+}: { destination?: { slug: string; name: string } } = {}) {
   const [view, setView] = useState<View>('discover');
   const [livePhotographers, setLivePhotographers] = useState<Photographer[]>([...photographers]);
   const [livePackagesByPublicId, setLivePackagesByPublicId] = useState<Record<string, Package[]>>(
@@ -135,7 +137,7 @@ export function PhotographerMarketplace() {
   const [activeJob, setActiveJob] = useState<PhotoJobDto | null>(null);
   const [activeRequest, setActiveRequest] = useState<QuoteRequestDto | null>(null);
   const [acceptedBidId, setAcceptedBidId] = useState<string | null>(null);
-  const [location, setLocation] = useState('All destinations');
+  const [location, setLocation] = useState(destination?.name ?? 'All destinations');
   const [style, setStyle] = useState('All styles');
   const [search, setSearch] = useState('');
   const [budget, setBudget] = useState('all');
@@ -169,12 +171,12 @@ export function PhotographerMarketplace() {
     async function hydrateFromApi() {
       try {
         const [items, reqs, jobs] = await Promise.all([
-          apiListPhotographers(),
+          apiListPhotographers(destination ? { destination: destination.slug } : undefined),
           apiListMyRequests().catch(() => []),
           apiListMyJobs().catch(() => []),
         ]);
         if (cancelled) return;
-        if (items.length > 0) {
+        if (items.length > 0 || destination) {
           const mapped: Photographer[] = items.map((item) => ({
             id: item.publicId,
             name: item.name,
@@ -193,8 +195,14 @@ export function PhotographerMarketplace() {
           })) as unknown as Photographer[];
           setLivePhotographers(mapped);
         }
-        if (reqs.length > 0) {
-          const latest = reqs[0];
+        const scopedRequests = destination
+          ? reqs.filter((item) => item.destinationSlug === destination.slug)
+          : reqs;
+        const scopedJobs = destination
+          ? jobs.filter((item) => item.destinationName === destination.name)
+          : jobs;
+        if (scopedRequests.length > 0) {
+          const latest = scopedRequests[0];
           setActiveRequest(latest);
           setRequest({
             location: latest.destinationName,
@@ -209,14 +217,13 @@ export function PhotographerMarketplace() {
           setRequestClosed(latest.status === 'CANCELLED' || latest.status === 'EXPIRED');
           setAcceptedRequest(latest.status === 'ACCEPTED');
         }
-        if (jobs.length > 0) {
-          const latestJob = jobs[0];
+        if (scopedJobs.length > 0) {
+          const latestJob = scopedJobs[0];
           setActiveJob(latestJob);
           const matchedPhotographer =
             (items.length > 0
               ? (items.find((i) => i.publicId === latestJob.photographerPublicId) as
-                  | Photographer
-                  | undefined)
+                  Photographer | undefined)
               : undefined) ??
             photographers.find((p) => p.id === latestJob.photographerPublicId) ??
             photographers[0];
@@ -245,9 +252,7 @@ export function PhotographerMarketplace() {
             deposit: latestJob.depositMinor,
             awaitingApproval: latestJob.status === 'AWAITING_APPROVAL',
           });
-          setPreviewReady(
-            latestJob.status === 'DELIVERED' || latestJob.status === 'SETTLED',
-          );
+          setPreviewReady(latestJob.status === 'DELIVERED' || latestJob.status === 'SETTLED');
           setSettled(latestJob.status === 'SETTLED');
           setReviewed(Boolean(latestJob.reviewedAt));
         }
@@ -259,13 +264,15 @@ export function PhotographerMarketplace() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [destination?.slug, destination?.name]);
 
   const total = estimatedTotal(pack, pack.count);
   const visible = livePhotographers
     .filter(
       (p) =>
-        (location === 'All destinations' || p.location === location) &&
+        (destination
+          ? p.location.replace(/’/g, "'") === destination.name.replace(/’/g, "'")
+          : location === 'All destinations' || p.location === location) &&
         (style === 'All styles' || p.style === style) &&
         `${p.name} ${p.spot} ${p.location}`.toLowerCase().includes(search.toLowerCase()) &&
         (budget !== 'under100' || p.id !== 'sami'),
@@ -403,7 +410,7 @@ export function PhotographerMarketplace() {
 
     void (async () => {
       try {
-        const slug = DESTINATION_SLUG_MAP[loc] ?? 'coxs-bazar';
+        const slug = destination?.slug ?? DESTINATION_SLUG_MAP[loc] ?? 'coxs-bazar';
         const createdReq = await apiCreateQuoteRequest({
           destinationSlug: slug,
           shootDate: date,
@@ -443,7 +450,10 @@ export function PhotographerMarketplace() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-body-sm">
         <span className="flex flex-wrap items-center gap-2 text-muted">
           <Camera aria-hidden className="size-4 text-primary" /> Coastline experiences{' '}
-          <span aria-hidden>/</span> <span className="text-fg">Photographers</span>
+          <span aria-hidden>/</span>{' '}
+          <span className="text-fg">
+            {destination ? `${destination.name} · Photographers` : 'Photographers'}
+          </span>
         </span>
         <Badge tone="info">Interactive UI preview</Badge>
       </div>
@@ -614,9 +624,13 @@ export function PhotographerMarketplace() {
                 <Select
                   id="photo-destination"
                   value={location}
+                  disabled={Boolean(destination)}
                   onChange={(e) => setLocation(e.target.value)}
                 >
-                  {['All destinations', 'Cox’s Bazar', 'Sylhet', 'Rangamati'].map((v) => (
+                  {(destination
+                    ? [destination.name]
+                    : ['All destinations', 'Cox’s Bazar', 'Sylhet', 'Rangamati']
+                  ).map((v) => (
                     <option key={v}>{v}</option>
                   ))}
                 </Select>
@@ -668,7 +682,10 @@ export function PhotographerMarketplace() {
             </div>
             <div className="grid gap-6 md:grid-cols-2">
               {visible.map((p) => (
-                <article key={p.id} className="glass-card overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40">
+                <article
+                  key={p.id}
+                  className="glass-card overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40"
+                >
                   <div className="relative h-56 overflow-hidden sm:h-64">
                     <SamplePhoto
                       name={p.image}
@@ -749,7 +766,7 @@ export function PhotographerMarketplace() {
                   className="mt-4"
                   variant="secondary"
                   onClick={() => {
-                    setLocation('All destinations');
+                    setLocation(destination?.name ?? 'All destinations');
                     setStyle('All styles');
                     setSearch('');
                     setBudget('all');
@@ -800,7 +817,9 @@ export function PhotographerMarketplace() {
                   <div className="flex flex-wrap justify-between gap-3">
                     <div>
                       <Badge tone={activeRequest ? 'primary' : 'neutral'}>
-                        {activeRequest ? `Request · ${activeRequest.publicRef}` : 'Sample request · PH-DEMO'}
+                        {activeRequest
+                          ? `Request · ${activeRequest.publicRef}`
+                          : 'Sample request · PH-DEMO'}
                       </Badge>
                       <h3 className="mt-3 text-title">
                         {request.style} shoot at {request.location}
@@ -841,12 +860,15 @@ export function PhotographerMarketplace() {
                   photographers
                     .filter(
                       (p) =>
-                        p.location ===
-                        (request.location === 'Jaflong'
-                          ? 'Sylhet'
-                          : request.location === 'Kaptai Lake'
-                            ? 'Rangamati'
-                            : 'Cox’s Bazar'),
+                        p.location.replace(/’/g, "'") ===
+                        (
+                          destination?.name ??
+                          (request.location === 'Jaflong'
+                            ? 'Sylhet'
+                            : request.location === 'Kaptai Lake'
+                              ? 'Rangamati'
+                              : 'Cox’s Bazar')
+                        ).replace(/’/g, "'"),
                     )
                     .map((p, index) => {
                       const price = request.count * (index === 0 ? 500 : 600);
@@ -1002,7 +1024,9 @@ export function PhotographerMarketplace() {
                       setMessage('');
                       if (activeJob) {
                         try {
-                          const updated = await apiSendJobMessage(activeJob.publicRef, { body: text });
+                          const updated = await apiSendJobMessage(activeJob.publicRef, {
+                            body: text,
+                          });
                           setActiveJob(updated);
                           setNotice(`Message sent on ${activeJob.publicRef}.`);
                           return;
@@ -1560,7 +1584,10 @@ export function PhotographerMarketplace() {
         <form onSubmit={postRequest} className="space-y-4 pt-4">
           <Field label="Location" htmlFor="request-location">
             <Select id="request-location" name="location">
-              {['Laboni Beach', 'Inani Beach', 'Jaflong', 'Kaptai Lake'].map((l) => (
+              {(destination
+                ? [destination.name]
+                : ['Laboni Beach', 'Inani Beach', 'Jaflong', 'Kaptai Lake']
+              ).map((l) => (
                 <option key={l}>{l}</option>
               ))}
             </Select>

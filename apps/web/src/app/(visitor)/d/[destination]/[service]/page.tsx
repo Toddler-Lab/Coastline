@@ -6,6 +6,8 @@ import { SERVICES, isServiceKey } from '@/lib/services';
 import { ErrorState } from '@/components/ui/feedback-states';
 import { ServiceListView, type ListParams } from '@/components/patterns/service-list';
 import { DestinationDroneView } from '@/components/landing/destination-scenic-view';
+import { PhotographerMarketplace } from '@/components/photographers/marketplace';
+import { ActivitiesMarketplace } from '@/components/activities/marketplace';
 
 type Params = { destination: string; service: string };
 
@@ -46,6 +48,20 @@ export default async function DestinationServicePage({
     );
   }
   if (!destination) notFound();
+  if (service === 'activities')
+    return (
+      <ActivitiesMarketplace
+        key={destination.slug}
+        destination={{ slug: destination.slug, name: destination.name }}
+      />
+    );
+  if (service === 'photographers')
+    return (
+      <PhotographerMarketplace
+        key={destination.slug}
+        destination={{ slug: destination.slug, name: destination.name }}
+      />
+    );
   const inventory = await loadInventory(viewer.userId, destination.slug);
   if (section)
     return (
