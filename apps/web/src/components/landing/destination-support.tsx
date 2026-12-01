@@ -21,6 +21,7 @@ export interface DestinationSupportProps {
   destination: DestinationDetailDto;
   nextDest: DroneDestination;
   lang: 'en' | 'bn';
+  section?: 'know' | 'help';
 }
 
 interface GuideItem {
@@ -190,7 +191,12 @@ function getDestinationGuides(slug: string, name: string, nameBn?: string | null
   ];
 }
 
-export function DestinationSupport({ destination, nextDest, lang }: DestinationSupportProps) {
+export function DestinationSupport({
+  destination,
+  nextDest,
+  lang,
+  section,
+}: DestinationSupportProps) {
   const guides = getDestinationGuides(destination.slug, destination.name, destination.nameBn);
   const emergencyList = destination.emergencyContacts ?? [];
   const primaryContact =
@@ -199,164 +205,171 @@ export function DestinationSupport({ destination, nextDest, lang }: DestinationS
 
   return (
     <>
-      <section className="dl-sec" id="transit">
-        <div className="dl-wrap">
-          <div>
-            <div className="dl-eyebrow" style={{ color: 'var(--accent)' }}>
-              {lang === 'bn' ? 'ভ্রমণ সহায়িকা ও যাতায়াত' : "Traveler's Field Guide"}
-            </div>
-            <h2 className="dl-h2" style={{ marginBottom: '6px' }}>
-              {lang === 'bn'
-                ? `${destination.nameBn || destination.name}-এ সহজে`
-                : 'Getting around'}{' '}
-              <span className="serif" style={{ color: 'var(--accent)' }}>
-                {lang === 'bn' ? 'চলাচল করুন।' : `${destination.name}.`}
-              </span>
-            </h2>
-            <p className="text-sm text-muted">
-              {lang === 'bn'
-                ? 'স্থানীয় যাতায়াত, সঠিক বাহন ও নিরাপত্তার অপরিহার্য তথ্য।'
-                : `Essential transit options, local fare guidance, and safety advice for ${destination.name}.`}
-            </p>
-          </div>
-
-          <div className="dl-guide-grid">
-            {guides.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.titleEn} className="dl-guide-card">
-                  <div className={`dl-guide-icon ${item.iconClass}`}>
-                    <Icon className="size-6" />
-                  </div>
-                  <h4>{lang === 'bn' ? item.titleBn : item.titleEn}</h4>
-                  <p>{lang === 'bn' ? item.bodyBn : item.bodyEn}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section className="dl-sec border-t border-[var(--glass-edge)]" id="dhelp">
-        <div className="dl-wrap">
-          <div>
-            <div className="dl-eyebrow" style={{ color: 'var(--accent)' }}>
-              {lang === 'bn'
-                ? `${destination.nameBn || destination.name}-এ সরাসরি সহায়তা`
-                : `Assistance in ${destination.name}`}
-            </div>
-            <h2 className="dl-h2">
-              {lang === 'bn' ? 'নিরাপদ ভ্রমণ' : 'Safe trips'}{' '}
-              <span className="serif" style={{ color: 'var(--accent)' }}>
-                {lang === 'bn' ? 'শুরু হোক এখান থেকেই।' : 'start with real support.'}
-              </span>
-            </h2>
-            <p className="text-sm text-muted">
-              {lang === 'bn'
-                ? 'যেকোনো সমস্যা, অভিযোগ বা হারানো জিনিসের জন্য কোস্টলাইন ডেস্ক ও জরুরি নম্বরসমূহ প্রস্তুত।'
-                : 'On-ground assistance, spot desks, and public emergency helplines for peace of mind.'}
-            </p>
-          </div>
-
-          <div className="dl-help-grid mt-6">
-            <div className="dl-help-card" style={{ borderColor: 'rgba(56, 214, 199, 0.35)' }}>
-              <div className="flex items-center gap-2 text-primary mb-2">
-                <MapPin className="size-5" />
-                <span className="text-xs font-bold uppercase tracking-wider">
-                  {lang === 'bn' ? 'অন-গ্রাউন্ড ডেস্ক' : 'On-Ground Desk'}
-                </span>
+      {section !== 'help' && (
+        <section className="dl-sec" id="transit">
+          <div className="dl-wrap">
+            <div>
+              <div className="dl-eyebrow" style={{ color: 'var(--accent)' }}>
+                {lang === 'bn' ? 'ভ্রমণ সহায়িকা ও যাতায়াত' : "Traveler's Field Guide"}
               </div>
-              <b style={{ fontSize: '20px' }}>
-                {isCoastal
-                  ? lang === 'bn'
-                    ? 'কোস্টলাইন বিচ ডেস্ক'
-                    : 'Coastline Beach Desks'
-                  : lang === 'bn'
-                    ? `${destination.nameBn || destination.name} স্পট ডেস্ক`
-                    : `${destination.name} Spot Desk`}
-              </b>
-              <p>
-                {isCoastal
-                  ? lang === 'bn'
-                    ? 'সুগন্ধা পয়েন্ট ও লাবণী বিচ প্রবেশমুখে আমাদের ডেস্ক কর্মী রয়েছে। টিকিট যাচাই ও তাৎক্ষণিক তথ্যের জন্য যোগাযোগ করুন।'
-                    : 'Staffed kiosks at Sugandha Point and Laboni Pavilion for ticket verification, complaints, and on-spot help.'
-                  : lang === 'bn'
-                    ? `${destination.nameBn || destination.name}-এর প্রধান স্পটগুলোতে কোস্টলাইন ডেস্ক কর্মীরা টিকিট যাচাই ও সহায়তার জন্য প্রস্তুত।`
-                    : `Spot staff in ${destination.name} handle ticket checks, lost-and-found handovers, and visitor reports.`}
+              <h2 className="dl-h2" style={{ marginBottom: '6px' }}>
+                {lang === 'bn'
+                  ? `${destination.nameBn || destination.name}-এ সহজে`
+                  : 'Getting around'}{' '}
+                <span className="serif" style={{ color: 'var(--accent)' }}>
+                  {lang === 'bn' ? 'চলাচল করুন।' : `${destination.name}.`}
+                </span>
+              </h2>
+              <p className="text-sm text-muted">
+                {lang === 'bn'
+                  ? 'স্থানীয় যাতায়াত, সঠিক বাহন ও নিরাপত্তার অপরিহার্য তথ্য।'
+                  : `Essential transit options, local fare guidance, and safety advice for ${destination.name}.`}
               </p>
             </div>
 
-            {primaryContact ? (
-              <a
-                href={`tel:${primaryContact.phone.replace(/[^0-9+]/g, '')}`}
-                className="dl-help-card em"
-                style={{ textDecoration: 'none' }}
-              >
-                <div className="flex items-center gap-2 text-danger mb-2">
-                  <Phone className="size-5" />
+            <div className="dl-guide-grid">
+              {guides.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div key={item.titleEn} className="dl-guide-card">
+                    <div className={`dl-guide-icon ${item.iconClass}`}>
+                      <Icon className="size-6" />
+                    </div>
+                    <h4>{lang === 'bn' ? item.titleBn : item.titleEn}</h4>
+                    <p>{lang === 'bn' ? item.bodyBn : item.bodyEn}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {section !== 'know' && (
+        <section className="dl-sec border-t border-[var(--glass-edge)]" id="dhelp">
+          <div className="dl-wrap">
+            <div>
+              <div className="dl-eyebrow" style={{ color: 'var(--accent)' }}>
+                {lang === 'bn'
+                  ? `${destination.nameBn || destination.name}-এ সরাসরি সহায়তা`
+                  : `Assistance in ${destination.name}`}
+              </div>
+              <h2 className="dl-h2">
+                {lang === 'bn' ? 'নিরাপদ ভ্রমণ' : 'Safe trips'}{' '}
+                <span className="serif" style={{ color: 'var(--accent)' }}>
+                  {lang === 'bn' ? 'শুরু হোক এখান থেকেই।' : 'start with real support.'}
+                </span>
+              </h2>
+              <p className="text-sm text-muted">
+                {lang === 'bn'
+                  ? 'যেকোনো সমস্যা, অভিযোগ বা হারানো জিনিসের জন্য কোস্টলাইন ডেস্ক ও জরুরি নম্বরসমূহ প্রস্তুত।'
+                  : 'On-ground assistance, spot desks, and public emergency helplines for peace of mind.'}
+              </p>
+            </div>
+
+            <div className="dl-help-grid mt-6">
+              <div className="dl-help-card" style={{ borderColor: 'rgba(56, 214, 199, 0.35)' }}>
+                <div className="flex items-center gap-2 text-primary mb-2">
+                  <MapPin className="size-5" />
                   <span className="text-xs font-bold uppercase tracking-wider">
-                    {lang === 'bn'
-                      ? primaryContact.labelBn || primaryContact.label
-                      : primaryContact.label}
+                    {lang === 'bn' ? 'অন-গ্রাউন্ড ডেস্ক' : 'On-Ground Desk'}
                   </span>
                 </div>
-                <div className="big text-danger" style={{ fontSize: 'clamp(28px, 3vw, 40px)' }}>
-                  {primaryContact.phone}
+                <b style={{ fontSize: '20px' }}>
+                  {isCoastal
+                    ? lang === 'bn'
+                      ? 'কোস্টলাইন বিচ ডেস্ক'
+                      : 'Coastline Beach Desks'
+                    : lang === 'bn'
+                      ? `${destination.nameBn || destination.name} স্পট ডেস্ক`
+                      : `${destination.name} Spot Desk`}
+                </b>
+                <p>
+                  {isCoastal
+                    ? lang === 'bn'
+                      ? 'সুগন্ধা পয়েন্ট ও লাবণী বিচ প্রবেশমুখে আমাদের ডেস্ক কর্মী রয়েছে। টিকিট যাচাই ও তাৎক্ষণিক তথ্যের জন্য যোগাযোগ করুন।'
+                      : 'Staffed kiosks at Sugandha Point and Laboni Pavilion for ticket verification, complaints, and on-spot help.'
+                    : lang === 'bn'
+                      ? `${destination.nameBn || destination.name}-এর প্রধান স্পটগুলোতে কোস্টলাইন ডেস্ক কর্মীরা টিকিট যাচাই ও সহায়তার জন্য প্রস্তুত।`
+                      : `Spot staff in ${destination.name} handle ticket checks, lost-and-found handovers, and visitor reports.`}
+                </p>
+              </div>
+
+              {primaryContact ? (
+                <a
+                  href={`tel:${primaryContact.phone.replace(/[^0-9+]/g, '')}`}
+                  className="dl-help-card em"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <div className="flex items-center gap-2 text-danger mb-2">
+                    <Phone className="size-5" />
+                    <span className="text-xs font-bold uppercase tracking-wider">
+                      {lang === 'bn'
+                        ? primaryContact.labelBn || primaryContact.label
+                        : primaryContact.label}
+                    </span>
+                  </div>
+                  <div className="big text-danger" style={{ fontSize: 'clamp(28px, 3vw, 40px)' }}>
+                    {primaryContact.phone}
+                  </div>
+                  <b>
+                    {lang === 'bn'
+                      ? primaryContact.labelBn ||
+                        `${destination.nameBn || destination.name} সহায়তা`
+                      : `${destination.name} Helpline`}
+                  </b>
+                  <p>
+                    {lang === 'bn'
+                      ? 'জরুরি প্রয়োজনে বা নিরাপত্তাজনিত সমস্যায় সরাসরি কল করুন।'
+                      : 'Public local helpline for on-spot safety and visitor assistance.'}
+                  </p>
+                </a>
+              ) : null}
+
+              <a href="tel:999" className="dl-help-card" style={{ textDecoration: 'none' }}>
+                <div className="flex items-center gap-2 text-muted mb-2">
+                  <Phone className="size-5" />
+                  <span className="text-xs font-bold uppercase tracking-wider">
+                    {lang === 'bn' ? 'জাতীয় জরুরি সেবা' : 'National Emergency'}
+                  </span>
                 </div>
+                <div className="big">999</div>
                 <b>
                   {lang === 'bn'
-                    ? primaryContact.labelBn || `${destination.nameBn || destination.name} সহায়তা`
-                    : `${destination.name} Helpline`}
+                    ? 'পুলিশ · ফায়ার সার্ভিস · অ্যাম্বুলেন্স'
+                    : 'Police · Fire · Ambulance'}
                 </b>
                 <p>
                   {lang === 'bn'
-                    ? 'জরুরি প্রয়োজনে বা নিরাপত্তাজনিত সমস্যায় সরাসরি কল করুন।'
-                    : 'Public local helpline for on-spot safety and visitor assistance.'}
+                    ? 'কোস্টলাইন কেবল জরুরি নম্বর প্রদর্শন করে; এটি উদ্ধারকারী দল পাঠায় না।'
+                    : 'Coastline displays public emergency helplines; it does not dispatch emergency services.'}
                 </p>
               </a>
-            ) : null}
 
-            <a href="tel:999" className="dl-help-card" style={{ textDecoration: 'none' }}>
-              <div className="flex items-center gap-2 text-muted mb-2">
-                <Phone className="size-5" />
-                <span className="text-xs font-bold uppercase tracking-wider">
-                  {lang === 'bn' ? 'জাতীয় জরুরি সেবা' : 'National Emergency'}
-                </span>
-              </div>
-              <div className="big">999</div>
-              <b>
-                {lang === 'bn' ? 'পুলিশ · ফায়ার সার্ভিস · অ্যাম্বুলেন্স' : 'Police · Fire · Ambulance'}
-              </b>
-              <p>
-                {lang === 'bn'
-                  ? 'কোস্টলাইন কেবল জরুরি নম্বর প্রদর্শন করে; এটি উদ্ধারকারী দল পাঠায় না।'
-                  : 'Coastline displays public emergency helplines; it does not dispatch emergency services.'}
-              </p>
-            </a>
-
-            <Link
-              href="/help/lost-found"
-              className="dl-help-card"
-              style={{ textDecoration: 'none' }}
-            >
-              <div className="flex items-center gap-2 text-primary mb-2">
-                <PackageSearch className="size-5" />
-                <span className="text-xs font-bold uppercase tracking-wider">
-                  {lang === 'bn' ? 'হারানো জিনিস' : 'Lost & Found'}
-                </span>
-              </div>
-              <b style={{ fontSize: '20px' }}>
-                {lang === 'bn' ? 'কিছু হারিয়েছেন বা পেয়েছেন?' : 'Lost or found something?'}
-              </b>
-              <p>
-                {lang === 'bn'
-                  ? `${destination.nameBn || destination.name}-এ পাওয়া যেকোনো আইটেম ডেস্ক কর্মীরা লগ করে রাখেন। আপনার দাবিকৃত জিনিসের সাথে মেলাতে রিপোর্ট করুন।`
-                  : `Items turned in across ${destination.name} desks are logged for review. File a quick report to check matches.`}
-              </p>
-            </Link>
+              <Link
+                href="/help/lost-found"
+                className="dl-help-card"
+                style={{ textDecoration: 'none' }}
+              >
+                <div className="flex items-center gap-2 text-primary mb-2">
+                  <PackageSearch className="size-5" />
+                  <span className="text-xs font-bold uppercase tracking-wider">
+                    {lang === 'bn' ? 'হারানো জিনিস' : 'Lost & Found'}
+                  </span>
+                </div>
+                <b style={{ fontSize: '20px' }}>
+                  {lang === 'bn' ? 'কিছু হারিয়েছেন বা পেয়েছেন?' : 'Lost or found something?'}
+                </b>
+                <p>
+                  {lang === 'bn'
+                    ? `${destination.nameBn || destination.name}-এ পাওয়া যেকোনো আইটেম ডেস্ক কর্মীরা লগ করে রাখেন। আপনার দাবিকৃত জিনিসের সাথে মেলাতে রিপোর্ট করুন।`
+                    : `Items turned in across ${destination.name} desks are logged for review. File a quick report to check matches.`}
+                </p>
+              </Link>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section style={{ padding: '0 0 clamp(60px, 8vw, 110px)' }}>
         <div className="dl-wrap">
@@ -369,7 +382,9 @@ export function DestinationSupport({ destination, nextDest, lang }: DestinationS
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/media/places/${nextDest.hero}.webp`} alt="" loading="lazy" />
             <div>
-              <small>{lang === 'bn' ? 'পরবর্তী গন্তব্য দেখুন' : 'Explore neighboring destination'}</small>
+              <small>
+                {lang === 'bn' ? 'পরবর্তী গন্তব্য দেখুন' : 'Explore neighboring destination'}
+              </small>
               <h3>{lang === 'bn' ? `${nextDest.bn} →` : `${nextDest.name} →`}</h3>
               <p className="dl-bn" style={{ fontSize: '22px', margin: '8px 0 0' }}>
                 {lang === 'bn' ? nextDest.name : nextDest.bn}

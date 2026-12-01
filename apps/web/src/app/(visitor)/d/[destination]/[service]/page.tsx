@@ -5,12 +5,23 @@ import { apiErrorMessage, loadDestination, loadInventory } from '@/lib/places-se
 import { SERVICES, isServiceKey } from '@/lib/services';
 import { ErrorState } from '@/components/ui/feedback-states';
 import { ServiceListView, type ListParams } from '@/components/patterns/service-list';
+import { DestinationDroneView } from '@/components/landing/destination-scenic-view';
 
 type Params = { destination: string; service: string };
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { service } = await params;
-  return { title: isServiceKey(service) ? SERVICES[service].label : 'Not found' };
+  return {
+    title: isServiceKey(service)
+      ? SERVICES[service].label
+      : service === 'spots'
+        ? 'Spots'
+        : service === 'know'
+          ? 'Know before you go'
+          : service === 'help'
+            ? 'Help'
+            : 'Not found',
+  };
 }
 
 export default async function DestinationServicePage({
@@ -21,7 +32,8 @@ export default async function DestinationServicePage({
   searchParams: Promise<ListParams>;
 }) {
   const { destination: slug, service } = await params;
-  if (!isServiceKey(service)) notFound();
+  const section = service === 'spots' || service === 'know' || service === 'help' ? service : null;
+  if (!section && !isServiceKey(service)) notFound();
   const viewer = await getViewer();
   let destination;
   try {
@@ -35,6 +47,16 @@ export default async function DestinationServicePage({
   }
   if (!destination) notFound();
   const inventory = await loadInventory(viewer.userId, destination.slug);
+  if (section)
+    return (
+      <DestinationDroneView
+        destination={destination}
+        inventory={inventory}
+        slug={destination.slug}
+        section={section}
+      />
+    );
+  if (!isServiceKey(service)) notFound();
   return (
     <ServiceListView
       destination={destination}

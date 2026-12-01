@@ -23,7 +23,7 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
 
   const pathname = usePathname();
   const hubNavigation = useHubNavigation();
-  const isHub = /^\/d\/[^/]+(?:\/s\/[^/]+)?$/.test(pathname);
+  const isHub = pathname.startsWith('/d/');
   const isHome = pathname === '/';
   const hasFullHero =
     isHome || /^\/d\/[^/]+$/.test(pathname) || /^\/d\/[^/]+\/s\/[^/]+$/.test(pathname);
