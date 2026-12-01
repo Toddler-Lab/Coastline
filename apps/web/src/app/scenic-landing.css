@@ -138,18 +138,11 @@
 }
 
 .dl-nav-hub {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .dl-hub-navigation {
-  overflow: hidden;
-}
-
-@media (width < 1280px) {
-  .dl-nav-hub .dl-hub-navigation {
-    order: 3;
-    flex-basis: 100%;
-  }
+  overflow: visible;
 }
 
 .dl-nav-links a {

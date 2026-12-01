@@ -47,7 +47,9 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
     <header className={`dl-nav ${isSolid ? 'solid' : ''} ${isHub ? 'dl-nav-hub' : ''}`} id="nav">
       <Link className="dl-logo" href="/" aria-label="Coastline home">
         <LogoMark />
-        <span className="font-extrabold tracking-tight">Coastline</span>
+        <span className={`font-extrabold tracking-tight ${isHub ? 'hidden min-[440px]:inline' : ''}`}>
+          Coastline
+        </span>
       </Link>
 
       {/* Core 5 visitor destinations shared with BottomBar */}
@@ -97,7 +99,11 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
             href="/trips"
             aria-label={lang === 'bn' ? 'ট্রিপ' : 'Trips'}
             title={lang === 'bn' ? 'ট্রিপ' : 'Trips'}
-            className={`dl-help-btn inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-full border border-line px-0 text-label transition-colors hover:bg-surface-alt sm:w-auto sm:px-4 ${!isHub ? 'lg:hidden' : ''}`}
+            className={`dl-help-btn h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-full border border-line px-0 text-label transition-colors hover:bg-surface-alt sm:w-auto sm:px-4 ${
+              hidesBottomBar(pathname)
+                ? `inline-flex ${!isHub ? 'lg:hidden' : ''}`
+                : 'hidden sm:inline-flex'
+            }`}
           >
             <CalendarDays aria-hidden className="size-4 text-primary" />
             <span className="hidden sm:inline">{lang === 'bn' ? 'ট্রিপ' : 'Trips'}</span>
