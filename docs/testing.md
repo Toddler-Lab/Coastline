@@ -18,6 +18,12 @@ service.
   constraints; slot locking; idempotency; ledger balance and reversal; payout netting.
 - **Web unit (Vitest + Testing Library):** components in light and dark, keyboard behaviour,
   Bangla rendering, route helpers.
+- **Tour planner (WP-32–34):** fixture route geometry and place candidates; route slug and preference
+  validation; source-qualified ID deduplication; corridor filtering; provenance and attribution
+  preserved; stale/unknown freshness; deterministic ranking; model output restricted to supplied
+  candidate IDs; malformed, timed-out, quota-limited and disabled model fallbacks; provider errors
+  and circuit breaker; rate and daily-call budgets; no keys/prompts/personal data in logs. Mock every
+  external map/place/model provider; tests never call public APIs or consume a real free-tier quota.
 - **End to end (Playwright):** at 360 and 1280 px:
   1. Explore -> destination -> spot -> book a sunbed -> pay -> ticket offline.
   2. Book a stay and a boat departure through the shared checkout.
@@ -27,6 +33,10 @@ service.
   5. Complaint -> desk acknowledges -> resolves.
   6. Provider applies -> admin approves -> listing submitted -> approved -> visible on Explore.
   7. Admin creates a destination and spot -> visible on Explore -> hidden again.
+  8. Planner selects Laboni -> Inani and Rangamati -> Cox's Bazar -> views fixture general places
+     and Coastline listings -> filters and reorders stops -> completes without AI or network.
+  9. With a mocked guide response, planner shows only source-backed candidates and labels the AI
+     summary; with a failed guide call, the same route remains usable in template mode.
 
 ## 3. Concurrency and money tests
 

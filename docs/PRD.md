@@ -1,7 +1,7 @@
 # Product Requirements Document (PRD)
 
 **Status:** v2 baseline (multi-destination service platform) · **Audience:** product, design,
-engineering, reviewers · **Last revised:** 2026-11-17
+engineering, reviewers · **Last revised:** 2026-12-01
 
 ## 1. Product summary
 
@@ -29,12 +29,17 @@ tariffs.
 6. The operator manages destinations, approvals, commission, payouts, help operations and audit.
 7. Every payment is recorded with its commission split so the business model is visible, while
    no real money moves until a live gateway is approved.
+8. A tourist can plan a route with public/general place suggestions as well as Coastline listings;
+   optional grounded AI helps sort and explain suggestions without being required for the map or
+   itinerary to work.
 
 ### Non-goals (this release)
 
 Real money movement (live gateway, real payouts); sign-in (built last, see section 7); SMS or email
 notifications (in-app inbox only); native Android app; dynamic pricing; government integrations;
-emergency dispatch; real-time GPS tracking of rides.
+emergency dispatch; real-time GPS tracking of rides; public production SLA for free map/place/LLM
+tiers; open-ended AI chatbot, live GPS tracking, turn-by-turn navigation or guaranteed live traffic
+and business conditions in the tour planner.
 
 ## 3. Personas and roles
 
@@ -115,7 +120,15 @@ Each listing has a type and a booking mode. The UI and the booking engine follow
 - **FR-20 Audit.** Every privileged transition appends an audit event.
 - **FR-21 Language and theme.** Bangla and English; light, dark and system theme.
 - **FR-22 Sign-in (last phase).** Phone number with one-time code, email optional, replacing the
-  seeded-account switcher.
+  seeded-account switcher (WP-35).
+- **FR-23 Route planner and virtual guide (prototype WP-32–34).** A tourist selects a supported
+  route, chooses available time and interest categories, sees general places and Coastline listings
+  along the route, and creates/reorders a temporary itinerary. Each recommendation shows its type,
+  source, attribution and freshness. Optional server-side AI may rank or explain only retrieved
+  candidate records; deterministic results and a manual planner work with AI disabled. Never invent
+  facts, imply that a general place is a Coastline partner, or show unsupported drive time, opening
+  hours, price, safety/access information. MVP routes are Laboni Beach -> Inani Beach and Rangamati
+  -> Cox's Bazar; fixture geometry is visibly marked as demo.
 
 ## 6. Non-functional requirements
 
@@ -129,6 +142,11 @@ seeds.
 
 - **Sign-in comes last.** Until then a seeded-account switcher selects tourist, provider, desk and
   admin accounts; it is disabled in production.
+- **Tour planner is a prototype.** No database persistence for routes, external place records or
+  visitor itineraries; route definitions are application fixtures, plans remain in browser state.
+  General places may come from a user-triggered OSM-derived lookup when configured, subject to
+  source terms and attribution. AI is off by default; an opt-in free-tier API is for public-data
+  experiments only. Free-tier quota and availability are not a production guarantee.
 - **Payments are sandbox.** The sandbox gateway behaves like a live provider and every payment is
   recorded. Enabling a live gateway is a separate, reviewed decision.
 - **Commission** defaults to 10 % for every service type and is configurable.
@@ -144,4 +162,8 @@ See [implementation-plan.md](implementation-plan.md) for phase gates and
 [delivery-plan.md](delivery-plan.md) for release acceptance. Critical outcomes: no inventory
 oversell; immutable booking snapshots; provider isolation; every payment recorded with a balanced
 commission split; photographer bidding is sealed and settles on actual count; lost-and-found claims
-need verification and a recorded handover; complete audit for privileged transitions.
+need verification and a recorded handover; complete audit for privileged transitions. Tour planner
+acceptance is specified in implementation-plan WP-32–34 and testing.md: both demo routes work with
+fixtures and no AI/network; external place candidates carry attribution/freshness; invalid or failed
+AI falls back without fabricating facts; visitors can build an editable plan from general places and
+Coastline listings.

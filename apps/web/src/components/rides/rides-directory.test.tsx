@@ -65,7 +65,10 @@ describe('RidesDirectory', () => {
   it('scopes to a destination when destination prop is provided', () => {
     render(<RidesDirectory destination={{ slug: 'coxs-bazar', name: "Cox's Bazar" }} />);
 
-    expect(screen.getByText(/Coastline rides \/ Cox's Bazar \/ Rides/i)).toBeTruthy();
+    expect(screen.getByText('Coastline rides')).toBeTruthy();
+    expect(screen.getByRole('link', { name: "Cox's Bazar" }).getAttribute('href')).toBe(
+      '/d/coxs-bazar',
+    );
     expect(screen.queryByRole('button', { name: 'All Destinations' })).toBeNull();
   });
 });

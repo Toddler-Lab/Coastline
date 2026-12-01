@@ -89,6 +89,88 @@ Old `/admin/dining/*` routes stay until the web app no longer uses them.
 | `POST /complaints`, `GET /complaints/me`, `GET /complaints/{ref}`, `POST /complaints/{ref}/reopen` | Complaints |
 | `POST /media` | Upload an image (multipart, purpose required) |
 
+### 4.1 Tour planner and virtual guide (planned WP-32–34)
+
+These public endpoints power a visual route planner, not an open-ended chatbot. They accept only
+server-known route slugs; they do not accept arbitrary coordinates or GPS. External place discovery
+and AI are optional adapters. Route data, Coastline listings and general places are returned with
+provenance so the UI can distinguish them.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /tour-planner/routes` | List supported route cards; return only routes enabled by server config |
+| `POST /tour-planner/recommendations` | Discover, filter, rank and optionally reorder stops for one supported route |
+
+`GET /tour-planner/routes` response `data[]` fields: `slug`, `start { placeRef, name, nameBn?,
+latitude, longitude }`, `end { ... }`, `journeyScale` (`LOCAL` or `LONG_DISTANCE`), optional
+`transportMode`, `geometry` (GeoJSON LineString), `geometrySource`, `sourceUrl`, `attribution`,
+`isDemoGeometry`, and optional `externalNavigationUrl`. `isDemoGeometry=true` means the line is only
+a visual fixture, not a verified road route. Do not return drive-time or road-distance claims for
+fixture geometry.
+
+Request for `POST /tour-planner/recommendations`:
+
+```json
+{
+  "routeSlug": "laboni-to-inani",
+  "availableMinutes": 240,
+  "interests": ["FOOD", "NATURE"],
+  "partySize": 3,
+  "locale": "EN"
+}
+```
+
+Validation: `routeSlug` must be an enabled server route; `availableMinutes` integer 30–1440;
+`interests` optional unique list of at most five values from `FOOD`, `NATURE`, `VIEWPOINT`,
+`ACTIVITY`, `CULTURE`, `REST_STOP`, `FACILITY`, `OTHER`; `partySize` integer 1–20, default 1;
+`locale` is `EN` or `BN`, default from the request locale. Reject unknown fields. Do not accept a
+client-provided provider key, candidate fact, price, distance, source, role, or user coordinates.
+
+Response `data`: `route` (same route card as above), `guideMode` (`AI` or `TEMPLATE`),
+`limitations[]`, `recommendations[]`. Each recommendation has `candidateId`, `rank`, `reasonCode`
+(`MATCHES_INTEREST`, `ALONG_ROUTE`, `HAS_SOURCE_DETAILS`), `kind`
+(`GENERAL_PLACE` or `COASTLINE_LISTING`), `name`, optional `nameBn`, `category`, coordinates,
+optional plain-text source `description`, nullable `detourMeters`, nullable `visitMinutes`,
+`source { name, ref, url, attribution, licence?, retrievedAt, sourceUpdatedAt? }`, `freshness`
+(`RECENT`, `STALE`, `UNKNOWN`), and optional `listingPublicId`. A `COASTLINE_LISTING` must be an
+active public listing and links to `/l/{listingPublicId}`. General places never have a booking URL.
+Nullable fields remain null when the source has no value. `detourMeters` is null unless calculated
+by a road route provider; distance from a route line alone must not be described as travel distance.
+
+The API performs these steps in order: validate route and preferences; load configured route
+geometry; retrieve candidates from Coastline listings plus the enabled `PlaceDiscoveryProvider`;
+validate coordinates and required provenance; filter to the configured route corridor (default
+`TOUR_PLANNER_CORRIDOR_METERS=5000`); calculate nearest distance to route geometry (`routeOffsetMeters`)
+and cumulative position from the route start (`routePositionMeters`); deduplicate by source-qualified
+ID, or by normalized name + category + coordinates within 25 m; rank deterministically by category
+interest match (if selected), lower route offset, completeness of source fields, earlier route
+position, then stable `candidateId` ascending; keep at most 20 candidates for the optional guide
+call. A final no-AI result contains at most eight candidates ordered by route position (candidate ID
+ascending if route position is unavailable). Coastline listings do not receive an automatic ranking
+boost over general places. Then optionally call `GuideModel` with route slug, available minutes,
+interests, party size, locale, and at most 20 candidate ID/kind/category/route-position/optional-
+visit-duration/`hasSourceDetails` records. Do not send place names, source descriptions, account
+details, exact visitor location or coordinates to the model. Expected model JSON is
+`{ "orderedCandidateIds": ["candidate-id"], "reasons": [{ "candidateId":
+"candidate-id", "reasonCode": "MATCHES_INTEREST|ALONG_ROUTE|HAS_SOURCE_DETAILS" }] }`. The server
+requires 1–8 unique IDs from the supplied set and one reason for every ID, rejects extra fields, and
+generates localized reason text from the reason code. It accepts `MATCHES_INTEREST` only when the supplied
+category matches a requested interest, `ALONG_ROUTE` only when route geometry supports a calculated
+position/offset, and `HAS_SOURCE_DETAILS` only when `hasSourceDetails=true`.
+Any invalid ID, missing/duplicate ID, malformed schema or missing reason invalidates the whole model
+response and returns deterministic results. An ineligible reason code is replaced by the applicable
+deterministic server reason code. The model does not write free-form explanation or candidate facts.
+It cannot invent or edit candidate fields.
+When disabled, timed out, rate limited, or invalid, return deterministic results with
+`guideMode=TEMPLATE`. If all sources fail and no cached/fixture candidates exist, return an empty
+recommendation list with a useful limitation rather than fabricated places.
+
+Responses include source attribution and retrieval/freshness data in both modes. Do not cache
+personal preferences or AI output server-side. Do not log request bodies, prompts, full place
+payloads or provider keys. Public endpoints are rate-limited; see [security.md](security.md)
+section 10. External provider failures are translated to the standard error envelope only when no
+fallback is possible; never expose upstream stack traces or credentials.
+
 ## 5. Provider (`/provider`, scoped by membership)
 
 | Endpoint | Purpose |

@@ -16,9 +16,23 @@
 | `DINING_IGNORE_TIME_RULES` | Local testing aid; refused in production |
 | `LOG_LEVEL` | Logging |
 | *(Planned WP-07)* `STORAGE_DRIVER` (`local`, `s3`), `STORAGE_LOCAL_DIR`, `STORAGE_BUCKET`, `STORAGE_ENDPOINT`, credentials | Uploads (not yet wired in `env.validation.ts`) |
+| *(Planned WP-32–34)* `TOUR_PLANNER_ROUTE_PROVIDER` (`fixture`, `osrm`) | Route geometry adapter; default `fixture` |
+| *(Planned WP-32–34)* `TOUR_PLANNER_ROUTE_BASE_URL` | Optional OSRM-compatible server base URL; no browser exposure |
+| *(Planned WP-32–34)* `TOUR_PLANNER_PLACE_PROVIDER` (`fixture`, `overpass`) | General place source adapter; default `fixture` |
+| *(Planned WP-32–34)* `TOUR_PLANNER_OVERPASS_URL` | Optional Overpass interpreter URL, e.g. `https://overpass-api.de/api/interpreter`; check its current usage policy before enabling |
+| *(Planned WP-32–34)* `TOUR_PLANNER_CORRIDOR_METERS`, `TOUR_PLANNER_ROUTE_CACHE_TTL_SECONDS`, `TOUR_PLANNER_PLACE_CACHE_TTL_SECONDS` | Route corridor (default 5000 m); in-memory route cache (default 86400 seconds); in-memory place cache (default 21600 seconds; maximum 86400) |
+| *(Planned WP-32–34)* `TOUR_GUIDE_ENABLED` (`false` by default), `TOUR_GUIDE_PROVIDER` (`template`, `gemini`), `TOUR_GUIDE_MODEL`, `TOUR_GUIDE_MAX_CALLS_PER_DAY` | Optional guide-model adapter and global daily call budget; template mode works without a key |
+| *(Planned WP-32–34)* `GEMINI_API_KEY` | Secret for opt-in prototype calls; server only, never commit or expose to the web app |
 
 Business settings (commission, deposit percent, hold minutes, lost-and-found holding days) live in
 the `settings` table and are edited in the admin console. Never commit secrets.
+
+Tour-planner fixture adapters are the default for local development, CI and production until a
+provider is explicitly configured. Never enable shared free endpoints as if they had an availability
+guarantee. If enabling Gemini for a prototype, review current quota and data-use terms, keep the
+daily call budget low, send public place facts only, and verify that model availability still matches
+`TOUR_GUIDE_MODEL`. Disabling `TOUR_GUIDE_ENABLED` returns deterministic template results without
+breaking the planner. Place/routing adapters also have independent switches and fixture fallback.
 
 ## 2. Local development
 
