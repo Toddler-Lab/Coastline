@@ -180,10 +180,16 @@ export async function seedPhotographers(prisma: PrismaClient): Promise<void> {
       update: { name: p.userName, destinationId, status: 'APPROVED' },
       create: {
         id: p.providerId,
+        publicId: `PRV-PH-${p.providerId.slice(-4).toUpperCase()}`,
         name: p.userName,
         destinationId,
         status: 'APPROVED',
       },
+    });
+    await prisma.providerServiceType.upsert({
+      where: { providerId_listingType: { providerId: p.providerId, listingType: 'PHOTOGRAPHER' } },
+      update: { status: 'APPROVED' },
+      create: { providerId: p.providerId, listingType: 'PHOTOGRAPHER', status: 'APPROVED' },
     });
 
     await prisma.providerMember.upsert({

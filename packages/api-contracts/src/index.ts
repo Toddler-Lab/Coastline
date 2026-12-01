@@ -343,16 +343,6 @@ export interface AvailabilityQuery {
   date?: string;
 }
 
-export const HOTEL_ZONES = [
-  'KOLATOLI',
-  'SUGANDHA',
-  'LABONI',
-  'HIMCHARI',
-  'PECHARDWIP',
-  'INANI',
-] as const;
-export type HotelZone = (typeof HOTEL_ZONES)[number];
-
 export const HOTEL_ROOM_STATUSES = ['AVAILABLE', 'MAINTENANCE', 'RETIRED'] as const;
 export type HotelRoomStatus = (typeof HOTEL_ROOM_STATUSES)[number];
 
@@ -378,7 +368,6 @@ export interface HotelSummaryDto {
   slug: string;
   name: string;
   banglaName: string | null;
-  zone: HotelZone;
   address: string;
   latitude: number;
   longitude: number;
@@ -393,7 +382,7 @@ export interface HotelSummaryDto {
   destinationSlug: string;
   spotSlug: string | null;
   /** Free-text neighbourhood. */
-  area: string | null;
+  area: string;
   isFeatured: boolean;
   minPriceMinor: number;
   totalRooms: number;
@@ -453,7 +442,7 @@ export interface HotelAvailabilityQuery {
   spot?: string;
   checkInDate?: string;
   checkOutDate?: string;
-  zone?: HotelZone;
+  area?: string;
   minPrice?: number;
   maxPrice?: number;
   starRating?: number;
@@ -1009,3 +998,7 @@ export type DeskLookupDto =
 export * from './photographers';
 
 export * from './offerings';
+
+export * from './media';
+
+export * from './search';

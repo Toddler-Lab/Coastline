@@ -4,6 +4,8 @@ import {
   ArrowUpDown,
   Camera,
   CheckCircle2,
+  List,
+  Map as MapIcon,
   ShieldCheck,
   Sparkles,
   Umbrella,
@@ -226,7 +228,7 @@ export function ServiceListView({
         title: 'Beach Walk & Sunset Portraits',
         price: 'Tk 5',
         unit: '/ keeper photo',
-        desc: `Verified on-beach portrait photographers at ${placeName}. Pay only for the shots you select and keep.`,
+        desc: `Beach portrait photographers at ${placeName}. Pay only for the shots you select and keep.`,
         features: [
           'Direct wireless phone transfer (AirDrop / WhatsApp)',
           'No minimum order quantity',
@@ -244,7 +246,7 @@ export function ServiceListView({
         unit: '/ 20-min flight',
         desc: `Dramatic overhead 4K aerial reels of your group along ${placeName}.`,
         features: [
-          'Licensed CAAB drone operator',
+          'Professional drone operator',
           'Color-graded 4K 60FPS video reels',
           'Delivery within 2 hours',
         ],
@@ -322,8 +324,8 @@ export function ServiceListView({
         <div className="glass-card flex items-start gap-3 rounded-2xl p-4 text-xs text-muted">
           <ShieldCheck className="size-4 flex-none text-primary mt-0.5" />
           <div>
-            <span className="font-bold text-fg">Sealed Bids & Identity Verified:</span>{' '}
-            Photographers in Coastline&apos;s network carry active tourist police registration badges. All custom requests receive sealed private bids so you get the fairest beach market rates.
+            <span className="font-bold text-fg">Sealed Bids & Identity Checked:</span>{' '}
+            Photographers in Coastline&apos;s network go through identity checks. All custom requests receive sealed private bids so you get the fairest beach market rates.
           </div>
         </div>
       </div>
@@ -405,27 +407,66 @@ export function ServiceListView({
       ) : null}
 
       {sortable ? (
-        <div className="mt-3 flex items-center gap-2 text-body-sm">
-          <ArrowUpDown aria-hidden className="size-4 text-muted" />
-          <span className="text-muted">Sort by:</span>
-          {(service === 'stay' ? ['recommended', 'price', 'distance'] : ['recommended', 'price']).map((option) => (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-body-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <ArrowUpDown aria-hidden className="size-4 text-muted" />
+            <span className="text-muted">Sort by:</span>
+            {(service === 'stay' ? ['recommended', 'price', 'distance'] : ['recommended', 'price']).map((option) => (
+              <Link
+                key={option}
+                href={withParams(base, {
+                  spot: spot ? undefined : one(params.spot),
+                  filter,
+                  sort: option === 'recommended' ? undefined : option,
+                  view: one(params.view),
+                })}
+                aria-current={sort === option ? 'true' : undefined}
+                className={
+                  sort === option
+                    ? 'inline-flex h-9 items-center rounded-full bg-primary/10 px-3 font-semibold text-primary'
+                    : 'inline-flex h-9 items-center rounded-full px-3 text-muted hover:bg-surface-alt hover:text-fg'
+                }
+              >
+                {option === 'recommended' ? 'Recommended' : option === 'price' ? 'Price' : 'Distance'}
+              </Link>
+            ))}
+          </div>
+
+          <div className="inline-flex items-center rounded-full border border-line bg-surface p-0.5">
             <Link
-              key={option}
               href={withParams(base, {
                 spot: spot ? undefined : one(params.spot),
                 filter,
-                sort: option === 'recommended' ? undefined : option,
+                sort: sort === 'recommended' ? undefined : sort,
               })}
-              aria-current={sort === option ? 'true' : undefined}
+              aria-current={one(params.view) !== 'map' ? 'true' : undefined}
               className={
-                sort === option
-                  ? 'inline-flex h-9 items-center rounded-full bg-primary/10 px-3 font-semibold text-primary'
-                  : 'inline-flex h-9 items-center rounded-full px-3 text-muted hover:bg-surface-alt hover:text-fg'
+                one(params.view) !== 'map'
+                  ? 'inline-flex items-center gap-1.5 rounded-full bg-action-bg px-3 py-1 text-xs font-semibold text-action-fg'
+                  : 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-muted hover:text-fg'
               }
             >
-              {option === 'recommended' ? 'Recommended' : option === 'price' ? 'Price' : 'Distance'}
+              <List className="size-3.5" aria-hidden />
+              List
             </Link>
-          ))}
+            <Link
+              href={withParams(base, {
+                spot: spot ? undefined : one(params.spot),
+                filter,
+                sort: sort === 'recommended' ? undefined : sort,
+                view: 'map',
+              })}
+              aria-current={one(params.view) === 'map' ? 'true' : undefined}
+              className={
+                one(params.view) === 'map'
+                  ? 'inline-flex items-center gap-1.5 rounded-full bg-action-bg px-3 py-1 text-xs font-semibold text-action-fg'
+                  : 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-muted hover:text-fg'
+              }
+            >
+              <MapIcon className="size-3.5" aria-hidden />
+              Map
+            </Link>
+          </div>
         </div>
       ) : null}
 
@@ -433,7 +474,33 @@ export function ServiceListView({
         {offline ? (
           <ErrorState message="Coastline's booking service did not answer. Try again in a moment." retryHref={base} />
         ) : count > 0 ? (
-          body
+          one(params.view) === 'map' ? (
+            <div className="space-y-6">
+              <div className="glass-card overflow-hidden rounded-3xl">
+                <AerialImage
+                  latitude={spot?.latitude ?? destination.latitude}
+                  longitude={spot?.longitude ?? destination.longitude}
+                  zoom={spot ? 15 : 12}
+                  cols={2}
+                  rows={1}
+                  label={`Map overview of ${meta.label} in ${placeName}`}
+                  className="h-64 w-full"
+                />
+                <div className="flex items-center justify-between gap-3 p-4 text-xs text-muted">
+                  <span>
+                    Centered on <strong className="text-fg">{placeName}</strong> ({count}{' '}
+                    {count === 1 ? 'listing' : 'listings'})
+                  </span>
+                  <Link href={`/nearby?destination=${destination.slug}`} className="font-semibold text-primary hover:underline">
+                    Open Nearby 5 km explorer
+                  </Link>
+                </div>
+              </div>
+              {body}
+            </div>
+          ) : (
+            body
+          )
         ) : (
           <EmptyState
             icon={meta.icon}

@@ -121,7 +121,7 @@ export default async function SunbedsHubPage() {
                     </p>
                     <p className="flex items-center gap-1.5">
                       <Umbrella className="size-3.5 flex-none text-primary" />
-                      <span>Total inventory: {point.totalBeds} verified sunbeds</span>
+                      <span>Total inventory: {point.totalBeds} sunbeds</span>
                     </p>
                   </div>
 

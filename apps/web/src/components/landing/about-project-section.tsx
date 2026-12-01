@@ -48,7 +48,7 @@ export function AboutProjectSection({ lang = 'en' }: { lang?: 'en' | 'bn' }) {
               <p className="mt-2 text-xs text-muted leading-relaxed">
                 {lang === 'bn'
                   ? 'আমরা কোনো সরকারি প্রতিষ্ঠান নই; আমরা স্বাধীন বুকিং প্ল্যাটফর্ম যা স্বচ্ছ কমিশনের মাধ্যমে পরিচালিত হয়।'
-                  : 'An independent commission platform. Every host, hotel, and attendant is verified before being listed.'}
+                  : 'An independent commission platform. Every host, hotel, and attendant is listed before being shown.'}
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-line/50 text-[11px] font-semibold text-primary">

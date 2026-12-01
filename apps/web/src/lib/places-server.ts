@@ -6,6 +6,9 @@ import type {
   DestinationSummaryDto,
   DiningVenueSummary,
   HotelSummaryDto,
+  ListingType,
+  NearbyItemDto,
+  SearchResponseDto,
   SpotDetailDto,
 } from '@coastline/api-contracts';
 import { ApiError, serverApi } from './api';
@@ -108,4 +111,48 @@ export async function loadInventory(
     failed,
     offline: failed.length === 3,
   };
+}
+
+export async function loadSearch(
+  q: string,
+  userId: string,
+  destination?: string,
+  type?: ListingType,
+): Promise<{ results: SearchResponseDto | null; offline: boolean }> {
+  if (!q.trim()) {
+    return {
+      results: { query: '', destinations: [], spots: [], listings: [], providers: [] },
+      offline: false,
+    };
+  }
+  const params = new URLSearchParams({ q: q.trim() });
+  if (destination) params.set('destination', destination);
+  if (type) params.set('type', type);
+  try {
+    const results = await serverApi<SearchResponseDto>(`/search?${params.toString()}`, userId);
+    return { results, offline: false };
+  } catch {
+    return { results: null, offline: true };
+  }
+}
+
+export async function loadNearby(
+  lat: number,
+  lng: number,
+  userId: string,
+  type?: ListingType,
+  radius = 5000,
+): Promise<{ items: NearbyItemDto[]; offline: boolean }> {
+  const params = new URLSearchParams({
+    lat: String(lat),
+    lng: String(lng),
+    radius: String(radius),
+  });
+  if (type) params.set('type', type);
+  try {
+    const items = await serverApi<NearbyItemDto[]>(`/nearby?${params.toString()}`, userId);
+    return { items, offline: false };
+  } catch {
+    return { items: [], offline: true };
+  }
 }

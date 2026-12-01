@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Compass, Heart, Phone, ShieldCheck, Umbrella, Utensils, BedDouble } from 'lucide-react';
+import { Compass, Heart, Phone, Umbrella, Utensils, BedDouble } from 'lucide-react';
 import { LogoMark } from './logo';
 
 export function SiteFooter() {
@@ -19,10 +19,9 @@ export function SiteFooter() {
               </span>
             </Link>
             <p className="mt-3 max-w-sm text-xs leading-relaxed text-muted">
-              Next-generation tourism platform connecting travelers with verified beach sunbeds, heritage stays, local cuisine, and verified guides across Bangladesh.
+              Next-generation tourism platform connecting travelers with beach sunbeds, heritage stays, local cuisine, and local guides across Bangladesh.
             </p>
             <div className="mt-4 flex items-center gap-2 text-xs text-muted">
-              <ShieldCheck className="size-4 text-primary flex-none" />
               <span>Independent platform · Commission on bookings · Sandbox payments</span>
             </div>
           </div>
@@ -44,16 +43,6 @@ export function SiteFooter() {
               <li>
                 <Link href="/d/rangamati" className="transition-colors hover:text-primary">
                   Rangamati (Kaptai Lake)
-                </Link>
-              </li>
-              <li>
-                <Link href="/d/bandarban" className="transition-colors hover:text-primary">
-                  Bandarban (Highlands)
-                </Link>
-              </li>
-              <li>
-                <Link href="/d/sundarbans" className="transition-colors hover:text-primary">
-                  Sundarbans (Mangroves)
                 </Link>
               </li>
             </ul>
@@ -101,13 +90,14 @@ export function SiteFooter() {
             <p className="text-xs font-bold uppercase tracking-wider text-fg">Help & Safety</p>
             <ul className="mt-3 space-y-2 text-xs text-muted">
               <li>
-                <a href="tel:999" className="font-semibold text-danger hover:underline flex items-center gap-1.5">
-                  <Phone className="size-3.5" /> 999 National Emergency
-                </a>
-              </li>
-              <li>
                 <a href="tel:01320169999" className="transition-colors hover:text-primary">
                   Tourist Police: 01320-169999
+                </a>
+                <p className="text-xs text-muted">Coastline does not dispatch police or rescue.</p>
+              </li>
+              <li>
+                <a href="tel:999" className="font-semibold text-danger hover:underline flex items-center gap-1.5">
+                  <Phone className="size-3.5" /> 999 National Emergency
                 </a>
               </li>
               <li>

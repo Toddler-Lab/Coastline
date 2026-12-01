@@ -6,7 +6,13 @@ import { ArrowRight, MapPin } from 'lucide-react';
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import { DRONE_DESTINATIONS } from '@/lib/scenic-places-data';
 
-const DEFAULT_SEEDED = new Set(['coxs-bazar', 'sylhet', 'rangamati']);
+const DEFAULT_SEEDED = new Set([
+  'coxs-bazar',
+  'sylhet',
+  'rangamati',
+  'bandarban',
+  'sundarbans',
+]);
 
 const KIND_BADGES: Record<string, { en: string; bn: string; color: string }> = {
   SEA: { en: 'Coast & Sea', bn: 'সমুদ্র ও উপকূল', color: '#0B7A8F' },
@@ -24,7 +30,31 @@ export function DestinationsSection({
   destinations?: DestinationSummaryDto[];
 }) {
   const seededBySlug = new Map(destinations.map((d) => [d.slug, d]));
+  const droneBySlug = new Map(DRONE_DESTINATIONS.map((d) => [d.id, d]));
   const hasLiveDestinations = destinations.length > 0;
+  const items = hasLiveDestinations
+    ? destinations.map((live) => {
+        const visual = droneBySlug.get(live.slug);
+        return {
+          id: live.slug,
+          name: live.name,
+          bn: live.nameBn ?? live.name,
+          tag: live.tagline,
+          tagBn: visual?.tagBn ?? live.tagline,
+          kind: live.accent,
+          accent: visual?.accent ?? '#0B7A8F',
+          hero: visual?.hero ?? 'bd_cinematic_poster',
+          best: visual?.best ?? 'Nov – Mar',
+          getThere: visual?.getThere ?? 'Bus, train, or domestic flight',
+          spots: visual?.spots ?? [],
+          live,
+        };
+      })
+    : DRONE_DESTINATIONS.map((dest) => ({
+        ...dest,
+        live: seededBySlug.get(dest.id),
+      }));
+
   return (
     <section className="dl-sec py-16 md:py-24" id="destinations">
       <div className="dl-wrap">
@@ -35,28 +65,28 @@ export function DestinationsSection({
               {lang === 'bn' ? 'বাংলাদেশের গন্তব্য অঞ্চল' : 'Destinations of Bangladesh'}
             </div>
             <h2 className="dl-h2 mb-0">
-              <span>{lang === 'bn' ? 'পাঁচটি প্রাকৃতিক অঞ্চল,' : 'Five natural territories,'}</span>{' '}
+              <span>{lang === 'bn' ? 'বাংলাদেশের গন্তব্যগুলো,' : 'Destinations across Bangladesh,'}</span>{' '}
               <span className="serif">{lang === 'bn' ? 'আপনার গন্তব্য বেছে নিন।' : 'choose where you land.'}</span>
             </h2>
           </div>
           <p className="dl-lead max-w-md text-sm text-muted mb-0">
             {lang === 'bn'
               ? 'নিচের যেকোনো অঞ্চলে ক্লিক করে সেখানকার সৈকত, হ্রদ, পাহাড় ও স্পটগুলো অন্বেষণ করুন এবং সরাসরি বুকিংয়ে প্রবেশ করুন।'
-              : 'Select a regional territory to drop into its local spots, verified stays, beach sunbeds, dining, and scenic viewpoints.'}
+              : 'Select a regional territory to drop into its local spots, stays, beach sunbeds, dining, and scenic viewpoints.'}
           </p>
         </div>
 
-        {/* 5 Destination Showcase Grid */}
+        {/* Destination Showcase Grid */}
         <div className="mt-10 grid gap-8 lg:grid-cols-2">
-          {DRONE_DESTINATIONS.map((dest, idx) => {
+          {items.map((dest, idx) => {
             const badge =
               (dest.id === 'sundarbans' ? KIND_BADGES.MANGROVE : KIND_BADGES[dest.kind]) || {
                 en: dest.kind,
                 bn: dest.kind,
                 color: dest.accent,
               };
-            const isFullWidth = idx === 4; // Sundarbans spans full width on desktop
-            const live = seededBySlug.get(dest.id);
+            const isFullWidth = items.length % 2 === 1 && idx === items.length - 1;
+            const live = dest.live;
             const isSeeded = hasLiveDestinations ? Boolean(live) : DEFAULT_SEEDED.has(dest.id);
 
             return (

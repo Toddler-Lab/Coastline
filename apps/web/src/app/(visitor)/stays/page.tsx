@@ -12,7 +12,7 @@ import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 
 export const metadata: Metadata = {
   title: 'Hotels & Resorts in Bangladesh | Coastline',
-  description: 'Book verified beachfront resorts, heritage cottages and boutique hotels across Bangladesh with instant confirmation.',
+  description: 'Book beachfront resorts, heritage cottages and boutique hotels across Bangladesh with instant confirmation.',
 };
 
 const DEST_TABS = [
@@ -56,7 +56,7 @@ export default async function StaysPage({
     <div className="page pb-24">
       <PageHeader
         title="Stays & Beach Resorts"
-        subtitle="Verified beachfront hotels, eco-cottages and resorts with instant booking"
+        subtitle="Beachfront hotels, eco-cottages and resorts with instant booking"
         className="lg:pt-6"
       />
 
@@ -116,8 +116,8 @@ export default async function StaysPage({
         <div className="mt-10">
           <EmptyState
             icon={BedDouble}
-            title={`No verified stays listed for this region yet`}
-            body="New boutique hotels and eco-cottages are verified and added regularly."
+            title={`No stays listed for this region yet`}
+            body="New boutique hotels and eco-cottages are added regularly."
             action={{ label: 'View all destinations', href: '/stays' }}
           />
         </div>

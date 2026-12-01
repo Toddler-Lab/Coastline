@@ -161,7 +161,7 @@ export function DestinationListings({
                   : 'No stays matched this spot filter. Try viewing all spots.'
                 : lang === 'bn'
                   ? `${destination.nameBn || destination.name}-এ নতুন হোটেল ও ইকো-কটেজ শীঘ্রই যুক্ত হচ্ছে।`
-                  : `Verified stays in ${destination.name} are being onboarded. Browse spots above or explore Cox's Bazar stays.`}
+                  : `Stays in ${destination.name} are being onboarded. Browse spots above or explore Cox's Bazar stays.`}
             </div>
           )}
         </div>

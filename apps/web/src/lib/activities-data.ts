@@ -59,7 +59,7 @@ export const ACTIVITIES_CATALOG: ActivityItem[] = [
     spotName: 'Laboni Beach',
     category: 'tours',
     bookingMode: 'TIME_SLOT',
-    summary: 'Soar 300 ft above the shoreline with a certified tandem pilot and beach launch.',
+    summary: 'Soar 300 ft above the shoreline with a pilot and beach launch.',
     description:
       'Take off directly from Laboni Beach on a smooth winch-assisted tandem flight overlooking the Bay of Bengal and Marine Drive coastline. Includes pre-flight harness check, life vest, and dry landing.',
     priceMinor: 250000,

@@ -88,10 +88,10 @@ spot staff run a desk, and the platform earns a commission on each booking.
 What runs on `dev` today:
 
 1. **Multi-destination Discovery & Immersive Hub Pages (`/`, `/destinations`, `/d/[destination]`, `/d/[destination]/s/[spot]`)**:
-   - Full-viewport drone stage hero, interactive Bangladesh outline map, spots rail, and nested crossfading spot hubs (Cox's Bazar, Sylhet, and Rangamati seeded in PostgreSQL; Bandarban and Sundarbans appear in static showcase data in `apps/web/src/lib/drone-landing-data.ts` until seeded).
+   - Full-viewport scenic hero, interactive Bangladesh outline map, spots rail, and nested crossfading spot hubs (Cox's Bazar, Sylhet, and Rangamati seeded in PostgreSQL; Bandarban and Sundarbans appear in static showcase data in `apps/web/src/lib/scenic-places-data.ts` until seeded).
    - Cookie-backed English and Bangla toggle and light/dark/system themes.
    - Search across places and services (`/search`) and saved wishlist (`/saved`).
-   - Top-level service directories (`/stays`, `/dining`, `/sunbeds`, `/photographers`) alongside destination-scoped lists (`/d/[destination]/[service]`).
+   - Top-level service directories (`/stays`, `/dining`, `/sunbeds`, `/activities`, `/photographers`) alongside destination-scoped lists (`/d/[destination]/[service]`).
 
 2. **Interactive 2D Sunbed Map Picker (`/sunbeds`, `/sunbeds/[beachPoint]`)**:
    - Built on [MapLibre GL](https://maplibre.org/) with multi-layer satellite imagery, bathymetry styling, and an accessible bed list below the map.
@@ -110,8 +110,9 @@ What runs on `dev` today:
    - **Desk (`/desk`)**: Ticket QR/reference lookup (`POST /api/v1/desk/lookup`), arrivals list, and check-in scoped by `desk_assignments`.
    - **Admin (`/admin`)**: Overview, read-only destinations view, and bookings management (`Soon` pages mark unbuilt portals such as provider onboarding, payouts, lost-and-found, complaints, and audit search).
 
-6. **Photographers Preview (`/photographers`)**:
-   - Interactive client-side marketplace preview using sample data (`apps/web/src/components/photographers/demo-data.ts`); backend bidding and settlement APIs are planned in `WP-26` to `WP-28`.
+6. **Photographers (`/photographers`) & Activities (`/activities`)**:
+   - **Photographers (`WP-26` to `WP-28`)**: Full `PhotographersModule` backend and wired marketplace UI for photographer profiles, packages, quote requests, sealed bids, bid counters, and photo job delivery/settlement.
+   - **Activities & Generic Offerings (`OfferingsModule`, `ListingsModule`)**: Cross-destination `/activities` directory and booking flow for boats, rides, tours, and entry tickets backed by `offerings`, `offering_schedules`, `offering_slots`, and `offering_bookings`.
 
 ---
 
@@ -252,7 +253,7 @@ Once started, the following services are available:
 | Service | URL | Description |
 |---|---|---|
 | **Explore** | [http://localhost:3000](http://localhost:3000) | Drone stage hero, Bangladesh map, spots rail, service overview, help |
-| **Top-level discovery** | `/destinations`, `/stays`, `/dining`, `/sunbeds`, `/photographers` | Cross-destination directories and interactive photographer marketplace preview |
+| **Top-level discovery** | `/destinations`, `/stays`, `/dining`, `/sunbeds`, `/activities`, `/photographers` | Cross-destination directories, activities, and photographer marketplace |
 | **Destination & spots** | [/d/coxs-bazar](http://localhost:3000/d/coxs-bazar) | Destination hub; spot hubs at `/d/coxs-bazar/s/<spot>` |
 | **Sunbed picker** | [/sunbeds/kol](http://localhost:3000/sunbeds/kol) | Beach chips, time controls, map, accessible bed list |
 | **Listing & booking** | `/l/<listing>`, `/l/<listing>/book` | Stays, tables and food to your sunbed, then `/checkout/<draft>` |
@@ -264,7 +265,7 @@ Once started, the following services are available:
 | **Swagger / OpenAPI** | [http://localhost:3001/api/docs](http://localhost:3001/api/docs) | Interactive API documentation and test harness |
 | **API Health Checks** | [http://localhost:3001/api/v1/health/live](http://localhost:3001/api/v1/health/live) | Kubernetes/Docker liveness & readiness probes |
 
-Legacy routes (`/hotels`, `/food`, `/bookings`, `/rides`, `/activities`, `/admin/dining`, `/admin/points`, ...) redirect permanently to their v2 equivalents in `apps/web/next.config.ts`.
+Legacy routes (`/hotels`, `/food`, `/bookings`, `/rides`, `/admin/dining`, `/admin/points`, ...) redirect permanently to their v2 equivalents in `apps/web/next.config.ts`.
 
 ---
 

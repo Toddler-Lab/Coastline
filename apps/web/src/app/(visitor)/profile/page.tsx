@@ -112,7 +112,7 @@ export default async function ProfilePage() {
           <RowLink
             href="/about#providers"
             icon={Briefcase}
-            title="Become a Coastline Verified Provider"
+            title="Become a Coastline Provider"
             body="List beach sunbeds, heritage stays, seafood dining, or boat tours"
           />
           <RowLink href="/terms" icon={FileText} title="Terms of Service" />

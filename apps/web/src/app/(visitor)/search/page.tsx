@@ -1,23 +1,21 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ChevronRight, MapPin, Search, Sparkles, Store } from 'lucide-react';
+import { Building2, ChevronRight, Compass, MapPin, Search, Store } from 'lucide-react';
 import { getViewer } from '@/lib/session';
 import {
   currentDestinationSlug,
   loadDestination,
   loadDestinations,
   loadInventory,
+  loadSearch,
 } from '@/lib/places-server';
-import { buildSearchIndex, rankSuggestions } from '@/lib/search';
-import { SERVICES } from '@/lib/services';
+import { buildSearchIndex } from '@/lib/search';
+import { formatMoney } from '@/lib/format';
 import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 import { SearchField } from '@/components/patterns/search-field';
 
 export const metadata: Metadata = { title: 'Search' };
-
-const KIND_ICON = { place: MapPin, listing: Store, service: Sparkles } as const;
-const KIND_LABEL = { place: 'Places', service: 'Services', listing: 'Listings' } as const;
 
 export default async function SearchPage({
   searchParams,
@@ -27,19 +25,27 @@ export default async function SearchPage({
   const query = await searchParams;
   const q = typeof query.q === 'string' ? query.q.trim() : '';
   const viewer = await getViewer();
-  const { destinations, offline } = await loadDestinations(viewer.userId);
+
+  const { destinations, offline: destOffline } = await loadDestinations(viewer.userId);
   const slug = await currentDestinationSlug(destinations);
-  const [current, inventory] = slug
-    ? await Promise.all([
-        loadDestination(slug, viewer.userId).catch(() => null),
-        loadInventory(viewer.userId, slug),
-      ])
-    : [null, { spots: [], hotels: [], venues: [], failed: [], offline }];
+  const [current, inventory, searchRes] = await Promise.all([
+    slug ? loadDestination(slug, viewer.userId).catch(() => null) : Promise.resolve(null),
+    slug
+      ? loadInventory(viewer.userId, slug)
+      : Promise.resolve({ spots: [], hotels: [], venues: [], failed: [], offline: destOffline }),
+    loadSearch(q, viewer.userId),
+  ]);
+
   const index = buildSearchIndex(destinations, current, inventory);
-  const results = q ? rankSuggestions(index, q) : [];
-  const groups = (['place', 'service', 'listing'] as const)
-    .map((kind) => ({ kind, items: results.filter((entry) => entry.kind === kind) }))
-    .filter((group) => group.items.length > 0);
+  const data = searchRes.results;
+  const offline = destOffline || searchRes.offline;
+
+  const totalMatches = data
+    ? data.destinations.length +
+      data.spots.length +
+      data.listings.length +
+      data.providers.length
+    : 0;
 
   return (
     <div className="page max-w-3xl">
@@ -56,7 +62,7 @@ export default async function SearchPage({
             <EmptyState
               icon={Search}
               title="Discover destinations, stays & experiences"
-              body="Search across Bangladesh — find hotels, dining venues, sunbeds, and scenic viewpoints."
+              body="Search across Bangladesh — find hotels, dining venues, sunbeds, boats, tours, and scenic spots."
             />
             <div className="glass-card rounded-2xl p-5">
               <p className="text-xs font-bold uppercase tracking-wider text-muted">
@@ -65,12 +71,13 @@ export default async function SearchPage({
               <div className="mt-3 flex flex-wrap gap-2">
                 {[
                   "Cox's Bazar",
+                  'Bandarban',
+                  'Sundarbans',
                   'Laboni Beach',
-                  'Inani Coral Beach',
                   'Ratargul Swamp Forest',
                   'Kaptai Lake',
-                  'Seafood Dining',
-                  'Luxury Stays',
+                  'Seafood',
+                  'Kayak',
                 ].map((term) => (
                   <Link
                     key={term}
@@ -83,56 +90,156 @@ export default async function SearchPage({
               </div>
             </div>
           </div>
-        ) : groups.length === 0 ? (
+        ) : totalMatches === 0 || !data ? (
           <EmptyState
             icon={Search}
             title={`No results for "${q}"`}
-            body="Check the spelling or try a place name or a service such as stay or food."
+            body="Check the spelling or try a destination, spot, or service such as stay, food, or boat."
             action={{ label: 'Explore instead', href: '/' }}
           />
         ) : (
           <div className="space-y-8">
             <p className="text-xs font-medium text-muted" role="status">
-              Found <span className="font-bold text-fg">{results.length}</span>{' '}
-              {results.length === 1 ? 'match' : 'matches'} for &ldquo;{q}&rdquo;
+              Found <span className="font-bold text-fg">{totalMatches}</span>{' '}
+              {totalMatches === 1 ? 'match' : 'matches'} for &ldquo;{q}&rdquo;
             </p>
-            {groups.map((group) => (
-              <section key={group.kind} aria-labelledby={`group-${group.kind}`}>
-                <h2 id={`group-${group.kind}`} className="mb-3 text-sm font-bold uppercase tracking-wider text-muted">
-                  {KIND_LABEL[group.kind]}
+
+            {data.destinations.length > 0 ? (
+              <section aria-labelledby="group-destinations">
+                <h2
+                  id="group-destinations"
+                  className="text-xs font-bold uppercase tracking-wider text-muted"
+                >
+                  Destinations
                 </h2>
-                <ul className="grid gap-2.5 sm:grid-cols-2">
-                  {group.items.map((entry) => {
-                    const Icon = entry.service
-                      ? SERVICES[entry.service].icon
-                      : KIND_ICON[entry.kind];
-                    return (
-                      <li key={entry.href + entry.label}>
-                        <Link
-                          href={entry.href}
-                          className="glass-card group flex min-h-16 items-center gap-3.5 rounded-2xl p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
-                        >
-                          <span className="grid size-11 flex-none place-items-center rounded-xl bg-primary/10 text-primary transition-transform group-hover:scale-105">
-                            <Icon aria-hidden className="size-5" />
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {data.destinations.map((dest) => (
+                    <li key={dest.slug}>
+                      <Link
+                        href={`/d/${dest.slug}`}
+                        className="glass-card group flex items-center gap-3 rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
+                      >
+                        <span className="grid size-10 flex-none place-items-center rounded-xl bg-primary/12 text-primary">
+                          <Compass className="size-5" aria-hidden />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold text-fg group-hover:text-primary">
+                            {dest.name}
                           </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-sm font-bold text-fg group-hover:text-primary transition-colors">
-                              {entry.label}
-                            </span>
-                            {entry.sublabel ? (
-                              <span className="block truncate text-xs text-muted">
-                                {entry.sublabel}
-                              </span>
-                            ) : null}
-                          </span>
-                          <ChevronRight aria-hidden className="size-4 text-muted transition-colors group-hover:text-primary" />
-                        </Link>
-                      </li>
-                    );
-                  })}
+                          <span className="block truncate text-xs text-muted">{dest.tagline}</span>
+                        </span>
+                        <ChevronRight className="size-4 flex-none text-muted" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
                 </ul>
               </section>
-            ))}
+            ) : null}
+
+            {data.spots.length > 0 ? (
+              <section aria-labelledby="group-spots">
+                <h2
+                  id="group-spots"
+                  className="text-xs font-bold uppercase tracking-wider text-muted"
+                >
+                  Spots
+                </h2>
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {data.spots.map((spot) => (
+                    <li key={`${spot.destinationSlug}-${spot.slug}`}>
+                      <Link
+                        href={`/d/${spot.destinationSlug}/s/${spot.slug}`}
+                        className="glass-card group flex items-center gap-3 rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
+                      >
+                        <span className="grid size-10 flex-none place-items-center rounded-xl bg-primary/12 text-primary">
+                          <MapPin className="size-5" aria-hidden />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold text-fg group-hover:text-primary">
+                            {spot.name}
+                          </span>
+                          <span className="block truncate text-xs text-muted">
+                            {spot.kind} · {spot.destinationName}
+                          </span>
+                        </span>
+                        <ChevronRight className="size-4 flex-none text-muted" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            {data.listings.length > 0 ? (
+              <section aria-labelledby="group-listings">
+                <h2
+                  id="group-listings"
+                  className="text-xs font-bold uppercase tracking-wider text-muted"
+                >
+                  Listings & Services
+                </h2>
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {data.listings.map((item) => (
+                    <li key={item.id}>
+                      <Link
+                        href={`/l/${item.slug}`}
+                        className="glass-card group flex items-center gap-3 rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
+                      >
+                        <span className="grid size-10 flex-none place-items-center rounded-xl bg-primary/12 text-primary">
+                          <Store className="size-5" aria-hidden />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold text-fg group-hover:text-primary">
+                            {item.title}
+                          </span>
+                          <span className="block truncate text-xs text-muted">
+                            {item.type} · {item.destinationName}
+                            {item.fromPriceMinor > 0
+                              ? ` · From ${formatMoney(item.fromPriceMinor, item.currency)}`
+                              : ''}
+                          </span>
+                        </span>
+                        <ChevronRight className="size-4 flex-none text-muted" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            {data.providers.length > 0 ? (
+              <section aria-labelledby="group-providers">
+                <h2
+                  id="group-providers"
+                  className="text-xs font-bold uppercase tracking-wider text-muted"
+                >
+                  Providers
+                </h2>
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {data.providers.map((prv) => (
+                    <li key={prv.publicId}>
+                      <Link
+                        href={`/d/${prv.destinationSlug}`}
+                        className="glass-card group flex items-center gap-3 rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
+                      >
+                        <span className="grid size-10 flex-none place-items-center rounded-xl bg-primary/12 text-primary">
+                          <Building2 className="size-5" aria-hidden />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold text-fg group-hover:text-primary">
+                            {prv.name}
+                          </span>
+                          <span className="block truncate text-xs text-muted">
+                            {prv.kindSummary ?? 'Provider'} · {prv.destinationName}
+                          </span>
+                        </span>
+                        <ChevronRight className="size-4 flex-none text-muted" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
           </div>
         )}
       </div>

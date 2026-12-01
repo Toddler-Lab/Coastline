@@ -351,7 +351,7 @@ export function DestinationSupport({ destination, nextDest, lang }: DestinationS
               <p>
                 {lang === 'bn'
                   ? `${destination.nameBn || destination.name}-এ পাওয়া যেকোনো আইটেম ডেস্ক কর্মীরা লগ করে রাখেন। আপনার দাবিকৃত জিনিসের সাথে মেলাতে রিপোর্ট করুন।`
-                  : `Items turned in across ${destination.name} desks are logged for verified claims. File a quick report to check matches.`}
+                  : `Items turned in across ${destination.name} desks are logged for review. File a quick report to check matches.`}
               </p>
             </Link>
           </div>

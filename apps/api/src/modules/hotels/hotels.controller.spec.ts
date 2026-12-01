@@ -47,7 +47,7 @@ describeDb('hotels API', () => {
     expect(hotels.length).toBeGreaterThanOrEqual(10);
     const sayeman = hotels.find((h) => h.slug === 'sayeman-beach-resort');
     expect(sayeman).toBeDefined();
-    expect(sayeman?.zone).toBe('KOLATOLI');
+    expect(sayeman?.area).toBe('Kolatoli');
     expect(sayeman?.starRating).toBe(5);
   });
 

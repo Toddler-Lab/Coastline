@@ -1,6 +1,5 @@
-import { IsEnum, IsNumber, IsOptional, IsString, Matches, Min } from 'class-validator';
+import { IsNumber, IsOptional, IsString, Matches, Min } from 'class-validator';
 import { Type } from 'class-transformer';
-import { HOTEL_ZONES, type HotelZone } from '@coastline/api-contracts';
 
 export class HotelQueryDto {
   /** Destination slug. */
@@ -14,8 +13,8 @@ export class HotelQueryDto {
   spot?: string;
 
   @IsOptional()
-  @IsEnum(HOTEL_ZONES)
-  zone?: HotelZone;
+  @IsString()
+  area?: string;
 
   @IsOptional()
   @IsString()

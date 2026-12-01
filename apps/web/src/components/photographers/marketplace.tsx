@@ -89,7 +89,7 @@ function displayDate(date: string) {
 }
 
 function SamplePhoto({ name, alt, className }: { name: string; alt: string; className?: string }) {
-  // Existing licensed destination images stand in for a private photographer portfolio.
+  // Existing destination images stand in for a private photographer portfolio.
   return (
     <img src={photo(name)} alt={alt} className={cn('h-full w-full object-cover', className)} />
   );
@@ -415,7 +415,7 @@ export function PhotographerMarketplace() {
           notes: notes || undefined,
         });
         setActiveRequest(createdReq);
-        setNotice(`Request ${createdReq.publicRef} posted to verified photographers.`);
+        setNotice(`Request ${createdReq.publicRef} posted to listed photographers.`);
       } catch {
         // Keep preview fallback
       }
@@ -679,7 +679,7 @@ export function PhotographerMarketplace() {
                         tone="primary"
                         className="border border-white/20 bg-[#071316]/82 text-primary backdrop-blur-md shadow-sm"
                       >
-                        <ShieldCheck aria-hidden className="size-3.5" /> Demo verified
+                        <ShieldCheck aria-hidden className="size-3.5" /> Demo
                       </Badge>
                     </div>
                     <button
@@ -1416,7 +1416,7 @@ export function PhotographerMarketplace() {
                 </div>
                 <div className="flex items-center justify-between">
                   <Rating value={profile.rating} count={profile.reviews} />
-                  <Badge tone="primary">Demo verified</Badge>
+                  <Badge tone="primary">Demo</Badge>
                 </div>
                 <p className="text-body-sm text-muted">{profile.bio}</p>
                 <p className="text-body-sm">

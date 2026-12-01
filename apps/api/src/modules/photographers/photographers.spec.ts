@@ -46,12 +46,14 @@ async function seedTestPhotographers(prisma: PrismaService) {
     data: [
       {
         id: RAFI_PROVIDER_ID,
+        publicId: 'PRV-RAFI-TEST',
         name: 'Rafi Hasan',
         destinationId: TEST_DESTINATION,
         status: 'APPROVED',
       },
       {
         id: NILA_PROVIDER_ID,
+        publicId: 'PRV-NILA-TEST',
         name: 'Nila Rahman',
         destinationId: TEST_DESTINATION,
         status: 'APPROVED',
