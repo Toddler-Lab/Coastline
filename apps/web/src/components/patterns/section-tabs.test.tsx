@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SectionTabs } from './section-tabs';
 import { HubNavigationProvider, useHubNavigation } from './hub-navigation';
 
+vi.mock('next/navigation', () => ({ usePathname: () => '/d/coxs-bazar/activities' }));
+
 function HeaderTarget() {
   const navigation = useHubNavigation();
   return (
@@ -28,6 +30,25 @@ describe('SectionTabs', () => {
 
   afterEach(() => {
     cleanup();
+  });
+
+  it('uses separate page URLs and marks the current route instead of section anchors', () => {
+    render(
+      <SectionTabs
+        label="Destination pages"
+        tabs={[
+          { id: 'spots', label: 'Spots', href: '/d/coxs-bazar/spots' },
+          { id: 'activities', label: 'Activities', href: '/d/coxs-bazar/activities' },
+        ]}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Spots' }).getAttribute('href')).toBe(
+      '/d/coxs-bazar/spots',
+    );
+    expect(screen.getByRole('link', { name: 'Activities' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+    expect(screen.getByRole('link', { name: 'Spots' }).hasAttribute('aria-current')).toBe(false);
   });
 
   it('moves hub sections into the header without a duplicate lower navigation', () => {

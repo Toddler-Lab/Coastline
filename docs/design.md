@@ -199,7 +199,10 @@ destinations, Help.
 ### 5.2 Inside a destination and a spot
 
 A **section tab row** replaces the global links inside the top Coastline navbar on destination
-and spot hubs. The Coastline logo links to `/`. On narrower screens the section links scroll
+and spot pages. Each link opens a separate scoped route rather than scrolling to a section:
+destinations use `/d/[destination]/spots`, `/stay`, `/food`, `/activities`, `/know`, and `/help`;
+spots use `/d/[destination]/s/[spot]/book`, `/know`, and `/help`, alongside their service routes.
+The base route is the Overview page. The Coastline logo links to `/`. On narrower screens the links scroll
 horizontally inside a second row of the same navbar; no separate navigation remains under the hero.
 
 - Destination: Overview · Spots · Stay · Food · Move · Do · Help
