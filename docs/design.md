@@ -198,7 +198,18 @@ destinations, Help.
 
 ### 5.2 Inside a destination and a spot
 
-A **section tab row** sits under the hero and sticks to the top when scrolled.
+A **section tab row** replaces the global links inside the top Coastline navbar on destination
+and spot pages. Each link opens a separate scoped route rather than scrolling to a section:
+destinations use `/d/[destination]/spots`, `/stay`, `/food`, `/activities`, `/photographers`, `/know`, and `/help`;
+the photographer marketplace is destination-scoped and linked from destination and spot navigation,
+rather than the home service-preview row. The standalone `/photographers` directory remains available.
+The saved Activities marketplace is used on destination and spot `/activities` pages with local
+ride previews and the existing scoped activity catalogue. Extra place-guide cards are omitted
+from the Activities pages. `/activities` remains
+the cross-destination directory.
+spots use `/d/[destination]/s/[spot]/book`, `/know`, and `/help`, alongside their service routes.
+The base route is the Overview page. The Coastline logo links to `/`. On narrower screens the links scroll
+horizontally inside a second row of the same navbar; no separate navigation remains under the hero.
 
 - Destination: Overview · Spots · Stay · Food · Move · Do · Help
 - Spot: Overview · Book · Nearby · Know · Help
