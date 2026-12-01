@@ -1,13 +1,41 @@
 export type ListingType =
+  | 'STAY'
+  | 'DINING'
+  | 'SUNBED'
   | 'RIDE'
   | 'BOAT'
   | 'TOUR'
   | 'ACTIVITY'
   | 'TICKET'
+  | 'PHOTOGRAPHER'
+  | 'GUIDE'
   | 'SHOPPING'
   | 'FACILITY';
 
-export type BookingMode = 'TIME_SLOT' | 'DEPARTURE' | 'ENTRY' | 'INFO';
+export type BookingMode =
+  | 'NIGHTS'
+  | 'TIME_SLOT'
+  | 'DEPARTURE'
+  | 'ENTRY'
+  | 'ORDER'
+  | 'QUOTE'
+  | 'INFO';
+
+export type ListingSortOption = 'recommended' | 'price_asc' | 'price_desc' | 'rating';
+
+export interface ProviderPublicProfileDto {
+  id: string;
+  publicId: string;
+  name: string;
+  nameBn: string | null;
+  kindSummary: string | null;
+  about: string | null;
+  destinationSlug: string;
+  destinationName: string;
+  verifiedAt: string | null;
+  serviceTypes: ListingType[];
+  listings: ListingSummaryDto[];
+}
 
 export type ListingStatus =
   | 'DRAFT'

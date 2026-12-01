@@ -22,6 +22,8 @@ import { PaymentsModule } from './modules/payments/payments.module';
 import { PhotographersModule } from './modules/photographers/photographers.module';
 import { ListingsModule } from './modules/listings/listings.module';
 import { OfferingsModule } from './modules/offerings/offerings.module';
+import { MediaModule } from './modules/media/media.module';
+import { SearchModule } from './modules/search/search.module';
 
 @Module({
   imports: [
@@ -48,6 +50,8 @@ import { OfferingsModule } from './modules/offerings/offerings.module';
     PhotographersModule,
     ListingsModule,
     OfferingsModule,
+    MediaModule,
+    SearchModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: DemoAuthGuard },

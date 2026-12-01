@@ -8,7 +8,13 @@ import type { SearchEntry } from '@/lib/search';
 import { DRONE_DESTINATIONS } from '@/lib/scenic-places-data';
 import { AmbientAudioControl } from './ambient-audio-control';
 
-const DEFAULT_SEEDED = new Set(['coxs-bazar', 'sylhet', 'rangamati']);
+const DEFAULT_SEEDED = new Set([
+  'coxs-bazar',
+  'sylhet',
+  'rangamati',
+  'bandarban',
+  'sundarbans',
+]);
 
 export function DroneStage({
   lang = 'en',

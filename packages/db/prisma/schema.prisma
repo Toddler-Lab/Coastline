@@ -31,15 +31,6 @@ enum SunbedStatus {
   RETIRED
 }
 
-enum HotelZone {
-  KOLATOLI
-  SUGANDHA
-  LABONI
-  HIMCHARI
-  PECHARDWIP
-  INANI
-}
-
 enum HotelRoomStatus {
   AVAILABLE
   MAINTENANCE
@@ -154,6 +145,7 @@ model Destination {
   nameBn      String?           @map("name_bn")
   tagline     String
   description String?
+  heroMediaId String?           @map("hero_media_id") @db.Uuid
   accent      DestinationAccent @default(NEUTRAL)
   latitude    Float
   longitude   Float
@@ -188,6 +180,7 @@ model Spot {
   nameBn        String?  @map("name_bn")
   kind          SpotKind
   description   String?
+  heroMediaId   String?  @map("hero_media_id") @db.Uuid
   latitude      Float
   longitude     Float
   /// { open: hour, close: hour } in Asia/Dhaka, or null when always open
@@ -273,18 +266,26 @@ enum ProviderMemberRole {
 }
 
 model Provider {
-  id            String         @id @default(uuid()) @db.Uuid
-  name          String
-  nameBn        String?        @map("name_bn")
-  destinationId String         @map("destination_id") @db.Uuid
-  phone         String?
-  email         String?
-  status        ProviderStatus @default(APPROVED)
-  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                    String         @id @default(uuid()) @db.Uuid
+  publicId              String         @unique @map("public_id")
+  name                  String
+  nameBn                String?        @map("name_bn")
+  kindSummary           String?        @map("kind_summary")
+  destinationId         String         @map("destination_id") @db.Uuid
+  phone                 String?
+  email                 String?
+  about                 String?
+  logoMediaId           String?        @map("logo_media_id") @db.Uuid
+  status                ProviderStatus @default(APPROVED)
+  payoutMethodLabel     String?        @map("payout_method_label")
+  verifiedAt            DateTime?      @map("verified_at") @db.Timestamptz(6)
+  commissionOverrideBps Int?           @map("commission_override_bps")
+  createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  destination  Destination      @relation(fields: [destinationId], references: [id], onDelete: Restrict)
-  members      ProviderMember[]
+  destination         Destination           @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  members             ProviderMember[]
+  serviceTypes        ProviderServiceType[]
   hotels              Hotel[]
   diningVenues        DiningVenue[]
   photographerProfile PhotographerProfile?
@@ -295,6 +296,20 @@ model Provider {
 
   @@index([destinationId, status])
   @@map("providers")
+}
+
+model ProviderServiceType {
+  id          String         @id @default(uuid()) @db.Uuid
+  providerId  String         @map("provider_id") @db.Uuid
+  listingType ListingType    @map("listing_type")
+  status      ProviderStatus @default(APPROVED)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, listingType])
+  @@index([listingType, status])
+  @@map("provider_service_types")
 }
 
 model ProviderMember {
@@ -384,12 +399,16 @@ model User {
   offeringBookings   OfferingBooking[] @relation("OfferingBookingTourist")
   sentJobMessages    JobMessage[]   @relation("JobMessageSender")
 
+  // Media
+  media              Media[]
+
   @@map("users")
 }
 
 model BeachPoint {
   id                      String   @id @default(uuid()) @db.Uuid
   spotId                  String   @unique @map("spot_id") @db.Uuid
+  listingId               String?  @unique @map("listing_id") @db.Uuid
   code                    String   @unique
   name                    String
   description             String?
@@ -579,7 +598,6 @@ model Hotel {
   slug             String    @unique
   name             String
   banglaName       String?   @map("bangla_name")
-  zone             HotelZone
   address          String
   latitude         Float
   longitude        Float
@@ -597,8 +615,9 @@ model Hotel {
   destinationId    String    @map("destination_id") @db.Uuid
   spotId           String?   @map("spot_id") @db.Uuid
   providerId       String?   @map("provider_id") @db.Uuid
-  /// Free-text neighbourhood; replaces the Cox's Bazar-only `zone` for new destinations.
-  area             String?
+  listingId        String?   @unique @map("listing_id") @db.Uuid
+  /// Free-text neighbourhood; replaces the Cox's Bazar-only `zone`.
+  area             String
   isFeatured       Boolean   @default(false) @map("is_featured")
   isActive         Boolean   @default(true) @map("is_active")
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -611,7 +630,6 @@ model Hotel {
   hotelRooms    HotelRoom[]
   hotelBookings HotelBooking[]
 
-  @@index([zone, isActive])
   @@index([destinationId, isActive])
   @@index([spotId])
   @@index([providerId])
@@ -753,6 +771,7 @@ model DiningVenue {
   destinationId           String          @map("destination_id") @db.Uuid
   spotId                  String?         @map("spot_id") @db.Uuid
   providerId              String?         @map("provider_id") @db.Uuid
+  listingId               String?         @unique @map("listing_id") @db.Uuid
   createdAt               DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt               DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -1209,20 +1228,34 @@ model JobMessage {
 // ---------------------------------------------------------------------------
 
 enum ListingType {
+  STAY
+  DINING
+  SUNBED
   RIDE
   BOAT
   TOUR
   ACTIVITY
   TICKET
+  PHOTOGRAPHER
+  GUIDE
   SHOPPING
   FACILITY
 }
 
 enum BookingMode {
+  NIGHTS
   TIME_SLOT
   DEPARTURE
   ENTRY
+  ORDER
+  QUOTE
   INFO
+}
+
+enum ListingRevisionStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 enum ListingStatus {
@@ -1284,6 +1317,7 @@ model Listing {
   destination Destination       @relation(fields: [destinationId], references: [id], onDelete: Restrict)
   spot        Spot?             @relation(fields: [spotId], references: [id], onDelete: SetNull)
   media       ListingMedia[]
+  revisions   ListingRevision[]
   offerings   Offering[]
   bookings    OfferingBooking[]
 
@@ -1296,15 +1330,70 @@ model Listing {
 model ListingMedia {
   id        String  @id @default(uuid()) @db.Uuid
   listingId String  @map("listing_id") @db.Uuid
+  mediaId   String? @map("media_id") @db.Uuid
   url       String
   sortOrder Int     @default(0) @map("sort_order")
   alt       String?
   altBn     String? @map("alt_bn")
 
   listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  media   Media?  @relation(fields: [mediaId], references: [id], onDelete: SetNull)
 
   @@index([listingId, sortOrder])
   @@map("listing_media")
+}
+
+model ListingRevision {
+  id          String                @id @default(uuid()) @db.Uuid
+  listingId   String                @map("listing_id") @db.Uuid
+  payload     Json                  @db.JsonB
+  status      ListingRevisionStatus @default(PENDING)
+  submittedBy String                @map("submitted_by") @db.Uuid
+  reviewedBy  String?               @map("reviewed_by") @db.Uuid
+  reason      String?
+  createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, status])
+  @@map("listing_revisions")
+}
+
+enum MediaPurpose {
+  LISTING
+  DESTINATION
+  SPOT
+  PORTFOLIO
+  LOST_FOUND
+  COMPLAINT
+  JOB_PREVIEW
+  PROVIDER_DOC
+}
+
+enum MediaVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+model Media {
+  id          String          @id @default(uuid()) @db.Uuid
+  ownerUserId String          @map("owner_user_id") @db.Uuid
+  storageKey  String          @unique @map("storage_key")
+  mime        String
+  bytes       Int
+  width       Int
+  height      Int
+  purpose     MediaPurpose
+  visibility  MediaVisibility @default(PUBLIC)
+  credit      String?
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  owner        User           @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  listingMedia ListingMedia[]
+
+  @@index([ownerUserId, purpose])
+  @@map("media")
 }
 
 model Offering {

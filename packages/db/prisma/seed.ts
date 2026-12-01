@@ -321,7 +321,6 @@ async function main(): Promise<void> {
       update: {
         name: hotel.name,
         banglaName: hotel.banglaName,
-        zone: hotel.zone,
         address: hotel.address,
         latitude: hotel.latitude,
         longitude: hotel.longitude,
@@ -346,7 +345,6 @@ async function main(): Promise<void> {
         slug: hotel.slug,
         name: hotel.name,
         banglaName: hotel.banglaName,
-        zone: hotel.zone,
         address: hotel.address,
         latitude: hotel.latitude,
         longitude: hotel.longitude,

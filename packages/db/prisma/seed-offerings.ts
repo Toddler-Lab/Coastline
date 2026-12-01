@@ -344,14 +344,21 @@ export async function seedOfferings(prisma: PrismaClient): Promise<void> {
       where: { name: item.providerName, destinationId: dest.id },
     });
     if (!provider) {
+      const slugHash = item.providerName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8).toUpperCase();
       provider = await prisma.provider.create({
         data: {
+          publicId: `PRV-${slugHash}-${dest.slug.slice(0, 3).toUpperCase()}`,
           name: item.providerName,
           destinationId: dest.id,
           status: 'APPROVED',
         },
       });
     }
+    await prisma.providerServiceType.upsert({
+      where: { providerId_listingType: { providerId: provider.id, listingType: item.type } },
+      update: { status: 'APPROVED' },
+      create: { providerId: provider.id, listingType: item.type, status: 'APPROVED' },
+    });
 
     const listing = await prisma.listing.upsert({
       where: { slug: item.slug },
@@ -469,5 +476,149 @@ export async function seedOfferings(prisma: PrismaClient): Promise<void> {
         });
       }
     }
+  }
+
+  // Seed nearby FACILITY listings (ATM, Pharmacy, Hospital, Washroom, Prayer Room) across destinations
+  const facilitySeeds = [
+    {
+      slug: 'facility-kolatoli-atm',
+      destinationSlug: 'coxs-bazar',
+      spotSlug: 'kolatoli',
+      title: 'Kolatoli Beachfront ATM Booth',
+      titleBn: 'কলাতলী বিচ এটিএম বুথ',
+      category: 'ATM',
+      summary: '24/7 multi-bank ATM booth near Kolatoli circle.',
+      latitude: 21.4148,
+      longitude: 91.9848,
+    },
+    {
+      slug: 'facility-laboni-washroom',
+      destinationSlug: 'coxs-bazar',
+      spotSlug: 'laboni',
+      title: 'Laboni Point Tourist Washroom & Shower',
+      titleBn: 'লাবণী পয়েন্ট ট্যুরিস্ট ওয়াশরুম',
+      category: 'WASHROOM',
+      summary: 'Clean changing rooms, lockers, and freshwater showers.',
+      latitude: 21.4302,
+      longitude: 91.9708,
+    },
+    {
+      slug: 'facility-sugandha-pharmacy',
+      destinationSlug: 'coxs-bazar',
+      spotSlug: 'sugandha',
+      title: 'Sugandha Seafront Pharmacy',
+      titleBn: 'সুগন্ধা সি-ফ্রন্ট ফার্মেসি',
+      category: 'PHARMACY',
+      summary: 'First-aid supplies, sunscreen, and over-the-counter medicines.',
+      latitude: 21.4222,
+      longitude: 91.9781,
+    },
+    {
+      slug: 'facility-ratargul-prayer',
+      destinationSlug: 'sylhet',
+      spotSlug: 'ratargul',
+      title: 'Ratargul Ghat Prayer Room & Washroom',
+      titleBn: 'রাতারগুল ঘাট নামাজ ঘর ও ওয়াশরুম',
+      category: 'PRAYER_ROOM',
+      summary: 'Covered prayer space and visitor washroom beside the boat ghat.',
+      latitude: 25.0099,
+      longitude: 91.9308,
+    },
+    {
+      slug: 'facility-kaptai-hospital',
+      destinationSlug: 'rangamati',
+      spotSlug: 'kaptai-lake',
+      title: 'Rangamati Sadar Hospital Clinic',
+      titleBn: 'রাঙামাটি সদর হাসপাতাল ক্লিনিক',
+      category: 'HOSPITAL',
+      summary: '24-hour emergency clinic near the Kaptai Lake boat terminal.',
+      latitude: 22.6415,
+      longitude: 92.1922,
+    },
+    {
+      slug: 'facility-bandarban-atm',
+      destinationSlug: 'bandarban',
+      spotSlug: 'nilgiri',
+      title: 'Bandarban Town ATM & First Aid Point',
+      titleBn: 'বান্দরবান এটিএম ও ফার্স্ট এইড পয়েন্ট',
+      category: 'ATM',
+      summary: 'Cash withdrawal and travel pharmacy before heading up to Nilgiri.',
+      latitude: 22.1945,
+      longitude: 92.2191,
+    },
+    {
+      slug: 'facility-karamjal-washroom',
+      destinationSlug: 'sundarbans',
+      spotSlug: 'karamjal',
+      title: 'Karamjal Jetty Visitor Washroom',
+      titleBn: 'করমজল জেটি ভিজিটর ওয়াশরুম',
+      category: 'WASHROOM',
+      summary: 'Maintained jetty washroom and shaded waiting pavilion.',
+      latitude: 22.4281,
+      longitude: 89.5895,
+    },
+  ];
+
+  for (const fac of facilitySeeds) {
+    const dest = await prisma.destination.findUnique({
+      where: { slug: fac.destinationSlug },
+      include: { spots: true },
+    });
+    if (!dest) continue;
+    const spot = dest.spots.find((s) => s.slug === fac.spotSlug) ?? null;
+
+    let provider = await prisma.provider.findFirst({
+      where: { destinationId: dest.id, name: `${dest.name} Visitor Services` },
+    });
+    if (!provider) {
+      provider = await prisma.provider.create({
+        data: {
+          publicId: `PRV-FAC-${dest.slug.slice(0, 4).toUpperCase()}`,
+          name: `${dest.name} Visitor Services`,
+          destinationId: dest.id,
+          status: 'APPROVED',
+        },
+      });
+    }
+    await prisma.providerServiceType.upsert({
+      where: { providerId_listingType: { providerId: provider.id, listingType: 'FACILITY' } },
+      update: { status: 'APPROVED' },
+      create: { providerId: provider.id, listingType: 'FACILITY', status: 'APPROVED' },
+    });
+
+    await prisma.listing.upsert({
+      where: { slug: fac.slug },
+      update: {
+        title: fac.title,
+        titleBn: fac.titleBn,
+        summary: fac.summary,
+        description: fac.summary,
+        latitude: fac.latitude,
+        longitude: fac.longitude,
+        status: 'ACTIVE',
+        attributes: { facilityKind: fac.category },
+      },
+      create: {
+        publicId: `LST-${fac.slug.slice(9, 17).toUpperCase()}`,
+        slug: fac.slug,
+        providerId: provider.id,
+        destinationId: dest.id,
+        spotId: spot?.id ?? null,
+        type: 'FACILITY',
+        bookingMode: 'INFO',
+        status: 'ACTIVE',
+        title: fac.title,
+        titleBn: fac.titleBn,
+        summary: fac.summary,
+        description: fac.summary,
+        latitude: fac.latitude,
+        longitude: fac.longitude,
+        fromPriceMinor: 0,
+        currency: 'BDT',
+        attributes: { facilityKind: fac.category },
+        cancellationPolicy: { freeUntilHours: 0, lateRefundPercent: 0, noShowRefundPercent: 0 },
+        publishedAt: new Date(),
+      },
+    });
   }
 }

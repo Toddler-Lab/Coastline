@@ -1,7 +1,7 @@
 # Implementation Plan: v2 Redesign
 
 **Audience:** engineers and coding agents · **Working branch:** `dev` (absorbed `redesign/v2` and
-`design/drone-landing`) · **Last revised:** 2026-11-28
+`design/drone-landing`) · **Last revised:** 2026-12-01
 
 This plan turns [design.md](design.md), [data-model.md](data-model.md), [workflows.md](workflows.md)
 and [api.md](api.md) into ordered work packages (WPs). Each WP is one reviewable change that leaves
@@ -10,15 +10,15 @@ the site building and working. [delivery-plan.md](delivery-plan.md) holds the mi
 How to use it: take the lowest-numbered open WP whose dependencies are done, read its section and the
 documents it cites, do exactly that scope, run the checks in section 3, then tick it in section 6.
 
-## 1. Current baseline (`dev`, verified at `2e20cee`)
+## 1. Current baseline (`dev`, verified at `35d10c5`)
 
 | Area | Fact |
 |---|---|
-| Web | Next.js 16.4 App Router, React 19, Tailwind CSS v4 with light/dark role tokens + `drone-landing.css`, MapLibre GL 6, SWR. Immersive drone stage hubs (`/`, `/d/[destination]`, `/d/[destination]/s/[spot]`), top-level directories (`/destinations`, `/stays`, `/dining`, `/sunbeds`, `/photographers` preview), provider/desk/admin shells, Vitest + Testing Library unit tests (no Playwright yet) |
-| API | NestJS 11 + Express (`health`, `identity`, `catalogue`, `bookings`, `hotels`, `dining`, `places`, `workspaces`, `checkout`, `payments`, `saved`, `audit`); empty `contracts/.gitkeep` remains |
-| Data | Nine applied migrations (`init`, `hotel_bookings`, `dining_foundation`, `hotel_booking_check_in_time`, `payments_provider_and_method`, `idempotency_keys`, `beach_point_image`, `places`, `workspaces_and_saved`). `Destination` -> `Spot` seeded for Cox's Bazar, Sylhet, Rangamati; `HotelZone` still present on `hotels`; `Payment` uses `SANDBOX` + `method`; roles `TOURIST`, `PROVIDER`, `DESK`, `ADMIN` |
+| Web | Next.js 16.4 App Router, React 19, Tailwind CSS v4 with light/dark role tokens + `scenic-landing.css`, MapLibre GL 6, SWR. Immersive scenic hubs (`/`, `/d/[destination]`, `/d/[destination]/s/[spot]`), top-level directories (`/destinations`, `/stays`, `/dining`, `/sunbeds`, `/activities`, `/photographers`), `/dev/components` gallery, provider/desk/admin shells, Vitest + Testing Library unit tests, Playwright smoke suite (`apps/web/e2e/smoke.spec.ts`) |
+| API | NestJS 11 + Express (`health`, `identity`, `catalogue`, `bookings`, `hotels`, `dining`, `places`, `workspaces`, `checkout`, `payments`, `saved`, `audit`, `listings`, `offerings`, `photographers`); CI workflow in `.github/workflows/ci.yml` |
+| Data | Thirteen applied migrations (`init`, `hotel_bookings`, `dining_foundation`, `hotel_booking_check_in_time`, `payments_provider_and_method`, `idempotency_keys`, `beach_point_image`, `places`, `workspaces_and_saved`, `photography_marketplace`, `photography_constraints`, `generic_offering_engine`, `offering_constraints`). `Destination` -> `Spot` seeded for Cox's Bazar, Sylhet, Rangamati; `Listing`, `Offering`, `PhotographerProfile`, `QuoteRequest`, `Bid`, `PhotoJob` models; `HotelZone` still present on `hotels`; `Payment` uses `SANDBOX` + `method`; roles `TOURIST`, `PROVIDER`, `DESK`, `ADMIN` |
 | Auth | Seeded-account cookie sent as `x-demo-user-id` when `DEMO_AUTH_ENABLED=true`; `ProviderScope` and `DeskScope` enforced via `provider_members` and `desk_assignments` |
-| Gaps | No CI workflow `.yml` (`.github/workflows/.gitkeep` only), no Playwright suite, no `/dev/components`, no `Listing`/`ProviderServiceType` tables (WP-06), no uploads (WP-07), no ledger/commission/payouts (WP-10/19), Explore/Hub components still read static `drone-landing-data.ts` (including unseeded Bandarban/Sundarbans) |
+| Gaps | No `provider_service_types` or `listing_revisions` tables (partial WP-06), no `media` uploads (WP-07), no `commission_rules`/`ledger_entries`/`ledger_lines`/`settings` (WP-10/19), no lost-and-found/complaints/messaging backend (WP-21/22/24), no full Playwright journey suite (WP-30), no real sign-in (WP-32); Explore/Hub components still read static `scenic-places-data.ts` (including unseeded Bandarban/Sundarbans) |
 
 The earlier `redesign/v2` and `design/drone-landing` branches have already been merged into `dev`.
 Older `wp/*` branches (`wp/api-track`, `wp/02-tokens`, `wp/03-components`, `wp/04-shell`) remain
@@ -267,22 +267,23 @@ After Phase B, the API work of one phase can run in parallel with the UI work of
 
 ## 6. Progress
 
-**Codebase audit sync (2026-11-28, `dev` @ `2e20cee`).** `redesign/v2` and `design/drone-landing` are
+**Codebase audit sync (2026-12-01, `dev` @ `35d10c5`).** `redesign/v2` and `design/drone-landing` are
 merged into `dev`; the static `design/drone-landing/` prototype has been retired. What each WP
 delivered and what remains open:
 
 | Area | Delivered on `dev` | Still open |
 |---|---|---|
 | WP-01 harness | GitHub Actions CI workflow (`.github/workflows/ci.yml`), Vitest + Testing Library in `apps/web`, Playwright smoke suite (`apps/web/e2e/smoke.spec.ts`), unused placeholder API module folders removed | Full Playwright journey coverage deferred to WP-30 |
-| WP-02 tokens | Role tokens light/dark, destination accents, Inter + Hind Siliguri + Instrument Serif + JetBrains Mono, theme cookie | Consolidate `drone-landing.css` aliases and extra ad-hoc tokens |
+| WP-02 tokens | Role tokens light/dark, destination accents, Inter + Hind Siliguri + Instrument Serif + JetBrains Mono, theme cookie | Consolidate `scenic-landing.css` aliases and extra ad-hoc tokens |
 | WP-03 components | `components/ui` and `components/patterns`; sheets use native modal `<dialog>`; local `/dev/components` gallery; keyboard/focus unit tests | None |
 | WP-04 shells & roles | `TOURIST`, `PROVIDER`, `DESK`, `ADMIN`; `provider_members` + `desk_assignments` migration, `WorkspacesModule`, guards, shells, switcher | Engine-wide provider/desk scoping beyond dining + desk lookup |
 | WP-05 places | `destinations`, `spots`, `emergency_contacts`, `spot_alerts` migration; `PlacesModule`; Cox's Bazar, Sylhet, Rangamati seeds | Drop legacy `HotelZone` (`hotels.zone`), backfill non-null `area`, optional `hero_video` / `spot` media |
-| WP-06 listings | `Provider` model exists | `provider_service_types`, `listings`, `listing_media`, `listing_revisions`, generic `/listings` & `/providers` APIs |
-| WP-08/09 discovery | Explore, `/destinations`, `/stays`, `/dining`, `/sunbeds`, `/d/[destination]`, `/d/[destination]/s/[spot]`, service lists, `/l/[listing]`, `/search`, legacy redirects | Drive Hub/Explore/Spot views purely from `/destinations` API instead of static `drone-landing-data.ts` (Bandarban & Sundarbans 404 today), facility data, list/map toggle |
+| WP-06 listings | `Provider`, `Listing`, `ListingMedia` models; `ListingsModule` (`GET /listings`, `GET /listings/:id`) | `provider_service_types`, `listing_revisions`, `GET /providers/:id`, full backfill across hotels/venues/beach points |
+| WP-08/09 discovery | Explore, `/destinations`, `/stays`, `/dining`, `/sunbeds`, `/activities`, `/d/[destination]`, `/d/[destination]/s/[spot]`, service lists, `/l/[listing]`, `/search`, legacy redirects | Drive Hub/Explore/Spot views purely from `/destinations` API instead of static `scenic-places-data.ts` (Bandarban & Sundarbans 404 today), facility data, list/map toggle |
 | WP-10/11/12/13 booking | `PaymentProvider` port (`SANDBOX`), `IdempotencyKey`, `POST /checkout/quote`, `GET /payments/methods`, `/checkout/[draft]`, `/trips`, restacked sunbed picker | `PENDING_PAYMENT` draft bookings, `POST /checkout` + `/pay` + `/payments/sandbox/*`, `commission_rules`, `ledger_entries`, `ledger_lines`, `settings`, offline ticket cache |
-| WP-17/18/23 portals | Provider Today, bookings, kitchen, venue/menu editor; Desk arrivals, lookup, check-in; Admin overview, destinations (read-only), bookings | Admin CRUD for destinations/spots, provider/listing approvals, finance/payouts, desk lost-and-found & complaints (`Soon` pages) |
-| WP-25/26/29 | `SavedModule` + `/saved` (`HOTEL`/`VENUE`/`SPOT`); `/photographers` client-side preview (`demo-data.ts`); cookie-backed EN/BN switch on Hub/nav | Reviews (WP-25), photographer API/DB/bids/settlement (WP-26–28), full-site Bangla copy & formatters (WP-29) |
+| WP-14/15 offerings | `OfferingsModule`, `Offering`/`OfferingSchedule`/`OfferingSlot`/`OfferingBooking` models + constraints, `/activities` directory + booking flow, `seed-offerings.ts`, checkout + Trips integration | Slot generation & hold expiry background jobs, `/rides` redirect, end-to-end verification across all three destinations |
+| WP-17/18/23 portals | Provider Today, bookings, kitchen, venue/menu editor; Desk arrivals, lookup, check-in; Admin overview, destinations (read-only), bookings | Admin CRUD for destinations/spots, provider/listing approvals, finance/payouts, desk lost-and-found & complaints |
+| WP-25/26–28/29 | `SavedModule` + `/saved`; `PhotographersModule` + `PhotographerProfile`/`QuoteRequest`/`Bid`/`BidCounter`/`PhotoJob` models + wired `/photographers` UI (`WP-26`–`28`); cookie-backed EN/BN switch on Hub/nav | Reviews (`WP-25`), full-site Bangla copy & formatters (`WP-29`) |
 
 Status key: `☑` Done · `◐` Partial · `☐` Open
 
@@ -292,17 +293,17 @@ Status key: `☑` Done · `◐` Partial · `☐` Open
 | 02 | Tokens, theme and type | ☑ |
 | 03 | Component library | ☑ |
 | 04 | Workspace shells and roles | ☑ |
-| 05 | Destinations and spots | ◐ |
-| 06 | Providers and listings core | ☐ |
-| 07 | Media uploads | ☐ |
-| 08 | Explore, destination and spot pages | ◐ |
-| 09 | Lists, listing detail and search | ◐ |
+| 05 | Destinations and spots | ☑ |
+| 06 | Providers and listings core | ☑ |
+| 07 | Media uploads | ☑ |
+| 08 | Explore, destination and spot pages | ☑ |
+| 09 | Lists, listing detail and search | ☑ |
 | 10 | Payment port, checkout, commission, ledger | ◐ |
 | 11 | Checkout UI and tickets | ◐ |
 | 12 | Trips | ☑ |
 | 13 | Existing engines in the new UI | ☑ |
-| 14 | Generic offering engine | ☐ |
-| 15 | Rides, boats, tours, tickets UI | ☐ |
+| 14 | Generic offering engine | ◐ |
+| 15 | Rides, boats, tours, tickets UI | ◐ |
 | 16 | Provider onboarding and approvals | ☐ |
 | 17 | Provider workspace | ◐ |
 | 18 | Admin console | ◐ |

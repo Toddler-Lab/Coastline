@@ -62,8 +62,8 @@ export class HotelsService {
       destination: { isActive: true, ...(query.destination ? { slug: query.destination } : {}) },
       ...(query.spot ? { spot: { slug: query.spot, isActive: true } } : {}),
     };
-    if (query.zone) {
-      where.zone = query.zone;
+    if (query.area) {
+      where.area = { contains: query.area, mode: 'insensitive' };
     }
     if (query.starRating) {
       where.starRating = { gte: query.starRating };
@@ -126,7 +126,6 @@ export class HotelsService {
         slug: h.slug,
         name: h.name,
         banglaName: h.banglaName,
-        zone: h.zone,
         address: h.address,
         latitude: h.latitude,
         longitude: h.longitude,
@@ -227,7 +226,6 @@ export class HotelsService {
       slug: hotel.slug,
       name: hotel.name,
       banglaName: hotel.banglaName,
-      zone: hotel.zone,
       address: hotel.address,
       latitude: hotel.latitude,
       longitude: hotel.longitude,

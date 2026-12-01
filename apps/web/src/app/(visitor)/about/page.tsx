@@ -22,7 +22,7 @@ export default function AboutPage() {
             <span>Modern Bangladesh Tourism Platform</span>
           </div>
           <p className="text-sm leading-relaxed text-fg">
-            Coastline brings everything a visitor needs at a destination into one unified experience: choose a destination and spot, explore verified stays, beach sunbeds, and dining, store every digital pass in Trips, and access immediate local help on the ground.
+            Coastline brings everything a visitor needs at a destination into one unified experience: choose a destination and spot, explore stays, beach sunbeds, and dining, store every digital pass in Trips, and access immediate local help on the ground.
           </p>
           <div className="rounded-2xl bg-surface-alt p-4 flex items-start gap-3">
             <ShieldCheck className="size-5 text-primary flex-none mt-0.5" />

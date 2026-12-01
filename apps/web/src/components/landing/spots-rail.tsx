@@ -9,7 +9,13 @@ import {
   type DroneDestination,
 } from '@/lib/scenic-places-data';
 
-const DEFAULT_SEEDED = new Set(['coxs-bazar', 'sylhet', 'rangamati']);
+const DEFAULT_SEEDED = new Set([
+  'coxs-bazar',
+  'sylhet',
+  'rangamati',
+  'bandarban',
+  'sundarbans',
+]);
 
 const SPOT_KINDS: Record<string, { en: string; bn: string }> = {
   BEACH: { en: 'Beach', bn: 'সৈকত' },
