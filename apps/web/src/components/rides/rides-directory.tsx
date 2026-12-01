@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   Car,
   Check,
@@ -59,7 +60,7 @@ export function RidesDirectory({
   spotSlug,
 }: {
   initialDestination?: 'all' | 'coxs-bazar' | 'sylhet' | 'rangamati';
-  destination?: { slug: string; name: string };
+  destination?: { slug: string; name: string; accent?: string };
   spotSlug?: string;
 } = {}) {
   const scopedDestSlug = destination?.slug;
@@ -99,15 +100,34 @@ export function RidesDirectory({
   }, [destFilter, vehicleFilter, driverFilter, unitFilter, query]);
 
   return (
-    <div className="page py-8 pb-24 space-y-8">
+    <div className="page py-8 pb-24 space-y-8" data-accent={destination?.accent}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-body-sm text-muted">
-        <span className="flex items-center gap-2">
-          <Car aria-hidden className="size-4 text-primary" /> Coastline rides /{' '}
-          {destination
-            ? spotSlug
-              ? `${destination.name} / ${spotSlug.replace(/-/g, ' ')} / Rides`
-              : `${destination.name} / Rides`
-            : 'All destinations'}
+        <span className="flex flex-wrap items-center gap-1.5">
+          <Car aria-hidden className="size-4 text-primary" />
+          <span>Coastline rides</span>
+          <span aria-hidden>/</span>
+          {destination ? (
+            <>
+              <Link href={`/d/${destination.slug}`} className="hover:text-fg transition-colors">
+                {destination.name}
+              </Link>
+              {spotSlug ? (
+                <>
+                  <span aria-hidden>/</span>
+                  <Link
+                    href={`/d/${destination.slug}/s/${spotSlug}`}
+                    className="capitalize hover:text-fg transition-colors"
+                  >
+                    {spotSlug.replace(/-/g, ' ')}
+                  </Link>
+                </>
+              ) : null}
+              <span aria-hidden>/</span>
+              <span className="font-semibold text-fg">Rides</span>
+            </>
+          ) : (
+            <span className="font-semibold text-fg">All destinations</span>
+          )}
         </span>
         <Badge tone="info">Interactive UI preview</Badge>
       </div>

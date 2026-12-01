@@ -24,7 +24,19 @@ export function spotHref(destinationSlug: string, spotSlug: string): string {
   return `/d/${destinationSlug}/s/${spotSlug}`;
 }
 
-export function sunbedPickerHref(point: Pick<BeachPointSummary, 'code'>, date?: string): string {
+export function sunbedPickerHref(
+  point: Pick<BeachPointSummary, 'code'> & { destinationSlug?: string; spotSlug?: string },
+  date?: string,
+): string {
+  if (point.destinationSlug && point.spotSlug) {
+    const base = `/d/${point.destinationSlug}/s/${point.spotSlug}/sunbeds`;
+    return date ? `${base}?date=${date}` : base;
+  }
+  if (point.destinationSlug) {
+    const params = new URLSearchParams({ point: point.code.toLowerCase() });
+    if (date) params.set('date', date);
+    return `/d/${point.destinationSlug}/sunbeds?${params.toString()}`;
+  }
   const base = `/sunbeds/${point.code.toLowerCase()}`;
   return date ? `${base}?date=${date}` : base;
 }

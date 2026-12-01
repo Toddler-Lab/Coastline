@@ -232,3 +232,46 @@ listing decisions; revisions applied; booking cancellation by provider or admin;
 acceptance; job settlement and disputes; refunds; payout approval and payment; lost-and-found
 logging, claims, handover and disposal; complaint state changes; role and settings changes.
 Store actor, action, entity, entity ID, time, reason, request ID and a safe before and after summary.
+
+## 11. Route recommendations and virtual guide (prototype WP-32–34)
+
+1. **Select a supported route.** The tourist selects one of the server-configured routes. MVP route
+   catalogue: Laboni Beach -> Inani Beach and Rangamati -> Cox's Bazar. The API returns route
+   geometry source and marks fixture geometry; fixture lines are visual demos, not verified roads.
+   No arbitrary origin, GPS permission, live traffic or turn-by-turn navigation is part of this
+   workflow.
+2. **Collect candidates.** API queries active public Coastline listings for relevant spots and, if
+   enabled, asks the general-place adapter for candidates along the route corridor. The default
+   corridor is 5 km. Every general candidate must have stable source ID, source name/reference,
+   source URL, attribution/licence and retrieval time. Normalize, validate, deduplicate, cache for
+   six hours in memory and mark freshness from the configured TTL. Missing source values stay null.
+3. **Rank without AI first.** Deterministic ranking considers distance to the corridor, selected
+   categories, source completeness, and whether an item is a current Coastline listing. It must
+   produce useful results with all external providers and AI disabled. Coastline listings and
+   general places remain separately labelled.
+4. **Optionally rank with AI.** If enabled and under budget, send only up to 20 validated candidate
+   IDs, categories, route positions, optional visit durations and the `hasSourceDetails` boolean,
+   plus route slug, available minutes, interest categories, party size and locale to the configured
+   model. Do not send names, coordinates, identity, exact live location, trip history, source
+   descriptions or personal notes. Ask only for ordered candidate IDs and reason codes from the fixed enum
+   `MATCHES_INTEREST`, `ALONG_ROUTE`, `HAS_SOURCE_DETAILS`. The model has no tools or network access
+   and may not create/edit candidate facts or free-form prose. Validate IDs, uniqueness, count and
+   reason-code eligibility; reject extra fields. Coastline renders localized reason text from its
+   message catalogue. Any error returns deterministic ranking and template copy with
+   `guideMode=TEMPLATE`.
+5. **Build a temporary plan.** The client lets the visitor add/remove/reorder returned candidate
+   IDs. It may show a schedule only using source-provided visit durations and route-provider
+   detours. If data is incomplete, label the schedule incomplete. The itinerary remains browser
+   state/local storage; no database write, user association or server persistence occurs.
+6. **Show uncertainty and sources.** Each recommendation displays its category, type (`General
+   place` or `Coastline listing`), source attribution and freshness. Missing opening hours, price,
+   safety status, access details or route travel time are not guessed. General places are not
+   represented as Coastline partners, listings, endorsements or verified businesses. The guide
+   does not provide emergency response or guarantee current conditions.
+7. **Failure behavior.** AI failure -> use template mode. External place source failure -> use fixture
+   or cached candidates when available. All source failures -> show the route and an honest empty
+   state, never fabricated stops. Retry is explicit; no unbounded retries or background polling.
+
+Later persistence, unrestricted route entry, geolocation, turn-by-turn navigation, live conditions,
+chat history, or AI actions are separate product/security decisions and are not implied by this
+prototype workflow.

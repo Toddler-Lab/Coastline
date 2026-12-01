@@ -28,7 +28,7 @@ import {
 } from '@coastline/api-contracts';
 import { getViewer } from '@/lib/session';
 import { apiErrorMessage, loadInventory, loadSpot } from '@/lib/places-server';
-import { SPOT_KIND_LABELS, servicesPresent, spotInventory, sunbedPickerHref } from '@/lib/places';
+import { SPOT_KIND_LABELS, servicesPresent, spotInventory } from '@/lib/places';
 import { formatMoney, hoursRange, slotLabel } from '@/lib/format';
 import { findDroneDestination, findDroneSpot } from '@/lib/scenic-places-data';
 import { SpotHero, type SpotHeroSpot } from '@/components/landing/spot-hero';
@@ -163,7 +163,7 @@ export default async function SpotPageContent({
             <div className="grid grid-cols-2 divide-x divide-y divide-[var(--glass-edge)] md:grid-cols-4 md:divide-y-0">
               {point && point.totalBeds > 0 ? (
                 <Link
-                  href={sunbedPickerHref({ code: point.code })}
+                  href={`/d/${destination.slug}/s/${spot.slug}/sunbeds`}
                   className="group flex items-center gap-2.5 p-3 sm:gap-3 sm:p-4 transition-colors hover:bg-primary-soft/30"
                 >
                   <div className="grid size-9 sm:size-10 flex-none place-items-center rounded-xl bg-primary/12 text-primary transition-transform group-hover:scale-110">
@@ -256,11 +256,7 @@ export default async function SpotPageContent({
                                 <ServiceTile
                                   key={service}
                                   service={service}
-                                  href={
-                                    service === 'sunbeds' && spot.beachPointCode
-                                      ? sunbedPickerHref({ code: spot.beachPointCode })
-                                      : `/d/${destination.slug}/s/${spot.slug}/${service}`
-                                  }
+                                  href={`/d/${destination.slug}/s/${spot.slug}/${service}`}
                                   count={
                                     service === 'sunbeds'
                                       ? (point?.freeBeds ?? 0)
@@ -483,7 +479,7 @@ export default async function SpotPageContent({
                     <div className="mt-6 flex flex-col gap-2">
                       {point && point.totalBeds > 0 ? (
                         <Link
-                          href={sunbedPickerHref({ code: point.code })}
+                          href={`/d/${destination.slug}/s/${spot.slug}/sunbeds`}
                           className={buttonClass(
                             'primary',
                             'md',

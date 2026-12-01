@@ -200,13 +200,16 @@ destinations, Help.
 
 A **section tab row** replaces the global links inside the top Coastline navbar on destination
 and spot pages. Each link opens a separate scoped route rather than scrolling to a section:
-destinations use `/d/[destination]/spots`, `/stay`, `/food`, `/activities`, `/photographers`, `/know`, and `/help`;
+destinations use `/d/[destination]/spots`, `/stay`, `/food`, `/sunbeds`, `/rides`, `/activities`, `/photographers`, `/know`, and `/help`;
 the photographer marketplace is destination-scoped and linked from destination and spot navigation,
 rather than the home service-preview row. The standalone `/photographers` directory remains available.
+Sunbeds render the unified interactive shoreline workspace directly on `/d/[destination]/sunbeds`
+(synced via `?point=` and `?date=`) and `/d/[destination]/s/[spot]/sunbeds` so visitors stay inside
+the destination/spot navbar without redirecting to standalone `/sunbeds`; `/sunbeds` and
+`/sunbeds/[beachPoint]` remain available as standalone entry points.
 The saved Activities marketplace is used on destination and spot `/activities` pages with local
 ride previews and the existing scoped activity catalogue. Extra place-guide cards are omitted
-from the Activities pages. `/activities` remains
-the cross-destination directory.
+from the Activities pages. `/activities` and `/rides` remain cross-destination directories.
 spots use `/d/[destination]/s/[spot]/book`, `/know`, and `/help`, alongside their service routes.
 The base route is the Overview page. The Coastline logo links to `/`. On narrower screens the links scroll
 horizontally inside a second row of the same navbar; no separate navigation remains under the hero.
@@ -245,6 +248,8 @@ Public routes are stable deep links.
 | `/stays`, `/dining`, `/sunbeds` | Top-level cross-destination stay, dining and sunbed directories | List | Implemented |
 | `/photographers` | Photographers marketplace (interactive preview) | Hub | Preview (`demo-data.ts`) |
 | `/search?q=&type=&destination=` | Search results | List | Implemented |
+| `/planner` | Choose a supported route and trip preferences | Flow | Planned (WP-34) |
+| `/planner/[routeSlug]` | Route map, general place suggestions and editable itinerary | Planner | Planned (WP-34) |
 | `/d/[destination]` | Destination | Hub | Implemented (seeded destinations) |
 | `/d/[destination]/[service]` | Service list in a destination (`stay`, `food`, `sunbeds`, plus planned `rides`, `boats`, `tours`, `tickets`, `photographers`, `shopping`, `facilities`) | List | Implemented (`stay`, `food`, `sunbeds`) |
 | `/d/[destination]/s/[spot]` | Spot hub | Hub | Implemented |
@@ -604,6 +609,71 @@ destinations and spots editor with drag ordering, hero photo, accent, content se
 contacts; provider approvals; listing approvals with a diff of changes; payments and refunds;
 commission settings per service type; payouts; lost-and-found and complaints oversight; alerts;
 users and roles; audit search.
+
+### 7.17 Tour planner (`/planner`, `/planner/[routeSlug]`)
+
+The tour planner is a visual route and itinerary tool. It is not a chatbot and does not require a
+Coastline listing for a place to appear. AI is optional assistance for sorting and explaining
+retrieved places; the map and manual planner work when AI and external APIs are off.
+
+**Route selection (`/planner`):** show route cards with origin, destination, approximate journey
+scale (local/long-distance), supported transport mode when known, and a notice that demo geometry
+or estimates may be approximate. MVP cards are the Laboni Beach -> Inani Beach local route and
+Rangamati -> Cox's Bazar long-distance route. Do not state exact drive times, road condition or
+transit availability unless returned by a configured route source. Selecting a card opens its
+planner.
+
+**Planner page:**
+
+```text
++----------------------------------------------------+
+| Plan a route: Laboni Beach -> Inani Beach           |
+| [Map with route line and numbered stop markers]     |
+| [Food] [Nature] [Viewpoints] [Activities] [All]     |
+| Available time [ 4 hours v ]   [Suggest stops]      |
+|----------------------------------------------------|
+| 1  Stop name              General place             |
+|    Why it may fit · source · checked date            |
+|    Detour/time only when provided by route data      |
+|    [Why this stop?]  [Add to plan]                   |
+| 2  Coastline activity     Bookable on Coastline       |
+|    [View listing]  [Add to plan]                     |
+|----------------------------------------------------|
+| Your plan · reorder stops · remove · clear            |
+| Estimated visit schedule · assumptions shown         |
++----------------------------------------------------+
+```
+
+- Provide an accessible ordered stop list as the complete alternative to map markers. Selecting a
+  list item also focuses its map marker; map-only interaction is never required.
+- Controls: route is fixed by the selected route card for MVP; available minutes (positive bounded
+  integer); optional interest categories from the documented enum; party size (bounded positive
+  integer, only used as a preference); language follows the EN/BN app locale.
+- Stop suggestions merge two visibly distinct sources: public/general-place candidates and active
+  Coastline listings. A general place card says `General place`; a listing says `Coastline listing`
+  and links to `/l/[listing]`. Never imply that a general place is bookable through Coastline.
+- Every general place displays its source/attribution and freshness state (`Recently checked`,
+  `May be outdated`, or `Source date unavailable`). Show only fields present in the source. A missing
+  opening time, price, accessibility detail or safety note is shown as unknown/omitted, never filled
+  in by AI.
+- `Suggest stops` calls the recommendations endpoint. AI may order/select supplied stops and return
+  a validated reason code; localized reason text is generated from Coastline's EN/BN message
+  catalogue. Do not render free-form AI-written place descriptions. `Why this stop?` uses the same
+  structured response; it is not an open-ended chat. The tourist can add, remove and reorder stops
+  without AI. Preserve manually selected order when they edit the plan after receiving suggestions.
+- Schedule is an estimate: sum only available visit durations and route detours. If either is
+  missing, label schedule/duration incomplete instead of fabricating a total. Do not claim live
+  traffic, current opening status, safe travel conditions or turn-by-turn navigation.
+- Persist only in client state/local storage for the prototype. Do not ask for GPS permission; the
+  route begins from the selected known route. External navigation may be offered as a link only if a
+  route provider supplies a valid target URL; do not present it as Coastline turn-by-turn guidance.
+- Error states: AI unavailable -> show deterministic suggestions; place service unavailable ->
+  show fixture/previously loaded data if available and a retry action; no candidates -> explain that
+  no matching stops were found and allow manual browse. A failed API call never blocks viewing the
+  route catalogue or editing a loaded plan.
+- Phone layout places route summary and list before map or provides a prominent map/list switch;
+  desktop may show map beside the list. All inputs, reorder actions, map controls and status messages
+  are keyboard accessible and use shared design tokens. Follow WCAG 2.2 AA and EN/BN requirements.
 
 ## 8. Component library
 

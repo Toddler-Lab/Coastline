@@ -79,6 +79,10 @@ spot staff run a desk, and the platform earns a commission on each booking.
   request and compare sealed bids; pay a deposit, keep the photos you want, pay the balance.
 - **Help:** emergency information, lost and found with verified claims and desk handover, and
   problem reports.
+- **Route planner and virtual guide (planned):** map-based itineraries with general place
+  suggestions as well as Coastline listings; optional AI explanations grounded in retrieved place
+  data, with a usable non-AI fallback. Prototype routes: Laboni Beach -> Inani Beach and Rangamati
+  -> Cox's Bazar. See [docs/implementation-plan.md](docs/implementation-plan.md) WP-32–34.
 - **Inbox, reviews and saved items.**
 - **Business model:** commission per booking, double-entry ledger, provider payouts.
 - **Light and dark themes, Bangla and English, phone-first.** Sign-in is the last phase.
@@ -272,7 +276,7 @@ Legacy routes (`/hotels`, `/food`, `/bookings`, `/rides`, `/admin/dining`, `/adm
 ## Demo Personas
 
 Seeded accounts are picked from the account switcher while `DEMO_AUTH_ENABLED=true`
-(local only; real sign-in is `WP-32` at the end of the plan):
+(local only; real sign-in is `WP-35`, the final phase of the plan):
 
 1. **Rafiq Hasan, Nusrat Jahan, Tanvir Ahmed (`TOURIST`)** (`rafiq@coastline.demo`, `nusrat@coastline.demo`, `tanvir@coastline.demo`):
    - Domestic tourist personas for testing bookings, concurrency, Trips QR tickets, and saved items.
@@ -421,6 +425,7 @@ As codified in [AGENTS.md](AGENTS.md):
 | Any change | [AGENTS.md](AGENTS.md), then your work package in [docs/implementation-plan.md](docs/implementation-plan.md) |
 | Product scope and services | [docs/PRD.md](docs/PRD.md) |
 | UI, layout, navigation, pages | [docs/design.md](docs/design.md) |
+| Route planner and virtual guide | [docs/implementation-plan.md](docs/implementation-plan.md) WP-32–34; [docs/workflows.md](docs/workflows.md) section 11 |
 | Database and migrations | [docs/data-model.md](docs/data-model.md) |
 | Endpoints | [docs/api.md](docs/api.md) |
 | Booking, photographers, payments, lost and found, complaints | [docs/workflows.md](docs/workflows.md) |

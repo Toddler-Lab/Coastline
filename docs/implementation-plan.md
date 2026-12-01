@@ -18,7 +18,7 @@ documents it cites, do exactly that scope, run the checks in section 3, then tic
 | API | NestJS 11 + Express (`health`, `identity`, `catalogue`, `bookings`, `hotels`, `dining`, `places`, `workspaces`, `checkout`, `payments`, `saved`, `audit`, `listings`, `offerings`, `photographers`); CI workflow in `.github/workflows/ci.yml` |
 | Data | Thirteen applied migrations (`init`, `hotel_bookings`, `dining_foundation`, `hotel_booking_check_in_time`, `payments_provider_and_method`, `idempotency_keys`, `beach_point_image`, `places`, `workspaces_and_saved`, `photography_marketplace`, `photography_constraints`, `generic_offering_engine`, `offering_constraints`). `Destination` -> `Spot` seeded for Cox's Bazar, Sylhet, Rangamati; `Listing`, `Offering`, `PhotographerProfile`, `QuoteRequest`, `Bid`, `PhotoJob` models; `HotelZone` still present on `hotels`; `Payment` uses `SANDBOX` + `method`; roles `TOURIST`, `PROVIDER`, `DESK`, `ADMIN` |
 | Auth | Seeded-account cookie sent as `x-demo-user-id` when `DEMO_AUTH_ENABLED=true`; `ProviderScope` and `DeskScope` enforced via `provider_members` and `desk_assignments` |
-| Gaps | No `provider_service_types` or `listing_revisions` tables (partial WP-06), no `media` uploads (WP-07), no `commission_rules`/`ledger_entries`/`ledger_lines`/`settings` (WP-10/19), no lost-and-found/complaints/messaging backend (WP-21/22/24), no full Playwright journey suite (WP-30), no real sign-in (WP-32); Explore/Hub components still read static `scenic-places-data.ts` (including unseeded Bandarban/Sundarbans) |
+| Gaps | No `provider_service_types` or `listing_revisions` tables (partial WP-06), no `media` uploads (WP-07), no `commission_rules`/`ledger_entries`/`ledger_lines`/`settings` (WP-10/19), no lost-and-found/complaints/messaging backend (WP-21/22/24), no full Playwright journey suite (WP-30), no tour planner (WP-32–34), no real sign-in (WP-35); Explore/Hub components still read static `scenic-places-data.ts` (including unseeded Bandarban/Sundarbans) |
 
 The earlier `redesign/v2` and `design/drone-landing` branches have already been merged into `dev`.
 Older `wp/*` branches (`wp/api-track`, `wp/02-tokens`, `wp/03-components`, `wp/04-shell`) remain
@@ -62,7 +62,8 @@ Phase F  Help              WP-20 -> WP-21 -> WP-22 -> WP-23
 Phase G  Engagement        WP-24 -> WP-25
 Phase H  Photographers     WP-26 -> WP-27 -> WP-28
 Phase I  Release quality   WP-29 -> WP-30 -> WP-31
-Phase J  Sign-in           WP-32
+Phase J  Tour planner      WP-32 -> WP-34
+Phase K  Sign-in           WP-35
 ```
 
 After Phase B, the API work of one phase can run in parallel with the UI work of the previous one.
@@ -258,9 +259,100 @@ After Phase B, the API work of one phase can run in parallel with the UI work of
 - **Scope:** remove old tokens, components and routes not covered by redirects; update README and
   docs to the final state.
 
-### Phase J: Sign-in
+### Phase J: Route-aware tour planner and virtual guide
 
-#### WP-32 Sign-in (L)
+The planner is a visual itinerary feature, not a chat-first experience. It may recommend places
+outside Coastline's listings. Use map/place/routing data only through replaceable adapters and obey
+each provider's current terms, attribution and rate limits. A free tier is for prototype traffic,
+not a service guarantee. The whole planner must remain usable when a provider or the AI model is
+unavailable. See [architecture.md](architecture.md) section 5, [data-model.md](data-model.md)
+section 12, [api.md](api.md) section 4.1, [design.md](design.md) section 7.17,
+[workflows.md](workflows.md) section 11 and [security.md](security.md) section 10.
+
+These packages may start after WP-09 and WP-14; they do not depend on provider onboarding,
+commission, checkout, sign-in or a persistent itinerary database. Keep sign-in as the final phase.
+
+#### WP-32 Route catalogue and place discovery adapters (M)
+- **Scope:** define `RouteProvider` and `PlaceDiscoveryProvider` ports; add two deterministic demo
+  routes (Laboni Beach -> Inani Beach; Rangamati -> Cox's Bazar) as versioned GeoJSON/config data,
+  with synthetic route geometry clearly marked as demo data until replaced by a verified route
+  source. Resolve route endpoints from known Coastline destination/spot IDs. Add an optional
+  `OsrmRouteProvider` using the [documented OSRM Route API](https://project-osrm.org/docs/v5.24.0/api/#route-service) path
+  `/route/v1/driving/{startLon},{startLat};{endLon},{endLat}?overview=full&geometries=geojson`
+  against configured `TOUR_PLANNER_ROUTE_BASE_URL`; default remains `fixture`. Request only after
+  the visitor opens a supported route, cache successful geometry for 24 hours, and make no more
+  than one route-provider request per second. If configured to the public [FOSSGIS OSRM server](https://map.project-osrm.org/about.html),
+  follow its current attribution, contact and fair-use requirements. Preserve route source, OSM attribution and source
+  timestamp when supplied. Provide a fixture place-discovery adapter for local development and
+  tests. Add an optional `OverpassPlaceDiscoveryProvider` using configured
+  `TOUR_PLANNER_OVERPASS_URL` (suggested public interpreter
+  `https://overpass-api.de/api/interpreter`, subject to [Overpass usage guidance](https://wiki.openstreetmap.org/wiki/Overpass_API))
+  and OpenStreetMap read-only data. Call it only for a
+  visitor's explicit route search, cache
+  normalized results with a bounded TTL, retain source/licence attribution, and provide a switch to
+  disable or replace it. Never scrape tiles or bulk-query the public geocoder. The existing map
+  tile source remains configurable and must follow its own terms. No admin-authored stop catalogue
+  is required for MVP; existing Coastline listings are merged as a separate candidate source.
+- **Data contract:** a candidate has stable source ID, source name, source URL/reference, licence or
+  attribution text, category, coordinates, localized names when supplied, optional description,
+  optional opening-hours/price fields only when present in the source, retrieval time, and a
+  freshness/status marker. Missing data stays null; never infer it from the name.
+- **Tests:** route geometry and endpoint matching; duplicate removal; malformed and missing source
+  fields; attribution retained; cache expiry and provider-off behavior; external requests mocked.
+- **Done when:** both demo routes load without network access, display fixtures and Coastline
+  listings together, and can switch off external place lookup without breaking the page.
+
+#### WP-33 Tour planning and grounded guide API (M)
+- **Scope:** add a `tour-planner` NestJS module and shared API contracts. `GET /tour-planner/routes`
+  returns supported route options. `POST /tour-planner/recommendations` accepts a route slug,
+  available minutes, optional interest categories, party size and locale; the API fetches route
+  candidates, filters by route corridor and valid coordinates, ranks deterministically using the
+  algorithm in api.md section 4.1, then optionally asks a `GuideModel` adapter to order the top
+  candidates. Send only route slug, available minutes, interest categories, party size, locale, and
+  candidate ID/kind/category/route position/optional visit duration/`hasSourceDetails`; omit names,
+  descriptions, source text, user identity and coordinates. The model cannot call tools, browse,
+  book, or create place facts. Its exact structured output is
+  `{ "orderedCandidateIds": ["candidate-id", ...], "reasons": [{ "candidateId":
+  "candidate-id", "reasonCode": "MATCHES_INTEREST|ALONG_ROUTE|HAS_SOURCE_DETAILS" }] }`;
+  require 1–8 unique candidate IDs from the supplied set and one reason for every ID. The server
+  ignores free-form model text and renders localized reason copy from `reasonCode`. If any ID,
+  schema or required reason is invalid, discard the whole model response and use deterministic order
+  and template copy. Add `GuideModel` interface with a no-op/template adapter as default and an
+  opt-in Gemini Developer API adapter for prototype experiments. API key is server-only. Add
+  configuration for provider, model, timeout, request/token limits and per-IP rate limit. Do not
+  persist prompts, user location, or itineraries in this phase. No open-ended chat endpoint.
+- **Response:** ordered candidate IDs and reasons, source/attribution and freshness per stop,
+  approximate detour and visit duration only when derivable, plus localized reason text from
+  server-owned message templates and explicit uncertainty. AI may select/order supplied candidates
+  only; it never generates free-form prose. A failure, timeout,
+  invalid JSON, quota response or disabled key returns the deterministic result with `guideMode` set
+  to `TEMPLATE`.
+- **Tests:** shared contract bounds; route/source filtering; deterministic sorting; AI output cannot
+  add candidates, names, prices, hours, distances or safety claims; reject ineligible reason codes;
+  malformed output and provider timeout
+  fall back; rate limits; no external network in tests; secrets and prompt text absent from logs.
+- **Done when:** API returns useful suggestions with AI disabled, and with a mocked model it returns
+  only cited candidate IDs while preserving source data and fallback semantics.
+
+#### WP-34 Visual planner UI and end-to-end journey (M)
+- **Scope:** `/planner` route selection and `/planner/[routeSlug]` planning page; map route line,
+  accessible stop list, category filters, available-time input, stop cards, add/remove/reorder, and
+  estimated schedule. Add a small optional “Why this stop?” guide panel; do not make chat the primary
+  interaction. Label each card `Coastline listing` or `General place`, show source and last-checked
+  state, and link bookable Coastline items to their existing listing pages. Store the visitor's
+  temporary selection in browser state/local storage only; do not sync until a separately designed
+  account feature. On API/model failure show the route and fixture/previously loaded candidates with
+  a plain retry message. Follow design tokens, keyboard, responsive, Bangla/English and map
+  accessibility requirements.
+- **Tests:** route selection and itinerary edits; accessible list alternative; 360/768/1280 widths;
+  both themes and locales; AI-off, API-error and empty-data states; Playwright journey for each demo
+  route using fixtures only.
+- **Done when:** a tourist can select either demo route, view general and Coastline stops, create and
+  reorder a plan, understand each source, and complete the flow without AI or external network.
+
+### Phase K: Sign-in
+
+#### WP-35 Sign-in (L)
 - **Scope:** phone and one-time code (email optional), sessions, CSRF, rate limits, account page;
   disable the seeded-account switcher outside local; migrate seeded accounts.
 - **Done when:** every journey passes with real sign-in and the switcher is off in staging.
@@ -320,7 +412,10 @@ Status key: `☑` Done · `◐` Partial · `☐` Open
 | 29 | Bangla and English | ◐ |
 | 30 | Accessibility, responsive, e2e, performance | ☐ |
 | 31 | Clean-up | ☐ |
-| 32 | Sign-in | ☐ |
+| 32 | Route catalogue and place discovery adapters | ☐ |
+| 33 | Tour planning and grounded guide API | ☐ |
+| 34 | Visual planner UI and end-to-end journey | ☐ |
+| 35 | Sign-in | ☐ |
 
 ## 7. Risks
 
@@ -332,4 +427,6 @@ Status key: `☑` Done · `◐` Partial · `☐` Open
 | Uploaded images leak private data | EXIF stripping, private media endpoint, watermarking, tests |
 | Sealed bids leak through list endpoints | Dedicated tests on every bid-returning endpoint |
 | No sign-in until the end | Guards and scopes are real from WP-04; the switcher is refused in production |
+| Free route/place/AI endpoints are unavailable or rate-limited | Local fixtures, bounded cache, deterministic ranking, model-off default, provider adapters, explicit retry and no public availability promise |
+| Sparse or stale external place data is presented as fact | Show source and freshness; null missing facts; AI may only select/explain retrieved candidates; never claim verification or current conditions |
 | Recorded sandbox payments read as real money | Payment provider field on every receipt, export and finance view |

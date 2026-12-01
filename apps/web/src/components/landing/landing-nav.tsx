@@ -3,12 +3,12 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Search } from 'lucide-react';
+import { CalendarDays, Search } from 'lucide-react';
 import { AccountMenuButton } from '@/components/patterns/workspace-switcher';
 import { HelpTopButton } from '@/components/patterns/help-drawer';
 import { useLanguage } from '@/components/patterns/language';
 import { LogoMark } from '@/components/patterns/logo';
-import { VISITOR_NAV } from '@/components/patterns/visitor-nav';
+import { VISITOR_NAV, hidesBottomBar } from '@/components/patterns/visitor-nav';
 import { useHubNavigation } from '@/components/patterns/hub-navigation';
 
 interface LandingNavProps {
@@ -90,6 +90,19 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
         >
           <Search className="size-4" aria-hidden />
         </Link>
+
+        {/* Trips shortcut on hub pages (where global VISITOR_NAV is replaced) and mobile dock pages */}
+        {isHub || hidesBottomBar(pathname) ? (
+          <Link
+            href="/trips"
+            aria-label={lang === 'bn' ? 'ট্রিপ' : 'Trips'}
+            title={lang === 'bn' ? 'ট্রিপ' : 'Trips'}
+            className={`dl-help-btn inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-full border border-line px-0 text-label transition-colors hover:bg-surface-alt sm:w-auto sm:px-4 ${!isHub ? 'lg:hidden' : ''}`}
+          >
+            <CalendarDays aria-hidden className="size-4 text-primary" />
+            <span className="hidden sm:inline">{lang === 'bn' ? 'ট্রিপ' : 'Trips'}</span>
+          </Link>
+        ) : null}
 
         <HelpTopButton compactOnMobile className="dl-help-btn" />
 

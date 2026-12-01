@@ -16,7 +16,8 @@ Branch `dev` (v2 redesign merged from `redesign/v2` and `design/drone-landing`).
 | M7 Engagement | WP-24, WP-25 | Partial (`/saved` API + UI; `/inbox` UI placeholder; missing messaging, notifications, reviews) | Saved items |
 | M8 Photographers | WP-26 to WP-28 | Done (`PhotographersModule`, DB schema + constraints, and wired `/photographers` marketplace UI) | Photographer packages, quote requests, sealed bids, counters, and job settlement |
 | M9 Release quality | WP-29 to WP-31 | Partial (cookie-backed EN/BN switch on Hub/nav; missing full Bangla copy, Playwright/a11y/perf pass, clean-up) | EN/BN switch on Hub pages |
-| M10 Sign-in | WP-32 | Open | Phone sign-in replaces the account switcher |
+| M10 Tour planner prototype | WP-32 to WP-34 | Open | Map-based route plan with general places, Coastline listings, editable stops and optional grounded AI; works with fixtures and AI/network disabled |
+| M11 Sign-in | WP-35 | Open | Phone sign-in replaces the account switcher |
 
 Each milestone ends with a working site, so the project can be presented after any of them.
 
@@ -41,6 +42,8 @@ Each milestone ends with a working site, so the project can be presented after a
 4. Report a lost phone; desk logs a found phone; match; claim; handover.
 5. Admin: commission earned today, a payout draft, the audit trail of the steps above.
 6. Admin adds Bandarban with a spot; a provider lists a guide there; it appears on Explore.
+7. Tour planner selects Laboni -> Inani; general places and Coastline listings appear with source
+   labels; visitor creates an itinerary; disabling the AI key leaves the planner usable.
 
 ## 4. Go-live gate
 

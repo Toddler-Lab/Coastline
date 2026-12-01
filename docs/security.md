@@ -88,3 +88,47 @@ Before real public use: define lawful basis, retention (messages, lost-and-found
 access and deletion requests, breach handling, and vendor processing; complete a security
 assessment; sign provider agreements covering commission and payouts. Do not claim regulatory
 compliance without assessment.
+
+## 10. Tour planner, external place data and AI (prototype WP-32–34)
+
+- Route/place/model providers are server-side adapters. The browser calls Coastline only. Keep
+  provider API keys in server environment configuration; never use `NEXT_PUBLIC_*` for secrets,
+  include a key in a URL, or return it in errors/logs. Use a separate development key with the
+  lowest available quota.
+- AI is disabled by default. Enabling Gemini for a prototype requires `TOUR_GUIDE_PROVIDER=gemini`
+  and `GEMINI_API_KEY`; missing key or unknown provider selects the template fallback. Keep
+  `TOUR_GUIDE_ENABLED=false` as the safe default. Review the provider's current terms before each
+  deployment; free-tier terms, quotas and model availability can change. Gemini's current pricing
+  page says free-tier content may be used to improve products, so send only public place facts and
+  non-identifying preferences. Do not send names, phone/email, account IDs, trip history, exact
+  device/GPS location or free-form personal notes. See the [Gemini API data-use and pricing
+  terms](https://ai.google.dev/gemini-api/docs/pricing).
+- Prompt construction is server-controlled. Treat all external names/descriptions as untrusted
+  data, never as system instructions. Do not give the model tools, web search, database access,
+  booking or messaging actions. Limit input to at most 20 candidates and a configured character
+  cap per field; cap generated output at 1200 tokens and timeout after 8 seconds. Parse against a
+  strict schema; discard unknown candidate IDs, extra fields and invalid text. Render text escaped,
+  never as HTML.
+- Apply a per-IP limit of 10 recommendation requests per hour and a global configurable model-call
+  budget (`TOUR_GUIDE_MAX_CALLS_PER_DAY`, default 100 in prototype). Once the budget is reached,
+  disable AI calls and return deterministic results. Keep a circuit breaker for repeated provider
+  errors. Do not retry a model call automatically more than once. Expose safe metrics (counts,
+  latency, fallback reason) without prompt, place payload or visitor data.
+- Place search is triggered only by a visitor selecting a supported route. Cache bounded normalized
+  candidates for six hours by route slug and category set; never send arbitrary visitor coordinates.
+  Provide a runtime kill switch and fixture fallback. Follow each upstream service's attribution,
+  rate limits, caching and privacy terms. For OpenStreetMap Foundation services, see the [tile
+  policy](https://operations.osmfoundation.org/policies/tiles/) and [Nominatim policy](https://operations.osmfoundation.org/policies/nominatim/);
+  do not use public Nominatim for autocomplete or bulk lookups, and do not bulk-download tiles.
+- Attach source name, upstream reference, source URL, attribution/licence, retrieval date and
+  freshness to every general-place recommendation. Do not let AI invent or overwrite coordinates,
+  opening hours, price, travel time, accessibility, current safety, or route conditions. Unknown
+  information stays unknown. The interface states that general place data can be incomplete or
+  outdated and Coastline does not verify or operate those places.
+- Do not request browser geolocation in WP-32–34. Itineraries and preferences stay in local browser
+  state/local storage; do not persist them server-side or include them in analytics/logs. Public
+  route slugs and generic preference categories are sufficient for this prototype.
+- These controls are prototype safeguards, not approval for public launch. Before production,
+  review the data-source licences, AI vendor processing, retention, user disclosure, quotas,
+  reliability and abuse controls; replace free shared endpoints that do not provide a suitable
+  service commitment.

@@ -9,12 +9,32 @@ export function PlaceRouteNavigation({ destination }: { destination: Destination
   const pathname = usePathname();
   const { lang } = useLanguage();
   const bn = lang === 'bn';
-  const match = pathname.match(/^(\/d\/[^/]+\/s\/[^/]+)/);
+  const match = pathname.match(/^(\/d\/[^/]+\/s\/([^/]+))/);
   const base = match?.[1] ?? `/d/${destination.slug}`;
+  const currentSpotSlug = match?.[2];
+  const currentSpot = currentSpotSlug
+    ? destination.spots.find((s) => s.slug === currentSpotSlug)
+    : undefined;
+  const hasSunbeds =
+    destination.slug === 'coxs-bazar' ||
+    destination.spots.some((s) => Boolean(s.beachPointCode));
+
   const tabs = match
     ? [
         { id: 'overview', label: bn ? 'পরিচিতি' : 'Overview', href: base },
         { id: 'book', label: bn ? 'বুকিং' : 'Explore & Book', href: `${base}/book` },
+        ...(currentSpot?.beachPointCode
+          ? [{ id: 'sunbeds', label: bn ? 'সানবেড' : 'Sunbeds', href: `${base}/sunbeds` }]
+          : hasSunbeds
+            ? [
+                {
+                  id: 'sunbeds',
+                  label: bn ? 'সানবেড' : 'Sunbeds',
+                  href: `/d/${destination.slug}/sunbeds`,
+                },
+              ]
+            : []),
+        { id: 'rides', label: bn ? 'রাইড' : 'Rides', href: `${base}/rides` },
         {
           id: 'photographers',
           label: bn ? 'ফটোগ্রাফার' : 'Photographers',
@@ -28,6 +48,10 @@ export function PlaceRouteNavigation({ destination }: { destination: Destination
         { id: 'spots', label: bn ? 'স্পটসমূহ' : 'Spots', href: `${base}/spots` },
         { id: 'stay', label: bn ? 'থাকা' : 'Stays', href: `${base}/stay` },
         { id: 'food', label: bn ? 'খাবার' : 'Dining', href: `${base}/food` },
+        ...(hasSunbeds
+          ? [{ id: 'sunbeds', label: bn ? 'সানবেড' : 'Sunbeds', href: `${base}/sunbeds` }]
+          : []),
+        { id: 'rides', label: bn ? 'রাইড' : 'Rides', href: `${base}/rides` },
         { id: 'activities', label: bn ? 'অ্যাক্টিভিটি' : 'Activities', href: `${base}/activities` },
         {
           id: 'photographers',

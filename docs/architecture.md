@@ -16,6 +16,9 @@ local adapter so the system runs fully offline in development:
 | Notifications | In-app inbox (`notifications` table) | SMS and email |
 | Weather | None (alerts are entered by staff) | A weather data provider |
 | Maps | MapLibre with open tiles | Licensed tiles if needed |
+| Route geometry | Deterministic GeoJSON fixtures for the tour-planner prototype | A route provider with a documented usage policy and replaceable adapter |
+| General places | Fixture candidates in local/test; optional user-triggered OSM-derived lookup in prototype | A licensed places data provider or maintained OSM-derived data pipeline |
+| Guide model | Template fallback; optional Gemini Developer API adapter for prototype | Any model behind the same `GuideModel` port |
 
 ## 2. Technology
 
@@ -40,6 +43,7 @@ apps/api/src/
                      time, idempotency, audit writer, storage port, payments port
   modules/
     places/          destinations, spots, alerts, emergency contacts
+    tour-planner/    route catalogue, route/place adapters, candidate ranking, guide orchestration
     providers/       applications, members, service types
     listings/        listings, revisions, media links, search, nearby
     inventory/       offerings, schedules, slots (generic engine)
@@ -68,7 +72,7 @@ The current `apps/api/src/modules/` layout on `dev` holds `audit`, `bookings` (s
 admin orders), `catalogue` (beach points), `checkout` (quote engine), `dining`, `hotels`, `identity`,
 `payments` (`SANDBOX` port), `places`, `saved`, and `workspaces` (plus an empty `contracts/.gitkeep`
 to remove in WP-01). Remaining target modules (`providers`, `listings`, `inventory`, `quotes`,
-`finance`, `help`, `engagement`, `media`, `admin`) land as their WPs are implemented.
+`finance`, `help`, `engagement`, `media`, `admin`, `tour-planner`) land as their WPs are implemented.
 
 ## 4. Web app structure
 
@@ -78,7 +82,7 @@ Target v2 layout (current `apps/web/src/components/` uses `ui/`, `patterns/`, `l
 ```text
 apps/web/src/
   app/
-    (visitor)/        Explore, /destinations, /stays, /dining, /sunbeds, /photographers,
+    (visitor)/        Explore, /destinations, /stays, /dining, /sunbeds, /photographers, /planner,
                       destination, spot, lists, listing, sunbeds/[beachPoint],
                       checkout/[draft], trips, inbox, saved, help, profile, search
     provider/         provider workspace
@@ -104,6 +108,22 @@ own layout and navigation. Old routes redirect (see [design.md](design.md) secti
 - UTC storage, Asia/Dhaka presentation and business rules (opening hours, cut-offs).
 - Transactions for every booking, payment, refund, payout and ledger posting.
 - Public catalogue responses may be cached briefly; anything personal or money-related is not.
+- Tour planning has explicit ports: `RouteProvider` supplies route geometry/route metadata,
+  `PlaceDiscoveryProvider` supplies normalized general places, and `GuideModel` creates constrained
+  candidate-order/reason-code output. Providers are injected into the NestJS module; no browser calls a
+  provider directly. The deterministic fixture route/place/model adapters are the default local
+  and test adapters. The Gemini adapter is opt-in by server environment configuration only.
+- The model is not a source of place facts and has no tools. It receives only a bounded list of
+  already retrieved candidate IDs and fields. The API validates all returned IDs and falls back to
+  deterministic ranking/template copy on timeout, quota, invalid response or disabled provider.
+  It may never generate price, opening hours, route geometry, detour distance, safety status or a
+  bookable Coastline listing that was not supplied by the API.
+- Prototype plans are ephemeral browser state. Do not add a tour-plan database table, save precise
+  user coordinates, or log prompts in WP-32–34. A later persisted itinerary feature is a separate
+  privacy/product decision.
+- External map/place/model services are best-effort prototype dependencies, not free production
+  guarantees. Each adapter has an enable/disable switch, bounded timeout, rate limit and documented
+  attribution/terms. Provider URLs and keys must not appear in the browser bundle.
 - Health: `/health/live` (process) and `/health/ready` (database and storage).
 
 ## 6. Trade-offs

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VISITOR_NAV } from './visitor-nav';
+import { VISITOR_NAV, hidesBottomBar } from './visitor-nav';
 import { getLiveServices, getPreviewServices, serviceHref } from '@/lib/services';
 
 describe('VISITOR_NAV', () => {
@@ -17,6 +17,7 @@ describe('VISITOR_NAV', () => {
     const explore = VISITOR_NAV[0];
     expect(explore.match('/')).toBe(true);
     expect(explore.match('/activities')).toBe(true);
+    expect(explore.match('/rides')).toBe(true);
     expect(explore.match('/stays')).toBe(true);
     expect(explore.match('/dining')).toBe(true);
     expect(explore.match('/sunbeds')).toBe(true);
@@ -27,11 +28,25 @@ describe('VISITOR_NAV', () => {
     expect(explore.match('/inbox')).toBe(false);
     expect(explore.match('/trips')).toBe(false);
   });
+
+  it('hides the mobile bottom bar on sunbed picker routes with a floating checkout dock', () => {
+    expect(hidesBottomBar('/sunbeds')).toBe(true);
+    expect(hidesBottomBar('/sunbeds/kol')).toBe(true);
+    expect(hidesBottomBar('/d/coxs-bazar/sunbeds')).toBe(true);
+    expect(hidesBottomBar('/d/coxs-bazar/s/laboni/sunbeds')).toBe(true);
+    expect(hidesBottomBar('/d/coxs-bazar/stay')).toBe(false);
+  });
 });
 
 describe('SERVICES catalogue', () => {
   it('exposes only live services for primary booking discovery', () => {
-    expect(getLiveServices().map((s) => s.key)).toEqual(['stay', 'food', 'sunbeds', 'activities']);
+    expect(getLiveServices().map((s) => s.key)).toEqual([
+      'stay',
+      'food',
+      'sunbeds',
+      'activities',
+      'rides',
+    ]);
   });
 
   it('separates preview services from live services', () => {

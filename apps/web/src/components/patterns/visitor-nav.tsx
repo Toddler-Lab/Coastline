@@ -35,6 +35,7 @@ export const VISITOR_NAV: Array<{
       path.startsWith('/stays') ||
       path.startsWith('/dining') ||
       path.startsWith('/sunbeds') ||
+      path.startsWith('/rides') ||
       path.startsWith('/activities') ||
       path.startsWith('/photographers'),
   },
@@ -72,7 +73,9 @@ export const VISITOR_NAV: Array<{
 export function hidesBottomBar(pathname: string): boolean {
   return (
     /^\/l\/[^/]+/.test(pathname) ||
-    pathname.startsWith('/sunbeds/') ||
+    pathname.startsWith('/sunbeds') ||
+    /^\/d\/[^/]+\/sunbeds(?:\/|$)/.test(pathname) ||
+    /^\/d\/[^/]+\/s\/[^/]+\/sunbeds(?:\/|$)/.test(pathname) ||
     pathname.startsWith('/checkout')
   );
 }
