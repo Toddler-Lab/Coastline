@@ -1002,3 +1002,5 @@ export * from './offerings';
 export * from './media';
 
 export * from './search';
+
+export * from './rides';

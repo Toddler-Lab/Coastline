@@ -165,6 +165,7 @@ model Destination {
   providers         Provider[]
   deskAssignments   DeskAssignment[]
   quoteRequests     QuoteRequest[]
+  rideQuoteRequests RideQuoteRequest[]
   listings          Listing[]
   offeringBookings  OfferingBooking[]
 
@@ -200,6 +201,7 @@ model Spot {
   alerts       SpotAlert[]
   photographers PhotographerProfile[]
   quoteRequests QuoteRequest[]
+  rideQuoteRequests RideQuoteRequest[]
   listings      Listing[]
   offeringBookings OfferingBooking[]
 
@@ -291,6 +293,9 @@ model Provider {
   photographerProfile PhotographerProfile?
   bids                Bid[]
   photoJobs           PhotoJob[]
+  rideBids            RideBid[]
+  rideVehicleOffers   RideVehicleOffer[]
+  rideJobs            RideJob[]
   listings            Listing[]
   offeringBookings    OfferingBooking[]
 
@@ -394,6 +399,11 @@ model User {
   // Photography
   quoteRequests      QuoteRequest[] @relation("QuoteRequestTourist")
   photoJobs          PhotoJob[]     @relation("PhotoJobTourist")
+
+  // Rides Marketplace
+  rideQuoteRequests  RideQuoteRequest[]  @relation("RideQuoteRequestTourist")
+  rideVehicleOffers  RideVehicleOffer[]  @relation("RideVehicleOfferTourist")
+  rideJobs           RideJob[]           @relation("RideJobTourist")
 
   // Generic Offering Engine
   offeringBookings   OfferingBooking[] @relation("OfferingBookingTourist")
@@ -531,6 +541,7 @@ model Payment {
   reservationId String?        @map("reservation_id") @db.Uuid
   foodOrderId   String?        @map("food_order_id") @db.Uuid
   photoJobId    String?        @map("photo_job_id") @db.Uuid
+  rideJobId     String?        @map("ride_job_id") @db.Uuid
   bookingId     String?        @map("booking_id") @db.Uuid
   type          PaymentType
   // Chosen by the server (PAYMENT_PROVIDER), never by the client.
@@ -547,12 +558,14 @@ model Payment {
   reservation TableReservation? @relation(fields: [reservationId], references: [id], onDelete: Cascade)
   foodOrder       FoodOrder?        @relation(fields: [foodOrderId], references: [id], onDelete: Cascade)
   photoJob        PhotoJob?         @relation(fields: [photoJobId], references: [id], onDelete: Cascade)
+  rideJob         RideJob?          @relation(fields: [rideJobId], references: [id], onDelete: Cascade)
   offeringBooking OfferingBooking?  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
   @@index([orderId, createdAt])
   @@index([reservationId, createdAt])
   @@index([foodOrderId, createdAt])
   @@index([photoJobId, createdAt])
+  @@index([rideJobId, createdAt])
   @@index([bookingId, createdAt])
   @@map("payments")
 }
@@ -1507,4 +1520,200 @@ model OfferingBookingLine {
 
   @@index([bookingId])
   @@map("booking_lines")
+}
+
+
+// ---------------------------------------------------------------------------
+// Ride Fare & Vehicle Hire Marketplace
+// ---------------------------------------------------------------------------
+
+enum VehicleType {
+  BIKE
+  TOMTOM_CNG
+  CAR
+  MICROBUS
+  JEEP
+}
+
+enum RidePriceUnit {
+  PER_TRIP
+  PER_HOUR
+  FULL_DAY
+  PER_SEAT
+}
+
+enum RideJobStatus {
+  PENDING_DEPOSIT
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  SETTLED
+  CANCELLED
+  DISPUTED
+}
+
+enum TouristOfferStatus {
+  PENDING
+  ACCEPTED
+  COUNTERED
+  DECLINED
+}
+
+model RideQuoteRequest {
+  id             String             @id @default(uuid()) @db.Uuid
+  publicRef      String             @unique @map("public_ref")
+  touristId      String             @map("tourist_id") @db.Uuid
+  destinationId  String             @map("destination_id") @db.Uuid
+  spotId         String?            @map("spot_id") @db.Uuid
+  vehicleType    VehicleType        @map("vehicle_type")
+  withDriver     Boolean            @default(true) @map("with_driver")
+  rideDate       String             @map("ride_date")
+  timeWindow     String             @map("time_window")
+  pickupPoint    String             @map("pickup_point")
+  dropoffPoint   String             @map("dropoff_point")
+  passengerCount Int                @default(1) @map("passenger_count")
+  priceUnit      RidePriceUnit      @default(FULL_DAY) @map("price_unit")
+  estimatedHours Int                @default(8) @map("estimated_hours")
+  budgetMinor    Int?               @map("budget_minor")
+  currency       String             @default("BDT") @db.Char(3)
+  notes          String?
+  bidsCloseAt    DateTime           @map("bids_close_at") @db.Timestamptz(6)
+  status         QuoteRequestStatus @default(OPEN)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tourist     User        @relation("RideQuoteRequestTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  destination Destination @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  spot        Spot?       @relation(fields: [spotId], references: [id], onDelete: SetNull)
+  bids        RideBid[]
+  job         RideJob?
+
+  @@index([status, bidsCloseAt])
+  @@index([destinationId, status])
+  @@index([touristId, createdAt])
+  @@map("ride_quote_requests")
+}
+
+model RideBid {
+  id                  String        @id @default(uuid()) @db.Uuid
+  requestId           String        @map("request_id") @db.Uuid
+  providerId          String        @map("provider_id") @db.Uuid
+  vehicleType         VehicleType   @map("vehicle_type")
+  vehicleLabel        String        @map("vehicle_label")
+  withDriver          Boolean       @default(true) @map("with_driver")
+  priceUnit           RidePriceUnit @map("price_unit")
+  unitPriceMinor      Int           @map("unit_price_minor")
+  includedHours       Int           @default(8) @map("included_hours")
+  extraHourPriceMinor Int           @default(0) @map("extra_hour_price_minor")
+  estimatedTotalMinor Int           @map("estimated_total_minor")
+  message             String?
+  status              BidStatus     @default(ACTIVE)
+  revision            Int           @default(1)
+  currency            String        @default("BDT") @db.Char(3)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  request  RideQuoteRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  provider Provider         @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  counter  RideBidCounter?
+  job      RideJob?
+
+  @@index([requestId, status])
+  @@index([providerId, createdAt])
+  @@map("ride_bids")
+}
+
+model RideBidCounter {
+  id                     String           @id @default(uuid()) @db.Uuid
+  bidId                  String           @unique @map("bid_id") @db.Uuid
+  proposedUnitPriceMinor Int              @map("proposed_unit_price_minor")
+  proposedTotalMinor     Int              @map("proposed_total_minor")
+  message                String?
+  status                 BidCounterStatus @default(PENDING)
+  createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  bid RideBid @relation(fields: [bidId], references: [id], onDelete: Cascade)
+
+  @@map("ride_bid_counters")
+}
+
+model RideVehicleOffer {
+  id               String             @id @default(uuid()) @db.Uuid
+  publicRef        String             @unique @map("public_ref")
+  touristId        String             @map("tourist_id") @db.Uuid
+  providerId       String             @map("provider_id") @db.Uuid
+  packageSlug      String             @map("package_slug")
+  packageTitle     String             @map("package_title")
+  vehicleType      VehicleType        @map("vehicle_type")
+  vehicleModel     String             @map("vehicle_model")
+  withDriver       Boolean            @default(true) @map("with_driver")
+  destinationSlug  String             @map("destination_slug")
+  listedFareMinor  Int                @map("listed_fare_minor")
+  offeredFareMinor Int                @map("offered_fare_minor")
+  counterFareMinor Int?               @map("counter_fare_minor")
+  rideDate         String             @map("ride_date")
+  pickupTime       String             @map("pickup_time")
+  pickupPoint      String             @map("pickup_point")
+  message          String?
+  currency         String             @default("BDT") @db.Char(3)
+  status           TouristOfferStatus @default(PENDING)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tourist  User     @relation("RideVehicleOfferTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Restrict)
+
+  @@index([touristId, createdAt])
+  @@index([providerId, status, createdAt])
+  @@map("ride_vehicle_offers")
+}
+
+model RideJob {
+  id                  String        @id @default(uuid()) @db.Uuid
+  publicRef           String        @unique @map("public_ref")
+  touristId           String        @map("tourist_id") @db.Uuid
+  providerId          String        @map("provider_id") @db.Uuid
+  requestId           String?       @unique @map("request_id") @db.Uuid
+  bidId               String?       @unique @map("bid_id") @db.Uuid
+  vehicleType         VehicleType   @map("vehicle_type")
+  vehicleLabel        String        @map("vehicle_label")
+  withDriver          Boolean       @default(true) @map("with_driver")
+  destinationName     String        @map("destination_name")
+  pickupPoint         String        @map("pickup_point")
+  dropoffPoint        String        @map("dropoff_point")
+  rideDate            String        @map("ride_date")
+  timeWindow          String        @map("time_window")
+  passengerCount      Int           @default(1) @map("passenger_count")
+  priceUnit           RidePriceUnit @map("price_unit")
+  unitPriceMinor      Int           @map("unit_price_minor")
+  includedHours       Int           @default(8) @map("included_hours")
+  extraHourPriceMinor Int           @default(0) @map("extra_hour_price_minor")
+  estimatedTotalMinor Int           @map("estimated_total_minor")
+  depositMinor        Int           @map("deposit_minor")
+  depositPaidMinor    Int           @default(0) @map("deposit_paid_minor")
+  actualHours         Int?          @map("actual_hours")
+  finalTotalMinor     Int?          @map("final_total_minor")
+  balanceMinor        Int?          @map("balance_minor")
+  balancePaidMinor    Int           @default(0) @map("balance_paid_minor")
+  depositPaymentId    String?       @map("deposit_payment_id") @db.Uuid
+  balancePaymentId    String?       @map("balance_payment_id") @db.Uuid
+  currency            String        @default("BDT") @db.Char(3)
+  status              RideJobStatus @default(PENDING_DEPOSIT)
+  startedAt           DateTime?     @map("started_at") @db.Timestamptz(6)
+  completedAt         DateTime?     @map("completed_at") @db.Timestamptz(6)
+  settledAt           DateTime?     @map("settled_at") @db.Timestamptz(6)
+  autoSettleAt        DateTime?     @map("auto_settle_at") @db.Timestamptz(6)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tourist  User              @relation("RideJobTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  provider Provider          @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  request  RideQuoteRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  bid      RideBid?          @relation(fields: [bidId], references: [id], onDelete: SetNull)
+  payments Payment[]
+
+  @@index([touristId, createdAt])
+  @@index([providerId, status, createdAt])
+  @@map("ride_jobs")
 }

@@ -106,9 +106,10 @@ export const SERVICES: Record<ServiceKey, ServiceMeta> = {
     noun: 'rides',
     one: 'ride',
     icon: Car,
-    blurb: 'Jeeps, tuk-tuks, transfers',
-    blurbBn: 'জিপ, টুকটুক ও ট্রান্সফার',
-    status: 'planned',
+    blurb: 'Bike, TomTom, Car, Hiace & Jeep hire',
+    blurbBn: 'বাইক, টমটম, কার, হাইএস ও জিপ ভাড়া',
+    status: 'live',
+    globalHref: '/rides',
   },
   boats: {
     key: 'boats',

@@ -5,6 +5,7 @@ import { apiErrorMessage, loadDestination, loadInventory } from '@/lib/places-se
 import { SERVICES, isServiceKey } from '@/lib/services';
 import { ErrorState } from '@/components/ui/feedback-states';
 import { ServiceListView, type ListParams } from '@/components/patterns/service-list';
+import { RidesDirectory } from '@/components/rides/rides-directory';
 
 type Params = { destination: string; service: string };
 
@@ -22,6 +23,13 @@ export default async function DestinationServicePage({
 }) {
   const { destination: slug, service } = await params;
   if (!isServiceKey(service)) notFound();
+  if (service === 'rides') {
+    const initialDest =
+      slug === 'coxs-bazar' || slug === 'sylhet' || slug === 'rangamati'
+        ? slug
+        : 'all';
+    return <RidesDirectory initialDestination={initialDest} />;
+  }
   const viewer = await getViewer();
   let destination;
   try {
