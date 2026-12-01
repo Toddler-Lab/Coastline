@@ -24,6 +24,7 @@ import { ListingsModule } from './modules/listings/listings.module';
 import { OfferingsModule } from './modules/offerings/offerings.module';
 import { MediaModule } from './modules/media/media.module';
 import { SearchModule } from './modules/search/search.module';
+import { RidesModule } from './modules/rides/rides.module';
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { SearchModule } from './modules/search/search.module';
     OfferingsModule,
     MediaModule,
     SearchModule,
+    RidesModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: DemoAuthGuard },

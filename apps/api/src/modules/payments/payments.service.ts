@@ -12,6 +12,7 @@ export type PaymentTarget =
   | { reservationId: string }
   | { foodOrderId: string }
   | { photoJobId: string }
+  | { rideJobId: string }
   | { bookingId: string };
 
 export interface ChargeInput {
