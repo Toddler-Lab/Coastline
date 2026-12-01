@@ -108,4 +108,50 @@ describe('SectionTabs', () => {
     expect(diningTab.getAttribute('aria-current')).toBe('true');
     expect(staysTab.hasAttribute('aria-current')).toBe(false);
   });
+
+  it('toggles a collapsible section panel in the hub header and closes on selection, Escape, or outside click', () => {
+    render(
+      <HubNavigationProvider>
+        <HeaderTarget />
+        <main>
+          <SectionTabs
+            label="Destination pages"
+            tabs={[
+              { id: 'overview', label: 'Overview', href: '/d/coxs-bazar' },
+              { id: 'activities', label: 'Activities', href: '/d/coxs-bazar/activities' },
+              { id: 'sunbeds', label: 'Sunbeds', href: '/d/coxs-bazar/sunbeds' },
+            ]}
+          />
+          <button type="button">Outside</button>
+        </main>
+      </HubNavigationProvider>,
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Destination pages: Activities' });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.querySelector('[data-tab-panel="sunbeds"]')).toBeNull();
+
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    const panelSunbeds = document.querySelector<HTMLAnchorElement>('[data-tab-panel="sunbeds"]');
+    expect(panelSunbeds).not.toBeNull();
+
+    // Selecting a tab closes the collapsible panel
+    fireEvent.click(panelSunbeds!);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.querySelector('[data-tab-panel="sunbeds"]')).toBeNull();
+
+    // Pressing Escape closes the panel and returns focus to the trigger
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+
+    // Clicking outside closes the panel
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Outside' }));
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
 });
