@@ -9,6 +9,7 @@ import { HelpTopButton } from '@/components/patterns/help-drawer';
 import { useLanguage } from '@/components/patterns/language';
 import { LogoMark } from '@/components/patterns/logo';
 import { VISITOR_NAV } from '@/components/patterns/visitor-nav';
+import { useHubNavigation } from '@/components/patterns/hub-navigation';
 
 interface LandingNavProps {
   lang?: 'en' | 'bn';
@@ -21,6 +22,8 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
   const setLang = propOnLangChange ?? setContextLang;
 
   const pathname = usePathname();
+  const hubNavigation = useHubNavigation();
+  const isHub = /^\/d\/[^/]+(?:\/s\/[^/]+)?$/.test(pathname);
   const isHome = pathname === '/';
   const hasFullHero =
     isHome || /^\/d\/[^/]+$/.test(pathname) || /^\/d\/[^/]+\/s\/[^/]+$/.test(pathname);
@@ -41,38 +44,42 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
   }, [hasFullHero]);
 
   return (
-    <header className={`dl-nav ${isSolid ? 'solid' : ''}`} id="nav">
+    <header className={`dl-nav ${isSolid ? 'solid' : ''} ${isHub ? 'dl-nav-hub' : ''}`} id="nav">
       <Link className="dl-logo" href="/" aria-label="Coastline home">
         <LogoMark />
         <span className="font-extrabold tracking-tight">Coastline</span>
       </Link>
 
       {/* Core 5 visitor destinations shared with BottomBar */}
-      <nav className="dl-nav-links" aria-label="Main">
-        {VISITOR_NAV.map((item) => {
-          const active = item.match(pathname);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? 'page' : undefined}
-              className={active ? 'active' : ''}
-            >
-              {lang === 'bn' ? item.labelBn : item.label}
-            </Link>
-          );
-        })}
-        <Link
-          href="/search"
-          aria-current={pathname.startsWith('/search') ? 'page' : undefined}
-          className={pathname.startsWith('/search') ? 'active' : ''}
-        >
-          <span className="flex items-center gap-1">
-            <Search className="size-3.5" aria-hidden />
-            {lang === 'bn' ? 'অনুসন্ধান' : 'Search'}
-          </span>
-        </Link>
-      </nav>
+      {isHub ? (
+        <div ref={hubNavigation?.setTarget} className="dl-hub-navigation min-w-0 flex-1" />
+      ) : (
+        <nav className="dl-nav-links" aria-label="Main">
+          {VISITOR_NAV.map((item) => {
+            const active = item.match(pathname);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={active ? 'active' : ''}
+              >
+                {lang === 'bn' ? item.labelBn : item.label}
+              </Link>
+            );
+          })}
+          <Link
+            href="/search"
+            aria-current={pathname.startsWith('/search') ? 'page' : undefined}
+            className={pathname.startsWith('/search') ? 'active' : ''}
+          >
+            <span className="flex items-center gap-1">
+              <Search className="size-3.5" aria-hidden />
+              {lang === 'bn' ? 'অনুসন্ধান' : 'Search'}
+            </span>
+          </Link>
+        </nav>
+      )}
 
       <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
         {/* Mobile Search Button (< lg; desktop has Search in nav) */}
