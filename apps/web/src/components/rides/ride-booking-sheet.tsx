@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   UserCheck,
   Users,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import {
   PRICE_UNIT_LABELS,
   VEHICLE_META_MAP,

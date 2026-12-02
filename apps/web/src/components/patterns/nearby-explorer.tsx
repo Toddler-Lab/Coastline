@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { LocateFixed, MapPin, Navigation } from 'lucide-react';
+import { LocateFixed, MapPin, Navigation } from '@/components/ui/icons';
 import type { ListingType, NearbyItemDto } from '@coastline/api-contracts';
 import { clientApi } from '@/lib/api';
 import { formatMoney } from '@/lib/format';

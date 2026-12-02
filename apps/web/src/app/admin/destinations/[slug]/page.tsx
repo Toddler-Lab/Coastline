@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ExternalLink, Phone } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Phone } from '@/components/ui/icons';
 import type { BeachPointSummary } from '@coastline/api-contracts';
 import { serverApi } from '@/lib/api';
 import { getViewer } from '@/lib/session';

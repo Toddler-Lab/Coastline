@@ -1,4 +1,4 @@
-import { ScrollText } from 'lucide-react';
+import { ScrollText } from '@/components/ui/icons';
 import type { DraftLine } from '@/lib/checkout';
 import type { ServiceKey } from '@/lib/services';
 import { SERVICES } from '@/lib/services';

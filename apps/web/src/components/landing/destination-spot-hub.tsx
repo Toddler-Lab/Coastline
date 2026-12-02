@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ChevronRight, Info } from 'lucide-react';
+import { ChevronRight, Info } from '@/components/ui/icons';
 import type { DestinationDetailDto } from '@coastline/api-contracts';
 import type { DroneDestination, DroneSpot } from '@/lib/scenic-places-data';
 

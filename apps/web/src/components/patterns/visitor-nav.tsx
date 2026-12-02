@@ -11,7 +11,7 @@ import {
   UserRound,
   WifiOff,
   type LucideIcon,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 
 export const VISITOR_NAV: Array<{

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { BedDouble, Heart, MapPin, Trash2, UtensilsCrossed } from 'lucide-react';
+import { BedDouble, Heart, MapPin, Trash2, UtensilsCrossed } from '@/components/ui/icons';
 import type { SavedItemType } from '@coastline/api-contracts';
 import { useSaved } from '@/components/patterns/save-button';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';

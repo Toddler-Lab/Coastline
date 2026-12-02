@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Camera, CameraOff, LogIn, Search } from 'lucide-react';
+import { Camera, CameraOff, LogIn, Search } from '@/components/ui/icons';
 import type {
   AdminOrderDto,
   AdminOrderListDto,

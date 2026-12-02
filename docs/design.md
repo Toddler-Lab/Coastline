@@ -131,7 +131,7 @@ Body text is never below 14 px. Bangla line height is 1.6 or more.
 
 - Photos are real images of the place, at 4:3 on cards and 16:9 or 21:9 on heroes, always with alt
   text. Uploaded images are resized server side.
-- Icons: Lucide, 20 px in body, 24 px in navigation, stroke 1.75. Each service type has one fixed
+- Icons: Solar Bold Duotone (`@iconify-json/solar` via `@/components/ui/icons`), 20 px in body, 24 px in navigation, rounded-shape duotone style. Each service type has one fixed
   icon used everywhere (tile, card badge, ticket, filter).
 
 ### 3.6 Motion

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Flag, MapPin, Navigation } from 'lucide-react';
+import { Flag, MapPin, Navigation } from '@/components/ui/icons';
 import type {
   BeachPointSummary,
   FoodOrderDto,

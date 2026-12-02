@@ -1,4 +1,4 @@
-import { Bike, Bus, Car, Compass, TramFront, type LucideProps } from 'lucide-react';
+import { Bike, Bus, Car, Compass, TramFront, type LucideProps } from '@/components/ui/icons';
 import type { VehicleType } from '@/lib/rides-data';
 
 export function VehicleIcon({

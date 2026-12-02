@@ -10,7 +10,7 @@ import {
   Sparkles,
   Umbrella,
   Video,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import type { BeachPointSummary, DestinationDetailDto, SpotSummaryDto } from '@coastline/api-contracts';
 import type { PlaceInventory } from '@/lib/places';
 import { sunbedPickerHref } from '@/lib/places';

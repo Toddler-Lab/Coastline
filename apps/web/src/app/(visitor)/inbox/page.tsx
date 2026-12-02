@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Bell, CalendarDays, Inbox, MessageSquare, ShieldAlert, Sparkles } from 'lucide-react';
+import { Bell, CalendarDays, Inbox, MessageSquare, ShieldAlert, Sparkles } from '@/components/ui/icons';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 
 export const metadata: Metadata = { title: 'Inbox & Notifications | Coastline' };

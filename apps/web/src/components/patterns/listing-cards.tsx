@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Clock, MapPin, Star, Umbrella } from 'lucide-react';
+import { Clock, MapPin, Star, Umbrella } from '@/components/ui/icons';
 import type {
   BeachPointSummary,
   DiningVenueSummary,

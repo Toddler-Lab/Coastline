@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { BedDouble, Info, Users } from 'lucide-react';
+import { BedDouble, Info, Users } from '@/components/ui/icons';
 import type { HotelDetailDto, RoomTypeDto } from '@coastline/api-contracts';
 import { CANCEL_CUTOFF_MINUTES } from '@coastline/api-contracts';
 import { ApiError, clientApi } from '@/lib/api';

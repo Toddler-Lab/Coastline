@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Compass, Heart, Info, Plus, Sparkles } from 'lucide-react';
+import { Compass, Heart, Info, Plus, Sparkles } from '@/components/ui/icons';
 import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Button, IconButton } from '@/components/ui/button';
 import { Chip, ChipLink, ChipRow } from '@/components/ui/chip';

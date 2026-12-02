@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Clock, Info, Umbrella } from 'lucide-react';
+import { Clock, Info, Umbrella } from '@/components/ui/icons';
 import type { DeliverableBedDto, DiningVenueDetail } from '@coastline/api-contracts';
 import { MAX_FOOD_ITEM_QUANTITY, MAX_FOOD_ORDER_LINES } from '@coastline/api-contracts';
 import { ApiError, clientApi } from '@/lib/api';

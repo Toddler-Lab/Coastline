@@ -6,7 +6,7 @@ import {
   Clock,
   Info,
   type LucideIcon,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import type { Tone } from '@/lib/tone';
 

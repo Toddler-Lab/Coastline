@@ -20,7 +20,7 @@ import {
   Ticket,
   Umbrella,
   UtensilsCrossed,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import {
   CANCEL_CUTOFF_MINUTES,
   MAX_ADVANCE_DAYS,

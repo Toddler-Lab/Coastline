@@ -1,7 +1,7 @@
 'use client';
 
 import useSWR from 'swr';
-import { Heart } from 'lucide-react';
+import { Heart } from '@/components/ui/icons';
 import type { SavedItemDto, SavedItemType } from '@coastline/api-contracts';
 import { clientApi } from '@/lib/api';
 import { cn } from '@/lib/cn';

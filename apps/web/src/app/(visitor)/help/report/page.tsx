@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Flag, Siren } from 'lucide-react';
+import { Flag, Siren } from '@/components/ui/icons';
 import { buttonClass } from '@/components/ui/button';
 import { Card } from '@/components/ui/display';
 import { Notice } from '@/components/ui/feedback-states';

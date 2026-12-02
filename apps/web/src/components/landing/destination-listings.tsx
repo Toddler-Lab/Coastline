@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ChevronRight, Compass, Hotel, Utensils } from 'lucide-react';
+import { ChevronRight, Compass, Hotel, Utensils } from '@/components/ui/icons';
 import type { DestinationDetailDto } from '@coastline/api-contracts';
 import type { InventoryResult } from '@/lib/places-server';
 import type { DroneDestination } from '@/lib/scenic-places-data';

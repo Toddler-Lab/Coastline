@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Clock, MapPin, Star, Users } from 'lucide-react';
+import { Clock, MapPin, Star, Users } from '@/components/ui/icons';
 import {
   ACTIVITY_CATEGORY_META,
   type ActivityItem,

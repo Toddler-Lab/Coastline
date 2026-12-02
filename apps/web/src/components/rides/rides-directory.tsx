@@ -11,7 +11,7 @@ import {
   Search,
   Star,
   Users,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import {
   PRICE_UNIT_LABELS,
   RIDE_PACKAGES,

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sparkles, Zap } from 'lucide-react';
+import { Sparkles, Zap } from '@/components/ui/icons';
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import type { SearchEntry } from '@/lib/search';
 import { DRONE_DESTINATIONS } from '@/lib/scenic-places-data';

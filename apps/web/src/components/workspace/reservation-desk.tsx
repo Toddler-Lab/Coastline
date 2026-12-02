@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LogIn, Users } from 'lucide-react';
+import { LogIn, Users } from '@/components/ui/icons';
 import type { AdminReservationDto } from '@coastline/api-contracts';
 import { clientApi } from '@/lib/api';
 import {

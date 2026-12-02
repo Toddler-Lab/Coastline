@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ChevronRight, Info } from 'lucide-react';
+import { ChevronRight, Info } from '@/components/ui/icons';
 import { getViewer } from '@/lib/session';
 import { loadDestinations } from '@/lib/places-server';
 import { Card } from '@/components/ui/display';

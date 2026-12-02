@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Smartphone,
   TriangleAlert,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { ApiError } from '@/lib/api';
 import { describeConflictDetails } from '@/lib/booking';
 import {

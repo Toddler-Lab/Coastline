@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight } from '@/components/ui/icons';
 import type { TripItem } from '@/lib/trips';
 import { SERVICES } from '@/lib/services';
 import { cn } from '@/lib/cn';

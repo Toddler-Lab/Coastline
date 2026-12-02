@@ -104,8 +104,14 @@
     box-shadow 0.25s ease;
 }
 
+.dl-nav:not(.solid) {
+  background: rgba(9, 25, 26, 0.5);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
 .dl-nav:not(.solid) .dl-logo,
 .dl-nav:not(.solid) .dl-nav-links a {
+  color: rgba(255, 255, 255, 0.94);
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
 }
 

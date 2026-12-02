@@ -1,4 +1,4 @@
-import { Flag, PackageSearch, Phone, Siren } from 'lucide-react';
+import { Flag, PackageSearch, Phone, Siren } from '@/components/ui/icons';
 import type { EmergencyContactDto } from '@coastline/api-contracts';
 import { cn } from '@/lib/cn';
 import { RowLink } from './spot-hub-sections';

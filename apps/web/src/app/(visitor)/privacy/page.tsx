@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Lock, ShieldCheck } from 'lucide-react';
+import { Lock, ShieldCheck } from '@/components/ui/icons';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 
 export const metadata: Metadata = { title: 'Privacy Policy | Coastline' };

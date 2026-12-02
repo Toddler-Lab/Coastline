@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Info } from 'lucide-react';
+import { Info } from '@/components/ui/icons';
 import type {
   DiningVenueDetail,
   TableAvailability,

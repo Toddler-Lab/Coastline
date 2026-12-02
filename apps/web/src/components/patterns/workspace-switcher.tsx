@@ -9,7 +9,7 @@ import {
   LayoutDashboard,
   ScanLine,
   type LucideIcon,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { Avatar } from '@/components/ui/display';
 import { Sheet } from '@/components/ui/sheet';

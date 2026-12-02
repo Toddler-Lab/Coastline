@@ -11,7 +11,7 @@ import {
   BedDouble,
   Waves,
   type LucideIcon,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 
 /**
  * Service types (design.md 6.1 and 7.4). Each type has one fixed icon used

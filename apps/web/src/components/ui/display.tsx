@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ChevronRight, Minus, Plus, Star } from 'lucide-react';
+import { ChevronRight, Minus, Plus, Star } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
 

@@ -10,7 +10,7 @@ import {
   Send,
   Star,
   Users,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import {
   INITIAL_RIDE_JOBS,
   INITIAL_RIDE_REQUESTS,

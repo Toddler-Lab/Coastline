@@ -7,7 +7,7 @@ import type {
   PhotoPriceUnit,
   QuoteRequestDto,
 } from '@coastline/api-contracts';
-import { Camera, Check, Clock3, MapPin, Send, Sparkles, X } from 'lucide-react';
+import { Camera, Check, Clock3, MapPin, Send, Sparkles, X } from '@/components/ui/icons';
 import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, DetailRows, Money } from '@/components/ui/display';

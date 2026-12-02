@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { HeartPulse } from 'lucide-react';
+import { HeartPulse } from '@/components/ui/icons';
 import { getViewer } from '@/lib/session';
 import { currentDestinationSlug, loadDestination, loadDestinations } from '@/lib/places-server';
 import { Card } from '@/components/ui/display';

@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   Sparkles,
   UserCheck,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { getViewer } from '@/lib/session';
 import { Avatar } from '@/components/ui/display';
 import { PageHeader, RowLink } from '@/components/patterns/spot-hub-sections';

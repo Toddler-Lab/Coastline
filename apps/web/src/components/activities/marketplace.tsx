@@ -20,7 +20,7 @@ import {
   SlidersHorizontal,
   Users,
   Waves,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Card, DetailRows, Money, Rating } from '@/components/ui/display';

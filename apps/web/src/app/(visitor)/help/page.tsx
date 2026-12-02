@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { CANCEL_CUTOFF_MINUTES } from '@coastline/api-contracts';
-import { ChevronDown, LifeBuoy, Phone, ShieldCheck } from 'lucide-react';
+import { ChevronDown, LifeBuoy, Phone, ShieldCheck } from '@/components/ui/icons';
 import { HelpMenu } from '@/components/patterns/help-drawer';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 
