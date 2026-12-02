@@ -928,6 +928,8 @@ export interface ProviderMembershipDto {
   providerId: string;
   name: string;
   role: ProviderMemberRole;
+  status?: import('./portals').ProviderStatus;
+  serviceTypes?: import('./offerings').ListingType[];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -990,10 +992,17 @@ export interface DeskLookupRequest {
   query: string;
 }
 
-/** A booking found at the desk: sunbeds and rooms, or a table reservation. */
+/** A booking found at the desk: sunbeds, stays, table reservations, offerings or photo jobs. */
 export type DeskLookupDto =
   | { kind: 'order'; order: AdminOrderDto }
-  | { kind: 'reservation'; reservation: AdminReservationDto };
+  | { kind: 'reservation'; reservation: AdminReservationDto }
+  | {
+      kind: 'offering';
+      booking: import('./offerings').OfferingBookingDto & {
+        tourist: { id: string; name: string; email: string | null };
+      };
+    }
+  | { kind: 'photo_job'; job: import('./photographers').PhotoJobDto };
 
 export * from './photographers';
 
@@ -1004,3 +1013,5 @@ export * from './media';
 export * from './search';
 
 export * from './rides';
+
+export * from './portals';

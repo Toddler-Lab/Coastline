@@ -30,6 +30,10 @@ export class DiningCatalogueService {
       isActive: true,
       destination: { isActive: true, ...(query.destination ? { slug: query.destination } : {}) },
       ...(query.spot ? { spot: { slug: query.spot, isActive: true } } : {}),
+      AND: [
+        { OR: [{ providerId: null }, { provider: { status: 'APPROVED' } }] },
+        { OR: [{ listingId: null }, { listing: { status: 'ACTIVE' } }] },
+      ],
     };
     if (query.kind !== undefined) {
       where.kind = query.kind;
@@ -78,7 +82,15 @@ export class DiningCatalogueService {
       return null;
     }
     return this.prisma.diningVenue.findFirst({
-      where: { code: code.toUpperCase(), isActive: true, destination: { isActive: true } },
+      where: {
+        code: code.toUpperCase(),
+        isActive: true,
+        destination: { isActive: true },
+        AND: [
+          { OR: [{ providerId: null }, { provider: { status: 'APPROVED' } }] },
+          { OR: [{ listingId: null }, { listing: { status: 'ACTIVE' } }] },
+        ],
+      },
       include: DINING_VENUE_DETAIL_INCLUDE,
     });
   }

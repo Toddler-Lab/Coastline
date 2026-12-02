@@ -61,6 +61,10 @@ export class HotelsService {
       isActive: true,
       destination: { isActive: true, ...(query.destination ? { slug: query.destination } : {}) },
       ...(query.spot ? { spot: { slug: query.spot, isActive: true } } : {}),
+      AND: [
+        { OR: [{ providerId: null }, { provider: { status: 'APPROVED' } }] },
+        { OR: [{ listingId: null }, { listing: { status: 'ACTIVE' } }] },
+      ],
     };
     if (query.area) {
       where.area = { contains: query.area, mode: 'insensitive' };
@@ -157,8 +161,16 @@ export class HotelsService {
     assertDateKey(checkInDate, 'checkInDate');
     assertDateKey(checkOutDate, 'checkOutDate');
 
-    const hotel = await this.prisma.hotel.findUnique({
-      where: { slug },
+    const hotel = await this.prisma.hotel.findFirst({
+      where: {
+        slug,
+        isActive: true,
+        destination: { isActive: true },
+        AND: [
+          { OR: [{ providerId: null }, { provider: { status: 'APPROVED' } }] },
+          { OR: [{ listingId: null }, { listing: { status: 'ACTIVE' } }] },
+        ],
+      },
       include: {
         destination: { select: { slug: true } },
         spot: { select: { slug: true } },

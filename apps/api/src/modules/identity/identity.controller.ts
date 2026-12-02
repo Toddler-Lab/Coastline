@@ -52,14 +52,24 @@ export class IdentityController {
       select: { id: true, name: true, email: true, role: true },
     });
 
-    return {
-      data: users.map((user) => ({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      })),
-    };
+    const data: SessionUser[] = await Promise.all(
+      users.map(async (user) => {
+        const [providers, deskDestinations] = await Promise.all([
+          user.role === 'PROVIDER' ? this.scope.memberships(user.id) : Promise.resolve([]),
+          user.role === 'DESK' ? this.scope.deskDestinationSlugs(user.id) : Promise.resolve([]),
+        ]);
+        return {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          ...(user.role === 'PROVIDER' ? { providers } : {}),
+          ...(user.role === 'DESK' ? { deskDestinations } : {}),
+        };
+      }),
+    );
+
+    return { data };
   }
 
   private demoEnabled(): boolean {

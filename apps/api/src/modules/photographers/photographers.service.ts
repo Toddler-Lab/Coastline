@@ -596,6 +596,9 @@ export class PhotographersService {
 
   async listProviderRequests(actor: Actor): Promise<QuoteRequestDto[]> {
     await this.expireStaleRequests();
+    if (actor.role !== 'ADMIN') {
+      await this.requireProviderPhotographer(actor);
+    }
     const providers = await this.getActorProviders(actor);
     if (providers.length === 0 && actor.role !== 'ADMIN') {
       return [];
@@ -818,6 +821,9 @@ export class PhotographersService {
 
   async listProviderJobs(actor: Actor): Promise<PhotoJobDto[]> {
     await this.autoSettleDeliveredJobs();
+    if (actor.role !== 'ADMIN') {
+      await this.requireProviderPhotographer(actor);
+    }
     const providerIds = await this.getActorProviderIds(actor);
     if (providerIds.length === 0 && actor.role !== 'ADMIN') {
       return [];

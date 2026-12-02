@@ -279,6 +279,8 @@ model Provider {
   about                 String?
   logoMediaId           String?        @map("logo_media_id") @db.Uuid
   status                ProviderStatus @default(APPROVED)
+  reviewNote            String?        @map("review_note")
+  documentMediaIds      String[]       @default([]) @map("document_media_ids") @db.Uuid
   payoutMethodLabel     String?        @map("payout_method_label")
   verifiedAt            DateTime?      @map("verified_at") @db.Timestamptz(6)
   commissionOverrideBps Int?           @map("commission_override_bps")
@@ -290,6 +292,7 @@ model Provider {
   serviceTypes        ProviderServiceType[]
   hotels              Hotel[]
   diningVenues        DiningVenue[]
+  beachPoints         BeachPoint[]
   photographerProfile PhotographerProfile?
   bids                Bid[]
   photoJobs           PhotoJob[]
@@ -409,15 +412,29 @@ model User {
   offeringBookings   OfferingBooking[] @relation("OfferingBookingTourist")
   sentJobMessages    JobMessage[]   @relation("JobMessageSender")
 
-  // Media
+  // Media & Settings
   media              Media[]
+  updatedSettings    Setting[] @relation("SettingUpdatedBy")
 
   @@map("users")
+}
+
+model Setting {
+  key         String   @id
+  value       Json     @db.JsonB
+  description String?
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy User? @relation("SettingUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("settings")
 }
 
 model BeachPoint {
   id                      String   @id @default(uuid()) @db.Uuid
   spotId                  String   @unique @map("spot_id") @db.Uuid
+  providerId              String?  @map("provider_id") @db.Uuid
   listingId               String?  @unique @map("listing_id") @db.Uuid
   code                    String   @unique
   name                    String
@@ -438,9 +455,12 @@ model BeachPoint {
   updatedAt               DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   spot         Spot          @relation(fields: [spotId], references: [id], onDelete: Restrict)
+  provider     Provider?     @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  listing      Listing?      @relation(fields: [listingId], references: [id], onDelete: SetNull)
   sunbeds      Sunbed[]
   diningVenues DiningVenue[]
 
+  @@index([providerId])
   @@map("beach_points")
 }
 
@@ -639,6 +659,7 @@ model Hotel {
   destination   Destination    @relation(fields: [destinationId], references: [id], onDelete: Restrict)
   spot          Spot?          @relation(fields: [spotId], references: [id], onDelete: Restrict)
   provider      Provider?      @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  listing       Listing?       @relation(fields: [listingId], references: [id], onDelete: SetNull)
   roomTypes     RoomType[]
   hotelRooms    HotelRoom[]
   hotelBookings HotelBooking[]
@@ -793,6 +814,7 @@ model DiningVenue {
   destination  Destination        @relation(fields: [destinationId], references: [id], onDelete: Restrict)
   spot         Spot?              @relation(fields: [spotId], references: [id], onDelete: Restrict)
   provider     Provider?          @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  listing      Listing?           @relation(fields: [listingId], references: [id], onDelete: SetNull)
   categories   MenuCategory[]
   menuItems    MenuItem[]
   tables       DiningTable[]
@@ -1310,6 +1332,7 @@ model Listing {
   type               ListingType
   bookingMode        BookingMode   @map("booking_mode")
   status             ListingStatus @default(ACTIVE)
+  statusReason       String?       @map("status_reason")
   title              String
   titleBn            String?       @map("title_bn")
   summary            String
@@ -1329,6 +1352,9 @@ model Listing {
   provider    Provider          @relation(fields: [providerId], references: [id], onDelete: Restrict)
   destination Destination       @relation(fields: [destinationId], references: [id], onDelete: Restrict)
   spot        Spot?             @relation(fields: [spotId], references: [id], onDelete: SetNull)
+  hotel       Hotel?
+  diningVenue DiningVenue?
+  beachPoint  BeachPoint?
   media       ListingMedia[]
   revisions   ListingRevision[]
   offerings   Offering[]

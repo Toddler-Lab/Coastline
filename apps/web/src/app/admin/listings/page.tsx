@@ -1,14 +1,37 @@
 import type { Metadata } from 'next';
-import { ComingSoon } from '@/components/workspace/staff-page-shell';
+import type { ListingRevisionDto, PortalListingSummaryDto } from '@coastline/api-contracts';
+import { serverApi } from '@/lib/api';
+import { getViewer } from '@/lib/session';
+import { apiErrorMessage } from '@/lib/places-server';
+import { ErrorState } from '@/components/ui/feedback-states';
+import { AdminListingsClient } from '@/components/workspace/admin-listings-client';
+import { StaffPage } from '@/components/workspace/staff-page-shell';
 
-export const metadata: Metadata = { title: 'Listings' };
+export const metadata: Metadata = { title: 'Listings & Revisions' };
 
-export default function Page() {
+export default async function AdminListingsPage() {
+  const viewer = await getViewer();
+  let listings: PortalListingSummaryDto[];
+  let revisions: ListingRevisionDto[];
+  try {
+    [listings, revisions] = await Promise.all([
+      serverApi<PortalListingSummaryDto[]>('/admin/listings', viewer.userId),
+      serverApi<ListingRevisionDto[]>('/admin/revisions', viewer.userId),
+    ]);
+  } catch (error) {
+    return (
+      <StaffPage title="Listings & Revisions">
+        <ErrorState message={apiErrorMessage(error)} retryHref="/admin/listings" />
+      </StaffPage>
+    );
+  }
+
   return (
-    <ComingSoon
-      title="Listings"
-      body="Listing approval queue with a diff of changes."
-      workPackage="WP-18"
-    />
+    <StaffPage
+      title="Listings & Revisions"
+      description="Approve new service listings, inspect side-by-side live vs proposed revision diffs, or suspend listings across every engine."
+    >
+      <AdminListingsClient initialListings={listings} initialRevisions={revisions} />
+    </StaffPage>
   );
 }

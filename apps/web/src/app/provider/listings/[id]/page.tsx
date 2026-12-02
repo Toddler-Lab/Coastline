@@ -2,48 +2,69 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ExternalLink } from '@/components/ui/icons';
-import type { DiningAdminVenueDto } from '@coastline/api-contracts';
+import type { DiningAdminVenueDto, PortalListingDetailDto } from '@coastline/api-contracts';
 import { serverApi } from '@/lib/api';
 import { getViewer } from '@/lib/session';
 import { apiErrorMessage } from '@/lib/places-server';
-import { listingHref, venueListingId } from '@/lib/places';
 import { buttonClass } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/feedback-states';
+import { ProviderListingEditor } from '@/components/workspace/provider-listing-editor';
 import { StaffPage } from '@/components/workspace/staff-page-shell';
-import { MenuEditor, VenueSettingsForm } from '@/components/workspace/venue-editor';
 
 export const metadata: Metadata = { title: 'Edit listing' };
 
 export default async function ListingEditorPage({ params }: { params: Promise<{ id: string }> }) {
-  const code = (await params).id.toUpperCase();
+  const rawId = (await params).id;
   const viewer = await getViewer();
-  let venues: DiningAdminVenueDto[];
+
+  // Support legacy venue-code deep links (e.g. /provider/listings/sug-seafood -> dining-sug-seafood)
+  let listing: PortalListingDetailDto | null = null;
   try {
-    venues = await serverApi<DiningAdminVenueDto[]>('/admin/dining/venues', viewer.userId);
-  } catch (error) {
-    return (
-      <StaffPage title="Edit listing">
-        <ErrorState
-          message={apiErrorMessage(error)}
-          retryHref={`/provider/listings/${code.toLowerCase()}`}
-        />
-      </StaffPage>
+    listing = await serverApi<PortalListingDetailDto>(
+      `/provider/listings/${encodeURIComponent(rawId)}`,
+      viewer.userId,
     );
+  } catch (err) {
+    if (!rawId.startsWith('dining-') && !/^[0-9a-f-]{36}$/i.test(rawId)) {
+      try {
+        listing = await serverApi<PortalListingDetailDto>(
+          `/provider/listings/${encodeURIComponent(`dining-${rawId.toLowerCase()}`)}`,
+          viewer.userId,
+        );
+      } catch {
+        listing = null;
+      }
+    } else {
+      return (
+        <StaffPage title="Edit listing">
+          <ErrorState message={apiErrorMessage(err)} retryHref={`/provider/listings/${rawId}`} />
+        </StaffPage>
+      );
+    }
   }
-  const venue = venues.find((item) => item.code === code);
-  if (!venue) notFound();
+
+  if (!listing) notFound();
+
+  let diningVenue: DiningAdminVenueDto | null = null;
+  if (listing.diningInventory) {
+    const venues = await serverApi<DiningAdminVenueDto[]>('/provider/venues', viewer.userId).catch(
+      () => [],
+    );
+    diningVenue =
+      venues.find((v) => v.code === listing.diningInventory?.code) ?? null;
+  }
 
   return (
     <StaffPage
-      title={venue.name}
-      description="Changes apply as soon as you save."
+      title={listing.title}
+      description={`${listing.providerName} · ${listing.destinationName}`}
       actions={
         <>
           <Link href="/provider/listings" className={buttonClass('text')}>
             <ArrowLeft aria-hidden className="size-5" /> All listings
           </Link>
           <Link
-            href={listingHref(venueListingId(venue))}
+            href={`/l/${listing.slug}`}
             className={buttonClass('secondary')}
             target="_blank"
           >
@@ -52,10 +73,7 @@ export default async function ListingEditorPage({ params }: { params: Promise<{ 
         </>
       }
     >
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,420px)_1fr]">
-        <VenueSettingsForm venue={venue} />
-        <MenuEditor venue={venue} />
-      </div>
+      <ProviderListingEditor listing={listing} diningVenue={diningVenue} />
     </StaffPage>
   );
 }

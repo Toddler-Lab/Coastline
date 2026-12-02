@@ -12,6 +12,7 @@ import { HOTELS } from './seed-hotels';
 import { seedDining } from './seed-dining';
 import { seedOfferings } from './seed-offerings';
 import { seedPhotographers } from './seed-photographers';
+import { syncEngineListingsAndProviders } from './seed-portal-sync';
 import { BEACH_SPOT_CONTENT, COXS_BAZAR_ID, seedPlaces, seedWorkspaces } from './seed-places';
 
 const prisma = new PrismaClient();
@@ -592,6 +593,7 @@ async function main(): Promise<void> {
   }
 
   await seedOfferings(prisma);
+  await syncEngineListingsAndProviders(prisma);
 
   const counts = {
     users: await prisma.user.count(),
