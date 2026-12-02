@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import useSWR from 'swr';
-import { Clock, Info, List, MapPin, ShieldCheck, Sparkles, TriangleAlert, Umbrella } from 'lucide-react';
+import { Clock, Info, List, MapPin, ShieldCheck, Sparkles, TriangleAlert, Umbrella } from '@/components/ui/icons';
 import type { BeachPointDetail, BeachPointSummary } from '@coastline/api-contracts';
 import {
   CANCEL_CUTOFF_MINUTES,

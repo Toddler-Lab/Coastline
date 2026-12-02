@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, RefreshCw, Umbrella } from 'lucide-react';
+import { ArrowRight, RefreshCw, Umbrella } from '@/components/ui/icons';
 import type {
   AdminFoodOrderDto,
   FoodOrderStatus,

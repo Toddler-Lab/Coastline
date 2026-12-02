@@ -32,7 +32,7 @@ import {
   SlidersHorizontal,
   Star,
   Sun,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Chip } from '@/components/ui/chip';

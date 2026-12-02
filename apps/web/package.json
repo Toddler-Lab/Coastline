@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@coastline/api-contracts": "workspace:*",
+    "@iconify/react": "^6.0.4",
     "@maplibre/maplibre-gl-style-spec": "^26.4.4",
     "clsx": "^2.1.1",
     "lucide-react": "^1.60.0",
@@ -27,6 +28,7 @@
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
+    "@iconify-json/solar": "^1.2.18",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/react": "^16.3.3",

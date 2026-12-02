@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { useHubNavigation } from './hub-navigation';
 
@@ -96,10 +96,10 @@ export function SectionTabs({
 
   const navigation = hubNavigation ? (
     <nav ref={containerRef} aria-label={label} className="no-print w-full min-w-0">
-      {/* Wide desktop: inline horizontal tab strip inside the single-row nav pill */}
+      {/* Wide desktop (2xl+): inline horizontal tab strip inside the single-row nav pill */}
       <div
         ref={listRef}
-        className="scrollbar-none hidden gap-0.5 overflow-x-auto xl:flex xl:gap-1"
+        className="scrollbar-none hidden gap-0.5 overflow-x-auto 2xl:flex 2xl:gap-1"
       >
         {tabs.map((tab) => (
           <Link
@@ -125,8 +125,8 @@ export function SectionTabs({
         ))}
       </div>
 
-      {/* Tablet & mobile (< xl): compact collapsible trigger + anchored smoked-glass panel */}
-      <div className="flex min-w-0 items-center xl:hidden">
+      {/* Laptop, tablet & mobile (< 2xl): compact collapsible trigger + anchored smoked-glass panel */}
+      <div className="flex min-w-0 items-center 2xl:hidden">
         <button
           ref={triggerRef}
           type="button"

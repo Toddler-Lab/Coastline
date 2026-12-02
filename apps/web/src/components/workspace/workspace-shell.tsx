@@ -28,7 +28,7 @@ import {
   Wallet,
   Camera,
   type LucideIcon,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { Sheet } from '@/components/ui/sheet';
 import { Logo } from '@/components/patterns/logo';

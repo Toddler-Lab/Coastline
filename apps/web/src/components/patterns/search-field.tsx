@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { MapPin, Search, Sparkles, Store } from 'lucide-react';
+import { MapPin, Search, Sparkles, Store } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { rankSuggestions, type SearchEntry } from '@/lib/search';
 import { SERVICES } from '@/lib/services';

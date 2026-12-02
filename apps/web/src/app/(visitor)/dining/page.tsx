@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Clock, MapPin, Sparkles, UtensilsCrossed, ArrowRight } from 'lucide-react';
+import { Clock, MapPin, Sparkles, UtensilsCrossed, ArrowRight } from '@/components/ui/icons';
 import type { DiningVenueSummary } from '@coastline/api-contracts';
 import { serverApi } from '@/lib/api';
 import { getViewer } from '@/lib/session';

@@ -11,7 +11,7 @@ import {
   QrCode,
   ShieldCheck,
   Sparkles,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import type {
   ListingDetailDto,
   OfferingBookingDto,

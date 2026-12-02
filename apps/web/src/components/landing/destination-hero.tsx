@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Sparkles,
   Zap,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import type { DestinationDetailDto } from '@coastline/api-contracts';
 import type { DroneDestination } from '@/lib/scenic-places-data';
 import { AmbientAudioControl } from './ambient-audio-control';

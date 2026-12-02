@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Construction, ShieldAlert } from 'lucide-react';
+import { Construction, ShieldAlert } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { buttonClass } from '@/components/ui/button';
 import { Card } from '@/components/ui/display';

@@ -11,7 +11,7 @@ import {
   PackageSearch,
   Siren,
   type LucideIcon,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { Sheet } from '@/components/ui/sheet';
 

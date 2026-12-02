@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CalendarDays, Camera, Flag } from 'lucide-react';
+import { CalendarDays, Camera, Flag } from '@/components/ui/icons';
 import { getViewer } from '@/lib/session';
 import { loadTrips } from '@/lib/trips-server';
 import { isUpcoming, type TripItem } from '@/lib/trips';

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, X } from 'lucide-react';
+import { ArrowLeft, X } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { addDays, formatDateKey, relativeDateLabel } from '@/lib/format';
 

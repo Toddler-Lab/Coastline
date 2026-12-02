@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CloudOff, LoaderCircle, type LucideIcon } from 'lucide-react';
+import { CloudOff, LoaderCircle, type LucideIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { buttonClass } from './button';
 

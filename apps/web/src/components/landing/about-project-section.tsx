@@ -11,7 +11,7 @@ import {
   Sparkles,
   Users,
   ArrowRight,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 
 export function AboutProjectSection({ lang = 'en' }: { lang?: 'en' | 'bn' }) {
   return (

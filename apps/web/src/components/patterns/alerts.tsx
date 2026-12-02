@@ -1,4 +1,4 @@
-import { CircleAlert, Info, TriangleAlert } from 'lucide-react';
+import { CircleAlert, Info, TriangleAlert } from '@/components/ui/icons';
 import type { SpotAlertDto } from '@coastline/api-contracts';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';

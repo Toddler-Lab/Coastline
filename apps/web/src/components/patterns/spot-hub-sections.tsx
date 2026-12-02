@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowLeft, ChevronRight, ImageOff } from 'lucide-react';
+import { ArrowLeft, ChevronRight, ImageOff } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { tileMosaic } from '@/lib/imagery';
 import { SERVICES, type ServiceKey } from '@/lib/services';

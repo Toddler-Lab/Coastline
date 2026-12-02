@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Umbrella } from 'lucide-react';
+import { Umbrella } from '@/components/ui/icons';
 import { MAX_ADVANCE_DAYS, type BeachPointSummary } from '@coastline/api-contracts';
 import { serverApi } from '@/lib/api';
 import { getViewer } from '@/lib/session';

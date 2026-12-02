@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX } from '@/components/ui/icons';
 
 /**
  * Accessible ambient audio toggle. Starts muted/off per browser autoplay and

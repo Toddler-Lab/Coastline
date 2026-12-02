@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CalendarDays, Search } from 'lucide-react';
+import { CalendarDays, Search } from '@/components/ui/icons';
 import { AccountMenuButton } from '@/components/patterns/workspace-switcher';
 import { HelpTopButton } from '@/components/patterns/help-drawer';
 import { useLanguage } from '@/components/patterns/language';

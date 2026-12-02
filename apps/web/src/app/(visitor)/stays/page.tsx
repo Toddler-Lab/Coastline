@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BedDouble, MapPin, Sparkles, Star, ArrowRight } from 'lucide-react';
+import { BedDouble, MapPin, Sparkles, Star, ArrowRight } from '@/components/ui/icons';
 import type { HotelSummaryDto } from '@coastline/api-contracts';
 import { serverApi } from '@/lib/api';
 import { getViewer } from '@/lib/session';

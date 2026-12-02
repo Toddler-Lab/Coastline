@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Compass } from 'lucide-react';
+import { Compass } from '@/components/ui/icons';
 import { buttonClass } from '@/components/ui/button';
 
 export default function NotFound() {

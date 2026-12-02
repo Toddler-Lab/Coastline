@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Building2, ChevronRight, Compass, MapPin, Search, Store } from 'lucide-react';
+import { Building2, ChevronRight, Compass, MapPin, Search, Store } from '@/components/ui/icons';
 import { getViewer } from '@/lib/session';
 import {
   currentDestinationSlug,

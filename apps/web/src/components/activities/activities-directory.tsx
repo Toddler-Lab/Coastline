@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Compass, Search, X } from 'lucide-react';
+import { Compass, Search, X } from '@/components/ui/icons';
 import {
   ACTIVITIES_CATALOG,
   ACTIVITY_CATEGORY_META,

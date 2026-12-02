@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Compass, MapPin, ArrowRight } from 'lucide-react';
+import { Compass, MapPin, ArrowRight } from '@/components/ui/icons';
 import { DRONE_DESTINATIONS } from '@/lib/scenic-places-data';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 

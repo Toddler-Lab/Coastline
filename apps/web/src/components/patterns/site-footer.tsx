@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Compass, Heart, Phone, Umbrella, Utensils, BedDouble } from 'lucide-react';
+import { Compass, Heart, Phone, Umbrella, Utensils, BedDouble } from '@/components/ui/icons';
 import { LogoMark } from './logo';
 
 export function SiteFooter() {

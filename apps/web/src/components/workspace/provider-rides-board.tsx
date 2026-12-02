@@ -9,7 +9,7 @@ import {
   Play,
   Send,
   Users,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import {
   INITIAL_RIDE_JOBS,
   INITIAL_RIDE_REQUESTS,

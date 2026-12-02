@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from '@/components/ui/icons';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 
 export const metadata: Metadata = { title: 'Terms of Service | Coastline' };
