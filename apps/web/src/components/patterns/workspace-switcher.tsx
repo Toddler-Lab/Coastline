@@ -8,6 +8,7 @@ import {
   Compass,
   LayoutDashboard,
   ScanLine,
+  Store,
   type LucideIcon,
 } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
@@ -21,6 +22,7 @@ import {
   useSwitchAccount,
   type Workspace,
 } from './session';
+import { providerVerticalSummary } from '@/components/workspace/provider-service-gate';
 
 const WORKSPACE_ICON: Record<Workspace, LucideIcon> = {
   visitor: Compass,
@@ -31,12 +33,17 @@ const WORKSPACE_ICON: Record<Workspace, LucideIcon> = {
 
 const WORKSPACE_HINT: Record<Workspace, string> = {
   visitor: 'Explore and book',
-  provider: 'Listings, bookings, kitchen',
-  desk: 'Scan tickets, check in',
-  admin: 'Places, bookings, finance',
+  provider: 'Listings, bookings & your service operations',
+  desk: 'Scan tickets, arrivals, spot alerts',
+  admin: 'Places, approvals, bookings, users, audit',
 };
 
-const ROLE_LABEL: Record<string, string> = { TOURIST: 'Visitor', ADMIN: 'Operator' };
+const ROLE_LABEL: Record<string, string> = {
+  TOURIST: 'Visitor',
+  PROVIDER: 'Service Provider',
+  DESK: 'Spot Desk Staff',
+  ADMIN: 'Platform Operator',
+};
 
 export function WorkspaceSwitcher({
   current,
@@ -57,6 +64,22 @@ export function WorkspaceSwitcher({
         <h3 id="ws-title" className="mb-2 text-label text-muted">
           Workspace
         </h3>
+        {user?.providers && user.providers.length > 0 ? (
+          <div className="mb-3 rounded-sm border border-line bg-surface-alt px-3 py-2 text-caption text-muted">
+            {user.providers.map((p) => (
+              <p key={p.providerId}>
+                <span className="font-semibold text-fg">{p.name}</span> · {p.role}
+                {p.status && p.status !== 'APPROVED' ? ` · ${p.status}` : ''}
+              </p>
+            ))}
+          </div>
+        ) : null}
+        {user?.deskDestinations && user.deskDestinations.length > 0 ? (
+          <div className="mb-3 rounded-sm border border-line bg-surface-alt px-3 py-2 text-caption text-muted">
+            Desk scope:{' '}
+            <span className="font-semibold text-fg">{user.deskDestinations.join(', ')}</span>
+          </div>
+        ) : null}
         <ul className="grid gap-2">
           {workspaces.map((workspace) => {
             const Icon = WORKSPACE_ICON[workspace];
@@ -88,11 +111,15 @@ export function WorkspaceSwitcher({
             );
           })}
         </ul>
-        {workspaces.length === 1 ? (
-          <p className="mt-2 text-body-sm text-muted">
-            Staff workspaces open for operator accounts. Switch to the operator account below to try
-            them.
-          </p>
+        {user?.role === 'TOURIST' ? (
+          <Link
+            href="/become-a-provider"
+            onClick={onNavigate}
+            className="mt-3 flex min-h-12 items-center gap-3 rounded-md border border-dashed border-line px-3 text-body-sm text-primary hover:bg-surface-alt"
+          >
+            <Store aria-hidden className="size-5" />
+            <span>Apply as a service provider</span>
+          </Link>
         ) : null}
       </section>
 
@@ -102,7 +129,7 @@ export function WorkspaceSwitcher({
             Seeded accounts
           </h3>
           <p className="mb-2 text-body-sm text-muted">
-            Local demo sign-in. Real sign-in comes in a later release.
+            Local demo sign-in. Switch personas to inspect role-scoped portals.
           </p>
           <ul className="grid gap-2">
             {accounts.map((account) => {
@@ -124,10 +151,14 @@ export function WorkspaceSwitcher({
                     )}
                   >
                     <Avatar name={account.name} className="size-9" />
-                    <span className="flex-1">
-                      <span className="block text-label">{account.name}</span>
-                      <span className="block text-caption text-muted">
-                        {ROLE_LABEL[account.role] ?? account.role}
+                    <span className="flex-1 min-w-0">
+                      <span className="block truncate text-label">{account.name}</span>
+                      <span className="block truncate text-caption text-muted">
+                        {account.role === 'PROVIDER' && account.providers?.length
+                          ? `${providerVerticalSummary(account.providers) ?? 'Pending Provider'} · ${account.providers[0].role} · ${account.providers[0].name}`
+                          : account.role === 'DESK' && account.deskDestinations?.length
+                            ? `Spot Desk · ${account.deskDestinations.join(', ')}`
+                            : `${ROLE_LABEL[account.role] ?? account.role}${account.email ? ` · ${account.email}` : ''}`}
                       </span>
                     </span>
                     {active ? <Check aria-hidden className="size-5 text-primary" /> : null}

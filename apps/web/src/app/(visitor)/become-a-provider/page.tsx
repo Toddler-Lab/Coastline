@@ -1,0 +1,50 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ArrowLeft } from '@/components/ui/icons';
+import { getViewer } from '@/lib/session';
+import { loadDestinations } from '@/lib/places-server';
+import { buttonClass } from '@/components/ui/button';
+import { ProviderOnboardingForm } from '@/components/workspace/provider-onboarding-form';
+import { serverApi } from '@/lib/api';
+
+export const metadata: Metadata = { title: 'Become a provider · Coastline' };
+
+export default async function BecomeAProviderPage() {
+  const viewer = await getViewer();
+  const { destinations } = await loadDestinations(viewer.userId);
+  // Fetch destination IDs from public/admin places or map slugs via Prisma-backed list
+  let destOptions: Array<{ id: string; name: string }> = [];
+  try {
+    const adminDests = await serverApi<Array<{ id: string; name: string }>>(
+      '/admin/destinations',
+      viewer.userId,
+    );
+    destOptions = adminDests.map((d) => ({ id: d.id, name: d.name }));
+  } catch {
+    // Public fallback: use well-known seeded destination IDs mapped by slug
+    const KNOWN_IDS: Record<string, string> = {
+      'coxs-bazar': '30000000-0000-4000-8000-000000000001',
+      sylhet: '30000000-0000-4000-8000-000000000002',
+      rangamati: '30000000-0000-4000-8000-000000000003',
+      bandarban: '30000000-0000-4000-8000-000000000004',
+      sundarbans: '30000000-0000-4000-8000-000000000005',
+    };
+    destOptions = destinations
+      .map((d) => ({ id: KNOWN_IDS[d.slug] ?? '', name: d.name }))
+      .filter((d) => Boolean(d.id));
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-8">
+      <Link href="/" className={buttonClass('text', 'sm', 'mb-4')}>
+        <ArrowLeft aria-hidden className="size-4" /> Back to Explore
+      </Link>
+      <h1 className="text-title-lg">Become a Coastline service provider</h1>
+      <p className="mb-6 mt-1 text-body text-muted">
+        List stays, dining venues, sunbeds, boats, rides, tours, or photography packages. Coastline
+        is an independent marketplace and reviews every application before publishing.
+      </p>
+      <ProviderOnboardingForm destinations={destOptions} />
+    </div>
+  );
+}

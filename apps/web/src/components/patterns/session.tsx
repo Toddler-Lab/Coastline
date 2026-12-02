@@ -28,10 +28,14 @@ export function useSession(): SessionValue {
   return useContext(SessionContext);
 }
 
-/** Staff workspaces. Provider and desk roles arrive with WP-04; until then admin holds them. */
+/** Role-based workspace visibility. Backend guards still enforce every route independently. */
 export function canUseWorkspace(user: SessionUser | null, workspace: Workspace): boolean {
   if (workspace === 'visitor') return true;
-  return user?.role === 'ADMIN';
+  if (!user) return false;
+  if (user.role === 'ADMIN') return true;
+  if (workspace === 'provider') return user.role === 'PROVIDER';
+  if (workspace === 'desk') return user.role === 'DESK';
+  return false;
 }
 
 export type Workspace = 'visitor' | 'provider' | 'desk' | 'admin';
@@ -50,13 +54,26 @@ export const WORKSPACE_LABEL: Record<Workspace, string> = {
   admin: 'Admin',
 };
 
-/** Switch the seeded account (demo sign-in) and land on a page that account can use. */
+export function defaultLandingForRole(role: SessionUser['role']): string {
+  switch (role) {
+    case 'ADMIN':
+      return '/admin';
+    case 'PROVIDER':
+      return '/provider';
+    case 'DESK':
+      return '/desk';
+    default:
+      return '/';
+  }
+}
+
+/** Switch the seeded account (demo sign-in) and land on a workspace that account can use. */
 export function useSwitchAccount() {
   const router = useRouter();
   return useCallback(
     (account: SessionUser, target?: string) => {
       setDemoUser(account.id);
-      const destination = target ?? (account.role === 'ADMIN' ? '/admin' : '/');
+      const destination = target ?? defaultLandingForRole(account.role);
       router.push(destination);
       router.refresh();
     },

@@ -3,10 +3,12 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import type { ListingType } from '@coastline/api-contracts';
 import {
   Bell,
   BookOpen,
   CalendarDays,
+  Camera,
   Car,
   ChefHat,
   ChevronDown,
@@ -26,14 +28,17 @@ import {
   Store,
   Users,
   Wallet,
-  Camera,
   type LucideIcon,
 } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { Sheet } from '@/components/ui/sheet';
 import { Logo } from '@/components/patterns/logo';
 import { AccountMenuButton } from '@/components/patterns/workspace-switcher';
-import { WORKSPACE_LABEL, type Workspace } from '@/components/patterns/session';
+import { WORKSPACE_LABEL, useSession, type Workspace } from '@/components/patterns/session';
+import {
+  SLOT_SERVICE_TYPES,
+  providerVerticalSummary,
+} from './provider-service-gate';
 
 export interface NavItem {
   href: string;
@@ -43,6 +48,8 @@ export interface NavItem {
   primary?: boolean;
   /** Not built yet; links to a page that says so. */
   soon?: boolean;
+  /** For provider sidebar adaptation: only show when provider holds one of these types (always shown for ADMIN). */
+  serviceTypes?: ListingType[];
 }
 
 type StaffWorkspace = Exclude<Workspace, 'visitor'>;
@@ -52,11 +59,32 @@ export const WORKSPACE_NAV: Record<StaffWorkspace, NavItem[]> = {
   provider: [
     { href: '/provider', label: 'Today', icon: LayoutDashboard, primary: true },
     { href: '/provider/bookings', label: 'Bookings', icon: ClipboardList, primary: true },
-    { href: '/provider/orders', label: 'Kitchen', icon: ChefHat, primary: true },
     { href: '/provider/listings', label: 'Listings', icon: Store, primary: true },
-    { href: '/provider/rides', label: 'Ride Bids', icon: Car },
-    { href: '/provider/calendar', label: 'Calendar', icon: CalendarDays, soon: true },
-    { href: '/provider/requests', label: 'Requests', icon: Camera, soon: true },
+    {
+      href: '/provider/calendar',
+      label: 'Calendar',
+      icon: CalendarDays,
+      primary: true,
+      serviceTypes: SLOT_SERVICE_TYPES,
+    },
+    {
+      href: '/provider/orders',
+      label: 'Kitchen',
+      icon: ChefHat,
+      serviceTypes: ['DINING'],
+    },
+    {
+      href: '/provider/requests',
+      label: 'Photo Studio',
+      icon: Camera,
+      serviceTypes: ['PHOTOGRAPHER'],
+    },
+    {
+      href: '/provider/rides',
+      label: 'Ride Bids',
+      icon: Car,
+      serviceTypes: ['RIDE'],
+    },
     { href: '/provider/inbox', label: 'Inbox', icon: Inbox, soon: true },
     { href: '/provider/earnings', label: 'Earnings', icon: Wallet, soon: true },
     { href: '/provider/reviews', label: 'Reviews', icon: Star, soon: true },
@@ -64,30 +92,29 @@ export const WORKSPACE_NAV: Record<StaffWorkspace, NavItem[]> = {
   desk: [
     { href: '/desk', label: 'Scan', icon: ScanLine, primary: true },
     { href: '/desk/arrivals', label: 'Arrivals', icon: ListChecks, primary: true },
+    { href: '/desk/alerts', label: 'Alerts', icon: Bell, primary: true },
     {
       href: '/desk/lost-found',
       label: 'Lost & found',
       icon: PackageSearch,
-      primary: true,
       soon: true,
     },
     { href: '/desk/reports', label: 'Reports', icon: Flag, soon: true },
-    { href: '/desk/alerts', label: 'Alerts', icon: Bell, soon: true },
   ],
   admin: [
     { href: '/admin', label: 'Overview', icon: LayoutDashboard, primary: true },
     { href: '/admin/destinations', label: 'Destinations', icon: MapPinned, primary: true },
-    { href: '/admin/bookings', label: 'Bookings', icon: BookOpen, primary: true },
-    { href: '/admin/providers', label: 'Providers', icon: Store, soon: true },
-    { href: '/admin/listings', label: 'Listings', icon: ListChecks, soon: true },
+    { href: '/admin/providers', label: 'Providers', icon: Store, primary: true },
+    { href: '/admin/listings', label: 'Listings', icon: ListChecks, primary: true },
+    { href: '/admin/bookings', label: 'Bookings', icon: BookOpen },
+    { href: '/admin/alerts', label: 'Alerts', icon: Bell },
+    { href: '/admin/users', label: 'Users & Roles', icon: Users },
+    { href: '/admin/settings', label: 'Settings', icon: Settings },
+    { href: '/admin/audit', label: 'Audit Log', icon: ScrollText },
     { href: '/admin/payments', label: 'Payments', icon: Receipt, soon: true },
     { href: '/admin/payouts', label: 'Payouts', icon: Wallet, soon: true },
     { href: '/admin/lost-found', label: 'Lost & found', icon: PackageSearch, soon: true },
     { href: '/admin/complaints', label: 'Complaints', icon: Flag, soon: true },
-    { href: '/admin/alerts', label: 'Alerts', icon: Bell, soon: true },
-    { href: '/admin/users', label: 'Users', icon: Users, soon: true },
-    { href: '/admin/settings', label: 'Settings', icon: Settings, soon: true },
-    { href: '/admin/audit', label: 'Audit', icon: ScrollText, soon: true },
   ],
 };
 
@@ -109,8 +136,19 @@ export function WorkspaceShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const { user } = useSession();
   const [moreOpen, setMoreOpen] = useState(false);
-  const items = WORKSPACE_NAV[workspace];
+
+  const ownedServiceTypes = new Set<ListingType>(
+    (user?.providers ?? []).flatMap((p) => p.serviceTypes ?? []),
+  );
+
+  const items = WORKSPACE_NAV[workspace].filter((item) => {
+    if (workspace !== 'provider' || !item.serviceTypes || user?.role === 'ADMIN') return true;
+    if (ownedServiceTypes.size === 0) return true;
+    return item.serviceTypes.some((t) => ownedServiceTypes.has(t));
+  });
+
   const root = `/${workspace}`;
   const activeItems = items.filter((item) => !item.soon);
   const soonItems = items.filter((item) => item.soon);
@@ -122,13 +160,23 @@ export function WorkspaceShell({
     (item) => !primary.includes(item) && isActive(pathname, item.href, root),
   );
 
+  const verticalLabel = providerVerticalSummary(user?.providers);
+  const roleBadge =
+    workspace === 'provider' && user?.providers?.[0]
+      ? verticalLabel
+        ? `${verticalLabel} · ${user.providers[0].role}`
+        : `${user.providers[0].role}`
+      : workspace === 'desk' && user?.deskDestinations?.length
+        ? `${user.deskDestinations.length} dest`
+        : WORKSPACE_LABEL[workspace];
+
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface lg:flex">
         <div className="flex h-[var(--topbar-h)] items-center gap-2 px-4">
           <Logo href={root} />
-          <span className="rounded-full bg-primary-soft px-2 text-caption text-primary">
-            {WORKSPACE_LABEL[workspace]}
+          <span className="rounded-full bg-primary-soft px-2 py-0.5 text-caption font-semibold text-primary">
+            {roleBadge}
           </span>
         </div>
         <nav
@@ -165,7 +213,7 @@ export function WorkspaceShell({
                 onClick={() => setSoonOpen((prev) => !prev)}
                 className="flex h-10 w-full items-center justify-between rounded-sm px-3 text-caption font-semibold uppercase tracking-wider text-muted hover:bg-surface-alt hover:text-fg"
               >
-                <span>Coming soon ({soonItems.length})</span>
+                <span>Next phases ({soonItems.length})</span>
                 <ChevronDown
                   aria-hidden
                   className={cn('size-4 transition-transform', soonOpen && 'rotate-180')}
@@ -201,7 +249,10 @@ export function WorkspaceShell({
         </nav>
         <div className="flex items-center gap-2 border-t border-line p-3">
           <AccountMenuButton current={workspace} />
-          <span className="text-body-sm text-muted">Account and workspaces</span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-label text-fg">{user?.name ?? 'Account'}</p>
+            <p className="truncate text-caption text-muted">Switch role or workspace</p>
+          </div>
         </div>
       </aside>
 
@@ -209,8 +260,8 @@ export function WorkspaceShell({
         <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-b border-line bg-surface px-4 lg:hidden">
           <div className="flex items-center gap-2">
             <Logo href={root} label="Coastline" />
-            <span className="rounded-full bg-primary-soft px-2 text-caption text-primary">
-              {WORKSPACE_LABEL[workspace]}
+            <span className="rounded-full bg-primary-soft px-2 py-0.5 text-caption text-primary">
+              {roleBadge}
             </span>
           </div>
           <AccountMenuButton current={workspace} />
@@ -299,7 +350,7 @@ export function WorkspaceShell({
               onClick={() => setSoonOpen((prev) => !prev)}
               className="flex min-h-11 w-full items-center justify-between rounded-sm px-2 text-caption font-semibold uppercase tracking-wider text-muted hover:bg-surface-alt hover:text-fg"
             >
-              <span>Coming soon ({soonItems.length})</span>
+              <span>Next phases ({soonItems.length})</span>
               <ChevronDown
                 aria-hidden
                 className={cn('size-4 transition-transform', soonOpen && 'rotate-180')}

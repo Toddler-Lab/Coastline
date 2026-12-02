@@ -35,6 +35,11 @@ Rules:
 
 - Deny by default. Provider scope comes from `provider_members`, desk scope from
   `desk_assignments`, never from request input.
+- Provider vertical capabilities come from `APPROVED` rows in `provider_service_types`. A provider
+  can only access operational endpoints, UI sections, and booking engines for their approved
+  service types (e.g. a `DINING`-only provider receives `403` on `/provider/rides/*` or
+  `/provider/requests`, and a `RIDE`-only provider receives `403` on `/provider/venues` or
+  `/provider/food-orders`).
 - Another user's record returns `404`, not `403`.
 - A provider cannot approve its own listing or revision; only admin approves.
 - Bids are sealed: a provider reads only its own bids; the requesting tourist reads all bids on

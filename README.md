@@ -109,10 +109,10 @@ What runs on `dev` today:
    - Server-verified price quotes via `POST /api/v1/checkout/quote` and sandbox payment selection (`BKASH`, `NAGAD`, `CARD` via `SANDBOX` adapter).
    - Unified Trips timeline and HMAC-signed QR tickets across sunbeds, stays, table reservations, and food orders.
 
-5. **Role-Scoped Workspaces (`/provider`, `/desk`, `/admin`)**:
-   - **Provider (`/provider`)**: Today summary, dining reservations, kitchen order board, and venue/menu editing scoped by `provider_members`.
-   - **Desk (`/desk`)**: Ticket QR/reference lookup (`POST /api/v1/desk/lookup`), arrivals list, and check-in scoped by `desk_assignments`.
-   - **Admin (`/admin`)**: Overview, read-only destinations view, and bookings management (`Soon` pages mark unbuilt portals such as provider onboarding, payouts, lost-and-found, complaints, and audit search).
+5. **Role-Scoped Operational Portals (`/provider`, `/desk`, `/admin`, `/become-a-provider`)**:
+   - **Provider (`/provider`)**: Scoped by `provider_members` (`OWNER` vs `STAFF`) and strictly isolated by approved `ProviderServiceType` (`DINING`, `STAY`, `SUNBED`, `RIDE`, `PHOTOGRAPHER`, `ACTIVITY`/`BOAT`/`TOUR`/`TICKET`). Includes vertical-tailored Today KPIs, unified bookings & ticket check-in, unified listings & engine inventory editors (rooms, menus/tables, sunbeds, offerings/slots) with `ListingRevision` review for material edits on `ACTIVE` listings, plus vertical-gated Kitchen (`/provider/orders`), Ride Bids (`/provider/rides`), Photo Studio (`/provider/requests`), and Slot Calendar (`/provider/calendar`). Tourists can apply via `/become-a-provider`.
+   - **Desk (`/desk`)**: Destination-scoped (`desk_assignments`) ticket QR/reference lookup (`BK`, `HTL`, `RS`, `ACT`, `PJ`), arrivals board, check-in, and spot alerts management (`/desk/alerts`).
+   - **Admin (`/admin`)**: Platform overview, Destinations & Spots CRUD + Emergency Contacts, Provider onboarding & approvals, Unified Listings & side-by-side `ListingRevision` diff approvals, Cross-Engine Bookings & dispute resolution, Alerts, Users/Roles/Desk Assignments, Platform Settings, and cursor-paginated append-only Audit Log (`Soon` pages remain for Payments/Payouts `WP-19` and Lost & Found/Complaints `WP-21/22`).
 
 6. **Photographers (`/photographers`) & Activities (`/activities`)**:
    - **Photographers (`WP-26` to `WP-28`)**: Full `PhotographersModule` backend and wired marketplace UI for photographer profiles, packages, quote requests, sealed bids, bid counters, and photo job delivery/settlement.
@@ -262,9 +262,10 @@ Once started, the following services are available:
 | **Sunbed picker** | [/sunbeds/kol](http://localhost:3000/sunbeds/kol) | Beach chips, time controls, map, accessible bed list |
 | **Listing & booking** | `/l/<listing>`, `/l/<listing>/book` | Stays, tables and food to your sunbed, then `/checkout/<draft>` |
 | **Trips & Saved** | [/trips](http://localhost:3000/trips), [/saved](http://localhost:3000/saved) | Bookings with QR tickets and receipts; saved places and listings |
-| **Provider portal** | [/provider](http://localhost:3000/provider) | Today, table bookings, kitchen, venue and menu editor (provider-scoped) |
-| **Desk** | [/desk](http://localhost:3000/desk) | Scan or type a reference, check in; arrivals by day (desk-scoped) |
-| **Admin console** | [/admin](http://localhost:3000/admin) | Overview, destinations and spots (read-only), all bookings |
+| **Provider portal** | [/provider](http://localhost:3000/provider) | Vertical-scoped Today KPIs, bookings, listings & inventory, calendar, kitchen, rides & studio |
+| **Provider onboarding** | [/become-a-provider](http://localhost:3000/become-a-provider) | Tourist-to-provider application flow with service type selection |
+| **Desk** | [/desk](http://localhost:3000/desk) | Scan or type a reference (`BK`/`HTL`/`RS`/`ACT`/`PJ`), check in, arrivals, spot alerts (desk-scoped) |
+| **Admin console** | [/admin](http://localhost:3000/admin) | Overview, destinations/spots CRUD, provider & listing diff approvals, bookings, alerts, users, settings, audit |
 | **REST API Base** | [http://localhost:3001/api/v1](http://localhost:3001/api/v1) | Backend REST API endpoints |
 | **Swagger / OpenAPI** | [http://localhost:3001/api/docs](http://localhost:3001/api/docs) | Interactive API documentation and test harness |
 | **API Health Checks** | [http://localhost:3001/api/v1/health/live](http://localhost:3001/api/v1/health/live) | Kubernetes/Docker liveness & readiness probes |
@@ -280,8 +281,13 @@ Seeded accounts are picked from the account switcher while `DEMO_AUTH_ENABLED=tr
 
 1. **Rafiq Hasan, Nusrat Jahan, Tanvir Ahmed (`TOURIST`)** (`rafiq@coastline.demo`, `nusrat@coastline.demo`, `tanvir@coastline.demo`):
    - Domestic tourist personas for testing bookings, concurrency, Trips QR tickets, and saved items.
-2. **Karim Uddin (`PROVIDER`, `OWNER`) & Shila Akter (`PROVIDER`, `STAFF`)** (`karim@coastline.demo`, `shila@coastline.demo`):
-   - Members of seeded provider **Sea Breeze Dining** (`SUG-SEAFOOD`, `KOL-KITKOT`) for testing `/provider` reservations, kitchen board, and menu edits.
+2. **Single-Vertical Service Providers (`PROVIDER`)**:
+   - **Karim Uddin (`OWNER`) & Shila Akter (`STAFF`)** (`karim@coastline.demo`, `shila@coastline.demo`): **Sea Breeze Dining** (`DINING` only — `SUG-SEAFOOD`, `KOL-KITKOT`) for testing `/provider` dining bookings, kitchen board, venue/menu edits, and `OWNER` vs `STAFF` locks.
+   - **Nadia Resort Manager (`OWNER`)** (`nadia.stay@coastline.demo`): **Sayeman Beach Resort** (`STAY` only — rooms & stay bookings).
+   - **Kamal Beach Ops (`OWNER`)** (`kamal.sunbed@coastline.demo`): **Kolatoli Sunbed Operations** (`SUNBED` only — beach point & sunbeds).
+   - **Rafiq Rides (`OWNER`)** (`rafiq.rides@coastline.demo`): **Marine Drive Riders Co.** (`RIDE` only — ride requests, sealed bids, trips).
+   - **Tarek Adventures (`OWNER`)** (`tarek@coastline.demo`): **Bay Sky Sports Cox's & Boat Guilds** (`ACTIVITY`, `BOAT`, `TOUR` — offerings & slot calendar).
+   - **Farhana Tea Resort (`APPLIED`)** (`farhana@coastline.demo`): Pending provider application awaiting `/admin/providers` approval.
 3. **Rana Desk (`DESK`)** (`rana@coastline.demo`):
    - Desk staff assigned to Cox's Bazar for testing `/desk` QR/reference lookup, arrivals, and check-ins.
 4. **Coastline Admin (`ADMIN`)** (`admin@coastline.demo`):

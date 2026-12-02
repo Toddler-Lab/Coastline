@@ -1,14 +1,33 @@
 import type { Metadata } from 'next';
-import { ComingSoon } from '@/components/workspace/staff-page-shell';
+import type { PlatformSettingDto } from '@coastline/api-contracts';
+import { serverApi } from '@/lib/api';
+import { getViewer } from '@/lib/session';
+import { apiErrorMessage } from '@/lib/places-server';
+import { ErrorState } from '@/components/ui/feedback-states';
+import { AdminSettingsClient } from '@/components/workspace/admin-platform-clients';
+import { StaffPage } from '@/components/workspace/staff-page-shell';
 
 export const metadata: Metadata = { title: 'Settings' };
 
-export default function Page() {
+export default async function AdminSettingsPage() {
+  const viewer = await getViewer();
+  let settings: PlatformSettingDto[];
+  try {
+    settings = await serverApi<PlatformSettingDto[]>('/admin/settings', viewer.userId);
+  } catch (error) {
+    return (
+      <StaffPage title="Settings">
+        <ErrorState message={apiErrorMessage(error)} retryHref="/admin/settings" />
+      </StaffPage>
+    );
+  }
+
   return (
-    <ComingSoon
-      title="Settings"
-      body="Commission rules per service type and platform settings."
-      workPackage="WP-18 and WP-19"
-    />
+    <StaffPage
+      title="Platform Settings"
+      description="Operational thresholds for commission defaults, checkout holds, bid deposits, and desk targets."
+    >
+      <AdminSettingsClient initialSettings={settings} />
+    </StaffPage>
   );
 }

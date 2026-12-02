@@ -41,12 +41,18 @@ export class RidesService {
   ) {}
 
   private async resolveActorProviderId(actor: Actor): Promise<string> {
-    const member = await this.prisma.providerMember.findFirst({
-      where: { userId: actor.id },
+    const rideMember = await this.prisma.providerMember.findFirst({
+      where: {
+        userId: actor.id,
+        provider: {
+          status: 'APPROVED',
+          serviceTypes: { some: { listingType: 'RIDE', status: 'APPROVED' } },
+        },
+      },
       select: { providerId: true },
     });
-    if (member) {
-      return member.providerId;
+    if (rideMember) {
+      return rideMember.providerId;
     }
     if (actor.role === 'ADMIN') {
       const rideProvider = await this.prisma.provider.findFirst({
@@ -63,7 +69,9 @@ export class RidesService {
       });
       if (anyProvider) return anyProvider.id;
     }
-    throw new ForbiddenException('No provider membership associated with this account.');
+    throw new ForbiddenException(
+      'Your provider account is not approved for RIDE operations.',
+    );
   }
 
   private serializeBid(

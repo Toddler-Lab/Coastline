@@ -36,7 +36,7 @@ export function ReservationDesk({
     setErrors((current) => ({ ...current, [ref]: '' }));
     try {
       const updated = await clientApi<AdminReservationDto>(
-        `/admin/dining/reservations/${encodeURIComponent(ref)}/${action}`,
+        `/provider/reservations/${encodeURIComponent(ref)}/${action}`,
         {
           method: 'POST',
           body: JSON.stringify(action === 'cancel' ? { reason } : {}),

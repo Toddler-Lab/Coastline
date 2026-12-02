@@ -346,6 +346,7 @@ export class OrdersService {
     publicRef: string,
     dto: CancelOrderDto,
     requestId?: string,
+    options: { allowStaffOverride?: boolean } = {},
   ): Promise<OrderDto> {
     const order = await this.prisma.order.findUnique({
       where: { publicRef },
@@ -361,7 +362,8 @@ export class OrdersService {
       throw notFound(`Booking ${publicRef} was not found.`);
     }
 
-    if (actor.role !== 'ADMIN' && order.touristId !== actor.id) {
+    const isPrivileged = actor.role === 'ADMIN' || options.allowStaffOverride === true;
+    if (!isPrivileged && order.touristId !== actor.id) {
       throw forbidden('You can only cancel your own bookings.');
     }
 
@@ -372,7 +374,7 @@ export class OrdersService {
     // Sunbed hours and hotel check-in both count towards the cancellation cutoff.
     const earliestStart = earliestOrderStart(order);
 
-    if (actor.role !== 'ADMIN' && !canCancel(earliestStart, order.status)) {
+    if (!isPrivileged && !canCancel(earliestStart, order.status)) {
       throw unprocessable('Bookings can only be cancelled up to 60 minutes before the start time.');
     }
 

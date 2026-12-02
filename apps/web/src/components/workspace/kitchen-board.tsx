@@ -61,7 +61,7 @@ export function KitchenBoard({
     setRefreshing(true);
     try {
       const query = venueCode ? `?venueCode=${encodeURIComponent(venueCode)}` : '';
-      setOrders(await clientApi<AdminFoodOrderDto[]>(`/admin/dining/food-orders${query}`));
+      setOrders(await clientApi<AdminFoodOrderDto[]>(`/provider/food-orders${query}`));
       setLoadError(null);
       setRefreshedAt(new Date().toISOString());
     } catch (error) {
@@ -90,7 +90,7 @@ export function KitchenBoard({
     try {
       const body: UpdateFoodOrderStatusRequest = reason ? { status, reason } : { status };
       const updated = await clientApi<AdminFoodOrderDto>(
-        `/admin/dining/food-orders/${encodeURIComponent(ref)}/status`,
+        `/provider/food-orders/${encodeURIComponent(ref)}/status`,
         {
           method: 'POST',
           body: JSON.stringify(body),

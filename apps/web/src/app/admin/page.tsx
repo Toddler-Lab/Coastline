@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import type { AdminOverviewDto, DiningAdminOverviewDto } from '@coastline/api-contracts';
+import type { AdminPlatformOverviewDto } from '@coastline/api-contracts';
 import { serverApi } from '@/lib/api';
 import { getViewer } from '@/lib/session';
 import { apiErrorMessage } from '@/lib/places-server';
 import { dhakaDateKey, formatMoney, isDateKey } from '@/lib/format';
-import { shortPointName } from '@/lib/booking';
+import { StatusBadge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/display';
 import { ErrorState } from '@/components/ui/feedback-states';
 import { DateNav } from '@/components/workspace/date-nav';
@@ -22,105 +22,132 @@ export default async function AdminOverviewPage({
   const today = dhakaDateKey();
   const date = typeof query.date === 'string' && isDateKey(query.date) ? query.date : today;
   const viewer = await getViewer();
-  const [sunbeds, dining] = await Promise.allSettled([
-    serverApi<AdminOverviewDto>(`/admin/overview?date=${date}`, viewer.userId),
-    serverApi<DiningAdminOverviewDto>(`/admin/dining/overview?date=${date}`, viewer.userId),
-  ]);
-  if (sunbeds.status === 'rejected') {
+
+  let overview: AdminPlatformOverviewDto;
+  try {
+    overview = await serverApi<AdminPlatformOverviewDto>(
+      `/admin/platform-overview?date=${date}`,
+      viewer.userId,
+    );
+  } catch (error) {
     return (
       <StaffPage title="Overview">
-        <ErrorState message={apiErrorMessage(sunbeds.reason)} retryHref="/admin" />
+        <ErrorState message={apiErrorMessage(error)} retryHref="/admin" />
       </StaffPage>
     );
   }
-  const overview = sunbeds.value;
-  const food = dining.status === 'fulfilled' ? dining.value : null;
-  const occupancy =
-    overview.capacitySlots > 0
-      ? Math.round((overview.bookedSlots / overview.capacitySlots) * 100)
-      : 0;
 
   return (
     <StaffPage
-      title="Overview"
-      description="All destinations. Amounts are recorded payments through the sandbox gateway; no money moved."
+      title="Platform Overview"
+      description={`All destinations and service engines. Recorded via ${overview.paymentProvider} gateway; no real money moved.`}
       actions={<DateNav base="/admin" date={date} today={today} />}
     >
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MetricCard
-          label="Sunbed revenue"
-          value={formatMoney(overview.revenueMinor, overview.currency)}
+          label="Bookings today"
+          value={overview.totalBookingsToday}
           href={`/admin/bookings${date === today ? '' : `?date=${date}`}`}
         />
         <MetricCard
-          label="Sunbed occupancy"
-          value={`${occupancy}%`}
-          hint={`${overview.bookedSlots} of ${overview.capacitySlots} bed-hours`}
+          label="Recorded volume"
+          value={formatMoney(overview.grossRecordedMinor, overview.currency)}
+          hint={`${overview.paymentProvider} · Refunds ${formatMoney(overview.refundedMinor, overview.currency)}`}
         />
         <MetricCard
-          label="Food sales"
-          value={food ? formatMoney(food.foodRevenueMinor, food.currency) : '—'}
-          href="/provider/orders"
+          label="Pending approvals"
+          value={
+            overview.pendingProviderApprovals +
+            overview.pendingListingReviews +
+            overview.pendingRevisions
+          }
+          hint={`${overview.pendingProviderApprovals} providers · ${overview.pendingListingReviews} listings · ${overview.pendingRevisions} diffs`}
+          href="/admin/listings"
         />
         <MetricCard
-          label="Table bookings"
-          value={food ? food.reservationsToday : '—'}
-          href="/provider/bookings"
+          label="Active providers"
+          value={overview.activeProviders}
+          hint={`${overview.activeAlerts} active alerts · ${overview.disputedJobs} disputes`}
+          href="/admin/providers"
         />
-      </div>
-      <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <MetricCard
-          label="Beds in service"
-          value={overview.availableBeds}
-          hint={`${overview.totalBeds} total`}
-        />
-        <MetricCard label="Out of service" value={overview.outOfServiceBeds} />
-        <MetricCard label="Open food orders" value={food ? food.openFoodOrders : '—'} />
-        <MetricCard label="Venues" value={food ? food.venueCount : '—'} href="/provider/listings" />
       </div>
 
-      <section aria-labelledby="spots-title" className="mt-8">
+      <section aria-labelledby="engine-breakdown" className="mt-8">
         <div className="mb-3 flex items-center justify-between">
-          <h2 id="spots-title" className="text-title">
-            Spots
+          <h2 id="engine-breakdown" className="text-title">
+            Bookings by service engine
           </h2>
-          <Link
-            href="/admin/destinations"
-            className="text-label text-primary"
-          >
-            Manage
+          <Link href="/admin/bookings" className="text-label text-primary">
+            Manage all bookings →
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-7">
+          {overview.byEngine.map((row) => (
+            <Card key={row.engine} className="p-3.5">
+              <p className="text-caption font-semibold text-muted">{row.engine.replace(/_/g, ' ')}</p>
+              <p className="tabular mt-1 text-title">{row.bookingsCount}</p>
+              <p className="tabular text-caption text-muted">
+                {formatMoney(row.grossMinor, overview.currency)}
+              </p>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="dest-breakdown" className="mt-8">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 id="dest-breakdown" className="text-title">
+            Destinations
+          </h2>
+          <Link href="/admin/destinations" className="text-label text-primary">
+            Edit destinations & spots →
           </Link>
         </div>
         <Card as="div" className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-left text-body-sm">
+          <table className="w-full min-w-[560px] text-left text-body-sm">
             <thead className="border-b border-line text-muted">
               <tr>
                 <th scope="col" className="px-4 py-3 font-semibold">
-                  Spot
+                  Destination
+                </th>
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Status
                 </th>
                 <th scope="col" className="px-4 py-3 text-right font-semibold">
-                  Free now
+                  Spots
                 </th>
                 <th scope="col" className="px-4 py-3 text-right font-semibold">
-                  Beds
+                  Active listings
                 </th>
                 <th scope="col" className="px-4 py-3 text-right font-semibold">
-                  Price / hour
+                  Providers
+                </th>
+                <th scope="col" className="px-4 py-3 text-right font-semibold">
+                  Alerts
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {overview.points.map((point) => (
-                <tr key={point.code}>
+              {overview.byDestination.map((dest) => (
+                <tr key={dest.id}>
                   <th scope="row" className="px-4 py-3 font-semibold">
-                    {shortPointName(point.name)}{' '}
-                    <span className="font-mono text-caption text-muted">{point.code}</span>
+                    <Link
+                      href={`/admin/destinations/${dest.slug}`}
+                      className="text-primary hover:underline"
+                    >
+                      {dest.name}
+                    </Link>
                   </th>
-                  <td className="tabular px-4 py-3 text-right">{point.freeBeds}</td>
-                  <td className="tabular px-4 py-3 text-right">{point.totalBeds}</td>
-                  <td className="tabular px-4 py-3 text-right">
-                    {formatMoney(point.defaultHourlyPriceMinor, point.currency)}
+                  <td className="px-4 py-3">
+                    <StatusBadge
+                      tone={dest.isActive ? 'success' : 'neutral'}
+                      label={dest.isActive ? 'Visible' : 'Hidden'}
+                    />
                   </td>
+                  <td className="tabular px-4 py-3 text-right">{dest.spotCount}</td>
+                  <td className="tabular px-4 py-3 text-right">{dest.activeListingsCount}</td>
+                  <td className="tabular px-4 py-3 text-right">{dest.providersCount}</td>
+                  <td className="tabular px-4 py-3 text-right">{dest.activeAlertsCount}</td>
                 </tr>
               ))}
             </tbody>

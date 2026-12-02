@@ -184,7 +184,13 @@ describeDb('provider and desk workspaces', () => {
     const desk = (await request(server).get(`${API}/session`).set(auth(USERS.desk)).expect(200))
       .body.data as SessionUser;
     expect(owner.providers).toEqual([
-      { providerId: PROVIDER_A, name: 'Provider A', role: 'OWNER' },
+      {
+        providerId: PROVIDER_A,
+        name: 'Provider A',
+        role: 'OWNER',
+        status: 'APPROVED',
+        serviceTypes: [],
+      },
     ]);
     expect(desk.deskDestinations).toEqual(['coxs-bazar']);
   });
