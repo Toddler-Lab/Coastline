@@ -412,6 +412,9 @@ model User {
   // Media
   media              Media[]
 
+  // Tour Planner
+  tourRoutes         TourRoute[] @relation("TourRouteCreator")
+
   @@map("users")
 }
 
@@ -1577,6 +1580,7 @@ model RideQuoteRequest {
   budgetMinor    Int?               @map("budget_minor")
   currency       String             @default("BDT") @db.Char(3)
   notes          String?
+  tourRouteId    String?            @map("tour_route_id") @db.Uuid
   bidsCloseAt    DateTime           @map("bids_close_at") @db.Timestamptz(6)
   status         QuoteRequestStatus @default(OPEN)
   createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -1585,12 +1589,14 @@ model RideQuoteRequest {
   tourist     User        @relation("RideQuoteRequestTourist", fields: [touristId], references: [id], onDelete: Restrict)
   destination Destination @relation(fields: [destinationId], references: [id], onDelete: Restrict)
   spot        Spot?       @relation(fields: [spotId], references: [id], onDelete: SetNull)
+  tourRoute   TourRoute?  @relation(fields: [tourRouteId], references: [id], onDelete: SetNull)
   bids        RideBid[]
   job         RideJob?
 
   @@index([status, bidsCloseAt])
   @@index([destinationId, status])
   @@index([touristId, createdAt])
+  @@index([tourRouteId])
   @@map("ride_quote_requests")
 }
 
@@ -1676,6 +1682,7 @@ model RideJob {
   providerId          String        @map("provider_id") @db.Uuid
   requestId           String?       @unique @map("request_id") @db.Uuid
   bidId               String?       @unique @map("bid_id") @db.Uuid
+  tourRouteId         String?       @map("tour_route_id") @db.Uuid
   vehicleType         VehicleType   @map("vehicle_type")
   vehicleLabel        String        @map("vehicle_label")
   withDriver          Boolean       @default(true) @map("with_driver")
@@ -1707,13 +1714,43 @@ model RideJob {
   createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  tourist  User              @relation("RideJobTourist", fields: [touristId], references: [id], onDelete: Restrict)
-  provider Provider          @relation(fields: [providerId], references: [id], onDelete: Restrict)
-  request  RideQuoteRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
-  bid      RideBid?          @relation(fields: [bidId], references: [id], onDelete: SetNull)
-  payments Payment[]
+  tourist   User              @relation("RideJobTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  provider  Provider          @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  request   RideQuoteRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  bid       RideBid?          @relation(fields: [bidId], references: [id], onDelete: SetNull)
+  tourRoute TourRoute?        @relation(fields: [tourRouteId], references: [id], onDelete: SetNull)
+  payments  Payment[]
 
   @@index([touristId, createdAt])
   @@index([providerId, status, createdAt])
+  @@index([tourRouteId])
   @@map("ride_jobs")
+}
+
+// ---------------------------------------------------------------------------
+// Tour Planner: shareable routes with ordered checkpoints.
+// ---------------------------------------------------------------------------
+
+model TourRoute {
+  id              String   @id @default(uuid()) @db.Uuid
+  shareCode       String   @unique @map("share_code")
+  creatorId       String?  @map("creator_id") @db.Uuid
+  title           String
+  origin          Json     @db.JsonB
+  destination     Json     @db.JsonB
+  checkpoints     Json     @default("[]") @db.JsonB
+  geometry        Json     @db.JsonB
+  geometrySource  String   @map("geometry_source")
+  isDemoGeometry  Boolean  @default(false) @map("is_demo_geometry")
+  distanceMeters  Int?     @map("distance_meters")
+  durationSeconds Int?     @map("duration_seconds")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  creator           User?              @relation("TourRouteCreator", fields: [creatorId], references: [id], onDelete: SetNull)
+  rideQuoteRequests RideQuoteRequest[]
+  rideJobs          RideJob[]
+
+  @@index([creatorId, createdAt])
+  @@map("tour_routes")
 }
