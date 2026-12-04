@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from '@/components/ui/icons';
+import { Route } from 'lucide-react';
 import { getLiveServices, getPreviewServices, serviceHref } from '@/lib/services';
 
 /**
@@ -106,6 +107,41 @@ export function ExploreServicesSection({ lang }: { lang: 'en' | 'bn' }) {
           })}
         </div>
       ) : null}
+
+      <div className="mt-4">
+        <Link
+          href="/planner"
+          className="group glass-tile flex flex-col justify-between gap-3 rounded-2xl border border-primary/25 px-5 py-4 transition-all hover:border-primary/50 sm:flex-row sm:items-center"
+        >
+          <div className="flex items-center gap-3.5">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">
+              <Route className="size-5" aria-hidden />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-label font-semibold text-fg">
+                  {lang === 'bn' ? 'ইন্টারেক্টিভ ট্যুর প্ল্যানার' : 'Interactive Tour Planner'}
+                </h3>
+                <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary">
+                  {lang === 'bn' ? 'নতুন' : 'Route Studio'}
+                </span>
+              </div>
+              <p className="text-body-sm text-muted">
+                {lang === 'bn'
+                  ? 'তালিকাভুক্ত স্পট ও রেস্তোরাঁ থেকে চেকপয়েন্ট বেছে রুট তৈরি করুন এবং ভাড়া করা গাড়িতে শেয়ার করুন।'
+                  : 'Select checkpoints from Coastline’s listed spots & dining venues, build your route, and share it with your hired ride.'}
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-label font-semibold text-primary">
+            {lang === 'bn' ? 'প্ল্যানার খুলুন' : 'Open Planner'}
+            <ArrowRight
+              className="size-4 transition-transform group-hover:translate-x-0.5"
+              aria-hidden
+            />
+          </span>
+        </Link>
+      </div>
     </section>
   );
 }

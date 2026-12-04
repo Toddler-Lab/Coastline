@@ -58,13 +58,15 @@ export function RidesDirectory({
   initialDestination = 'all',
   destination,
   spotSlug,
+  initialRouteCode,
 }: {
   initialDestination?: 'all' | 'coxs-bazar' | 'sylhet' | 'rangamati';
   destination?: { slug: string; name: string; accent?: string };
   spotSlug?: string;
+  initialRouteCode?: string;
 } = {}) {
   const scopedDestSlug = destination?.slug;
-  const [tab, setTab] = useState<TabMode>('fixed');
+  const [tab, setTab] = useState<TabMode>(initialRouteCode ? 'custom' : 'fixed');
   const [destFilter, setDestFilter] = useState<string>(scopedDestSlug ?? initialDestination);
   const [vehicleFilter, setVehicleFilter] = useState<'all' | VehicleType>('all');
   const [driverFilter, setDriverFilter] = useState<'all' | 'driver' | 'self'>('all');
@@ -299,6 +301,7 @@ export function RidesDirectory({
               ? destFilter
               : 'coxs-bazar'
           }
+          initialRouteCode={initialRouteCode}
         />
       ) : (
         <div className="space-y-6">
