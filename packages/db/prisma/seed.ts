@@ -10,6 +10,7 @@ import { PrismaClient, type PaymentMethod } from '../src/index';
 import { beachPointImageFor } from './beach-point-images';
 import { HOTELS } from './seed-hotels';
 import { seedDining } from './seed-dining';
+import { seedLostFound } from './seed-lost-found';
 import { seedOfferings } from './seed-offerings';
 import { seedPhotographers } from './seed-photographers';
 import { BEACH_SPOT_CONTENT, COXS_BAZAR_ID, seedPlaces, seedWorkspaces } from './seed-places';
@@ -592,6 +593,7 @@ async function main(): Promise<void> {
   }
 
   await seedOfferings(prisma);
+  await seedLostFound(prisma);
 
   const counts = {
     users: await prisma.user.count(),
