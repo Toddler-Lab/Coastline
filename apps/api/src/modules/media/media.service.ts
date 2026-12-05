@@ -10,7 +10,13 @@ import {
   type MediaVisibility,
 } from '@coastline/api-contracts';
 import type { Actor } from '../../common/auth/actor';
-import { forbidden, notFound, unauthenticated, unprocessable, validation } from '../../common/errors/api-errors';
+import {
+  forbidden,
+  notFound,
+  unauthenticated,
+  unprocessable,
+  validation,
+} from '../../common/errors/api-errors';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { MediaStoragePort } from './media-storage.port';
 
@@ -18,7 +24,12 @@ export const MAX_MEDIA_BYTES = 8 * 1024 * 1024;
 const RATE_LIMIT_MAX = 30;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 
-const PRIVATE_PURPOSES = new Set<MediaPurpose>(['PROVIDER_DOC', 'JOB_PREVIEW', 'COMPLAINT']);
+const PRIVATE_PURPOSES = new Set<MediaPurpose>([
+  'PROVIDER_DOC',
+  'JOB_PREVIEW',
+  'COMPLAINT',
+  'LOST_FOUND',
+]);
 
 const SIZE_WIDTHS: Record<MediaSize, number> = {
   thumb: 360,
@@ -155,14 +166,32 @@ export class MediaService {
     };
   }
 
+  /**
+   * Lost-and-found photos are private to desk staff of the item's destination
+   * (security.md section 3): a desk elsewhere, or a photo not yet linked to an
+   * item, is refused.
+   */
+  private async deskCoversLostFoundMedia(userId: string, mediaId: string): Promise<boolean> {
+    const link = await this.prisma.lostFoundMedia.findUnique({
+      where: { mediaId },
+      select: { item: { select: { destinationId: true } } },
+    });
+    if (!link) return false;
+    const assignment = await this.prisma.deskAssignment.findFirst({
+      where: { userId, destinationId: link.item.destinationId },
+      select: { id: true },
+    });
+    return assignment !== null;
+  }
+
   async getMediaBytes(
     id: string,
     sizeRaw: string | undefined,
     actor: Actor | null,
   ): Promise<{ buffer: Buffer; mime: string; isPublic: boolean }> {
-    const size = (sizeRaw && MEDIA_SIZES.includes(sizeRaw as MediaSize)
-      ? sizeRaw
-      : 'full') as MediaSize;
+    const size = (
+      sizeRaw && MEDIA_SIZES.includes(sizeRaw as MediaSize) ? sizeRaw : 'full'
+    ) as MediaSize;
 
     const media = await this.prisma.media.findUnique({ where: { id } });
     if (!media) {
@@ -175,7 +204,10 @@ export class MediaService {
       }
       const isOwner = media.ownerUserId === actor.id;
       const isAdmin = actor.role === 'ADMIN';
-      const isDeskForLostFound = media.purpose === 'LOST_FOUND' && actor.role === 'DESK';
+      const isDeskForLostFound =
+        media.purpose === 'LOST_FOUND' &&
+        actor.role === 'DESK' &&
+        (await this.deskCoversLostFoundMedia(actor.id, media.id));
       if (!isOwner && !isAdmin && !isDeskForLostFound) {
         throw forbidden('You do not have access to this media.');
       }

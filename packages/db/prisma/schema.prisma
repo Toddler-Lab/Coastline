@@ -168,6 +168,7 @@ model Destination {
   rideQuoteRequests RideQuoteRequest[]
   listings          Listing[]
   offeringBookings  OfferingBooking[]
+  lostFoundItems    LostFoundItem[]
 
   @@index([isActive, sortOrder])
   @@map("destinations")
@@ -194,16 +195,17 @@ model Spot {
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  destination  Destination   @relation(fields: [destinationId], references: [id], onDelete: Restrict)
-  beachPoint   BeachPoint?
-  hotels       Hotel[]
-  diningVenues DiningVenue[]
-  alerts       SpotAlert[]
-  photographers PhotographerProfile[]
-  quoteRequests QuoteRequest[]
+  destination       Destination           @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  beachPoint        BeachPoint?
+  hotels            Hotel[]
+  diningVenues      DiningVenue[]
+  alerts            SpotAlert[]
+  photographers     PhotographerProfile[]
+  quoteRequests     QuoteRequest[]
   rideQuoteRequests RideQuoteRequest[]
-  listings      Listing[]
-  offeringBookings OfferingBooking[]
+  listings          Listing[]
+  offeringBookings  OfferingBooking[]
+  lostFoundItems    LostFoundItem[]
 
   @@unique([destinationId, slug])
   @@index([destinationId, isActive, sortOrder])
@@ -301,6 +303,7 @@ model Provider {
   rideJobs            RideJob[]
   listings            Listing[]
   offeringBookings    OfferingBooking[]
+  lostFoundItems      LostFoundItem[]
 
   @@index([destinationId, status])
   @@map("providers")
@@ -400,24 +403,33 @@ model User {
   savedItems      SavedItem[]
 
   // Photography
-  quoteRequests      QuoteRequest[] @relation("QuoteRequestTourist")
-  photoJobs          PhotoJob[]     @relation("PhotoJobTourist")
+  quoteRequests QuoteRequest[] @relation("QuoteRequestTourist")
+  photoJobs     PhotoJob[]     @relation("PhotoJobTourist")
 
   // Rides Marketplace
-  rideQuoteRequests  RideQuoteRequest[]  @relation("RideQuoteRequestTourist")
-  rideVehicleOffers  RideVehicleOffer[]  @relation("RideVehicleOfferTourist")
-  rideJobs           RideJob[]           @relation("RideJobTourist")
+  rideQuoteRequests RideQuoteRequest[] @relation("RideQuoteRequestTourist")
+  rideVehicleOffers RideVehicleOffer[] @relation("RideVehicleOfferTourist")
+  rideJobs          RideJob[]          @relation("RideJobTourist")
 
   // Generic Offering Engine
-  offeringBookings   OfferingBooking[] @relation("OfferingBookingTourist")
-  sentJobMessages    JobMessage[]   @relation("JobMessageSender")
+  offeringBookings OfferingBooking[] @relation("OfferingBookingTourist")
+  sentJobMessages  JobMessage[]      @relation("JobMessageSender")
 
   // Media & Settings
-  media              Media[]
-  updatedSettings    Setting[] @relation("SettingUpdatedBy")
+  media           Media[]
+  updatedSettings Setting[] @relation("SettingUpdatedBy")
 
   // Tour Planner
-  tourRoutes         TourRoute[] @relation("TourRouteCreator")
+  tourRoutes TourRoute[] @relation("TourRouteCreator")
+
+  lostFoundReports   LostFoundItem[]  @relation("LostFoundReportedBy")
+  lostFoundReceived  LostFoundItem[]  @relation("LostFoundReceivedBy")
+  lostFoundDisposed  LostFoundItem[]  @relation("LostFoundDisposedBy")
+  lostFoundDecisions LostFoundMatch[] @relation("LostFoundMatchDecidedBy")
+  claims             Claim[]          @relation("ClaimClaimant")
+  claimsDecided      Claim[]          @relation("ClaimDecidedBy")
+  claimsHandedOver   Claim[]          @relation("ClaimHandedOverBy")
+  claimAttempts      ClaimAttempt[]
 
   @@map("users")
 }
@@ -577,8 +589,8 @@ model Payment {
   externalRef   String?        @unique @map("external_ref")
   createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  order       Order?            @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  reservation TableReservation? @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  order           Order?            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reservation     TableReservation? @relation(fields: [reservationId], references: [id], onDelete: Cascade)
   foodOrder       FoodOrder?        @relation(fields: [foodOrderId], references: [id], onDelete: Cascade)
   photoJob        PhotoJob?         @relation(fields: [photoJobId], references: [id], onDelete: Cascade)
   rideJob         RideJob?          @relation(fields: [rideJobId], references: [id], onDelete: Cascade)
@@ -630,34 +642,34 @@ model IdempotencyKey {
 }
 
 model Hotel {
-  id               String    @id @default(uuid()) @db.Uuid
-  slug             String    @unique
+  id               String   @id @default(uuid()) @db.Uuid
+  slug             String   @unique
   name             String
-  banglaName       String?   @map("bangla_name")
+  banglaName       String?  @map("bangla_name")
   address          String
   latitude         Float
   longitude        Float
-  starRating       Int       @default(3) @map("star_rating")
-  featuredImage    String    @map("featured_image")
-  galleryImages    Json      @default("[]") @map("gallery_images")
+  starRating       Int      @default(3) @map("star_rating")
+  featuredImage    String   @map("featured_image")
+  galleryImages    Json     @default("[]") @map("gallery_images")
   description      String
   phone            String
   email            String?
-  checkInTime      String    @default("14:00") @map("check_in_time")
-  checkOutTime     String    @default("11:00") @map("check_out_time")
-  amenities        Json      @default("[]")
-  nearestBeachCode String    @map("nearest_beach_code")
-  distanceMeters   Int       @map("distance_meters")
-  destinationId    String    @map("destination_id") @db.Uuid
-  spotId           String?   @map("spot_id") @db.Uuid
-  providerId       String?   @map("provider_id") @db.Uuid
-  listingId        String?   @unique @map("listing_id") @db.Uuid
+  checkInTime      String   @default("14:00") @map("check_in_time")
+  checkOutTime     String   @default("11:00") @map("check_out_time")
+  amenities        Json     @default("[]")
+  nearestBeachCode String   @map("nearest_beach_code")
+  distanceMeters   Int      @map("distance_meters")
+  destinationId    String   @map("destination_id") @db.Uuid
+  spotId           String?  @map("spot_id") @db.Uuid
+  providerId       String?  @map("provider_id") @db.Uuid
+  listingId        String?  @unique @map("listing_id") @db.Uuid
   /// Free-text neighbourhood; replaces the Cox's Bazar-only `zone`.
   area             String
-  isFeatured       Boolean   @default(false) @map("is_featured")
-  isActive         Boolean   @default(true) @map("is_active")
-  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  isFeatured       Boolean  @default(false) @map("is_featured")
+  isActive         Boolean  @default(true) @map("is_active")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   destination   Destination    @relation(fields: [destinationId], references: [id], onDelete: Restrict)
   spot          Spot?          @relation(fields: [spotId], references: [id], onDelete: Restrict)
@@ -1260,7 +1272,6 @@ model JobMessage {
   @@map("job_messages")
 }
 
-
 // ---------------------------------------------------------------------------
 // Generic Offering Engine (WP-14 + WP-15)
 // ---------------------------------------------------------------------------
@@ -1431,8 +1442,9 @@ model Media {
   credit      String?
   createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  owner        User           @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
-  listingMedia ListingMedia[]
+  owner          User            @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  listingMedia   ListingMedia[]
+  lostFoundMedia LostFoundMedia?
 
   @@index([ownerUserId, purpose])
   @@map("media")
@@ -1550,7 +1562,6 @@ model OfferingBookingLine {
   @@index([bookingId])
   @@map("booking_lines")
 }
-
 
 // ---------------------------------------------------------------------------
 // Ride Fare & Vehicle Hire Marketplace
@@ -1779,4 +1790,207 @@ model TourRoute {
 
   @@index([creatorId, createdAt])
   @@map("tour_routes")
+}
+
+// ---------------------------------------------------------------------------
+// Help: lost and found (WP-21, data-model.md section 7)
+// ---------------------------------------------------------------------------
+
+enum LostFoundKind {
+  LOST
+  FOUND
+}
+
+enum LostFoundCategory {
+  PHONE
+  WALLET
+  BAG
+  DOCUMENT
+  KEYS
+  JEWELLERY
+  ELECTRONICS
+  CLOTHING
+  CHILD_ITEM
+  OTHER
+}
+
+/// AWAITING_DROPOFF: a tourist reported a found item and has not yet handed it to the desk.
+enum LostFoundStatus {
+  AWAITING_DROPOFF
+  OPEN
+  MATCHED
+  CLAIM_PENDING
+  RETURNED
+  EXPIRED
+  DISPOSED
+  CLOSED
+}
+
+enum LostFoundMatchStatus {
+  SUGGESTED
+  CONFIRMED
+  DISMISSED
+}
+
+enum ClaimStatus {
+  SUBMITTED
+  VERIFIED
+  REJECTED
+  HANDED_OVER
+  CANCELLED
+}
+
+enum LostFoundDisposal {
+  DONATED
+  DESTROYED
+  RETURNED_TO_FINDER
+}
+
+/// `private_details`, `contact_phone`, `storage_location`, private photos and
+/// verification answers are never part of a public response.
+model LostFoundItem {
+  id                String             @id @default(uuid()) @db.Uuid
+  publicRef         String             @unique @map("public_ref")
+  kind              LostFoundKind
+  destinationId     String             @map("destination_id") @db.Uuid
+  spotId            String?            @map("spot_id") @db.Uuid
+  category          LostFoundCategory
+  title             String
+  publicDescription String             @map("public_description")
+  privateDetails    String?            @map("private_details")
+  occurredFrom      DateTime           @map("occurred_from") @db.Timestamptz(6)
+  occurredTo        DateTime           @map("occurred_to") @db.Timestamptz(6)
+  reportedById      String             @map("reported_by") @db.Uuid
+  /// Set when a provider member logged the found item at their business.
+  providerId        String?            @map("provider_id") @db.Uuid
+  contactPhone      String?            @map("contact_phone")
+  storageLocation   String?            @map("storage_location")
+  status            LostFoundStatus    @default(OPEN)
+  expiresAt         DateTime           @map("expires_at") @db.Timestamptz(6)
+  receivedAt        DateTime?          @map("received_at") @db.Timestamptz(6)
+  receivedById      String?            @map("received_by") @db.Uuid
+  returnedAt        DateTime?          @map("returned_at") @db.Timestamptz(6)
+  disposal          LostFoundDisposal?
+  disposalNote      String?            @map("disposal_note")
+  disposedAt        DateTime?          @map("disposed_at") @db.Timestamptz(6)
+  disposedById      String?            @map("disposed_by") @db.Uuid
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  destination  Destination            @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  spot         Spot?                  @relation(fields: [spotId], references: [id], onDelete: SetNull)
+  reportedBy   User                   @relation("LostFoundReportedBy", fields: [reportedById], references: [id], onDelete: Restrict)
+  receivedBy   User?                  @relation("LostFoundReceivedBy", fields: [receivedById], references: [id], onDelete: Restrict)
+  disposedBy   User?                  @relation("LostFoundDisposedBy", fields: [disposedById], references: [id], onDelete: Restrict)
+  provider     Provider?              @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  media        LostFoundMedia[]
+  questions    VerificationQuestion[]
+  lostMatches  LostFoundMatch[]       @relation("MatchLostItem")
+  foundMatches LostFoundMatch[]       @relation("MatchFoundItem")
+  claims       Claim[]                @relation("ClaimFoundItem")
+  claimsAsLost Claim[]                @relation("ClaimLostItem")
+  attempts     ClaimAttempt[]
+
+  @@index([destinationId, kind, status, category])
+  @@index([reportedById, createdAt])
+  @@index([status, expiresAt])
+  @@map("lost_found_items")
+}
+
+model LostFoundMedia {
+  id        String  @id @default(uuid()) @db.Uuid
+  itemId    String  @map("item_id") @db.Uuid
+  mediaId   String  @unique @map("media_id") @db.Uuid
+  isPrivate Boolean @default(true) @map("is_private")
+  sortOrder Int     @default(0) @map("sort_order")
+
+  item  LostFoundItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  media Media         @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@index([itemId, sortOrder])
+  @@map("lost_found_media")
+}
+
+/// Answers are normalised and stored as an HMAC, never in clear text.
+model VerificationQuestion {
+  id         String @id @default(uuid()) @db.Uuid
+  itemId     String @map("item_id") @db.Uuid
+  question   String
+  answerHash String @map("answer_hash")
+  sortOrder  Int    @default(0) @map("sort_order")
+
+  item LostFoundItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@index([itemId, sortOrder])
+  @@map("verification_questions")
+}
+
+model LostFoundMatch {
+  id          String               @id @default(uuid()) @db.Uuid
+  lostItemId  String               @map("lost_item_id") @db.Uuid
+  foundItemId String               @map("found_item_id") @db.Uuid
+  score       Int
+  status      LostFoundMatchStatus @default(SUGGESTED)
+  decidedById String?              @map("decided_by") @db.Uuid
+  decidedAt   DateTime?            @map("decided_at") @db.Timestamptz(6)
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  lostItem  LostFoundItem @relation("MatchLostItem", fields: [lostItemId], references: [id], onDelete: Restrict)
+  foundItem LostFoundItem @relation("MatchFoundItem", fields: [foundItemId], references: [id], onDelete: Restrict)
+  decidedBy User?         @relation("LostFoundMatchDecidedBy", fields: [decidedById], references: [id], onDelete: Restrict)
+
+  @@unique([lostItemId, foundItemId])
+  @@index([foundItemId, status])
+  @@map("lost_found_matches")
+}
+
+/// One open (SUBMITTED or VERIFIED) claim per claimant per item, and at most
+/// one HANDED_OVER claim per item: partial unique indexes in the migration.
+model Claim {
+  id             String      @id @default(uuid()) @db.Uuid
+  publicRef      String      @unique @map("public_ref")
+  foundItemId    String      @map("found_item_id") @db.Uuid
+  claimantId     String      @map("claimant_id") @db.Uuid
+  /// The claimant's own lost report, when they link one.
+  lostItemId     String?     @map("lost_item_id") @db.Uuid
+  answersPassed  Boolean     @map("answers_passed")
+  pickupAt       DateTime    @map("pickup_at") @db.Timestamptz(6)
+  contactPhone   String?     @map("contact_phone")
+  status         ClaimStatus @default(SUBMITTED)
+  decidedById    String?     @map("decided_by") @db.Uuid
+  decidedAt      DateTime?   @map("decided_at") @db.Timestamptz(6)
+  rejectReason   String?     @map("reject_reason")
+  idChecked      Boolean     @default(false) @map("id_checked")
+  handedOverById String?     @map("handed_over_by") @db.Uuid
+  handedOverAt   DateTime?   @map("handed_over_at") @db.Timestamptz(6)
+  handoverNote   String?     @map("handover_note")
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  foundItem    LostFoundItem  @relation("ClaimFoundItem", fields: [foundItemId], references: [id], onDelete: Restrict)
+  lostItem     LostFoundItem? @relation("ClaimLostItem", fields: [lostItemId], references: [id], onDelete: Restrict)
+  claimant     User           @relation("ClaimClaimant", fields: [claimantId], references: [id], onDelete: Restrict)
+  decidedBy    User?          @relation("ClaimDecidedBy", fields: [decidedById], references: [id], onDelete: Restrict)
+  handedOverBy User?          @relation("ClaimHandedOverBy", fields: [handedOverById], references: [id], onDelete: Restrict)
+
+  @@index([foundItemId, status])
+  @@index([claimantId, createdAt])
+  @@map("claims")
+}
+
+/// Append-only record of every claim attempt; three failures lock claims on
+/// that item for that claimant.
+model ClaimAttempt {
+  id           String   @id @default(uuid()) @db.Uuid
+  foundItemId  String   @map("found_item_id") @db.Uuid
+  claimantId   String   @map("claimant_id") @db.Uuid
+  passed       Boolean
+  correctCount Int      @map("correct_count")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  foundItem LostFoundItem @relation(fields: [foundItemId], references: [id], onDelete: Restrict)
+  claimant  User          @relation(fields: [claimantId], references: [id], onDelete: Restrict)
+
+  @@index([foundItemId, claimantId, passed])
+  @@map("claim_attempts")
 }

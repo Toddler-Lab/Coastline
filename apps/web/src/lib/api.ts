@@ -77,13 +77,14 @@ export async function serverApi<T>(
   return parse<T>(response);
 }
 
-/** Browser fetch through the Next rewrite. */
+/** Browser fetch through the Next rewrite. A `FormData` body keeps its multipart content type. */
 export async function clientApi<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const isForm = typeof FormData !== 'undefined' && init.body instanceof FormData;
   const response = await fetch(`/api/v1${path}`, {
     ...init,
     headers: {
       accept: 'application/json',
-      ...(init.body ? { 'content-type': 'application/json' } : {}),
+      ...(init.body && !isForm ? { 'content-type': 'application/json' } : {}),
       'x-demo-user-id': readClientUserId(),
       ...init.headers,
     },
