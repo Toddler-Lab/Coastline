@@ -33,6 +33,9 @@ import {
   listMyRideRequests,
   settleRideJob,
 } from '@/lib/rides-api';
+import { getSharedTourRouteClient } from '@/lib/tour-planner-api';
+import type { SharedTourRouteDto } from '@coastline/api-contracts';
+import { AttachedRouteBadge } from '@/components/planner/attached-route-badge';
 import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, DetailRows } from '@/components/ui/display';
@@ -56,11 +59,14 @@ function todayDhaka(): string {
 
 export function RideCustomBids({
   initialDestination = 'coxs-bazar',
+  initialRouteCode,
 }: {
   initialDestination?: 'coxs-bazar' | 'sylhet' | 'rangamati';
+  initialRouteCode?: string;
 }) {
   const [requests, setRequests] = useState<RideQuoteRequest[]>(INITIAL_RIDE_REQUESTS);
   const [jobs, setJobs] = useState<RideJob[]>(INITIAL_RIDE_JOBS);
+  const [attachedRoute, setAttachedRoute] = useState<SharedTourRouteDto | null>(null);
 
   // New request form state
   const [destSlug, setDestSlug] = useState<'coxs-bazar' | 'sylhet' | 'rangamati'>(
@@ -87,6 +93,29 @@ export function RideCustomBids({
   const selectedMeta = VEHICLE_META_MAP[vehicleType];
 
   useEffect(() => {
+    if (!initialRouteCode) return;
+    let active = true;
+    getSharedTourRouteClient(initialRouteCode)
+      .then((route) => {
+        if (!active) return;
+        setAttachedRoute(route);
+        setPickupPoint(route.origin.name);
+        setDropoffPoint(route.destination.name);
+        if (route.checkpoints.length > 0) {
+          setNotes(
+            `Checkpoints: ${route.checkpoints.map((c, i) => `${i + 1}. ${c.name}`).join(' → ')}`,
+          );
+        }
+      })
+      .catch(() => {
+        // Ignore if route code is invalid
+      });
+    return () => {
+      active = false;
+    };
+  }, [initialRouteCode]);
+
+  useEffect(() => {
     let active = true;
     Promise.all([listMyRideRequests(), listMyRideJobs()])
       .then(([apiReqs, apiJobs]) => {
@@ -111,6 +140,7 @@ export function RideCustomBids({
               notes: r.notes ?? '',
               bidsCloseLabel: 'Live',
               status: r.status === 'ACCEPTED' ? 'ACCEPTED' : r.status === 'OPEN' ? 'OPEN' : 'CLOSED',
+              tourRoute: r.tourRoute ?? null,
               bids: r.bids.map((b) => ({
                 id: b.id,
                 providerId: b.providerId,
@@ -166,6 +196,7 @@ export function RideCustomBids({
               finalTotalMinor: j.finalTotalMinor,
               balanceMinor: j.balanceMinor,
               status: j.status === 'DISPUTED' ? 'CANCELLED' : j.status,
+              tourRoute: j.tourRoute ?? null,
             })),
           );
         }
@@ -198,6 +229,7 @@ export function RideCustomBids({
         estimatedHours: Math.max(1, estimatedHours),
         budgetMinor,
         notes: notes.trim() || undefined,
+        tourRouteId: attachedRoute?.id,
       });
       setRequests((prev) => [
         {
@@ -218,6 +250,7 @@ export function RideCustomBids({
           notes: apiCreated.notes ?? '',
           bidsCloseLabel: 'Open for sealed bids',
           status: 'OPEN',
+          tourRoute: apiCreated.tourRoute ?? attachedRoute ?? null,
           bids: [],
         },
         ...prev,
@@ -585,6 +618,9 @@ export function RideCustomBids({
               <Send className="size-4" aria-hidden />
               Post Request for Sealed Bids
             </Button>
+            {attachedRoute ? (
+              <AttachedRouteBadge route={attachedRoute} />
+            ) : null}
           </form>
         </Card>
       </div>
@@ -623,6 +659,7 @@ export function RideCustomBids({
                       <p className="text-xs text-muted">
                         {job.pickupPoint} → {job.dropoffPoint} ({job.rideDate}, {job.timeWindow})
                       </p>
+                      {job.tourRoute ? <AttachedRouteBadge route={job.tourRoute} /> : null}
                     </div>
                     <div className="text-right">
                       <p className="text-xs text-muted">
@@ -724,6 +761,7 @@ export function RideCustomBids({
                     {req.notes && (
                       <p className="pt-1 text-xs text-muted">{req.notes}</p>
                     )}
+                    {req.tourRoute ? <AttachedRouteBadge route={req.tourRoute} /> : null}
                   </div>
                   <span className="text-xs font-medium text-muted">
                     {req.bidsCloseLabel}

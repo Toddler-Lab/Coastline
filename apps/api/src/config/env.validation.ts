@@ -102,6 +102,22 @@ class EnvironmentVariables {
   @IsOptional()
   @IsString()
   LOG_LEVEL?: string;
+
+  @IsOptional()
+  @IsIn(['hybrid', 'fixture'])
+  TOUR_PLANNER_PROVIDER_MODE?: 'hybrid' | 'fixture';
+
+  @IsOptional()
+  @IsUrl({ require_tld: false, require_protocol: true, protocols: ['http', 'https'] })
+  TOUR_PLANNER_OSRM_URL?: string;
+
+  @IsOptional()
+  @IsUrl({ require_tld: false, require_protocol: true, protocols: ['http', 'https'] })
+  TOUR_PLANNER_OVERPASS_URL?: string;
+
+  @IsOptional()
+  @IsUrl({ require_tld: false, require_protocol: true, protocols: ['http', 'https'] })
+  TOUR_PLANNER_NOMINATIM_URL?: string;
 }
 
 export function validateEnvironment(config: Record<string, unknown>): Record<string, unknown> {
@@ -137,11 +153,20 @@ export function validateEnvironment(config: Record<string, unknown>): Record<str
     );
   }
 
+  const tourPlannerMode =
+    validated.TOUR_PLANNER_PROVIDER_MODE ?? (validated.NODE_ENV === 'test' ? 'fixture' : 'hybrid');
+
   return {
     ...config,
     ...validated,
     DEMO_AUTH_ENABLED: demoEnabled,
     PAYMENT_PROVIDER: paymentProvider,
     ALLOW_SANDBOX_PAYMENTS: validated.ALLOW_SANDBOX_PAYMENTS ?? false,
+    TOUR_PLANNER_PROVIDER_MODE: tourPlannerMode,
+    TOUR_PLANNER_OSRM_URL: validated.TOUR_PLANNER_OSRM_URL ?? 'https://router.project-osrm.org',
+    TOUR_PLANNER_OVERPASS_URL:
+      validated.TOUR_PLANNER_OVERPASS_URL ?? 'https://overpass-api.de/api/interpreter',
+    TOUR_PLANNER_NOMINATIM_URL:
+      validated.TOUR_PLANNER_NOMINATIM_URL ?? 'https://nominatim.openstreetmap.org',
   };
 }

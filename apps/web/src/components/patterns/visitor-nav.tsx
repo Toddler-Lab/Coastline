@@ -37,7 +37,9 @@ export const VISITOR_NAV: Array<{
       path.startsWith('/sunbeds') ||
       path.startsWith('/rides') ||
       path.startsWith('/activities') ||
-      path.startsWith('/photographers'),
+      path.startsWith('/photographers') ||
+      path.startsWith('/planner') ||
+      path.startsWith('/routes'),
   },
   {
     href: '/saved',

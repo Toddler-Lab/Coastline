@@ -9,6 +9,7 @@ import type { Actor } from '../../common/auth/actor';
 import { CurrentActor } from '../../common/auth/current-actor.decorator';
 import { Idempotent } from '../../common/idempotency/idempotent.decorator';
 import {
+  AttachRideRouteDto,
   CounterRideBidDto,
   CreateRideQuoteRequestDto,
   CreateRideVehicleOfferDto,
@@ -81,6 +82,15 @@ export class RidesController {
   @Get('jobs/me')
   async listMyJobs(@CurrentActor() actor: Actor): Promise<{ data: RideJobDto[] }> {
     return { data: await this.service.listMyJobs(actor) };
+  }
+
+  @Post('jobs/:ref/attach-route')
+  async attachRouteToJob(
+    @CurrentActor() actor: Actor,
+    @Param('ref') ref: string,
+    @Body() dto: AttachRideRouteDto,
+  ): Promise<{ data: RideJobDto }> {
+    return { data: await this.service.attachRouteToJob(actor, ref, dto) };
   }
 
   @Post('jobs/:ref/settle')

@@ -82,6 +82,16 @@ export async function settleRideJob(
   });
 }
 
+export async function attachRouteToRideJob(
+  ref: string,
+  tourRouteId: string,
+): Promise<RideJobDto> {
+  return clientApi<RideJobDto>(`/rides/jobs/${ref}/attach-route`, {
+    method: 'POST',
+    body: JSON.stringify({ tourRouteId }),
+  });
+}
+
 // Provider Workspace APIs
 export async function listProviderRideRequests(): Promise<RideQuoteRequestDto[]> {
   return clientApi<RideQuoteRequestDto[]>('/provider/rides/requests');
