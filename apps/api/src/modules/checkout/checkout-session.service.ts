@@ -83,8 +83,8 @@ export class CheckoutSessionService {
           await this.orders.createOrder(
             actor,
             await this.quotes.parse(CreateOrderDto, raw),
-            requestId,
             hold,
+            requestId,
           )
         ).publicRef;
         break;
@@ -93,8 +93,8 @@ export class CheckoutSessionService {
           await this.hotels.createHotelBooking(
             actor,
             await this.quotes.parse(CreateHotelOrderDto, raw),
-            requestId,
             hold,
+            requestId,
           )
         ).publicRef;
         break;
@@ -103,8 +103,8 @@ export class CheckoutSessionService {
           await this.reservations.create(
             actor,
             await this.quotes.parse(CreateReservationDto, raw),
-            requestId,
             hold,
+            requestId,
           )
         ).publicRef;
         break;
@@ -113,8 +113,8 @@ export class CheckoutSessionService {
           await this.food.createFoodOrder(
             actor,
             await this.quotes.parse(CreateFoodOrderDto, raw),
-            requestId,
             hold,
+            requestId,
           )
         ).publicRef;
         break;

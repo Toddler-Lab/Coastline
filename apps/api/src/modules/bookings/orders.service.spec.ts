@@ -97,9 +97,13 @@ describe('OrdersService (unit)', () => {
   describe('createOrder', () => {
     it('rejects booking if actor is admin', async () => {
       await expect(
-        service.createOrder(adminActor, {
-          items: [{ sunbedId: 'bed-1', startsAt: '2026-11-11T10:00:00.000Z', hours: 1 }],
-        }),
+        service.createOrder(
+          adminActor,
+          {
+            items: [{ sunbedId: 'bed-1', startsAt: '2026-11-11T10:00:00.000Z', hours: 1 }],
+          },
+          { expiresAt: new Date(Date.now() + 10 * 60_000) },
+        ),
       ).rejects.toThrow(
         /^Admins cannot place tourist bookings. Switch to a visitor account to book.$/,
       );
@@ -112,12 +116,16 @@ describe('OrdersService (unit)', () => {
         hours: 1,
       }));
 
-      await expect(service.createOrder(touristActor, { items })).rejects.toThrow(
-        /at most 6 sunbeds/,
-      );
+      await expect(
+        service.createOrder(
+          touristActor,
+          { items },
+          { expiresAt: new Date(Date.now() + 10 * 60_000) },
+        ),
+      ).rejects.toThrow(/at most 6 sunbeds/);
     });
 
-    it('creates a confirmed order with calculation, ticket and audit', async () => {
+    it('holds a priced order for checkout without charging or issuing a ticket', async () => {
       const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
       const tomorrowKey = dhakaDateKey(tomorrow);
       const startsAt = dhakaHourToUtc(tomorrowKey, 10).toISOString();
@@ -143,7 +151,8 @@ describe('OrdersService (unit)', () => {
         id: 'order-1',
         publicRef: 'BK-20261111-A1B2',
         touristId: touristActor.id,
-        status: 'CONFIRMED',
+        status: 'PENDING_PAYMENT',
+        holdExpiresAt: new Date(Date.now() + 10 * 60_000),
         subtotalMinor: 20000,
         totalMinor: 20000,
         currency: 'BDT',
@@ -175,27 +184,32 @@ describe('OrdersService (unit)', () => {
 
       prisma.order.create = vi.fn().mockResolvedValue(mockCreatedOrder);
 
-      const result = await service.createOrder(touristActor, {
-        items: [{ sunbedId: 'bed-1', startsAt, hours: 2 }],
-        paymentMethod: 'NAGAD',
-      });
+      const hold = { expiresAt: new Date(Date.now() + 10 * 60_000) };
+      const result = await service.createOrder(
+        touristActor,
+        { items: [{ sunbedId: 'bed-1', startsAt, hours: 2 }] },
+        hold,
+      );
 
-      expect(result.status).toBe('CONFIRMED');
-      expect(result.totalMinor).toBe(20000);
-      expect(result.ticket).not.toBeNull();
-      expect(audit.record).toHaveBeenCalled();
-      // The charge goes through the payment port, inside the same transaction.
-      expect(prisma.payment.create).toHaveBeenCalledTimes(1);
-      expect(result.payments).toEqual([
+      expect(prisma.order.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          type: 'CHARGE',
-          provider: 'SANDBOX',
-          method: 'NAGAD',
-          status: 'SUCCEEDED',
-          amountMinor: 20000,
-          externalRef: expect.stringMatching(/^SBX-BK-\d{8}-[0-9A-F]{4}$/),
+          data: expect.objectContaining({
+            status: 'PENDING_PAYMENT',
+            holdExpiresAt: hold.expiresAt,
+            totalMinor: 20000,
+          }),
         }),
-      ]);
+      );
+      expect(result.status).toBe('PENDING_PAYMENT');
+      expect(result.totalMinor).toBe(20000);
+      // No ticket and no charge until checkout is paid.
+      expect(result.ticket).toBeNull();
+      expect(prisma.payment.create).not.toHaveBeenCalled();
+      expect(result.payments).toEqual([]);
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'order.held' }),
+        expect.anything(),
+      );
     });
   });
 

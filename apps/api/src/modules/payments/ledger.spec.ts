@@ -13,6 +13,7 @@ import {
   createTestApp,
   testDbReady,
 } from '../../common/testing/integration-fixture';
+import { bookThroughCheckout } from '../../common/testing/checkout-booking';
 import { dhakaDateKey, dhakaHourToUtc } from '../../common/time/dhaka';
 import { reseedTestDatabase } from '../catalogue/testing/test-database';
 import { PaymentAccountingService } from './payment-accounting.service';
@@ -80,16 +81,14 @@ describeDb('commission and ledger (WP-10)', () => {
   }, TIMEOUT);
 
   const startsAt = () => dhakaHourToUtc(dayKey(1), 10).toISOString();
-  const book = (sunbedIds: string[], key?: string) => {
-    const req = request(app.getHttpServer())
-      .post(`${API}/orders`)
-      .set(auth(TEST_USERS.tourist))
-      .send({
-        items: sunbedIds.map((sunbedId) => ({ sunbedId, startsAt: startsAt(), hours: 2 })),
-        paymentMethod: 'BKASH',
-      });
-    return key ? req.set('Idempotency-Key', key) : req;
-  };
+  const book = (sunbedIds: string[], key?: string) =>
+    bookThroughCheckout(
+      app,
+      TEST_USERS.tourist,
+      'sunbed',
+      { items: sunbedIds.map((sunbedId) => ({ sunbedId, startsAt: startsAt(), hours: 2 })) },
+      { method: 'BKASH', idempotencyKey: key },
+    );
 
   const orderId = async (ref: string) =>
     (await prisma.order.findUniqueOrThrow({ where: { publicRef: ref } })).id;

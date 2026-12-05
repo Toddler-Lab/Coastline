@@ -11,6 +11,7 @@ import {
   createTestApp,
   testDbReady,
 } from '../../common/testing/integration-fixture';
+import { bookThroughCheckout } from '../../common/testing/checkout-booking';
 import { dhakaDateKey, dhakaHourToUtc } from '../../common/time/dhaka';
 import { reseedTestDatabase } from '../catalogue/testing/test-database';
 import { DecliningPaymentProvider } from '../payments/testing/declining-payment.provider';
@@ -61,10 +62,7 @@ describeDb('checkout: hold, gateway, confirm, expire (WP-10)', () => {
     user: string = TEST_USERS.tourist,
   ) => http().post(`${API}/payments/sandbox/${externalRef}/${outcome}`).set(auth(user));
   const bookDirect = (user: string) =>
-    http()
-      .post(`${API}/orders`)
-      .set(auth(user))
-      .send({ ...sunbedRequest(), paymentMethod: 'CARD' });
+    bookThroughCheckout(app, user, 'sunbed', { ...sunbedRequest() }, { method: 'CARD' });
 
   it(
     'holds the bed without charging, and keeps the hold out of every list',

@@ -14,6 +14,7 @@ import {
   createTestApp,
   testDbReady,
 } from '../../../common/testing/integration-fixture';
+import { type BookingOptions, bookThroughCheckout } from '../../../common/testing/checkout-booking';
 import { AuditActions } from '../../audit/audit.actions';
 import { reseedTestDatabase } from '../../catalogue/testing/test-database';
 import {
@@ -50,17 +51,24 @@ describeDb('dining table reservations', () => {
 
   const http = () => request(app.getHttpServer());
 
-  const reserve = (user: string | null, extra: Record<string, unknown> = {}) => {
-    const req = http().post(`${API}/dining/reservations`);
-    if (user) req.set(auth(user));
-    return req.send({
-      tableId: RES_TABLES.mainT1.id,
-      startsAt: dhakaAt(2, 12),
-      hours: 2,
-      partySize: 3,
-      ...extra,
-    });
-  };
+  const reserve = (
+    user: string | null,
+    extra: Record<string, unknown> = {},
+    options: BookingOptions = {},
+  ) =>
+    bookThroughCheckout(
+      app,
+      user,
+      'table',
+      {
+        tableId: RES_TABLES.mainT1.id,
+        startsAt: dhakaAt(2, 12),
+        hours: 2,
+        partySize: 3,
+        ...extra,
+      },
+      options,
+    );
 
   const placed = async (extra: Record<string, unknown> = {}, user: string = TEST_USERS.tourist) =>
     (await reserve(user, extra).expect(201)).body.data as ReservationDto;
@@ -154,10 +162,12 @@ describeDb('dining table reservations', () => {
   /* Create ------------------------------------------------------------------ */
 
   describe('create', () => {
-    it('snapshots names, deposit and currency, takes one mock deposit and audits', async () => {
-      const res = await reserve(TEST_USERS.tourist, { note: '  window seat  ' })
-        .set('x-request-id', 'req-res-1')
-        .expect(201);
+    it('snapshots names, deposit and currency, takes one sandbox deposit and audits', async () => {
+      const res = await reserve(
+        TEST_USERS.tourist,
+        { note: '  window seat  ' },
+        { method: 'NAGAD', requestId: 'req-res-1' },
+      ).expect(201);
       const r = res.body.data as ReservationDto;
       expect(r.publicRef).toMatch(new RegExp(`^RS-${dayKey(2).replace(/-/g, '')}-[0-9A-F]{4}$`));
       expect(r).toMatchObject({
@@ -179,9 +189,10 @@ describeDb('dining table reservations', () => {
       expect(r.payments[0]).toMatchObject({
         type: 'CHARGE',
         provider: 'SANDBOX',
-        method: null,
+        method: 'NAGAD',
+        status: 'SUCCEEDED',
         amountMinor: MAIN_DEPOSIT_MINOR,
-        externalRef: `SBX-${r.publicRef}`,
+        externalRef: `SBX-${r.publicRef}-P1`,
       });
       expect(r.ticket?.code).toBe(r.publicRef);
       expect(r.ticket?.payload).toMatch(new RegExp(`^COASTLINE:${r.publicRef}:[0-9A-F]{16}$`));
@@ -195,10 +206,16 @@ describeDb('dining table reservations', () => {
         [dhakaAt(2, 13), true],
       ]);
 
-      const audit = await prisma.auditEvent.findMany({ where: { entityId: r.id } });
-      expect(audit).toHaveLength(1);
+      // Held by checkout, then paid on the gateway.
+      const audit = await prisma.auditEvent.findMany({
+        where: { entityId: r.id },
+        orderBy: { createdAt: 'asc' },
+      });
+      expect(audit.map((event) => event.action)).toEqual([
+        AuditActions.RESERVATION_HELD,
+        AuditActions.RESERVATION_PAID,
+      ]);
       expect(audit[0]).toMatchObject({
-        action: AuditActions.RESERVATION_PLACED,
         actorUserId: TEST_USERS.tourist,
         entityType: 'table_reservation',
         requestId: 'req-res-1',

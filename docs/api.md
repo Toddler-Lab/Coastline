@@ -34,9 +34,9 @@ where they differ, this table is what runs today.
 | Listings & search | `GET /listings`, `GET /listings/{slugOrId}`, `GET /providers/{publicId}`, `GET /search`, `GET /nearby` |
 | Media | `POST /media` (image upload, rate-limited per user), `GET /media/{id}` |
 | Sunbeds | `GET /beach-points?date=&destination=`, `GET /beach-points/{code}?date=` |
-| Sunbed orders | `POST /orders`, `GET /orders`, `GET /orders/me`, `GET /orders/{ref}`, `POST /orders/{ref}/cancel` |
-| Hotels | `GET /hotels?destination=&spot=`, `GET /hotels/{slug}`, `POST /hotels/bookings` |
-| Dining | `GET /dining/venues?destination=&spot=&kind=&beachPointCode=&reservable=&delivers=`, `GET /dining/venues/{code}`, `GET /dining/venues/{code}/availability?date=`, `POST /dining/reservations`, `GET /dining/reservations/me`, `GET /dining/reservations/{ref}`, `POST /dining/reservations/{ref}/cancel`, `GET /dining/delivery/beds`, `POST /dining/food-orders`, `GET /dining/food-orders/me`, `GET /dining/food-orders/{ref}`, `POST /dining/food-orders/{ref}/cancel` |
+| Sunbed orders | `GET /orders`, `GET /orders/me`, `GET /orders/{ref}`, `POST /orders/{ref}/cancel` |
+| Hotels | `GET /hotels?destination=&spot=`, `GET /hotels/{slug}` |
+| Dining | `GET /dining/venues?destination=&spot=&kind=&beachPointCode=&reservable=&delivers=`, `GET /dining/venues/{code}`, `GET /dining/venues/{code}/availability?date=`, `GET /dining/reservations/me`, `GET /dining/reservations/{ref}`, `POST /dining/reservations/{ref}/cancel`, `GET /dining/delivery/beds`, `GET /dining/food-orders/me`, `GET /dining/food-orders/{ref}`, `POST /dining/food-orders/{ref}/cancel` |
 | Offerings (activities, boats, tours, tickets) | `GET /listings/{slugOrId}/availability`, `POST /bookings`, `POST /bookings/{publicRef}/pay`, `POST /bookings/{publicRef}/cancel`, `GET /bookings/me`, `GET /bookings/{publicRef}` |
 | Photographers | `GET /photographers`, `GET /photographers/{publicId}`, `POST /photographers/{publicId}/book`, `POST /quote-requests`, `GET /quote-requests/me`, `GET /quote-requests/{ref}`, `POST /quote-requests/{ref}/cancel`, `POST /bids/{id}/counter`, `POST /bids/{id}/accept`, `GET /photo-jobs/me`, `GET /photo-jobs/{ref}`, `POST /photo-jobs/{ref}/selection\|dispute\|review\|messages` |
 | Rides | `POST /rides/requests`, `GET /rides/requests/me`, `POST /rides/requests/{ref}/cancel`, `POST /rides/bids/{bidId}/counter`, `POST /rides/bids/{bidId}/accept`, `POST /rides/offers`, `GET /rides/offers/me`, `GET /rides/jobs/me`, `POST /rides/jobs/{ref}/attach-route`, `POST /rides/jobs/{ref}/settle` (see [rides.md](rides.md)) |
@@ -49,12 +49,13 @@ where they differ, this table is what runs today.
 | Admin (operational console) | `GET /admin/platform-overview`; places: `GET/POST /admin/destinations`, `GET /admin/destinations/{idOrSlug}`, `PATCH /admin/destinations/{id}`, `POST /admin/destinations/{id}/spots`, `POST /admin/destinations/{id}/spots/reorder`, `PATCH /admin/spots/{id}`, `POST /admin/destinations/{id}/emergency-contacts`, `PATCH/DELETE /admin/emergency-contacts/{id}`, `GET/POST /admin/alerts`, `POST /admin/alerts/{id}/end`; providers: `GET /admin/providers`, `GET /admin/providers/{id}`, `POST /admin/providers/{id}/decision\|service-types\|members`, `DELETE /admin/providers/{id}/members/{userId}`; listings: `GET /admin/listings`, `GET /admin/listings/{id}`, `POST /admin/listings/{id}/decision`, `GET /admin/revisions`, `POST /admin/revisions/{id}/decision`; bookings: `GET /admin/bookings`, `POST /admin/bookings/{engine}/{ref}/check-in\|cancel`, `POST /admin/jobs/{ref}/resolve-dispute`, `POST /admin/photographers/sweep-timeouts`; platform: `GET /admin/users`, `PATCH /admin/users/{id}/role\|status`, `POST /admin/desk-assignments`, `DELETE /admin/desk-assignments/{id}`, `GET/PATCH /admin/settings`, `GET /admin/audit-events`; finance: `GET/POST /admin/commission-rules` (`?listingType=&providerId=&includeClosed=`), `GET /admin/ledger?providerId=&sourceId=&cursor=&limit=`, `GET /admin/ledger/balances`; legacy: `GET /admin/overview`, `GET /admin/beach-points`, `GET /admin/orders`, `POST /admin/orders/{ref}/cancel\|check-in`, `POST /admin/tickets/validate`, `/admin/dining/*` |
 | Health | `GET /health/live`, `GET /health/ready` |
 
-Transition (WP-10): every engine the web app books (sunbeds, stays, tables, food orders) now holds
-through `POST /checkout` and pays through `POST /checkout/{ref}/pay` and the gateway result. `POST /checkout`
-takes the engine's create request (without `paymentMethod`) rather than `{ kind, ref }` of an
-existing booking, so a hold and its booking are one step. `POST /orders`,
-`POST /hotels/bookings`, `POST /dining/reservations` and `POST /dining/food-orders` still charge at
-once for older clients and the test suites; retiring that path is the next step.
+Checkout (WP-10): sunbeds, stays, tables and food orders are booked only through `POST /checkout`
+(hold) and paid through `POST /checkout/{ref}/pay` and the gateway result. `POST /checkout` takes
+the engine's create request rather than `{ kind, ref }` of an existing booking, so a hold and its
+booking are one step; the request carries no `paymentMethod` (400), which is chosen at pay. The
+pay-at-once create endpoints `POST /orders`, `POST /hotels/bookings`, `POST /dining/reservations`
+and `POST /dining/food-orders` were removed on 2026-12-06. Photographer and ride deposits and
+offering bookings still charge on their own endpoints.
 Old `/admin/dining/*` routes stay until the web app no longer uses them.
 
 ## 3. Public

@@ -24,10 +24,10 @@ export const CHECKOUT_HOLD_MINUTES = 10;
  * request. The server prices it; nothing is charged until `pay`.
  */
 export type CreateCheckoutRequest =
-  | { kind: 'sunbed'; request: Omit<CreateOrderRequest, 'paymentMethod'> }
-  | { kind: 'stay'; request: Omit<CreateHotelBookingItem, 'paymentMethod'> }
-  | { kind: 'table'; request: Omit<CreateReservationRequest, 'paymentMethod'> }
-  | { kind: 'food'; request: Omit<CreateFoodOrderRequest, 'paymentMethod'> };
+  | { kind: 'sunbed'; request: CreateOrderRequest }
+  | { kind: 'stay'; request: CreateHotelBookingItem }
+  | { kind: 'table'; request: CreateReservationRequest }
+  | { kind: 'food'; request: CreateFoodOrderRequest };
 
 /**
  * Where a checkout stands, the same for every engine. CONFIRMED covers every

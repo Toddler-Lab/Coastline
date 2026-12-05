@@ -10,6 +10,7 @@ import {
   createTestApp,
   testDbReady,
 } from '../../common/testing/integration-fixture';
+import { bookThroughCheckout } from '../../common/testing/checkout-booking';
 import { dhakaDateKey } from '../../common/time/dhaka';
 import { reseedTestDatabase } from '../catalogue/testing/test-database';
 
@@ -39,9 +40,7 @@ describeDb('hotel bookings', () => {
   });
 
   const book = (user: string | null, extra: Record<string, unknown> = {}) => {
-    const req = request(app.getHttpServer()).post(`${API}/hotels/bookings`);
-    if (user) req.set(auth(user));
-    return req.send({
+    return bookThroughCheckout(app, user, 'stay', {
       hotelId: hotel.id,
       roomTypeId: hotel.roomTypes[0].id,
       checkInDate: day(3),
@@ -247,11 +246,9 @@ describeDb('hotel bookings', () => {
   it('sunbed bookings are unaffected: sunbed cancel still releases slots', async () => {
     const bed = await prisma.sunbed.findFirstOrThrow({ orderBy: { code: 'asc' } });
     const start = new Date(Date.parse(`${day(2)}T00:00:00.000Z`) + 4 * 3_600_000); // 10:00 Dhaka
-    const created = await request(app.getHttpServer())
-      .post(`${API}/orders`)
-      .set(auth(TEST_USERS.tourist))
-      .send({ items: [{ sunbedId: bed.id, startsAt: start.toISOString(), hours: 2 }] })
-      .expect(201);
+    const created = await bookThroughCheckout(app, TEST_USERS.tourist, 'sunbed', {
+      items: [{ sunbedId: bed.id, startsAt: start.toISOString(), hours: 2 }],
+    }).expect(201);
     const ref = created.body.data.publicRef as string;
     await request(app.getHttpServer())
       .post(`${API}/orders/${ref}/cancel`)

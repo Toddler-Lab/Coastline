@@ -10,6 +10,7 @@ import {
   createTestApp,
   testDbReady,
 } from '../../common/testing/integration-fixture';
+import { bookThroughCheckout } from '../../common/testing/checkout-booking';
 import { dhakaDateKey, dhakaHourToUtc } from '../../common/time/dhaka';
 import { reseedTestDatabase } from '../catalogue/testing/test-database';
 import {
@@ -87,10 +88,7 @@ describeDb('checkout for tables (deposit) and food orders (WP-10)', () => {
     ).body.data as CheckoutDto;
   };
   const directReserve = (user: string) =>
-    http()
-      .post(`${API}/dining/reservations`)
-      .set(auth(user))
-      .send({ ...tableRequest(), paymentMethod: 'CARD' });
+    bookThroughCheckout(app, user, 'table', { ...tableRequest() }, { method: 'CARD' });
 
   it(
     'holds a table while its deposit is paid, then confirms it',

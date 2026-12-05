@@ -173,6 +173,9 @@ or SSLCommerz integration) is a separate, reviewed change. Every payment-creatin
    `reservation.expired` or `food_order.expired`. Each engine implements the same small interface
    (`checkout-engines.ts`): find, lock, confirm, due holds, expire.
 
+Checkout is the only way to book these four engines: their pay-at-once create endpoints were
+removed, and a booking request never carries a payment method.
+
 The sandbox gateway screen is the web checkout's gateway step; its Approve and Decline call
 `/payments/sandbox/{externalRef}/approve|decline`, which answer 404 under any other adapter.
 

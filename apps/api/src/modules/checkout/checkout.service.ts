@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { plainToInstance, type ClassConstructor } from 'class-transformer';
-import { validate } from 'class-validator';
+import { validate, type ValidationError } from 'class-validator';
 import type { CheckoutQuoteDto, CheckoutQuoteLineDto } from '@coastline/api-contracts';
 import { MAX_BEDS_PER_ORDER, MAX_HOURS_PER_ITEM } from '@coastline/api-contracts';
 import { notFound, unprocessable, validation } from '../../common/errors/api-errors';
@@ -16,6 +16,17 @@ export type QuoteKind = 'sunbed' | 'stay' | 'table' | 'food' | 'activity';
 
 function taka(minor: number): string {
   return `Tk ${(minor / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+}
+
+/** `items.0.hours must not be greater than 4`, as Nest's ValidationPipe words it. */
+function flattenErrors(errors: ValidationError[], parentPath = ''): string[] {
+  return errors.flatMap((error) => {
+    const path = parentPath ? `${parentPath}.${error.property}` : error.property;
+    const own = Object.values(error.constraints ?? {}).map((message) =>
+      parentPath ? `${parentPath}.${message}` : message,
+    );
+    return [...own, ...flattenErrors(error.children ?? [], path)];
+  });
 }
 
 function plural(count: number, word: string): string {
@@ -84,10 +95,8 @@ export class CheckoutService {
     const instance = plainToInstance(type, raw);
     const errors = await validate(instance, { whitelist: true, forbidNonWhitelisted: true });
     if (errors.length > 0) {
-      const messages = errors.flatMap((error) =>
-        Object.values(error.constraints ?? { [error.property]: 'is not valid' }),
-      );
-      throw validation('The booking could not be validated.', messages);
+      // Same message and details as the global ValidationPipe, nested paths included.
+      throw validation('The request could not be validated.', flattenErrors(errors));
     }
     return instance;
   }

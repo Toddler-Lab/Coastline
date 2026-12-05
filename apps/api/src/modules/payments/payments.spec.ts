@@ -2,7 +2,13 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import '../catalogue/testing/test-bootstrap';
-import type { OrderDto, PaymentDto, PaymentMethodDto } from '@coastline/api-contracts';
+import type {
+  CheckoutDto,
+  OrderDto,
+  PaymentDto,
+  PaymentMethod,
+  PaymentMethodDto,
+} from '@coastline/api-contracts';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import {
   TEST_BEDS,
@@ -11,6 +17,7 @@ import {
   createTestApp,
   testDbReady,
 } from '../../common/testing/integration-fixture';
+import { bookThroughCheckout } from '../../common/testing/checkout-booking';
 import { dhakaDateKey, dhakaHourToUtc } from '../../common/time/dhaka';
 import { reseedTestDatabase } from '../catalogue/testing/test-database';
 
@@ -56,11 +63,13 @@ describeDb('payments (sandbox adapter)', () => {
 
   const http = () => request(app.getHttpServer());
   const startsAt = () => dhakaHourToUtc(dayKey(1), 10).toISOString();
-  const book = (body: Record<string, unknown>) =>
-    http()
-      .post(`${API}/orders`)
-      .set(auth(TEST_USERS.tourist))
-      .send({ items: [{ sunbedId: TEST_BEDS.kol001, startsAt: startsAt(), hours: 2 }], ...body });
+  const sunbedRequest = () => ({
+    items: [{ sunbedId: TEST_BEDS.kol001, startsAt: startsAt(), hours: 2 }],
+  });
+  const book = (method: PaymentMethod) =>
+    bookThroughCheckout(app, TEST_USERS.tourist, 'sunbed', sunbedRequest(), { method });
+  const hold = (request: object) =>
+    http().post(`${API}/checkout`).set(auth(TEST_USERS.tourist)).send({ kind: 'sunbed', request });
 
   it('GET /payments/methods lists the checkout methods without signing in', async () => {
     const res = await http().get(`${API}/payments/methods`).expect(200);
@@ -76,7 +85,7 @@ describeDb('payments (sandbox adapter)', () => {
   it.each(['BKASH', 'NAGAD', 'CARD'] as const)(
     'records a %s charge with the server-chosen provider',
     async (method) => {
-      const order = (await book({ paymentMethod: method }).expect(201)).body.data as OrderDto;
+      const order = (await book(method).expect(201)).body.data as OrderDto;
       expect(order.payments).toHaveLength(1);
       const payment = order.payments[0];
       expect(payment).toMatchObject({
@@ -85,7 +94,7 @@ describeDb('payments (sandbox adapter)', () => {
         method,
         status: 'SUCCEEDED',
         amountMinor: order.totalMinor,
-        externalRef: `SBX-${order.publicRef}`,
+        externalRef: `SBX-${order.publicRef}-P1`,
       });
       expect(Object.keys(payment).sort()).toEqual(PAYMENT_FIELDS);
 
@@ -94,27 +103,29 @@ describeDb('payments (sandbox adapter)', () => {
     },
   );
 
-  it('accepts the legacy value MOCK and an absent method, storing method null', async () => {
-    const legacy = (await book({ paymentMethod: 'MOCK' }).expect(201)).body.data as OrderDto;
-    expect(legacy.payments[0]).toMatchObject({ provider: 'SANDBOX', method: null });
-
-    await prisma.bookingSlot.updateMany({ data: { isActive: false } });
-    const absent = (await book({}).expect(201)).body.data as OrderDto;
-    expect(absent.payments[0]).toMatchObject({ provider: 'SANDBOX', method: null });
-  });
-
-  it('rejects an unknown method, a client-chosen provider and any credential field with 400', async () => {
-    await book({ paymentMethod: 'PAYPAL' }).expect(400);
-    await book({ paymentMethod: 'BKASH', provider: 'SANDBOX' }).expect(400);
+  it('takes no method, provider or credential with the booking, only a real method at pay', async () => {
+    // The hold never carries payment details: the method is chosen when paying.
+    await hold({ ...sunbedRequest(), paymentMethod: 'BKASH' }).expect(400);
+    await hold({ ...sunbedRequest(), provider: 'SANDBOX' }).expect(400);
     for (const field of ['cardNumber', 'cvv', 'pin', 'otp']) {
-      await book({ paymentMethod: 'CARD', [field]: '4111111111111111' }).expect(400);
+      await hold({ ...sunbedRequest(), [field]: '4111111111111111' }).expect(400);
     }
     expect(await prisma.order.count()).toBe(0);
+
+    const { ref } = (await hold(sunbedRequest()).expect(201)).body.data as CheckoutDto;
+    const pay = (body: object) =>
+      http().post(`${API}/checkout/${ref}/pay`).set(auth(TEST_USERS.tourist)).send(body);
+    await pay({ method: 'MOCK' }).expect(400);
+    await pay({ method: 'PAYPAL' }).expect(400);
+    await pay({ method: 'BKASH', provider: 'SANDBOX' }).expect(400);
+    for (const field of ['cardNumber', 'cvv', 'pin', 'otp']) {
+      await pay({ method: 'CARD', [field]: '4111111111111111' }).expect(400);
+    }
     expect(await prisma.payment.count()).toBe(0);
   });
 
   it('refunds by reversal to the charged method on cancellation', async () => {
-    const order = (await book({ paymentMethod: 'NAGAD' }).expect(201)).body.data as OrderDto;
+    const order = (await book('NAGAD').expect(201)).body.data as OrderDto;
     const cancelled = (
       await http()
         .post(`${API}/orders/${order.publicRef}/cancel`)
