@@ -99,6 +99,20 @@ class EnvironmentVariables {
   @IsString()
   TICKET_SECRET?: string;
 
+  /** HMAC key for lost-and-found verification answers. Required in production. */
+  @IsOptional()
+  @IsString()
+  @MinLength(16)
+  LOST_FOUND_ANSWER_SECRET?: string;
+
+  /** Days a found item is held (and a lost report stays open) before expiry. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(365)
+  LOST_FOUND_HOLDING_DAYS?: number;
+
   @IsOptional()
   @IsString()
   LOG_LEVEL?: string;
@@ -135,6 +149,10 @@ export function validateEnvironment(config: Record<string, unknown>): Record<str
     throw new Error(
       'PAYMENT_PROVIDER=sandbox confirms bookings without collecting money; set ALLOW_SANDBOX_PAYMENTS=true to allow it in production',
     );
+  }
+
+  if (isProduction && !validated.LOST_FOUND_ANSWER_SECRET) {
+    throw new Error('LOST_FOUND_ANSWER_SECRET must be set in production');
   }
 
   return {

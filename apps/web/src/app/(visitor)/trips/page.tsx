@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CalendarDays, Camera, Flag } from '@/components/ui/icons';
+import { CalendarDays, Camera } from '@/components/ui/icons';
 import { getViewer } from '@/lib/session';
 import { loadTrips } from '@/lib/trips-server';
 import { isUpcoming, type TripItem } from '@/lib/trips';
@@ -9,6 +9,7 @@ import { dhakaDateKey, relativeDateLabel } from '@/lib/format';
 import { EmptyState, Notice } from '@/components/ui/feedback-states';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 import { TripCard } from '@/components/patterns/trip-card';
+import { TripsReports } from '@/components/lost-found/trips-reports';
 
 export const metadata: Metadata = { title: 'Trips' };
 
@@ -146,12 +147,7 @@ export default async function TripsPage({
             body="Photographer and guide requests, with the bids you receive, will appear here once hiring opens."
           />
         ) : (
-          <EmptyState
-            icon={Flag}
-            title="No reports"
-            body="Lost-item reports, claims and problems you report will appear here with their status."
-            action={{ label: 'Get help', href: '/help' }}
-          />
+          <TripsReports userId={viewer.userId} />
         )}
       </div>
     </div>
