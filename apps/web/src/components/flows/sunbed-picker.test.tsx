@@ -153,10 +153,9 @@ describe('SunbedPicker', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /Laboni/i }));
-    expect(replaceMock).toHaveBeenCalledWith(
-      '/d/coxs-bazar/sunbeds?point=lab&date=2099-01-01',
-      { scroll: false },
-    );
+    expect(replaceMock).toHaveBeenCalledWith('/d/coxs-bazar/sunbeds?point=lab&date=2099-01-01', {
+      scroll: false,
+    });
     expect(pushMock).not.toHaveBeenCalled();
 
     const bedCheckbox = screen.getByRole('checkbox', { name: /L-01/i });
@@ -168,6 +167,9 @@ describe('SunbedPicker', () => {
         backHref: '/d/coxs-bazar/sunbeds?point=lab&date=2099-01-01',
       }),
     );
+    // The method is chosen at checkout; POST /checkout refuses one in the request.
+    const [draft] = saveDraftMock.mock.calls[0] as [{ request: { body: object } }];
+    expect(draft.request.body).not.toHaveProperty('paymentMethod');
     expect(pushMock).toHaveBeenCalledWith('/checkout/draft-123');
   });
 

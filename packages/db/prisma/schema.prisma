@@ -76,18 +76,24 @@ enum DiningVenueKind {
   BEACH_STALL
 }
 
+/// PENDING_PAYMENT holds the table until hold_expires_at while the deposit is paid.
 enum ReservationStatus {
+  PENDING_PAYMENT
   CONFIRMED
   CHECKED_IN
   CANCELLED
+  EXPIRED
 }
 
+/// PENDING_PAYMENT is not sent to the kitchen; payment moves it to PLACED.
 enum FoodOrderStatus {
+  PENDING_PAYMENT
   PLACED
   PREPARING
   READY
   DELIVERED
   CANCELLED
+  EXPIRED
 }
 
 // ---------------------------------------------------------------------------
@@ -941,6 +947,7 @@ model TableReservation {
   cancelledById String?           @map("cancelled_by_id") @db.Uuid
   checkedInAt   DateTime?         @map("checked_in_at") @db.Timestamptz(6)
   checkedInById String?           @map("checked_in_by_id") @db.Uuid
+  holdExpiresAt DateTime?         @map("hold_expires_at") @db.Timestamptz(6)
 
   tourist     User        @relation("ReservationTourist", fields: [touristId], references: [id], onDelete: Restrict)
   venue       DiningVenue @relation(fields: [venueId], references: [id], onDelete: Restrict)
@@ -954,6 +961,7 @@ model TableReservation {
   @@index([venueId, startAt])
   @@index([tableId, startAt])
   @@index([status, startAt])
+  @@index([status, holdExpiresAt])
   @@map("table_reservations")
 }
 
@@ -998,6 +1006,7 @@ model FoodOrder {
   cancelReason   String?         @map("cancel_reason")
   cancelledById  String?         @map("cancelled_by_id") @db.Uuid
   updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  holdExpiresAt  DateTime?       @map("hold_expires_at") @db.Timestamptz(6)
 
   tourist     User            @relation("FoodOrderTourist", fields: [touristId], references: [id], onDelete: Restrict)
   venue       DiningVenue     @relation(fields: [venueId], references: [id], onDelete: Restrict)
@@ -1009,6 +1018,7 @@ model FoodOrder {
   @@index([touristId, placedAt])
   @@index([venueId, status, placedAt])
   @@index([orderItemId])
+  @@index([status, holdExpiresAt])
   @@map("food_orders")
 }
 

@@ -143,7 +143,6 @@ export function TableFlow({
           hours,
           partySize: party,
           note: note.trim() || undefined,
-          paymentMethod: 'MOCK',
         },
       },
     });

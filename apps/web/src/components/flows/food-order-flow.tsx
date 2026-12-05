@@ -106,7 +106,6 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
           venueId: venue.id,
           lines: lines.map((item) => ({ menuItemId: item.id, quantity: quantities[item.id] ?? 0 })),
           note: note.trim() || undefined,
-          paymentMethod: 'MOCK',
         },
       },
     });

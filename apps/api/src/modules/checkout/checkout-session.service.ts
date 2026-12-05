@@ -3,65 +3,64 @@ import {
   CHECKOUT_HOLD_MINUTES,
   type CheckoutDto,
   type CheckoutKind,
-  type CheckoutQuoteLineDto,
   type PaymentMethod,
 } from '@coastline/api-contracts';
-import type { HotelBooking, Order, OrderItem, Payment, Prisma } from '@coastline/db';
+import type { Prisma } from '@coastline/db';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, forbidden, notFound, validation } from '../../common/errors/api-errors';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import { AuditActions } from '../audit/audit.actions';
 import { AuditService } from '../audit/audit.service';
 import { CreateOrderDto } from '../bookings/dto/create-order.dto';
 import { serializePayment } from '../bookings/orders.serializer';
 import { OrdersService } from '../bookings/orders.service';
+import { CreateFoodOrderDto } from '../dining/delivery/dto/create-food-order.dto';
+import { FoodOrdersService } from '../dining/delivery/food-orders.service';
+import { CreateReservationDto } from '../dining/reservations/dto/create-reservation.dto';
+import { ReservationsService } from '../dining/reservations/reservations.service';
 import { CreateHotelOrderDto } from '../hotels/dto/create-hotel-order.dto';
 import { HotelsService } from '../hotels/hotels.service';
 import { paymentMethodOptions } from '../payments/payment-methods';
 import { PaymentsService } from '../payments/payments.service';
+import {
+  type CheckoutEngine,
+  FoodOrderCheckoutEngine,
+  type HeldBooking,
+  OrderCheckoutEngine,
+  ReservationCheckoutEngine,
+} from './checkout-engines';
 import { CheckoutService } from './checkout.service';
 
 type Tx = Prisma.TransactionClient;
-type OrderWithParts = Order & {
-  items: OrderItem[];
-  hotelBookings: HotelBooking[];
-  payments: Payment[];
-};
-
-const ORDER_PARTS = {
-  items: { orderBy: { startAt: 'asc' } },
-  hotelBookings: true,
-  payments: { orderBy: { createdAt: 'asc' } },
-} satisfies Prisma.OrderInclude;
-
-function taka(minor: number): string {
-  return `Tk ${(minor / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
-}
-
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? '' : 's'}`;
-}
 
 /**
- * Shared checkout (docs/workflows.md 3 and 6): hold, pay on the gateway,
- * confirm exactly once, or expire and release. Sunbed and stay orders are on
- * it today; their create endpoints still accept an immediate payment until the
- * web app no longer uses that path.
+ * Shared checkout (docs/workflows.md 3 and 6.1.1): hold, pay on the gateway,
+ * confirm exactly once, or expire and release. Sunbeds, stays, tables (their
+ * deposit) and food orders use it; each engine owns its rows and inventory.
  */
 @Injectable()
 export class CheckoutSessionService {
   private readonly logger = new Logger(CheckoutSessionService.name);
+  private readonly engines: CheckoutEngine[] = [
+    new OrderCheckoutEngine(),
+    new ReservationCheckoutEngine(),
+    new FoodOrderCheckoutEngine(),
+  ];
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly quotes: CheckoutService,
     private readonly orders: OrdersService,
     private readonly hotels: HotelsService,
+    private readonly reservations: ReservationsService,
+    private readonly food: FoodOrdersService,
     private readonly payments: PaymentsService,
     private readonly audit: AuditService,
   ) {}
 
-  /** Holds the booking for {@link CHECKOUT_HOLD_MINUTES}; nothing is charged. */
+  /**
+   * Holds the booking for {@link CHECKOUT_HOLD_MINUTES}; nothing is charged. A
+   * table with no deposit has nothing to pay and is confirmed at once.
+   */
   async create(
     actor: Actor,
     kind: CheckoutKind,
@@ -77,30 +76,56 @@ export class CheckoutSessionService {
       ]);
     }
     const hold = { expiresAt: new Date(Date.now() + CHECKOUT_HOLD_MINUTES * 60_000) };
-    const order =
-      kind === 'sunbed'
-        ? await this.orders.createOrder(
+    let ref: string;
+    switch (kind) {
+      case 'sunbed':
+        ref = (
+          await this.orders.createOrder(
             actor,
             await this.quotes.parse(CreateOrderDto, raw),
             requestId,
             hold,
           )
-        : await this.hotels.createHotelBooking(
+        ).publicRef;
+        break;
+      case 'stay':
+        ref = (
+          await this.hotels.createHotelBooking(
             actor,
             await this.quotes.parse(CreateHotelOrderDto, raw),
             requestId,
             hold,
-          );
-    return this.get(actor, order.publicRef);
+          )
+        ).publicRef;
+        break;
+      case 'table':
+        ref = (
+          await this.reservations.create(
+            actor,
+            await this.quotes.parse(CreateReservationDto, raw),
+            requestId,
+            hold,
+          )
+        ).publicRef;
+        break;
+      case 'food':
+        ref = (
+          await this.food.createFoodOrder(
+            actor,
+            await this.quotes.parse(CreateFoodOrderDto, raw),
+            requestId,
+            hold,
+          )
+        ).publicRef;
+        break;
+    }
+    return this.get(actor, ref);
   }
 
   async get(actor: Actor, ref: string): Promise<CheckoutDto> {
-    const order = await this.prisma.order.findFirst({
-      where: { publicRef: ref, touristId: actor.id },
-      include: ORDER_PARTS,
-    });
-    if (!order) throw notFound('Checkout not found.');
-    return this.toDto(order);
+    const held = await this.engineFor(ref).find(this.prisma, actor.id, ref);
+    if (!held) throw notFound('Checkout not found.');
+    return this.toDto(held);
   }
 
   /**
@@ -108,22 +133,23 @@ export class CheckoutSessionService {
    * same method resumes the open charge; another method replaces it.
    */
   async pay(actor: Actor, ref: string, method: PaymentMethod): Promise<CheckoutDto> {
+    const engine = this.engineFor(ref);
     await this.prisma.$transaction(async (tx) => {
-      const order = await this.lockOwnOrder(tx, actor, ref);
-      if (order.status === 'CONFIRMED') return;
-      this.assertHeld(order);
+      const held = await this.lock(tx, engine, actor, ref);
+      if (held.status === 'CONFIRMED') return;
+      this.assertHeld(held);
 
-      const open = order.payments.find((p) => p.type === 'CHARGE' && p.status === 'PENDING');
+      const open = held.payments.find((p) => p.type === 'CHARGE' && p.status === 'PENDING');
       if (open && open.method === method) return;
       if (open) await this.payments.settleCharge(tx, open.id, 'FAILED');
 
-      const attempt = order.payments.filter((p) => p.type === 'CHARGE').length + 1;
+      const attempt = held.payments.filter((p) => p.type === 'CHARGE').length + 1;
       await this.payments.beginCharge(tx, {
-        target: { orderId: order.id },
-        amountMinor: order.totalMinor,
-        currency: order.currency.trim(),
+        target: held.target,
+        amountMinor: held.amountMinor,
+        currency: held.currency,
         method,
-        reference: `${order.publicRef}-P${attempt}`,
+        reference: `${held.ref}-P${attempt}`,
       });
     });
     return this.get(actor, ref);
@@ -143,24 +169,32 @@ export class CheckoutSessionService {
     }
     const payment = await this.prisma.payment.findUnique({
       where: { externalRef },
-      include: { order: { select: { publicRef: true, touristId: true } } },
+      select: {
+        id: true,
+        order: { select: { publicRef: true, touristId: true } },
+        reservation: { select: { publicRef: true, touristId: true } },
+        foodOrder: { select: { publicRef: true, touristId: true } },
+      },
     });
-    if (!payment?.order || payment.order.touristId !== actor.id) {
+    const parent = payment?.order ?? payment?.reservation ?? payment?.foodOrder;
+    if (!payment || !parent || parent.touristId !== actor.id) {
       throw notFound('Payment not found.');
     }
-    const ref = payment.order.publicRef;
+    const ref = parent.publicRef;
+    const engine = this.engineFor(ref);
 
     const holdLost = await this.prisma.$transaction(async (tx) => {
-      const order = await this.lockOwnOrder(tx, actor, ref);
+      const held = await this.lock(tx, engine, actor, ref);
       if (outcome === 'decline') {
         await this.payments.settleCharge(tx, payment.id, 'FAILED');
         return false;
       }
-      const held =
-        order.status === 'PENDING_PAYMENT' && (order.holdExpiresAt?.getTime() ?? 0) > Date.now();
-      if (!held) {
+      const now = new Date();
+      const holding =
+        held.status === 'PENDING_PAYMENT' && (held.holdExpiresAt?.getTime() ?? 0) > now.getTime();
+      if (!holding) {
         await this.payments.settleCharge(tx, payment.id, 'FAILED');
-        return order.status !== 'CONFIRMED';
+        return held.status !== 'CONFIRMED';
       }
       const { payment: settled, changed } = await this.payments.settleCharge(
         tx,
@@ -169,26 +203,22 @@ export class CheckoutSessionService {
       );
       if (!changed || settled.status !== 'SUCCEEDED') return false;
 
-      // Confirms exactly once: only a held order moves, under the row lock.
-      const confirmed = await tx.order.updateMany({
-        where: { id: order.id, status: 'PENDING_PAYMENT' },
-        data: { status: 'CONFIRMED', holdExpiresAt: null },
-      });
-      if (confirmed.count !== 1) {
-        throw new Error(`Order ${ref} left PENDING_PAYMENT while locked`);
+      // Confirms exactly once: only a held booking moves, under the row lock.
+      if (!(await engine.confirm(tx, held, now))) {
+        throw new Error(`${ref} left PENDING_PAYMENT while locked`);
       }
       await this.audit.record(
         {
           actorUserId: actor.id,
-          action: AuditActions.ORDER_PAID,
-          entityType: order.hotelBookings.length > 0 ? 'hotel_order' : 'order',
-          entityId: order.id,
+          action: engine.paidAction,
+          entityType: held.entityType,
+          entityId: held.id,
           details: {
             publicRef: ref,
             paymentId: settled.id,
             externalRef,
             method: settled.method,
-            totalMinor: settled.amountMinor,
+            amountMinor: settled.amountMinor,
           },
         },
         tx,
@@ -203,113 +233,74 @@ export class CheckoutSessionService {
   }
 
   /**
-   * Releases holds that ran out, in small batches, each exactly once: the
-   * order, its beds or room nights, and any charge still open on the gateway.
+   * Releases holds that ran out, in small batches per engine, each exactly
+   * once: the booking, its inventory and any charge still open on the gateway.
    */
   async expireHolds(now: Date = new Date(), batch = 50): Promise<number> {
-    const due = await this.prisma.order.findMany({
-      where: { status: 'PENDING_PAYMENT', holdExpiresAt: { lte: now } },
-      orderBy: { holdExpiresAt: 'asc' },
-      take: batch,
-      select: { id: true, publicRef: true },
-    });
     let expired = 0;
-    for (const order of due) {
-      const done = await this.prisma.$transaction(async (tx) => {
-        const moved = await tx.order.updateMany({
-          where: { id: order.id, status: 'PENDING_PAYMENT', holdExpiresAt: { lte: now } },
-          data: { status: 'EXPIRED' },
+    for (const engine of this.engines) {
+      for (const due of await engine.dueHolds(this.prisma, now, batch)) {
+        const done = await this.prisma.$transaction(async (tx) => {
+          if (!(await engine.expire(tx, due.id, now))) return false;
+          await this.audit.record(
+            {
+              actorUserId: null,
+              action: engine.expiredAction,
+              entityType: engine.entityType,
+              entityId: due.id,
+              details: { publicRef: due.ref },
+            },
+            tx,
+          );
+          return true;
         });
-        if (moved.count !== 1) return false;
-        await tx.orderItem.updateMany({
-          where: { orderId: order.id },
-          data: { status: 'CANCELLED' },
-        });
-        await tx.bookingSlot.updateMany({
-          where: { orderItem: { orderId: order.id } },
-          data: { isActive: false },
-        });
-        await tx.hotelBooking.updateMany({
-          where: { orderId: order.id },
-          data: { status: 'CANCELLED' },
-        });
-        await tx.hotelRoomNight.updateMany({
-          where: { hotelBooking: { orderId: order.id } },
-          data: { isActive: false },
-        });
-        await tx.payment.updateMany({
-          where: { orderId: order.id, type: 'CHARGE', status: 'PENDING' },
-          data: { status: 'FAILED' },
-        });
-        await this.audit.record(
-          {
-            actorUserId: null,
-            action: AuditActions.ORDER_EXPIRED,
-            entityType: 'order',
-            entityId: order.id,
-            details: { publicRef: order.publicRef },
-          },
-          tx,
-        );
-        return true;
-      });
-      if (done) expired += 1;
+        if (done) expired += 1;
+      }
     }
     if (expired > 0) this.logger.log(`Released ${expired} unpaid checkout hold(s)`);
     return expired;
   }
 
-  private async lockOwnOrder(tx: Tx, actor: Actor, ref: string): Promise<OrderWithParts> {
-    const locked = await tx.$queryRaw<Array<{ id: string }>>`
-      SELECT id FROM orders WHERE public_ref = ${ref} AND tourist_id = ${actor.id}::uuid FOR UPDATE`;
-    if (locked.length === 0) throw notFound('Checkout not found.');
-    return tx.order.findUniqueOrThrow({ where: { id: locked[0]!.id }, include: ORDER_PARTS });
+  private engineFor(ref: string): CheckoutEngine {
+    const engine = this.engines.find((candidate) => candidate.owns(ref));
+    if (!engine) throw notFound('Checkout not found.');
+    return engine;
   }
 
-  private assertHeld(order: Order): void {
-    if (order.status === 'EXPIRED' || (order.holdExpiresAt?.getTime() ?? 0) <= Date.now()) {
+  private async lock(
+    tx: Tx,
+    engine: CheckoutEngine,
+    actor: Actor,
+    ref: string,
+  ): Promise<HeldBooking> {
+    const held = await engine.lock(tx, actor.id, ref);
+    if (!held) throw notFound('Checkout not found.');
+    return held;
+  }
+
+  private assertHeld(held: HeldBooking): void {
+    if (held.status === 'EXPIRED' || (held.holdExpiresAt?.getTime() ?? 0) <= Date.now()) {
       throw conflict('Your hold ended. Choose your booking again.');
     }
-    if (order.status !== 'PENDING_PAYMENT') {
-      throw conflict(`This checkout is ${order.status.toLowerCase()}.`);
+    if (held.status !== 'PENDING_PAYMENT') {
+      throw conflict(`This checkout is ${held.status.toLowerCase()}.`);
     }
   }
 
-  private toDto(order: OrderWithParts): CheckoutDto {
-    const kind: CheckoutKind = order.hotelBookings.length > 0 ? 'stay' : 'sunbed';
-    const lines: CheckoutQuoteLineDto[] =
-      kind === 'stay'
-        ? order.hotelBookings.map((stay) => ({
-            label: `${stay.hotelName} — ${stay.roomTypeName}`,
-            detail: `${plural(stay.nights, 'night')} × ${taka(stay.nightlyPriceMinor)}`,
-            amountMinor: stay.totalMinor,
-          }))
-        : order.items.map((item) => ({
-            label: `Sunbed ${item.sunbedCode}`,
-            detail: `${item.beachPointName} · ${taka(item.unitPriceMinor)} × ${plural(
-              Math.round((item.endAt.getTime() - item.startAt.getTime()) / 3_600_000),
-              'hour',
-            )}`,
-            amountMinor: item.totalMinor,
-          }));
-    const title =
-      kind === 'stay'
-        ? (order.hotelBookings[0]?.hotelName ?? 'Stay')
-        : `${plural(order.items.length, 'sunbed')} at ${order.items[0]?.beachPointName ?? 'the beach'}`;
-    const open = order.payments.find((p) => p.type === 'CHARGE' && p.status === 'PENDING');
-
+  private toDto(held: HeldBooking): CheckoutDto {
+    const open = held.payments.find((p) => p.type === 'CHARGE' && p.status === 'PENDING');
     return {
-      ref: order.publicRef,
-      kind,
-      status: order.status,
-      title,
-      lines,
-      totalMinor: order.totalMinor,
-      currency: order.currency.trim(),
+      ref: held.ref,
+      kind: held.kind,
+      status: held.status,
+      title: held.title,
+      lines: held.lines,
+      totalMinor: held.amountMinor,
+      currency: held.currency,
       holdExpiresAt:
-        order.status === 'PENDING_PAYMENT' ? (order.holdExpiresAt?.toISOString() ?? null) : null,
+        held.status === 'PENDING_PAYMENT' ? (held.holdExpiresAt?.toISOString() ?? null) : null,
       methods: paymentMethodOptions(),
-      payments: order.payments.map(serializePayment),
+      payments: held.payments.map(serializePayment),
       gateway:
         open && open.method && open.externalRef
           ? {

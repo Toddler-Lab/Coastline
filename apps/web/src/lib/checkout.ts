@@ -1,13 +1,8 @@
 import {
-  CHECKOUT_KINDS,
   type CheckoutDto,
-  type CheckoutKind,
   type CreateFoodOrderRequest,
   type CreateOrderRequest,
   type CreateReservationRequest,
-  type FoodOrderDto,
-  type OrderDto,
-  type ReservationDto,
 } from '@coastline/api-contracts';
 import { clientApi } from './api';
 import type { ServiceKey } from './services';
@@ -15,10 +10,9 @@ import type { ServiceKey } from './services';
 /**
  * Shared checkout (design.md 7.8). Every booking flow builds a draft and hands
  * it to /checkout/[draft]; the draft lives in this tab's session storage.
- * Sunbeds and stays are held by the API when the visitor pays (10 minutes) and
- * confirmed by the gateway result; tables and food orders are still created
- * and paid in one call when the visitor approves. The API prices every booking
- * and its amount is the one recorded.
+ * The API holds the booking when the visitor pays (10 minutes) and confirms it
+ * on the gateway result; a table without a deposit is confirmed at once. The
+ * API prices every booking and its amount is the one recorded.
  */
 
 export interface StayRequest {
@@ -102,69 +96,9 @@ export interface PlacedBooking {
   provider: string | null;
 }
 
-/** Creates the booking once the gateway approves. The server sets the price. */
-export async function placeDraft(draft: CheckoutDraft): Promise<PlacedBooking> {
-  const { request } = draft;
-  switch (request.kind) {
-    case 'sunbed': {
-      const order = await clientApi<OrderDto>('/orders', {
-        method: 'POST',
-        body: JSON.stringify(request.body),
-      });
-      return {
-        ref: order.publicRef,
-        totalMinor: order.totalMinor,
-        currency: order.currency,
-        provider: order.payments[0]?.provider ?? null,
-      };
-    }
-    case 'stay': {
-      const order = await clientApi<OrderDto>('/hotels/bookings', {
-        method: 'POST',
-        body: JSON.stringify(request.body),
-      });
-      return {
-        ref: order.publicRef,
-        totalMinor: order.totalMinor,
-        currency: order.currency,
-        provider: order.payments[0]?.provider ?? null,
-      };
-    }
-    case 'table': {
-      const reservation = await clientApi<ReservationDto>('/dining/reservations', {
-        method: 'POST',
-        body: JSON.stringify(request.body),
-      });
-      return {
-        ref: reservation.publicRef,
-        totalMinor: reservation.depositMinor,
-        currency: reservation.currency,
-        provider: reservation.payments[0]?.provider ?? null,
-      };
-    }
-    case 'food': {
-      const order = await clientApi<FoodOrderDto>('/dining/food-orders', {
-        method: 'POST',
-        body: JSON.stringify(request.body),
-      });
-      return {
-        ref: order.publicRef,
-        totalMinor: order.totalMinor,
-        currency: order.currency,
-        provider: order.payments[0]?.provider ?? null,
-      };
-    }
-  }
-}
-
 /* -------------------------------------------------------------------------- */
-/* Held checkout (WP-10): sunbeds and stays                                   */
+/* Held checkout (WP-10)                                                      */
 /* -------------------------------------------------------------------------- */
-
-/** Kinds that hold first and pay on the gateway; tables and food still pay on create. */
-export function isHeldKind(kind: DraftRequest['kind']): kind is CheckoutKind {
-  return (CHECKOUT_KINDS as readonly string[]).includes(kind);
-}
 
 function idempotencyKey(scope: string): Record<string, string> {
   const random =
@@ -180,13 +114,15 @@ function idempotencyKey(scope: string): Record<string, string> {
  */
 export function holdDraft(draft: CheckoutDraft): Promise<CheckoutDto> {
   const { request } = draft;
-  if (!isHeldKind(request.kind)) {
-    throw new Error(`${request.kind} does not use the held checkout yet`);
-  }
+  // The method is chosen at pay. Drafts saved before checkout held bookings
+  // may still carry one, which the API would refuse.
+  const { paymentMethod: _legacy, ...body } = request.body as typeof request.body & {
+    paymentMethod?: unknown;
+  };
   return clientApi<CheckoutDto>('/checkout', {
     method: 'POST',
     headers: { 'Idempotency-Key': `checkout-${draft.id}` },
-    body: JSON.stringify({ kind: request.kind, request: request.body }),
+    body: JSON.stringify({ kind: request.kind, request: body }),
   });
 }
 

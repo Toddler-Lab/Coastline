@@ -163,7 +163,9 @@ export function KitchenBoard({
                 {column.orders.map((order) => {
                   const next = nextKitchenStatus(order.status);
                   const advance =
-                    next && next !== 'PLACED' ? (next as Exclude<FoodOrderStatus, 'PLACED'>) : null;
+                    next && next !== 'PLACED'
+                      ? (next as UpdateFoodOrderStatusRequest['status'])
+                      : null;
                   const isBusy = pending === order.publicRef;
                   return (
                     <li key={order.id}>

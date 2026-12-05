@@ -54,7 +54,10 @@ export interface TimelineStep {
   state: 'done' | 'current' | 'pending' | 'cancelled';
 }
 
-const FLOW: Array<{ key: Exclude<FoodOrderStatus, 'CANCELLED'>; label: string }> = [
+/** Steps a paid order moves through; holds never reach the kitchen. */
+type KitchenStep = Exclude<FoodOrderStatus, 'CANCELLED' | 'PENDING_PAYMENT' | 'EXPIRED'>;
+
+const FLOW: Array<{ key: KitchenStep; label: string }> = [
   { key: 'PLACED', label: 'Placed' },
   { key: 'PREPARING', label: 'Preparing' },
   { key: 'READY', label: 'Ready' },
@@ -66,7 +69,7 @@ const FLOW: Array<{ key: Exclude<FoodOrderStatus, 'CANCELLED'>; label: string }>
  * reached and ends with a Cancelled step instead of the remaining ones.
  */
 export function foodOrderTimeline(order: FoodOrderDto): TimelineStep[] {
-  const stamps: Record<Exclude<FoodOrderStatus, 'CANCELLED'>, string | null> = {
+  const stamps: Record<KitchenStep, string | null> = {
     PLACED: order.placedAt,
     PREPARING: order.preparingAt,
     READY: order.readyAt,

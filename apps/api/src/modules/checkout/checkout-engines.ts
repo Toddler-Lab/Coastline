@@ -1,0 +1,343 @@
+import type { CheckoutKind, CheckoutQuoteLineDto, CheckoutStatus } from '@coastline/api-contracts';
+import type { Payment, Prisma } from '@coastline/db';
+import type { PrismaService } from '../../common/prisma/prisma.service';
+import { AuditActions } from '../audit/audit.actions';
+import type { PaymentTarget } from '../payments/payments.service';
+
+type Tx = Prisma.TransactionClient;
+type Db = Tx | PrismaService;
+
+/** One booking as checkout sees it, whatever engine it belongs to. */
+export interface HeldBooking {
+  id: string;
+  ref: string;
+  kind: CheckoutKind;
+  status: CheckoutStatus;
+  holdExpiresAt: Date | null;
+  /** What checkout charges: the full total, or a table deposit. */
+  amountMinor: number;
+  currency: string;
+  title: string;
+  lines: CheckoutQuoteLineDto[];
+  payments: Payment[];
+  target: PaymentTarget;
+  /** Audit entity type of the booking. */
+  entityType: string;
+}
+
+/**
+ * What checkout needs from an engine. Every state change is a conditional
+ * update on the held status, so it happens once even when callers race.
+ */
+export interface CheckoutEngine {
+  /** Audit entity type of an expired hold. */
+  readonly entityType: string;
+  readonly paidAction: string;
+  readonly expiredAction: string;
+  owns(ref: string): boolean;
+  find(db: Db, touristId: string, ref: string): Promise<HeldBooking | null>;
+  /** Locks the booking row (FOR UPDATE) for the rest of the transaction. */
+  lock(tx: Tx, touristId: string, ref: string): Promise<HeldBooking | null>;
+  /** PENDING_PAYMENT -> paid state; false when the booking had already moved. */
+  confirm(tx: Tx, held: HeldBooking, now: Date): Promise<boolean>;
+  dueHolds(db: Db, now: Date, batch: number): Promise<Array<{ id: string; ref: string }>>;
+  /** PENDING_PAYMENT -> EXPIRED, releasing inventory and open charges once. */
+  expire(tx: Tx, id: string, now: Date): Promise<boolean>;
+}
+
+function taka(minor: number): string {
+  return `Tk ${(minor / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+}
+
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
+const byCreated = { orderBy: { createdAt: 'asc' } } as const;
+
+/* Sunbed and stay orders ---------------------------------------------------- */
+
+const ORDER_PARTS = {
+  items: { orderBy: { startAt: 'asc' } },
+  hotelBookings: true,
+  payments: byCreated,
+} satisfies Prisma.OrderInclude;
+
+type OrderRow = Prisma.OrderGetPayload<{ include: typeof ORDER_PARTS }>;
+
+export class OrderCheckoutEngine implements CheckoutEngine {
+  readonly entityType = 'order';
+  readonly paidAction = AuditActions.ORDER_PAID;
+  readonly expiredAction = AuditActions.ORDER_EXPIRED;
+
+  owns(ref: string): boolean {
+    return ref.startsWith('BK-') || ref.startsWith('HTL-');
+  }
+
+  async find(db: Db, touristId: string, ref: string): Promise<HeldBooking | null> {
+    const row = await db.order.findFirst({
+      where: { publicRef: ref, touristId },
+      include: ORDER_PARTS,
+    });
+    return row ? this.view(row) : null;
+  }
+
+  async lock(tx: Tx, touristId: string, ref: string): Promise<HeldBooking | null> {
+    const rows = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM orders WHERE public_ref = ${ref} AND tourist_id = ${touristId}::uuid FOR UPDATE`;
+    return rows.length > 0 ? this.find(tx, touristId, ref) : null;
+  }
+
+  async confirm(tx: Tx, held: HeldBooking): Promise<boolean> {
+    const moved = await tx.order.updateMany({
+      where: { id: held.id, status: 'PENDING_PAYMENT' },
+      data: { status: 'CONFIRMED', holdExpiresAt: null },
+    });
+    return moved.count === 1;
+  }
+
+  dueHolds(db: Db, now: Date, batch: number) {
+    return db.order
+      .findMany({
+        where: { status: 'PENDING_PAYMENT', holdExpiresAt: { lte: now } },
+        orderBy: { holdExpiresAt: 'asc' },
+        take: batch,
+        select: { id: true, publicRef: true },
+      })
+      .then((rows) => rows.map((row) => ({ id: row.id, ref: row.publicRef })));
+  }
+
+  async expire(tx: Tx, id: string, now: Date): Promise<boolean> {
+    const moved = await tx.order.updateMany({
+      where: { id, status: 'PENDING_PAYMENT', holdExpiresAt: { lte: now } },
+      data: { status: 'EXPIRED' },
+    });
+    if (moved.count !== 1) return false;
+    await tx.orderItem.updateMany({ where: { orderId: id }, data: { status: 'CANCELLED' } });
+    await tx.bookingSlot.updateMany({
+      where: { orderItem: { orderId: id } },
+      data: { isActive: false },
+    });
+    await tx.hotelBooking.updateMany({ where: { orderId: id }, data: { status: 'CANCELLED' } });
+    await tx.hotelRoomNight.updateMany({
+      where: { hotelBooking: { orderId: id } },
+      data: { isActive: false },
+    });
+    await tx.payment.updateMany({
+      where: { orderId: id, type: 'CHARGE', status: 'PENDING' },
+      data: { status: 'FAILED' },
+    });
+    return true;
+  }
+
+  private view(order: OrderRow): HeldBooking {
+    const stay = order.hotelBookings.length > 0;
+    const lines: CheckoutQuoteLineDto[] = stay
+      ? order.hotelBookings.map((booking) => ({
+          label: `${booking.hotelName} — ${booking.roomTypeName}`,
+          detail: `${plural(booking.nights, 'night')} × ${taka(booking.nightlyPriceMinor)}`,
+          amountMinor: booking.totalMinor,
+        }))
+      : order.items.map((item) => ({
+          label: `Sunbed ${item.sunbedCode}`,
+          detail: `${item.beachPointName} · ${taka(item.unitPriceMinor)} × ${plural(
+            Math.round((item.endAt.getTime() - item.startAt.getTime()) / 3_600_000),
+            'hour',
+          )}`,
+          amountMinor: item.totalMinor,
+        }));
+    return {
+      id: order.id,
+      ref: order.publicRef,
+      kind: stay ? 'stay' : 'sunbed',
+      status: order.status,
+      holdExpiresAt: order.holdExpiresAt,
+      amountMinor: order.totalMinor,
+      currency: order.currency.trim(),
+      title: stay
+        ? (order.hotelBookings[0]?.hotelName ?? 'Stay')
+        : `${plural(order.items.length, 'sunbed')} at ${order.items[0]?.beachPointName ?? 'the beach'}`,
+      lines,
+      payments: order.payments,
+      target: { orderId: order.id },
+      entityType: stay ? 'hotel_order' : 'order',
+    };
+  }
+}
+
+/* Table reservations (the deposit is what is charged) --------------------- */
+
+type ReservationRow = Prisma.TableReservationGetPayload<{
+  include: { payments: typeof byCreated };
+}>;
+
+export class ReservationCheckoutEngine implements CheckoutEngine {
+  readonly entityType = 'table_reservation';
+  readonly paidAction = AuditActions.RESERVATION_PAID;
+  readonly expiredAction = AuditActions.RESERVATION_EXPIRED;
+
+  owns(ref: string): boolean {
+    return ref.startsWith('RS-');
+  }
+
+  async find(db: Db, touristId: string, ref: string): Promise<HeldBooking | null> {
+    const row = await db.tableReservation.findFirst({
+      where: { publicRef: ref, touristId },
+      include: { payments: byCreated },
+    });
+    return row ? this.view(row) : null;
+  }
+
+  async lock(tx: Tx, touristId: string, ref: string): Promise<HeldBooking | null> {
+    const rows = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM table_reservations
+      WHERE public_ref = ${ref} AND tourist_id = ${touristId}::uuid FOR UPDATE`;
+    return rows.length > 0 ? this.find(tx, touristId, ref) : null;
+  }
+
+  async confirm(tx: Tx, held: HeldBooking): Promise<boolean> {
+    const moved = await tx.tableReservation.updateMany({
+      where: { id: held.id, status: 'PENDING_PAYMENT' },
+      data: { status: 'CONFIRMED', holdExpiresAt: null },
+    });
+    return moved.count === 1;
+  }
+
+  dueHolds(db: Db, now: Date, batch: number) {
+    return db.tableReservation
+      .findMany({
+        where: { status: 'PENDING_PAYMENT', holdExpiresAt: { lte: now } },
+        orderBy: { holdExpiresAt: 'asc' },
+        take: batch,
+        select: { id: true, publicRef: true },
+      })
+      .then((rows) => rows.map((row) => ({ id: row.id, ref: row.publicRef })));
+  }
+
+  async expire(tx: Tx, id: string, now: Date): Promise<boolean> {
+    const moved = await tx.tableReservation.updateMany({
+      where: { id, status: 'PENDING_PAYMENT', holdExpiresAt: { lte: now } },
+      data: { status: 'EXPIRED' },
+    });
+    if (moved.count !== 1) return false;
+    await tx.tableSlot.updateMany({ where: { reservationId: id }, data: { isActive: false } });
+    await tx.payment.updateMany({
+      where: { reservationId: id, type: 'CHARGE', status: 'PENDING' },
+      data: { status: 'FAILED' },
+    });
+    return true;
+  }
+
+  private view(row: ReservationRow): HeldBooking {
+    const hours = Math.round((row.endAt.getTime() - row.startAt.getTime()) / 3_600_000);
+    return {
+      id: row.id,
+      ref: row.publicRef,
+      kind: 'table',
+      status: row.status === 'CHECKED_IN' ? 'CONFIRMED' : row.status,
+      holdExpiresAt: row.holdExpiresAt,
+      amountMinor: row.depositMinor,
+      currency: row.currency.trim(),
+      title: row.venueName,
+      lines: [
+        {
+          label: `Table ${row.tableCode} · ${plural(row.partySize, 'guest')}`,
+          detail: `${plural(hours, 'hour')} · ${row.depositMinor > 0 ? 'deposit' : 'no deposit'}`,
+          amountMinor: row.depositMinor,
+        },
+      ],
+      payments: row.payments,
+      target: { reservationId: row.id },
+      entityType: 'table_reservation',
+    };
+  }
+}
+
+/* Food orders to a sunbed --------------------------------------------------- */
+
+type FoodRow = Prisma.FoodOrderGetPayload<{
+  include: { items: typeof byCreated; payments: typeof byCreated };
+}>;
+
+export class FoodOrderCheckoutEngine implements CheckoutEngine {
+  readonly entityType = 'food_order';
+  readonly paidAction = AuditActions.FOOD_ORDER_PAID;
+  readonly expiredAction = AuditActions.FOOD_ORDER_EXPIRED;
+
+  owns(ref: string): boolean {
+    return ref.startsWith('FO-');
+  }
+
+  async find(db: Db, touristId: string, ref: string): Promise<HeldBooking | null> {
+    const row = await db.foodOrder.findFirst({
+      where: { publicRef: ref, touristId },
+      include: { items: byCreated, payments: byCreated },
+    });
+    return row ? this.view(row) : null;
+  }
+
+  async lock(tx: Tx, touristId: string, ref: string): Promise<HeldBooking | null> {
+    const rows = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM food_orders
+      WHERE public_ref = ${ref} AND tourist_id = ${touristId}::uuid FOR UPDATE`;
+    return rows.length > 0 ? this.find(tx, touristId, ref) : null;
+  }
+
+  /** The kitchen sees the order from payment, so it is placed now. */
+  async confirm(tx: Tx, held: HeldBooking, now: Date): Promise<boolean> {
+    const moved = await tx.foodOrder.updateMany({
+      where: { id: held.id, status: 'PENDING_PAYMENT' },
+      data: { status: 'PLACED', placedAt: now, holdExpiresAt: null },
+    });
+    return moved.count === 1;
+  }
+
+  dueHolds(db: Db, now: Date, batch: number) {
+    return db.foodOrder
+      .findMany({
+        where: { status: 'PENDING_PAYMENT', holdExpiresAt: { lte: now } },
+        orderBy: { holdExpiresAt: 'asc' },
+        take: batch,
+        select: { id: true, publicRef: true },
+      })
+      .then((rows) => rows.map((row) => ({ id: row.id, ref: row.publicRef })));
+  }
+
+  async expire(tx: Tx, id: string, now: Date): Promise<boolean> {
+    const moved = await tx.foodOrder.updateMany({
+      where: { id, status: 'PENDING_PAYMENT', holdExpiresAt: { lte: now } },
+      data: { status: 'EXPIRED' },
+    });
+    if (moved.count !== 1) return false;
+    await tx.payment.updateMany({
+      where: { foodOrderId: id, type: 'CHARGE', status: 'PENDING' },
+      data: { status: 'FAILED' },
+    });
+    return true;
+  }
+
+  private view(row: FoodRow): HeldBooking {
+    const paid: CheckoutStatus =
+      row.status === 'PENDING_PAYMENT' || row.status === 'CANCELLED' || row.status === 'EXPIRED'
+        ? row.status
+        : 'CONFIRMED';
+    return {
+      id: row.id,
+      ref: row.publicRef,
+      kind: 'food',
+      status: paid,
+      holdExpiresAt: row.holdExpiresAt,
+      amountMinor: row.totalMinor,
+      currency: row.currency.trim(),
+      title: `${row.venueName} to sunbed ${row.sunbedCode}`,
+      lines: row.items.map((item) => ({
+        label: item.itemName,
+        detail: `${taka(item.unitPriceMinor)} × ${item.quantity}`,
+        amountMinor: item.totalMinor,
+      })),
+      payments: row.payments,
+      target: { foodOrderId: row.id },
+      entityType: 'food_order',
+    };
+  }
+}

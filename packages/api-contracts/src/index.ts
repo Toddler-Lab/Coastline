@@ -465,20 +465,33 @@ export const DHAKA_OFFSET_MINUTES = 360;
 export const DINING_VENUE_KINDS = ['RESTAURANT', 'SEAFOOD_KITCHEN', 'BEACH_STALL'] as const;
 export type DiningVenueKind = (typeof DINING_VENUE_KINDS)[number];
 
-export const RESERVATION_STATUSES = ['CONFIRMED', 'CHECKED_IN', 'CANCELLED'] as const;
+/** PENDING_PAYMENT: held at checkout while the deposit is paid. EXPIRED: the hold ran out. */
+export const RESERVATION_STATUSES = [
+  'PENDING_PAYMENT',
+  'CONFIRMED',
+  'CHECKED_IN',
+  'CANCELLED',
+  'EXPIRED',
+] as const;
 export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
 
+/** PENDING_PAYMENT is not sent to the kitchen; payment moves it to PLACED. */
 export const FOOD_ORDER_STATUSES = [
+  'PENDING_PAYMENT',
   'PLACED',
   'PREPARING',
   'READY',
   'DELIVERED',
   'CANCELLED',
+  'EXPIRED',
 ] as const;
 export type FoodOrderStatus = (typeof FOOD_ORDER_STATUSES)[number];
 
 /** Allowed forward moves for kitchen staff. A tourist may cancel only from PLACED. */
 export const FOOD_ORDER_TRANSITIONS: Record<FoodOrderStatus, readonly FoodOrderStatus[]> = {
+  // Checkout moves these, never the kitchen.
+  PENDING_PAYMENT: [],
+  EXPIRED: [],
   PLACED: ['PREPARING', 'CANCELLED'],
   PREPARING: ['READY'],
   READY: ['DELIVERED'],
@@ -741,7 +754,7 @@ export interface UpdateDiningVenueRequest {
 }
 
 export interface UpdateFoodOrderStatusRequest {
-  status: Exclude<FoodOrderStatus, 'PLACED'>;
+  status: Exclude<FoodOrderStatus, 'PLACED' | 'PENDING_PAYMENT' | 'EXPIRED'>;
   reason?: string;
 }
 
