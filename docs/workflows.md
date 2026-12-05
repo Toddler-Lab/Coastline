@@ -152,10 +152,29 @@ or SSLCommerz integration) is a separate, reviewed change. Every payment-creatin
 
 ### 6.2 Commission
 
-The applicable `commission_rules` row (provider override, else listing type, else the default
-setting) is snapshotted on the booking as `commission_bps`. For a charge of `G`:
-`commission = round_half_up(G x bps / 10000)`, `provider_net = G - commission`. A refund reverses
-commission in proportion to the refunded amount.
+The rate is, in order: the provider's `commission_override_bps`; else the open
+`commission_rules` row for that provider and service type; else the open service-type-wide rule;
+else the `default_commission_bps` setting (10 % if unset). For a charge of `G`:
+`commission = round_half_up(G x bps / 10000)`, `provider_net = G - commission`.
+
+As built (WP-10):
+
+- Every charge and refund goes through `PaymentsService`, which reads the providers and service
+  types from the payment's parent record, never from the request. A sunbed or stay order can span
+  several providers, so a payment has one `payment_allocations` row per provider and service type,
+  splitting the gross by line value (largest remainder, so the parts always sum to the payment).
+- The rate is snapshotted on the allocation when charged. A later charge on the same parent (a
+  balance after a deposit) reuses that rate; offering bookings keep `commission_bps` snapshotted on
+  the booking at creation.
+- A refund is split over what each allocation has left to refund. Its commission share is
+  computed on the running total (`round_half_up(C x refunded_after / G) -
+  round_half_up(C x refunded_before / G)`), so several partial refunds never drift and a full
+  refund reverses the commission exactly. A refund larger than what is left is refused (409)
+  before the gateway is asked.
+- Payments recorded before the ledger existed have no allocations, null commission columns and no
+  ledger entry; refunds against them are recorded the same way.
+- A rule is never edited: adding one closes the open rule for the same service type and provider
+  at the new rule's start (`POST /admin/commission-rules`, audited).
 
 ### 6.3 Ledger postings
 
@@ -167,7 +186,12 @@ commission in proportion to the refunded amount.
 | Pay at venue (provider collects `G`) | `PROVIDER_PAYABLE` (provider) C | `COMMISSION_REVENUE` C (commission owed by the provider, netted from the next payout) |
 
 Every entry balances per currency, references its source, and is never edited; mistakes are
-reversed with a new entry.
+reversed with a new entry. As built: a deferred constraint trigger rejects at commit any entry
+that has no lines or does not balance in each currency; triggers refuse updates and deletes on
+`ledger_entries`, `ledger_lines` and `payment_allocations`. `GATEWAY_CLEARING` lines carry no
+provider; `PROVIDER_PAYABLE` and `COMMISSION_REVENUE` lines carry the allocation's provider
+(null when the asset has no provider yet). Payouts and pay-at-venue postings arrive with WP-19
+and the checkout flow.
 
 ### 6.4 Payouts
 

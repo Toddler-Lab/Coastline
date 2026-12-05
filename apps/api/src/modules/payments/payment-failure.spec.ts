@@ -81,6 +81,8 @@ describeDb('declined payments', () => {
 
   async function expectNothingRecorded(): Promise<void> {
     expect(await prisma.payment.count()).toBe(0);
+    expect(await prisma.paymentAllocation.count()).toBe(0);
+    expect(await prisma.ledgerEntry.count()).toBe(0);
     expect(await prisma.auditEvent.count()).toBe(0);
   }
 

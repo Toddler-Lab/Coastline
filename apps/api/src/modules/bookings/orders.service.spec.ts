@@ -5,6 +5,7 @@ import { TicketService } from './ticket.service';
 import type { PrismaService } from '../../common/prisma/prisma.service';
 import type { AuditService } from '../audit/audit.service';
 import type { CatalogueService } from '../catalogue/catalogue.service';
+import type { PaymentAccountingService } from '../payments/payment-accounting.service';
 import { PaymentsService } from '../payments/payments.service';
 import { SandboxPaymentProvider } from '../payments/sandbox-payment.provider';
 import { addHours, dhakaDateKey, dhakaHourToUtc } from '../../common/time/dhaka';
@@ -69,7 +70,11 @@ describe('OrdersService (unit)', () => {
       audit as unknown as AuditService,
       ticketService,
       catalogue as unknown as CatalogueService,
-      new PaymentsService(new SandboxPaymentProvider()),
+      new PaymentsService(new SandboxPaymentProvider(), {
+        planCharge: vi.fn(async () => ({ allocations: null })),
+        planRefund: vi.fn(async () => ({ allocations: null })),
+        post: vi.fn(async () => undefined),
+      } as unknown as PaymentAccountingService),
     );
   });
 
@@ -95,7 +100,9 @@ describe('OrdersService (unit)', () => {
         service.createOrder(adminActor, {
           items: [{ sunbedId: 'bed-1', startsAt: '2026-11-11T10:00:00.000Z', hours: 1 }],
         }),
-      ).rejects.toThrow(/^Admins cannot place tourist bookings. Switch to a visitor account to book.$/);
+      ).rejects.toThrow(
+        /^Admins cannot place tourist bookings. Switch to a visitor account to book.$/,
+      );
     });
 
     it('rejects booking if more than 6 beds are requested', async () => {
@@ -233,9 +240,7 @@ describe('OrdersService (unit)', () => {
 
       prisma.order.findUnique.mockResolvedValue(mockOrder);
 
-      await expect(service.getOrder(touristActor, 'BK-20261111-XYZ')).rejects.toThrow(
-        /not found/,
-      );
+      await expect(service.getOrder(touristActor, 'BK-20261111-XYZ')).rejects.toThrow(/not found/);
     });
 
     it('allows admin to view any order', async () => {
@@ -261,4 +266,3 @@ describe('OrdersService (unit)', () => {
     });
   });
 });
-

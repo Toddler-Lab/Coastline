@@ -304,6 +304,9 @@ model Provider {
   listings            Listing[]
   offeringBookings    OfferingBooking[]
   lostFoundItems      LostFoundItem[]
+  commissionRules     CommissionRule[]
+  paymentAllocations  PaymentAllocation[]
+  ledgerLines         LedgerLine[]
 
   @@index([destinationId, status])
   @@map("providers")
@@ -422,14 +425,15 @@ model User {
   // Tour Planner
   tourRoutes TourRoute[] @relation("TourRouteCreator")
 
-  lostFoundReports   LostFoundItem[]  @relation("LostFoundReportedBy")
-  lostFoundReceived  LostFoundItem[]  @relation("LostFoundReceivedBy")
-  lostFoundDisposed  LostFoundItem[]  @relation("LostFoundDisposedBy")
-  lostFoundDecisions LostFoundMatch[] @relation("LostFoundMatchDecidedBy")
-  claims             Claim[]          @relation("ClaimClaimant")
-  claimsDecided      Claim[]          @relation("ClaimDecidedBy")
-  claimsHandedOver   Claim[]          @relation("ClaimHandedOverBy")
-  claimAttempts      ClaimAttempt[]
+  lostFoundReports       LostFoundItem[]  @relation("LostFoundReportedBy")
+  lostFoundReceived      LostFoundItem[]  @relation("LostFoundReceivedBy")
+  lostFoundDisposed      LostFoundItem[]  @relation("LostFoundDisposedBy")
+  lostFoundDecisions     LostFoundMatch[] @relation("LostFoundMatchDecidedBy")
+  claims                 Claim[]          @relation("ClaimClaimant")
+  claimsDecided          Claim[]          @relation("ClaimDecidedBy")
+  claimsHandedOver       Claim[]          @relation("ClaimHandedOverBy")
+  claimAttempts          ClaimAttempt[]
+  createdCommissionRules CommissionRule[] @relation("CommissionRuleCreatedBy")
 
   @@map("users")
 }
@@ -570,31 +574,36 @@ model BookingSlot {
 }
 
 model Payment {
-  id            String         @id @default(uuid()) @db.Uuid
+  id               String         @id @default(uuid()) @db.Uuid
   // Exactly one parent is set (CHECK payments_single_parent_check in SQL).
-  orderId       String?        @map("order_id") @db.Uuid
-  reservationId String?        @map("reservation_id") @db.Uuid
-  foodOrderId   String?        @map("food_order_id") @db.Uuid
-  photoJobId    String?        @map("photo_job_id") @db.Uuid
-  rideJobId     String?        @map("ride_job_id") @db.Uuid
-  bookingId     String?        @map("booking_id") @db.Uuid
-  type          PaymentType
+  orderId          String?        @map("order_id") @db.Uuid
+  reservationId    String?        @map("reservation_id") @db.Uuid
+  foodOrderId      String?        @map("food_order_id") @db.Uuid
+  photoJobId       String?        @map("photo_job_id") @db.Uuid
+  rideJobId        String?        @map("ride_job_id") @db.Uuid
+  bookingId        String?        @map("booking_id") @db.Uuid
+  type             PaymentType
   // Chosen by the server (PAYMENT_PROVIDER), never by the client.
-  provider      String         @default("SANDBOX")
+  provider         String         @default("SANDBOX")
   // Null for records created before methods existed or without a method.
-  method        PaymentMethod?
-  status        PaymentStatus  @default(SUCCEEDED)
-  amountMinor   Int            @map("amount_minor")
-  currency      String         @default("BDT") @db.Char(3)
-  externalRef   String?        @unique @map("external_ref")
-  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  method           PaymentMethod?
+  status           PaymentStatus  @default(SUCCEEDED)
+  amountMinor      Int            @map("amount_minor")
+  currency         String         @default("BDT") @db.Char(3)
+  externalRef      String?        @unique @map("external_ref")
+  // Gross = commission + provider net. Null on rows recorded before the ledger
+  // (WP-10), which have no allocations and no ledger entry.
+  commissionMinor  Int?           @map("commission_minor")
+  providerNetMinor Int?           @map("provider_net_minor")
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  order           Order?            @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  reservation     TableReservation? @relation(fields: [reservationId], references: [id], onDelete: Cascade)
-  foodOrder       FoodOrder?        @relation(fields: [foodOrderId], references: [id], onDelete: Cascade)
-  photoJob        PhotoJob?         @relation(fields: [photoJobId], references: [id], onDelete: Cascade)
-  rideJob         RideJob?          @relation(fields: [rideJobId], references: [id], onDelete: Cascade)
-  offeringBooking OfferingBooking?  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  allocations     PaymentAllocation[]
+  order           Order?              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reservation     TableReservation?   @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  foodOrder       FoodOrder?          @relation(fields: [foodOrderId], references: [id], onDelete: Cascade)
+  photoJob        PhotoJob?           @relation(fields: [photoJobId], references: [id], onDelete: Cascade)
+  rideJob         RideJob?            @relation(fields: [rideJobId], references: [id], onDelete: Cascade)
+  offeringBooking OfferingBooking?    @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
   @@index([orderId, createdAt])
   @@index([reservationId, createdAt])
@@ -1993,4 +2002,92 @@ model ClaimAttempt {
 
   @@index([foundItemId, claimantId, passed])
   @@map("claim_attempts")
+}
+
+// ---------------------------------------------------------------------------
+// Commission and ledger (WP-10, workflows.md section 6). Allocations, ledger
+// entries and ledger lines are append-only (triggers in the migration); each
+// ledger entry balances per currency (deferred constraint trigger).
+// ---------------------------------------------------------------------------
+
+enum LedgerAccount {
+  GATEWAY_CLEARING
+  PROVIDER_PAYABLE
+  COMMISSION_REVENUE
+  PAYOUTS_CLEARING
+}
+
+/// Provider override (provider_id set), else service-type rule, else the
+/// `default_commission_bps` setting. At most one open rule per (type, provider).
+model CommissionRule {
+  id            String      @id @default(uuid()) @db.Uuid
+  listingType   ListingType @map("listing_type")
+  providerId    String?     @map("provider_id") @db.Uuid
+  rateBps       Int         @map("rate_bps")
+  effectiveFrom DateTime    @default(now()) @map("effective_from") @db.Timestamptz(6)
+  effectiveTo   DateTime?   @map("effective_to") @db.Timestamptz(6)
+  createdById   String?     @map("created_by") @db.Uuid
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  provider  Provider? @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  createdBy User?     @relation("CommissionRuleCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([listingType, providerId, effectiveFrom])
+  @@map("commission_rules")
+}
+
+/// One payment's share for one provider and service type, with the commission
+/// rate snapshotted when it was charged.
+model PaymentAllocation {
+  id               String      @id @default(uuid()) @db.Uuid
+  paymentId        String      @map("payment_id") @db.Uuid
+  providerId       String?     @map("provider_id") @db.Uuid
+  listingType      ListingType @map("listing_type")
+  rateBps          Int         @map("rate_bps")
+  grossMinor       Int         @map("gross_minor")
+  commissionMinor  Int         @map("commission_minor")
+  providerNetMinor Int         @map("provider_net_minor")
+  currency         String      @db.Char(3)
+  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  payment  Payment   @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  provider Provider? @relation(fields: [providerId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@index([providerId, createdAt])
+  @@map("payment_allocations")
+}
+
+model LedgerEntry {
+  id              String   @id @default(uuid()) @db.Uuid
+  sourceType      String   @map("source_type")
+  sourceId        String   @map("source_id") @db.Uuid
+  memo            String
+  postedAt        DateTime @default(now()) @map("posted_at") @db.Timestamptz(6)
+  reversesEntryId String?  @unique @map("reverses_entry_id") @db.Uuid
+
+  reverses   LedgerEntry? @relation("LedgerReversal", fields: [reversesEntryId], references: [id], onDelete: Restrict)
+  reversedBy LedgerEntry? @relation("LedgerReversal")
+  lines      LedgerLine[]
+
+  @@index([sourceType, sourceId])
+  @@index([postedAt])
+  @@map("ledger_entries")
+}
+
+model LedgerLine {
+  id          String        @id @default(uuid()) @db.Uuid
+  entryId     String        @map("entry_id") @db.Uuid
+  account     LedgerAccount
+  providerId  String?       @map("provider_id") @db.Uuid
+  debitMinor  Int           @default(0) @map("debit_minor")
+  creditMinor Int           @default(0) @map("credit_minor")
+  currency    String        @db.Char(3)
+
+  entry    LedgerEntry @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  provider Provider?   @relation(fields: [providerId], references: [id], onDelete: Restrict)
+
+  @@index([entryId])
+  @@index([account, providerId, currency])
+  @@map("ledger_lines")
 }

@@ -26,6 +26,7 @@ import { MediaModule } from './modules/media/media.module';
 import { SearchModule } from './modules/search/search.module';
 import { RidesModule } from './modules/rides/rides.module';
 import { TourPlannerModule } from './modules/tour-planner/tour-planner.module';
+import { FinanceModule } from './modules/finance/finance.module';
 import { HelpModule } from './modules/help/help.module';
 
 @Module({
@@ -58,6 +59,7 @@ import { HelpModule } from './modules/help/help.module';
     RidesModule,
     TourPlannerModule,
     HelpModule,
+    FinanceModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: DemoAuthGuard },

@@ -12,14 +12,24 @@ export type ListingType =
   | 'SHOPPING'
   | 'FACILITY';
 
+/** Every service type, for validation and selection lists. */
+export const LISTING_TYPES = [
+  'STAY',
+  'DINING',
+  'SUNBED',
+  'RIDE',
+  'BOAT',
+  'TOUR',
+  'ACTIVITY',
+  'TICKET',
+  'PHOTOGRAPHER',
+  'GUIDE',
+  'SHOPPING',
+  'FACILITY',
+] as const satisfies readonly ListingType[];
+
 export type BookingMode =
-  | 'NIGHTS'
-  | 'TIME_SLOT'
-  | 'DEPARTURE'
-  | 'ENTRY'
-  | 'ORDER'
-  | 'QUOTE'
-  | 'INFO';
+  'NIGHTS' | 'TIME_SLOT' | 'DEPARTURE' | 'ENTRY' | 'ORDER' | 'QUOTE' | 'INFO';
 
 export type ListingSortOption = 'recommended' | 'price_asc' | 'price_desc' | 'rating';
 
@@ -47,12 +57,7 @@ export type ListingStatus =
   | 'ARCHIVED';
 
 export type OfferingPriceUnit =
-  | 'PER_BOOKING'
-  | 'PER_PERSON'
-  | 'PER_SEAT'
-  | 'PER_HOUR'
-  | 'PER_PACKAGE'
-  | 'PER_TICKET';
+  'PER_BOOKING' | 'PER_PERSON' | 'PER_SEAT' | 'PER_HOUR' | 'PER_PACKAGE' | 'PER_TICKET';
 
 export type OfferingBookingStatus =
   | 'PENDING_PAYMENT'

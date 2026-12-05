@@ -32,6 +32,7 @@ Eighteen applied migrations (as of 2026-12-05). Tables by the migration that cre
 | `20261202090000_lost_and_found` | `lost_found_items`, `lost_found_media`, `verification_questions`, `lost_found_matches`, `claims`, `claim_attempts` (applied before the two later migrations on databases that ran it early) |
 | `20261202120000_role_portals_and_settings` | `settings`; adds `providers.review_note`, `providers.document_media_ids`, `listings.status_reason`, `beach_points.provider_id` |
 | `20261204205000_tour_planner_routes` | `tour_routes`; adds nullable `tour_route_id` to `ride_quote_requests` and `ride_jobs` |
+| `20261206090000_commission_and_ledger` | `commission_rules`, `payment_allocations`, `ledger_entries`, `ledger_lines`, `LedgerAccount`; adds `payments.commission_minor`/`provider_net_minor`; balance and append-only triggers; relabels `MOCK` payments `SANDBOX` |
 
 Notes on what these mean today:
 
@@ -54,7 +55,12 @@ Notes on what these mean today:
   `audit_events`; `settings` (key/value JSONB).
 - **Tour planner:** `tour_routes` (shared routes; see section 12).
 
-Not yet on `dev`: `commission_rules`, `ledger_entries`/`ledger_lines`, payouts (WP-10/19);
+- **Commission & ledger (WP-10):** `commission_rules`, `payment_allocations`, `ledger_entries`,
+  `ledger_lines`; `payments.commission_minor` and `payments.provider_net_minor` (null on rows
+  recorded before the ledger). See section 6.
+
+Not yet on `dev`: payouts (WP-19); payment `purpose`/`PENDING` status and pending-payment drafts
+(checkout step of WP-10);
 complaints tables (WP-22); conversations, notifications and reviews (WP-24/25).
 
 ## 2. Places
@@ -130,7 +136,8 @@ the ride fare and vehicle-hire marketplace has its own tables (`ride_quote_reque
 | Table | Key fields | Rules |
 |---|---|---|
 | `payments` (extended) | parents: `order_id`, `reservation_id`, `food_order_id`, `hotel_booking_id`, `booking_id` (exactly one); `type` (`CHARGE`, `REFUND`); `purpose` (`FULL`, `DEPOSIT`, `BALANCE`); `provider` (`SANDBOX`, later a live gateway), `method` (`BKASH`, `NAGAD`, `CARD`, `PAY_AT_VENUE`), `status` (`PENDING`, `SUCCEEDED`, `FAILED`); `amount_minor`, `commission_minor`, `provider_net_minor`, `currency`, `external_ref` unique, `idempotency_key` | Existing `MOCK` rows are relabelled `SANDBOX` by migration. `amount = commission + provider_net` |
-| `commission_rules` | `listing_type`, `provider_id` nullable, `rate_bps`, `effective_from`, `effective_to` | The applicable rule is snapshotted on the booking as `commission_bps` |
+| `commission_rules` | `listing_type`, `provider_id` nullable, `rate_bps` (0–10000), `effective_from`, `effective_to`, `created_by` | At most one open rule per (type, provider) (partial unique index); a new rule closes the old one. The applicable rate is snapshotted on each payment allocation |
+| `payment_allocations` | `payment_id`, `provider_id` nullable, `listing_type`, `rate_bps`, `gross_minor`, `commission_minor`, `provider_net_minor`, `currency` | One per provider and service type of a payment; `gross = commission + provider_net`; append-only |
 | `ledger_entries` | `source_type`, `source_id`, `memo`, `posted_at`, `reverses_entry_id` nullable | Append-only |
 | `ledger_lines` | `entry_id`, `account` (`GATEWAY_CLEARING`, `PROVIDER_PAYABLE`, `COMMISSION_REVENUE`, `PAYOUTS_CLEARING`), `provider_id` nullable, `debit_minor`, `credit_minor`, `currency` | Each entry balances per currency (checked on posting and by a deferred trigger) |
 | `payouts` | `public_ref`, `provider_id`, `period_start`, `period_end`, `amount_minor`, `status` (`DRAFT`, `APPROVED`, `PAID`), `method_label`, `paid_at`, `reference` | Recorded by the operator; no money moves |
