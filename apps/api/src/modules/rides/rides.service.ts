@@ -10,12 +10,16 @@ import type {
   RideJobDto,
   RideQuoteRequestDto,
   RideVehicleOfferDto,
+  SharedTourRouteSummaryDto,
 } from '@coastline/api-contracts';
+import type { TourRoute } from '@coastline/db';
 import type { Actor } from '../../common/auth/actor';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { PaymentsService, resolvePaymentMethod } from '../payments/payments.service';
+import { mapTourRouteSummary } from '../tour-planner/tour-planner.service';
 import type {
+  AttachRideRouteDto,
   CompleteRideJobDto,
   CounterRideBidDto,
   CreateRideQuoteRequestDto,
@@ -153,6 +157,7 @@ export class RidesService {
       status: RideQuoteRequestDto['status'];
       createdAt: Date;
       destination: { slug: string; name: string };
+      tourRoute?: TourRoute | null;
       bids: Parameters<RidesService['serializeBid']>[0][];
     },
     viewerProviderId?: string,
@@ -181,6 +186,7 @@ export class RidesService {
       bidsCloseAt: req.bidsCloseAt.toISOString(),
       status: req.status,
       bids: visibleBids.map((b) => this.serializeBid(b)),
+      tourRoute: req.tourRoute ? mapTourRouteSummary(req.tourRoute) : null,
       createdAt: req.createdAt.toISOString(),
     };
   }
@@ -219,6 +225,7 @@ export class RidesService {
     settledAt: Date | null;
     createdAt: Date;
     provider: { name: string };
+    tourRoute?: TourRoute | null;
   }): RideJobDto {
     return {
       id: job.id,
@@ -253,6 +260,7 @@ export class RidesService {
       startedAt: job.startedAt?.toISOString() ?? null,
       completedAt: job.completedAt?.toISOString() ?? null,
       settledAt: job.settledAt?.toISOString() ?? null,
+      tourRoute: job.tourRoute ? mapTourRouteSummary(job.tourRoute) : null,
       createdAt: job.createdAt.toISOString(),
     };
   }
@@ -307,6 +315,7 @@ export class RidesService {
 
   private readonly requestInclude = {
     destination: { select: { slug: true, name: true } },
+    tourRoute: true,
     bids: {
       orderBy: { createdAt: 'asc' as const },
       include: {
@@ -314,6 +323,11 @@ export class RidesService {
         counter: true,
       },
     },
+  };
+
+  private readonly jobInclude = {
+    provider: { select: { name: true } },
+    tourRoute: true,
   };
 
   async createRequest(actor: Actor, dto: CreateRideQuoteRequestDto): Promise<RideQuoteRequestDto> {
@@ -325,12 +339,23 @@ export class RidesService {
       throw new NotFoundException(`Destination "${dto.destinationSlug}" not found.`);
     }
 
+    if (dto.tourRouteId) {
+      const route = await this.prisma.tourRoute.findUnique({
+        where: { id: dto.tourRouteId },
+        select: { id: true },
+      });
+      if (!route) {
+        throw new NotFoundException(`Tour route "${dto.tourRouteId}" not found.`);
+      }
+    }
+
     const bidsCloseAt = new Date(Date.now() + 24 * 3600_000);
     const created = await this.prisma.rideQuoteRequest.create({
       data: {
         publicRef: generateRidePublicRef('RREQ'),
         touristId: actor.id,
         destinationId: dest.id,
+        tourRouteId: dto.tourRouteId ?? null,
         vehicleType: dto.vehicleType,
         withDriver: dto.withDriver ?? true,
         rideDate: dto.rideDate,
@@ -453,6 +478,7 @@ export class RidesService {
           providerId: bid.providerId,
           requestId: bid.requestId,
           bidId: bid.id,
+          tourRouteId: bid.request.tourRouteId ?? null,
           vehicleType: bid.vehicleType,
           vehicleLabel: bid.vehicleLabel,
           withDriver: bid.withDriver,
@@ -485,7 +511,7 @@ export class RidesService {
       const updatedJob = await tx.rideJob.update({
         where: { id: job.id },
         data: { depositPaymentId: payment.id },
-        include: { provider: { select: { name: true } } },
+        include: this.jobInclude,
       });
 
       await tx.rideQuoteRequest.update({
@@ -582,9 +608,55 @@ export class RidesService {
     const rows = await this.prisma.rideJob.findMany({
       where: { touristId: actor.id },
       orderBy: { createdAt: 'desc' },
-      include: { provider: { select: { name: true } } },
+      include: this.jobInclude,
     });
     return rows.map((j) => this.serializeJob(j));
+  }
+
+  async attachRouteToJob(
+    actor: Actor,
+    ref: string,
+    dto: AttachRideRouteDto,
+  ): Promise<RideJobDto> {
+    const job = await this.prisma.rideJob.findUnique({
+      where: { publicRef: ref },
+    });
+    if (!job) throw new NotFoundException('Ride job not found.');
+    if (job.touristId !== actor.id && actor.role !== 'ADMIN') {
+      throw new ForbiddenException('Not allowed to attach a route to this ride job.');
+    }
+    if (job.status === 'SETTLED' || job.status === 'CANCELLED') {
+      throw new BadRequestException(`Cannot attach a route to a ${job.status} ride job.`);
+    }
+
+    const route = await this.prisma.tourRoute.findUnique({
+      where: { id: dto.tourRouteId },
+      select: { id: true, shareCode: true },
+    });
+    if (!route) {
+      throw new NotFoundException(`Tour route "${dto.tourRouteId}" not found.`);
+    }
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const next = await tx.rideJob.update({
+        where: { id: job.id },
+        data: { tourRouteId: route.id },
+        include: this.jobInclude,
+      });
+      await this.audit.record(
+        {
+          actorUserId: actor.id,
+          action: 'RIDE_ROUTE_ATTACHED',
+          entityType: 'RideJob',
+          entityId: job.id,
+          details: { tourRouteId: route.id, shareCode: route.shareCode },
+        },
+        tx,
+      );
+      return next;
+    });
+
+    return this.serializeJob(updated);
   }
 
   async settleJob(actor: Actor, ref: string, dto: PayRideDto): Promise<RideJobDto> {
@@ -821,7 +893,7 @@ export class RidesService {
     const rows = await this.prisma.rideJob.findMany({
       where: { providerId },
       orderBy: { createdAt: 'desc' },
-      include: { provider: { select: { name: true } } },
+      include: this.jobInclude,
     });
     return rows.map((j) => this.serializeJob(j));
   }

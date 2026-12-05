@@ -1,0 +1,22 @@
+import type { Metadata } from 'next';
+import type { PlannerCatalogResponse } from '@coastline/api-contracts';
+import { getViewer } from '@/lib/session';
+import { getPlannerCatalogServer } from '@/lib/tour-planner-api';
+import { TourPlannerStudio } from '@/components/planner/tour-planner-studio';
+
+export const metadata: Metadata = {
+  title: 'Tour Planner | Coastline',
+  description:
+    'Select checkpoints from Coastline’s listed tourist spots and dining venues, build your custom road route, and share it with your hired ride.',
+};
+
+const EMPTY_CATALOG: PlannerCatalogResponse = {
+  destinations: [],
+  places: [],
+};
+
+export default async function PlannerPage() {
+  const viewer = await getViewer();
+  const catalog = await getPlannerCatalogServer(viewer.userId).catch(() => EMPTY_CATALOG);
+  return <TourPlannerStudio initialCatalog={catalog} />;
+}

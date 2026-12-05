@@ -1015,3 +1015,5 @@ export * from './search';
 export * from './rides';
 
 export * from './portals';
+
+export * from './tour-planner';

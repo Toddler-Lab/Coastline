@@ -1,6 +1,7 @@
 /**
  * Shared transport contracts for Ride Fares & Vehicle Hire Marketplace.
  */
+import type { SharedTourRouteSummaryDto } from './tour-planner';
 
 export const VEHICLE_TYPES = ['BIKE', 'TOMTOM_CNG', 'CAR', 'MICROBUS', 'JEEP'] as const;
 export type VehicleType = (typeof VEHICLE_TYPES)[number];
@@ -72,6 +73,7 @@ export interface RideQuoteRequestDto {
   bidsCloseAt: string;
   status: 'OPEN' | 'CLOSED' | 'ACCEPTED' | 'CANCELLED' | 'EXPIRED';
   bids: RideBidDto[];
+  tourRoute?: SharedTourRouteSummaryDto | null;
   createdAt: string;
 }
 
@@ -88,6 +90,7 @@ export interface CreateRideQuoteRequestInput {
   estimatedHours?: number;
   budgetMinor?: number;
   notes?: string;
+  tourRouteId?: string;
 }
 
 export interface CreateRideBidInput {
@@ -177,5 +180,10 @@ export interface RideJobDto {
   startedAt: string | null;
   completedAt: string | null;
   settledAt: string | null;
+  tourRoute?: SharedTourRouteSummaryDto | null;
   createdAt: string;
+}
+
+export interface AttachRideRouteInput {
+  tourRouteId: string;
 }

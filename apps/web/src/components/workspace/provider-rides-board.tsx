@@ -42,6 +42,7 @@ import { EmptyState } from '@/components/ui/feedback-states';
 import { Field, Input, Select } from '@/components/ui/field';
 import { StaffPage } from '@/components/workspace/staff-page-shell';
 import { VehicleIcon } from '@/components/rides/vehicle-icon';
+import { AttachedRouteBadge } from '@/components/planner/attached-route-badge';
 
 type Tab = 'requests' | 'offers' | 'bids' | 'jobs';
 
@@ -98,6 +99,7 @@ export function ProviderRidesBoard() {
               notes: r.notes ?? '',
               bidsCloseLabel: 'Live',
               status: r.status === 'ACCEPTED' ? 'ACCEPTED' : r.status === 'OPEN' ? 'OPEN' : 'CLOSED',
+              tourRoute: r.tourRoute ?? null,
               bids: r.bids.map((b) => ({
                 id: b.id,
                 providerId: b.providerId,
@@ -175,6 +177,7 @@ export function ProviderRidesBoard() {
               finalTotalMinor: j.finalTotalMinor,
               balanceMinor: j.balanceMinor,
               status: j.status === 'DISPUTED' ? 'CANCELLED' : j.status,
+              tourRoute: j.tourRoute ?? null,
             })),
           );
         }
@@ -522,6 +525,7 @@ export function ProviderRidesBoard() {
                         {req.notes && (
                           <p className="text-xs text-muted">{req.notes}</p>
                         )}
+                        {req.tourRoute ? <AttachedRouteBadge route={req.tourRoute} /> : null}
                       </div>
 
                       {alreadyBid ? (
@@ -860,6 +864,7 @@ export function ProviderRidesBoard() {
                         <MapPin className="size-3.5 text-primary/80" aria-hidden />
                         {job.pickupPoint} → {job.dropoffPoint} ({job.rideDate})
                       </p>
+                      {job.tourRoute ? <AttachedRouteBadge route={job.tourRoute} /> : null}
                     </div>
                     <div className="text-right">
                       <p className="text-xs text-muted">20% Deposit held</p>

@@ -1,3 +1,5 @@
+import type { SharedTourRouteSummaryDto } from '@coastline/api-contracts';
+
 export type VehicleType = 'BIKE' | 'TOMTOM_CNG' | 'CAR' | 'MICROBUS' | 'JEEP';
 
 export type RidePriceUnit = 'PER_TRIP' | 'PER_HOUR' | 'FULL_DAY' | 'PER_SEAT';
@@ -458,6 +460,7 @@ export interface RideQuoteRequest {
   bidsCloseLabel: string;
   status: RideRequestStatus;
   bids: RideBid[];
+  tourRoute?: SharedTourRouteSummaryDto | null;
 }
 
 export interface RideJob {
@@ -484,6 +487,7 @@ export interface RideJob {
   finalTotalMinor: number | null;
   balanceMinor: number | null;
   status: RideJobStatus;
+  tourRoute?: SharedTourRouteSummaryDto | null;
 }
 
 export const INITIAL_RIDE_REQUESTS: RideQuoteRequest[] = [

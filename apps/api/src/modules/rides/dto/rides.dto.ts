@@ -4,6 +4,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -71,6 +72,15 @@ export class CreateRideQuoteRequestDto {
   @IsString()
   @MaxLength(500)
   notes?: string;
+
+  @IsOptional()
+  @IsUUID()
+  tourRouteId?: string;
+}
+
+export class AttachRideRouteDto {
+  @IsUUID()
+  tourRouteId!: string;
 }
 
 export class SubmitRideBidDto {
