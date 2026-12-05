@@ -11,6 +11,7 @@ import { isDateKey } from '../../common/time/dhaka';
 import { AuditService } from '../audit/audit.service';
 import { TicketService } from '../bookings/ticket.service';
 import { PaymentsService } from '../payments/payments.service';
+import { PaymentAccountingService } from '../payments/payment-accounting.service';
 import type {
   CancelOfferingBookingDto,
   CreateOfferingBookingDto,
@@ -24,6 +25,7 @@ export class OfferingsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly payments: PaymentsService,
+    private readonly accounting: PaymentAccountingService,
     private readonly tickets: TicketService,
     private readonly audit: AuditService,
   ) {}
@@ -41,11 +43,7 @@ export class OfferingsService {
       where: {
         status: 'ACTIVE',
         provider: { status: 'APPROVED' },
-        OR: [
-          { slug: slugOrId },
-          { publicId: slugOrId },
-          ...(isUuid ? [{ id: slugOrId }] : []),
-        ],
+        OR: [{ slug: slugOrId }, { publicId: slugOrId }, ...(isUuid ? [{ id: slugOrId }] : [])],
       },
       include: { offerings: { where: { isActive: true }, select: { id: true } } },
     });
@@ -133,6 +131,13 @@ export class OfferingsService {
         });
       }
 
+      // Snapshot the rule in force now; later charges and refunds use this rate.
+      const commissionBps = await this.accounting.resolveRateBps(
+        tx,
+        listing.provider.id,
+        listing.type,
+      );
+
       return tx.offeringBooking.create({
         data: {
           publicRef,
@@ -144,7 +149,7 @@ export class OfferingsService {
           status: 'PENDING_PAYMENT',
           totalMinor,
           currency: offering.currency,
-          commissionBps: 1000,
+          commissionBps,
           cancellationPolicy: listing.cancellationPolicy ?? {},
           snapshot: {
             listingTitle: listing.title,

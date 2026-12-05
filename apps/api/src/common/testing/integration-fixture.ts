@@ -59,7 +59,8 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<INest
 
 export async function resetDatabase(prisma: PrismaService): Promise<void> {
   await prisma.$executeRawUnsafe(
-    `TRUNCATE TABLE "audit_events", "payments", "food_order_items", "food_orders",
+    `TRUNCATE TABLE "audit_events", "ledger_lines", "ledger_entries", "payment_allocations",
+      "commission_rules", "payments", "food_order_items", "food_orders",
       "table_slots", "table_reservations", "dining_tables", "menu_items",
       "menu_categories", "dining_venues", "booking_slots", "hotel_room_nights",
       "order_items", "hotel_bookings", "hotel_rooms", "room_types", "hotels",

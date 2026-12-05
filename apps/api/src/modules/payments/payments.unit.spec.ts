@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ErrorCode, PAYMENT_FAILED_MESSAGE } from '@coastline/api-contracts';
 import { HttpException } from '@nestjs/common';
 import { createPaymentProvider } from './payments.module';
+import type { AccountingPlan, PaymentAccountingService } from './payment-accounting.service';
 import { PaymentsService, resolvePaymentMethod } from './payments.service';
 import { SandboxPaymentProvider } from './sandbox-payment.provider';
 import { DecliningPaymentProvider } from './testing/declining-payment.provider';
@@ -63,6 +64,30 @@ describe('resolvePaymentMethod', () => {
 });
 
 describe('PaymentsService', () => {
+  const plan = (gross: number, commission: number): AccountingPlan => ({
+    allocations: [
+      {
+        providerId: 'prov-1',
+        listingType: 'SUNBED',
+        rateBps: 1000,
+        grossMinor: gross,
+        commissionMinor: commission,
+        providerNetMinor: gross - commission,
+      },
+    ],
+  });
+  const accounting = () => ({
+    planCharge: vi.fn(async (_tx: unknown, _target: unknown, amount: number) =>
+      plan(amount, amount / 10),
+    ),
+    planRefund: vi.fn(async (_tx: unknown, _target: unknown, amount: number) =>
+      plan(amount, amount / 10),
+    ),
+    post: vi.fn(async () => undefined),
+  });
+  const asAccounting = (stub: ReturnType<typeof accounting>) =>
+    stub as unknown as PaymentAccountingService;
+
   const tx = () => ({
     payment: {
       create: vi.fn(async ({ data }) => ({ id: 'pay-1', ...data })),
@@ -72,7 +97,8 @@ describe('PaymentsService', () => {
 
   it('records an approved charge with the provider, method and reference', async () => {
     const client = tx();
-    const service = new PaymentsService(new SandboxPaymentProvider());
+    const books = accounting();
+    const service = new PaymentsService(new SandboxPaymentProvider(), asAccounting(books));
     const row = await service.charge(client as never, {
       target: { orderId: 'order-1' },
       amountMinor: 20000,
@@ -83,6 +109,8 @@ describe('PaymentsService', () => {
     expect(client.payment.create).toHaveBeenCalledWith({
       data: {
         orderId: 'order-1',
+        commissionMinor: 2000,
+        providerNetMinor: 18000,
         type: 'CHARGE',
         provider: 'SANDBOX',
         method: 'CARD',
@@ -93,11 +121,13 @@ describe('PaymentsService', () => {
       },
     });
     expect(row).toMatchObject({ provider: 'SANDBOX', externalRef: 'SBX-BK-1' });
+    expect(books.post).toHaveBeenCalledWith(client, row, plan(20000, 2000));
   });
 
   it('refunds to the method of the latest charge', async () => {
     const client = tx();
-    const service = new PaymentsService(new SandboxPaymentProvider());
+    const books = accounting();
+    const service = new PaymentsService(new SandboxPaymentProvider(), asAccounting(books));
     await service.refund(client as never, {
       target: { foodOrderId: 'fo-1' },
       amountMinor: 5000,
@@ -105,12 +135,15 @@ describe('PaymentsService', () => {
       reference: 'FO-1',
     });
     expect(client.payment.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { foodOrderId: 'fo-1', type: 'CHARGE', status: 'SUCCEEDED' } }),
+      expect.objectContaining({
+        where: { foodOrderId: 'fo-1', type: 'CHARGE', status: 'SUCCEEDED' },
+      }),
     );
     expect(client.payment.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         foodOrderId: 'fo-1',
         type: 'REFUND',
+        commissionMinor: 500,
         method: 'NAGAD',
         externalRef: 'SBX-REFUND-FO-1',
       }),
@@ -119,7 +152,8 @@ describe('PaymentsService', () => {
 
   it('throws PAYMENT_FAILED (422) on a declined charge and writes nothing', async () => {
     const client = tx();
-    const service = new PaymentsService(new DecliningPaymentProvider());
+    const books = accounting();
+    const service = new PaymentsService(new DecliningPaymentProvider(), asAccounting(books));
     const error = await service
       .charge(client as never, {
         target: { orderId: 'order-1' },
@@ -136,5 +170,6 @@ describe('PaymentsService', () => {
       message: PAYMENT_FAILED_MESSAGE,
     });
     expect(client.payment.create).not.toHaveBeenCalled();
+    expect(books.post).not.toHaveBeenCalled();
   });
 });
