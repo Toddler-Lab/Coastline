@@ -9,15 +9,7 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
-import {
-  PAYMENT_METHOD_INPUT_MESSAGE,
-  PAYMENT_METHOD_INPUTS,
-} from '../../../payments/payment-method-input';
-import type {
-  CreateFoodOrderLine,
-  CreateFoodOrderRequest,
-  PaymentMethodInput,
-} from '@coastline/api-contracts';
+import type { CreateFoodOrderLine, CreateFoodOrderRequest } from '@coastline/api-contracts';
 
 export const FOOD_ORDER_NOTE_MAX = 300;
 
@@ -53,8 +45,4 @@ export class CreateFoodOrderDto implements CreateFoodOrderRequest {
   note?: string;
 
   /** Checkout method (BKASH, NAGAD, CARD). Never a credential. */
-  // legacy: remove in WP-23 — 'MOCK' and an absent method are accepted and stored as null.
-  @IsOptional()
-  @IsIn(PAYMENT_METHOD_INPUTS, { message: PAYMENT_METHOD_INPUT_MESSAGE })
-  paymentMethod?: PaymentMethodInput;
 }

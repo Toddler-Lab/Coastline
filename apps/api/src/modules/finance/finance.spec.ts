@@ -13,6 +13,7 @@ import {
   createTestApp,
   testDbReady,
 } from '../../common/testing/integration-fixture';
+import { bookThroughCheckout } from '../../common/testing/checkout-booking';
 import { dhakaDateKey, dhakaHourToUtc } from '../../common/time/dhaka';
 import { reseedTestDatabase } from '../catalogue/testing/test-database';
 
@@ -113,14 +114,15 @@ describeDb('admin finance: commission rules and ledger (WP-10)', () => {
 
       // The new rule prices the next booking.
       const startsAt = dhakaHourToUtc(dhakaDateKey(new Date(Date.now() + 86_400_000)), 10);
-      await http()
-        .post(`${API}/orders`)
-        .set(auth(TEST_USERS.tourist))
-        .send({
+      await bookThroughCheckout(
+        app,
+        TEST_USERS.tourist,
+        'sunbed',
+        {
           items: [{ sunbedId: TEST_BEDS.kol001, startsAt: startsAt.toISOString(), hours: 1 }],
-          paymentMethod: 'NAGAD',
-        })
-        .expect(201);
+        },
+        { method: 'NAGAD' },
+      ).expect(201);
       const allocation = await prisma.paymentAllocation.findFirstOrThrow();
       expect(allocation.rateBps).toBe(900);
     },
@@ -162,14 +164,15 @@ describeDb('admin finance: commission rules and ledger (WP-10)', () => {
     async () => {
       const startsAt = dhakaHourToUtc(dhakaDateKey(new Date(Date.now() + 86_400_000)), 11);
       for (const bed of [TEST_BEDS.kol001, TEST_BEDS.kol002]) {
-        await http()
-          .post(`${API}/orders`)
-          .set(auth(TEST_USERS.tourist))
-          .send({
+        await bookThroughCheckout(
+          app,
+          TEST_USERS.tourist,
+          'sunbed',
+          {
             items: [{ sunbedId: bed, startsAt: startsAt.toISOString(), hours: 1 }],
-            paymentMethod: 'CARD',
-          })
-          .expect(201);
+          },
+          { method: 'CARD' },
+        ).expect(201);
       }
 
       const page1 = (await asAdmin('get', '/admin/ledger?limit=1').expect(200)).body

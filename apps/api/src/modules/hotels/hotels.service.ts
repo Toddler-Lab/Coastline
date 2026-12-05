@@ -15,7 +15,7 @@ import { AuditActions } from '../audit/audit.actions';
 import { AuditService } from '../audit/audit.service';
 import { serializeOrder } from '../bookings/orders.serializer';
 import { TicketService } from '../bookings/ticket.service';
-import { PaymentsService, resolvePaymentMethod } from '../payments/payments.service';
+import { PaymentsService } from '../payments/payments.service';
 import type { CreateHotelOrderDto } from './dto/create-hotel-order.dto';
 import type { HotelQueryDto } from './dto/hotel-query.dto';
 
@@ -263,12 +263,12 @@ export class HotelsService {
     };
   }
 
-  /** Books a stay. With `hold`, see `OrdersService.createOrder`. */
+  /** Holds a stay for checkout; see `OrdersService.createOrder`. */
   async createHotelBooking(
     actor: Actor,
     dto: CreateHotelOrderDto,
+    hold: { expiresAt: Date },
     requestId?: string,
-    hold?: { expiresAt: Date },
   ): Promise<OrderDto> {
     if (actor.role !== 'TOURIST') {
       throw forbidden('Admins cannot place tourist bookings. Switch to a visitor account to book.');
@@ -333,7 +333,6 @@ export class HotelsService {
     }
 
     const totalMinor = roomType.basePriceMinor * stayNights.length;
-    const paymentMethod = resolvePaymentMethod(dto.paymentMethod);
 
     // Concurrent guests can win the room we picked. The partial unique index on
     // active room-nights decides the race; on a loss, try the next free room.
@@ -346,8 +345,8 @@ export class HotelsService {
             data: {
               publicRef,
               touristId: actor.id,
-              status: hold ? 'PENDING_PAYMENT' : 'CONFIRMED',
-              holdExpiresAt: hold?.expiresAt ?? null,
+              status: 'PENDING_PAYMENT',
+              holdExpiresAt: hold.expiresAt,
               subtotalMinor: totalMinor,
               totalMinor,
               currency: 'BDT',
@@ -386,22 +385,10 @@ export class HotelsService {
             },
           });
 
-          // After the room nights are inserted, so a lost race never reaches the
-          // provider. A declined charge throws PAYMENT_FAILED and rolls this back.
-          const charge = hold
-            ? null
-            : await this.payments.charge(tx, {
-                target: { orderId: order.id },
-                amountMinor: totalMinor,
-                currency: 'BDT',
-                method: paymentMethod,
-                reference: publicRef,
-              });
-
           await this.audit.record(
             {
               actorUserId: actor.id,
-              action: hold ? AuditActions.ORDER_HELD : AuditActions.ORDER_PLACED,
+              action: AuditActions.ORDER_HELD,
               entityType: 'hotel_order',
               entityId: order.id,
               details: {
@@ -419,7 +406,7 @@ export class HotelsService {
             tx,
           );
 
-          return { ...order, payments: charge ? [charge] : [] };
+          return { ...order, payments: [] };
         });
 
         return serializeOrder(createdOrder, this.ticketService);

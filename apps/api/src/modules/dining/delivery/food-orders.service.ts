@@ -20,7 +20,7 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 import { dhakaDateKey, dhakaHour, dhakaHourToUtc, isDateKey } from '../../../common/time/dhaka';
 import { AuditActions } from '../../audit/audit.actions';
 import { AuditService } from '../../audit/audit.service';
-import { PaymentsService, resolvePaymentMethod } from '../../payments/payments.service';
+import { PaymentsService } from '../../payments/payments.service';
 import type { AdminFoodOrderQueryDto } from './dto/admin-food-order-query.dto';
 import type { CancelFoodOrderDto } from './dto/cancel-food-order.dto';
 import type { CreateFoodOrderDto, CreateFoodOrderLineDto } from './dto/create-food-order.dto';
@@ -109,14 +109,14 @@ export class FoodOrdersService {
   }
 
   /**
-   * Places a food order. With `hold`, it is held PENDING_PAYMENT until
-   * `hold.expiresAt`, unseen by the kitchen, and checkout charges it.
+   * Holds a food order for checkout: PENDING_PAYMENT until `hold.expiresAt`,
+   * unseen by the kitchen. Checkout charges it and places it.
    */
   async createFoodOrder(
     actor: Actor,
     dto: CreateFoodOrderDto,
+    hold: { expiresAt: Date },
     requestId?: string,
-    hold?: { expiresAt: Date },
   ): Promise<FoodOrderDto> {
     this.assertTourist(actor);
     this.validateLines(dto.lines);
@@ -221,8 +221,8 @@ export class FoodOrdersService {
           sunbedCode: bed.sunbedCode,
           beachPointCode: bed.beachPointCode,
           beachPointName: bed.beachPointName,
-          status: hold ? 'PENDING_PAYMENT' : 'PLACED',
-          holdExpiresAt: hold?.expiresAt ?? null,
+          status: 'PENDING_PAYMENT',
+          holdExpiresAt: hold.expiresAt,
           subtotalMinor,
           totalMinor,
           currency,
@@ -233,22 +233,10 @@ export class FoodOrdersService {
         include: FOOD_ORDER_INCLUDE,
       });
 
-      // A declined charge throws PAYMENT_FAILED and rolls the order back.
-      if (!hold) {
-        const charge = await this.payments.charge(tx, {
-          target: { foodOrderId: order.id },
-          amountMinor: totalMinor,
-          currency,
-          method: resolvePaymentMethod(dto.paymentMethod),
-          reference: publicRef,
-        });
-        order.payments.push(charge);
-      }
-
       await this.audit.record(
         {
           actorUserId: actor.id,
-          action: hold ? AuditActions.FOOD_ORDER_HELD : AuditActions.FOOD_ORDER_PLACED,
+          action: AuditActions.FOOD_ORDER_HELD,
           entityType: 'food_order',
           entityId: order.id,
           details: {

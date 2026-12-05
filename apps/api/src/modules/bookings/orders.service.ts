@@ -25,7 +25,7 @@ import {
 import { AuditActions } from '../audit/audit.actions';
 import { AuditService } from '../audit/audit.service';
 import { CatalogueService } from '../catalogue/catalogue.service';
-import { PaymentsService, resolvePaymentMethod } from '../payments/payments.service';
+import { PaymentsService } from '../payments/payments.service';
 import type { AdminOrderQueryDto } from './dto/admin-order-query.dto';
 import type { CancelOrderDto } from './dto/cancel-order.dto';
 import type { CheckInDto } from './dto/check-in.dto';
@@ -87,14 +87,14 @@ export class OrdersService {
   ) {}
 
   /**
-   * Places a sunbed order. With `hold`, the order is created PENDING_PAYMENT
-   * and holds its beds until `hold.expiresAt`; checkout charges it later.
+   * Holds a sunbed order for checkout: PENDING_PAYMENT, with its beds taken
+   * until `hold.expiresAt`. Nothing is charged here; checkout charges it.
    */
   async createOrder(
     actor: Actor,
     dto: CreateOrderDto,
+    hold: { expiresAt: Date },
     requestId?: string,
-    hold?: { expiresAt: Date },
   ): Promise<OrderDto> {
     if (actor.role !== 'TOURIST') {
       throw forbidden('Admins cannot place tourist bookings. Switch to a visitor account to book.');
@@ -225,8 +225,8 @@ export class OrdersService {
           data: {
             publicRef,
             touristId: actor.id,
-            status: hold ? 'PENDING_PAYMENT' : 'CONFIRMED',
-            holdExpiresAt: hold?.expiresAt ?? null,
+            status: 'PENDING_PAYMENT',
+            holdExpiresAt: hold.expiresAt,
             subtotalMinor: totalMinor,
             totalMinor,
             currency: 'BDT',
@@ -263,22 +263,10 @@ export class OrdersService {
           },
         });
 
-        // After the slots are inserted, so a lost race never reaches the provider.
-        // A declined charge throws PAYMENT_FAILED and rolls all of this back.
-        const charge = hold
-          ? null
-          : await this.payments.charge(tx, {
-              target: { orderId: order.id },
-              amountMinor: totalMinor,
-              currency: 'BDT',
-              method: resolvePaymentMethod(dto.paymentMethod),
-              reference: publicRef,
-            });
-
         await this.audit.record(
           {
             actorUserId: actor.id,
-            action: hold ? AuditActions.ORDER_HELD : AuditActions.ORDER_PLACED,
+            action: AuditActions.ORDER_HELD,
             entityType: 'order',
             entityId: order.id,
             details: {
@@ -293,7 +281,7 @@ export class OrdersService {
           tx,
         );
 
-        return { ...order, payments: charge ? [charge] : [] };
+        return { ...order, payments: [] };
       });
 
       return serializeOrder(createdOrder, this.ticketService);

@@ -17,8 +17,10 @@ import {
   createTestApp,
   testDbReady,
 } from '../../common/testing/integration-fixture';
+import { type BookingResponse, bookThroughCheckout } from '../../common/testing/checkout-booking';
 import { dhakaDateKey, dhakaHourToUtc } from '../../common/time/dhaka';
 import { reseedTestDatabase } from '../catalogue/testing/test-database';
+import { CheckoutSessionService } from '../checkout/checkout-session.service';
 import {
   FOOD_IDS,
   createSunbedBooking,
@@ -44,9 +46,10 @@ function day(offset: number): string {
 }
 
 /**
- * A declined charge must leave nothing behind in any of the four services: no
- * confirmed booking, no held inventory, no payment row and no audit event. The
- * client sees 422 PAYMENT_FAILED with the "not charged" message.
+ * A declined checkout payment takes nothing: 422 PAYMENT_FAILED with the "not
+ * charged" message, no payment row, no ledger entry and no paid audit event.
+ * The booking stays held, as checkout promises, and the hold releases its
+ * inventory when it expires.
  */
 describeDb('declined payments', () => {
   let app: INestApplication;
@@ -69,7 +72,7 @@ describeDb('declined payments', () => {
 
   const http = () => request(app.getHttpServer());
 
-  function expectPaymentFailed(res: request.Response): void {
+  function expectPaymentFailed(res: BookingResponse): void {
     expect(res.status).toBe(422);
     expect(res.body.error).toMatchObject({
       code: ErrorCode.PAYMENT_FAILED,
@@ -77,36 +80,42 @@ describeDb('declined payments', () => {
       details: null,
     });
     expect(provider.charges).toHaveLength(1);
+    expect(res.checkout?.status).toBe('PENDING_PAYMENT');
   }
 
-  async function expectNothingRecorded(): Promise<void> {
+  async function expectNothingCharged(heldAction: string): Promise<void> {
     expect(await prisma.payment.count()).toBe(0);
     expect(await prisma.paymentAllocation.count()).toBe(0);
     expect(await prisma.ledgerEntry.count()).toBe(0);
-    expect(await prisma.auditEvent.count()).toBe(0);
+    const actions = (await prisma.auditEvent.findMany()).map((event) => event.action);
+    expect(actions).toEqual([heldAction]);
   }
 
-  it('sunbed order: no order, no booked hours, beds still free', async () => {
+  /** Runs the expiry sweep as if the 10-minute hold had passed. */
+  const expireHeld = () =>
+    app.get(CheckoutSessionService).expireHolds(new Date(Date.now() + 11 * 60_000));
+
+  it('sunbed order: held, not charged, beds free again when the hold expires', async () => {
     const date = day(1);
     const startsAt = dhakaHourToUtc(date, 10).toISOString();
-    const res = await http()
-      .post(`${API}/orders`)
-      .set(auth(TEST_USERS.tourist))
-      .send({
+    const res = await bookThroughCheckout(
+      app,
+      TEST_USERS.tourist,
+      'sunbed',
+      {
         items: [
           { sunbedId: TEST_BEDS.kol001, startsAt, hours: 2 },
           { sunbedId: TEST_BEDS.kol002, startsAt, hours: 2 },
         ],
-        paymentMethod: 'BKASH',
-      });
+      },
+      { method: 'BKASH' },
+    );
     expectPaymentFailed(res);
     expect(provider.charges[0]).toMatchObject({ amountMinor: 40000, method: 'BKASH' });
+    await expectNothingCharged('order.held');
 
-    expect(await prisma.order.count()).toBe(0);
-    expect(await prisma.orderItem.count()).toBe(0);
-    expect(await prisma.bookingSlot.count()).toBe(0);
-    await expectNothingRecorded();
-
+    expect(await expireHeld()).toBe(1);
+    expect((await prisma.order.findFirstOrThrow()).status).toBe('EXPIRED');
     const detail = (await http().get(`${API}/beach-points/KOL?date=${date}`).expect(200)).body
       .data as BeachPointDetail;
     for (const id of [TEST_BEDS.kol001, TEST_BEDS.kol002]) {
@@ -114,27 +123,27 @@ describeDb('declined payments', () => {
     }
   });
 
-  it('hotel booking: no order, no room nights, rooms still available', async () => {
+  it('hotel booking: held, not charged, rooms available again when the hold expires', async () => {
     const hotel = (await http().get(`${API}/hotels/sayeman-beach-resort`).expect(200)).body
       .data as HotelDetailDto;
-    const res = await http()
-      .post(`${API}/hotels/bookings`)
-      .set(auth(TEST_USERS.tourist))
-      .send({
+    const res = await bookThroughCheckout(
+      app,
+      TEST_USERS.tourist,
+      'stay',
+      {
         hotelId: hotel.id,
         roomTypeId: hotel.roomTypes[0].id,
         checkInDate: day(3),
         checkOutDate: day(5),
         guestsCount: 2,
-        paymentMethod: 'CARD',
-      });
+      },
+      { method: 'CARD' },
+    );
     expectPaymentFailed(res);
+    await expectNothingCharged('order.held');
 
-    expect(await prisma.order.count()).toBe(0);
-    expect(await prisma.hotelBooking.count()).toBe(0);
-    expect(await prisma.hotelRoomNight.count()).toBe(0);
-    await expectNothingRecorded();
-
+    expect(await expireHeld()).toBe(1);
+    expect(await prisma.hotelRoomNight.count({ where: { isActive: true } })).toBe(0);
     const after = (
       await http()
         .get(`${API}/hotels/sayeman-beach-resort?checkInDate=${day(3)}&checkOutDate=${day(5)}`)
@@ -143,24 +152,24 @@ describeDb('declined payments', () => {
     expect(after.roomTypes[0].availableRooms).toBe(hotel.roomTypes[0].availableRooms);
   });
 
-  it('table reservation with a deposit: no reservation, table-hours still free', async () => {
+  it('table reservation with a deposit: held, not charged, table-hours free after expiry', async () => {
     await seedReservationVenues(prisma);
-    const res = await http()
-      .post(`${API}/dining/reservations`)
-      .set(auth(TEST_USERS.tourist))
-      .send({
+    const res = await bookThroughCheckout(
+      app,
+      TEST_USERS.tourist,
+      'table',
+      {
         tableId: RES_TABLES.mainT1.id,
         startsAt: dhakaAt(2, 12),
         hours: 2,
         partySize: 3,
-        paymentMethod: 'NAGAD',
-      });
+      },
+      { method: 'NAGAD' },
+    );
     expectPaymentFailed(res);
+    await expectNothingCharged('reservation.held');
 
-    expect(await prisma.tableReservation.count()).toBe(0);
-    expect(await prisma.tableSlot.count()).toBe(0);
-    await expectNothingRecorded();
-
+    expect(await expireHeld()).toBe(1);
     const availability = (
       await http()
         .get(`${API}/dining/venues/${RES_VENUES.main.code}/availability?date=${resDayKey(2)}`)
@@ -170,23 +179,26 @@ describeDb('declined payments', () => {
     expect(table.slots.every((slot) => slot.available)).toBe(true);
   });
 
-  it('food order: no order, no lines, the sunbed booking is untouched', async () => {
+  it('food order: held away from the kitchen, not charged, the sunbed booking untouched', async () => {
     await seedDeliveryVenues(prisma);
     const bed = await createSunbedBooking(prisma, { touristId: TEST_USERS.tourist });
-    const res = await http()
-      .post(`${API}/dining/food-orders`)
-      .set(auth(TEST_USERS.tourist))
-      .send({
+    const res = await bookThroughCheckout(
+      app,
+      TEST_USERS.tourist,
+      'food',
+      {
         orderItemId: bed.orderItemId,
         venueId: FOOD_IDS.kolVenue,
         lines: [{ menuItemId: FOOD_IDS.kolTea, quantity: 2 }],
-        paymentMethod: 'BKASH',
-      });
+      },
+      { method: 'BKASH' },
+    );
     expectPaymentFailed(res);
+    await expectNothingCharged('food_order.held');
+    expect((await prisma.foodOrder.findFirstOrThrow()).status).toBe('PENDING_PAYMENT');
 
-    expect(await prisma.foodOrder.count()).toBe(0);
-    expect(await prisma.foodOrderItem.count()).toBe(0);
-    await expectNothingRecorded();
+    expect(await expireHeld()).toBe(1);
+    expect((await prisma.foodOrder.findFirstOrThrow()).status).toBe('EXPIRED');
     const item = await prisma.orderItem.findUniqueOrThrow({ where: { id: bed.orderItemId } });
     expect(item.status).toBe('RESERVED');
   });

@@ -4,9 +4,7 @@ import type { DeliverableBedDto, FoodOrderDto, FoodOrderListDto } from '@coastli
 import type { Actor } from '../../../common/auth/actor';
 import { CurrentActor } from '../../../common/auth/current-actor.decorator';
 import { CancelFoodOrderDto } from './dto/cancel-food-order.dto';
-import { CreateFoodOrderDto } from './dto/create-food-order.dto';
 import { FoodOrdersService } from './food-orders.service';
-import { Idempotent } from '../../../common/idempotency/idempotent.decorator';
 
 /** Tourist side of sunbed food delivery. Role checks live in the service. */
 @ApiTags('dining-delivery')
@@ -17,16 +15,6 @@ export class FoodOrdersController {
   @Get('delivery/beds')
   async beds(@CurrentActor() actor: Actor): Promise<{ data: DeliverableBedDto[] }> {
     return { data: await this.foodOrders.listDeliverableBeds(actor) };
-  }
-
-  @Post('food-orders')
-  @Idempotent()
-  async create(
-    @CurrentActor() actor: Actor,
-    @Body() dto: CreateFoodOrderDto,
-    @Headers('x-request-id') requestId?: string,
-  ): Promise<{ data: FoodOrderDto }> {
-    return { data: await this.foodOrders.createFoodOrder(actor, dto, requestId) };
   }
 
   @Get('food-orders/me')

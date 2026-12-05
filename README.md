@@ -391,7 +391,7 @@ The API is served under `/api/v1` and documented with OpenAPI at
 | Area | Module(s) | Examples |
 |---|---|---|
 | Places & discovery | `places`, `catalogue`, `search`, `listings`, `media` | `GET /destinations`, `GET /beach-points`, `GET /search`, `GET /nearby` |
-| Bookings | `bookings`, `hotels`, `dining`, `offerings` | `POST /orders`, `POST /hotels/bookings`, `POST /dining/reservations`, `POST /dining/food-orders` |
+| Bookings & checkout | `checkout`, `bookings`, `hotels`, `dining`, `offerings` | `POST /checkout`, `POST /checkout/{ref}/pay`, `POST /payments/sandbox/{externalRef}/approve`, `GET /orders/{ref}` |
 | Marketplaces | `photographers`, `rides` | `POST /rides/requests`, `POST /rides/requests/:ref/bids`, `POST /rides/bids/:bidId/accept` |
 | Tour planner | `tour-planner` | `GET /tour-planner/presets`, `GET /tour-planner/geocode`, `POST /tour-planner/route`, `POST /tour-planner/routes`, `GET /tour-planner/routes/:shareCode` |
 | Checkout & saved | `checkout`, `payments`, `saved` | `POST /checkout/quote`, `GET /payments/methods`, `GET /saved` |

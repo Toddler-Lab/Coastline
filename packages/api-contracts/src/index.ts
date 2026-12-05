@@ -244,8 +244,6 @@ export interface CreateOrderItemRequest {
 
 export interface CreateOrderRequest {
   items: CreateOrderItemRequest[];
-  /** Checkout method. `'MOCK'` or absent is the legacy form (stored as null). */
-  paymentMethod?: PaymentMethodInput;
 }
 
 /**
@@ -435,8 +433,6 @@ export interface CreateHotelOrderRequest extends CreateHotelBookingItem {
   touristName?: string;
   touristEmail?: string;
   touristPhone?: string;
-  /** Checkout method. `'MOCK'` or absent is the legacy form (stored as null). */
-  paymentMethod?: PaymentMethodInput;
 }
 
 export interface HotelAvailabilityQuery {
@@ -603,11 +599,6 @@ export interface CreateReservationRequest {
   hours: number;
   partySize: number;
   note?: string;
-  /**
-   * Checkout method for the deposit; ignored when the deposit is zero.
-   * `'MOCK'` or absent is the legacy form (stored as null).
-   */
-  paymentMethod?: PaymentMethodInput;
 }
 
 export interface CancelReservationRequest {
@@ -679,8 +670,6 @@ export interface CreateFoodOrderRequest {
   venueId: string;
   lines: CreateFoodOrderLine[];
   note?: string;
-  /** Checkout method. `'MOCK'` or absent is the legacy form (stored as null). */
-  paymentMethod?: PaymentMethodInput;
 }
 
 export interface CancelFoodOrderRequest {

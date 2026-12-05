@@ -22,6 +22,7 @@ import {
   createTestApp,
   testDbReady,
 } from '../../common/testing/integration-fixture';
+import { bookThroughCheckout } from '../../common/testing/checkout-booking';
 import { dhakaDateKey } from '../../common/time/dhaka';
 import { reseedTestDatabase } from '../catalogue/testing/test-database';
 import {
@@ -95,18 +96,14 @@ describeDb('dining journeys across streams', () => {
         .data as DeliverableBedDto[];
       expect(beds.map((b) => b.orderItemId)).toContain(bed.orderItemId);
 
-      const placed = await http()
-        .post(`${API}/dining/food-orders`)
-        .set(tourist)
-        .send({
-          orderItemId: bed.orderItemId,
-          venueId: detail.id,
-          lines: [
-            { menuItemId: FOOD_IDS.kolTea, quantity: 2 },
-            { menuItemId: FOOD_IDS.kolFry, quantity: 1 },
-          ],
-          paymentMethod: 'MOCK',
-        });
+      const placed = await bookThroughCheckout(app, TEST_USERS.tourist, 'food', {
+        orderItemId: bed.orderItemId,
+        venueId: detail.id,
+        lines: [
+          { menuItemId: FOOD_IDS.kolTea, quantity: 2 },
+          { menuItemId: FOOD_IDS.kolFry, quantity: 1 },
+        ],
+      });
       expect(placed.status).toBe(201);
       const order = placed.body.data as FoodOrderDto;
       const expectedTotal = KOL_PRICES.tea * 2 + KOL_PRICES.fry;
@@ -164,10 +161,17 @@ describeDb('dining journeys across streams', () => {
 
       const audits = await prisma.auditEvent.count({
         where: {
-          action: { in: ['food_order.placed', 'food_order.status_changed', 'menu_item.updated'] },
+          action: {
+            in: [
+              'food_order.held',
+              'food_order.paid',
+              'food_order.status_changed',
+              'menu_item.updated',
+            ],
+          },
         },
       });
-      expect(audits).toBe(5);
+      expect(audits).toBe(6);
     },
     TIMEOUT,
   );
@@ -185,12 +189,11 @@ describeDb('dining journeys across streams', () => {
       const slot = table?.slots.find((s) => s.available && s.hour === 19);
       expect(slot).toBeDefined();
 
-      const created = await http().post(`${API}/dining/reservations`).set(tourist).send({
+      const created = await bookThroughCheckout(app, TEST_USERS.tourist, 'table', {
         tableId: RES_TABLES.mainT1.id,
         startsAt: slot!.startsAt,
         hours: 2,
         partySize: 3,
-        paymentMethod: 'MOCK',
       });
       expect(created.status).toBe(201);
       const reservation = created.body.data as ReservationDto;
