@@ -88,9 +88,7 @@ export class ListingsService {
     });
 
     return rows
-      .filter((row) =>
-        row.provider.serviceTypes.some((st) => st.listingType === row.type),
-      )
+      .filter((row) => row.provider.serviceTypes.some((st) => st.listingType === row.type))
       .map((row) => ({
         id: row.id,
         publicId: row.publicId,

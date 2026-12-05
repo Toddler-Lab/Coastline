@@ -1,8 +1,5 @@
 import type { Metadata } from 'next';
-import type {
-  PortalListingSummaryDto,
-  ProviderDashboardDto,
-} from '@coastline/api-contracts';
+import type { PortalListingSummaryDto, ProviderDashboardDto } from '@coastline/api-contracts';
 import { serverApi } from '@/lib/api';
 import { getViewer } from '@/lib/session';
 import { apiErrorMessage, loadDestinations } from '@/lib/places-server';

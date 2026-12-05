@@ -25,7 +25,10 @@ export default async function AdminProviderDetailPage({
   let users: AdminUserDto[];
   try {
     [provider, users] = await Promise.all([
-      serverApi<AdminProviderDetailDto>(`/admin/providers/${encodeURIComponent(id)}`, viewer.userId),
+      serverApi<AdminProviderDetailDto>(
+        `/admin/providers/${encodeURIComponent(id)}`,
+        viewer.userId,
+      ),
       serverApi<AdminUserDto[]>('/admin/users', viewer.userId),
     ]);
   } catch (error) {

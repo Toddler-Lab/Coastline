@@ -1,9 +1,6 @@
 import Link from 'next/link';
 import { Clock, MapPin, Star, Users } from '@/components/ui/icons';
-import {
-  ACTIVITY_CATEGORY_META,
-  type ActivityItem,
-} from '@/lib/activities-data';
+import { ACTIVITY_CATEGORY_META, type ActivityItem } from '@/lib/activities-data';
 import { listingHref } from '@/lib/places';
 import { SERVICES } from '@/lib/services';
 import { PriceUnit } from '@/components/ui/display';

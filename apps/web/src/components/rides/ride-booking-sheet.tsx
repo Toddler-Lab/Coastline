@@ -383,9 +383,7 @@ export function RideBookingSheet({
                   variant="secondary"
                   aria-label="Decrease"
                   onClick={() =>
-                    setQuantity((q) =>
-                      Math.max(isPerHour ? pkg.includedHours : 1, q - 1),
-                    )
+                    setQuantity((q) => Math.max(isPerHour ? pkg.includedHours : 1, q - 1))
                   }
                 >
                   -
@@ -397,11 +395,7 @@ export function RideBookingSheet({
                   size="sm"
                   variant="secondary"
                   aria-label="Increase"
-                  onClick={() =>
-                    setQuantity((q) =>
-                      Math.min(isPerSeat ? pkg.seats : 14, q + 1),
-                    )
-                  }
+                  onClick={() => setQuantity((q) => Math.min(isPerSeat ? pkg.seats : 14, q + 1))}
                 >
                   +
                 </Button>
@@ -413,15 +407,10 @@ export function RideBookingSheet({
           {hireMode === 'bid' && (
             <div className="space-y-3 rounded-2xl border border-primary/30 bg-primary-soft/25 p-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-fg">
-                  Your fare offer (Tk)
-                </span>
+                <span className="text-xs font-bold text-fg">Your fare offer (Tk)</span>
                 <div className="flex gap-1.5">
                   {[0.9, 0.85, 0.8].map((pct) => {
-                    const suggested = Math.max(
-                      100,
-                      Math.round((totalMinor * pct) / 100 / 50) * 50,
-                    );
+                    const suggested = Math.max(100, Math.round((totalMinor * pct) / 100 / 50) * 50);
                     return (
                       <button
                         key={pct}
@@ -469,9 +458,7 @@ export function RideBookingSheet({
           {/* Transparent Fare Breakdown */}
           <div className="rounded-2xl border border-line bg-surface p-4 space-y-2">
             <div className="flex items-center justify-between text-xs text-muted">
-              <span>
-                Listed {PRICE_UNIT_LABELS[pkg.priceUnit].toLowerCase()} fare
-              </span>
+              <span>Listed {PRICE_UNIT_LABELS[pkg.priceUnit].toLowerCase()} fare</span>
               <span className={hireMode === 'bid' ? 'line-through tabular' : 'tabular'}>
                 {formatBdtMinor(totalMinor)}
               </span>
@@ -494,9 +481,7 @@ export function RideBookingSheet({
             ) : (
               <div className="flex items-center justify-between border-t border-line/60 pt-2 text-sm font-bold text-fg">
                 <span>Total due at checkout</span>
-                <span className="text-lg text-primary tabular">
-                  {formatBdtMinor(totalMinor)}
-                </span>
+                <span className="text-lg text-primary tabular">{formatBdtMinor(totalMinor)}</span>
               </div>
             )}
           </div>

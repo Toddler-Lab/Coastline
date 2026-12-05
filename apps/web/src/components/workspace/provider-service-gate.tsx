@@ -24,7 +24,9 @@ export const SERVICE_TYPE_LABEL: Record<ListingType, string> = {
 export const SLOT_SERVICE_TYPES: ListingType[] = ['ACTIVITY', 'TOUR', 'BOAT', 'TICKET', 'RIDE'];
 
 /** Extracts all approved `ListingType`s for a provider user (`null` for ADMIN). */
-export function getApprovedServiceTypes(user: SessionUser | null | undefined): ListingType[] | null {
+export function getApprovedServiceTypes(
+  user: SessionUser | null | undefined,
+): ListingType[] | null {
   if (!user) return [];
   if (user.role === 'ADMIN') return null;
   if (user.role !== 'PROVIDER') return [];

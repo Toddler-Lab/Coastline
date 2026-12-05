@@ -118,7 +118,9 @@ export class AdminPlacesController {
   }
 
   @Get('alerts')
-  async listAlerts(@Query('destination') destination?: string): Promise<{ data: PortalAlertDto[] }> {
+  async listAlerts(
+    @Query('destination') destination?: string,
+  ): Promise<{ data: PortalAlertDto[] }> {
     return { data: await this.service.listAlerts(null, destination) };
   }
 

@@ -6,10 +6,7 @@ import { MediaStoragePort } from './media-storage.port';
 
 @Module({
   controllers: [MediaController],
-  providers: [
-    MediaService,
-    { provide: MediaStoragePort, useClass: LocalMediaStorageAdapter },
-  ],
+  providers: [MediaService, { provide: MediaStoragePort, useClass: LocalMediaStorageAdapter }],
   exports: [MediaService, MediaStoragePort],
 })
 export class MediaModule {}

@@ -582,16 +582,25 @@ export class PortalListingsService {
 
       // Keep linked engine active flags aligned on suspend/reinstate/approve
       const activeFlag = nextStatus === 'ACTIVE';
-      if (existing.hotel && (dto.action === 'suspend' || dto.action === 'reinstate' || dto.action === 'approve')) {
+      if (
+        existing.hotel &&
+        (dto.action === 'suspend' || dto.action === 'reinstate' || dto.action === 'approve')
+      ) {
         await tx.hotel.update({ where: { id: existing.hotel.id }, data: { isActive: activeFlag } });
       }
-      if (existing.diningVenue && (dto.action === 'suspend' || dto.action === 'reinstate' || dto.action === 'approve')) {
+      if (
+        existing.diningVenue &&
+        (dto.action === 'suspend' || dto.action === 'reinstate' || dto.action === 'approve')
+      ) {
         await tx.diningVenue.update({
           where: { id: existing.diningVenue.id },
           data: { isActive: activeFlag },
         });
       }
-      if (existing.beachPoint && (dto.action === 'suspend' || dto.action === 'reinstate' || dto.action === 'approve')) {
+      if (
+        existing.beachPoint &&
+        (dto.action === 'suspend' || dto.action === 'reinstate' || dto.action === 'approve')
+      ) {
         await tx.beachPoint.update({
           where: { id: existing.beachPoint.id },
           data: { isActive: activeFlag },
@@ -875,7 +884,9 @@ export class PortalListingsService {
         data: {
           ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
           ...(dto.nameBn !== undefined ? { nameBn: dto.nameBn?.trim() || null } : {}),
-          ...(dto.description !== undefined ? { description: dto.description?.trim() || null } : {}),
+          ...(dto.description !== undefined
+            ? { description: dto.description?.trim() || null }
+            : {}),
           ...(dto.priceMinor !== undefined ? { priceMinor: dto.priceMinor } : {}),
           ...(dto.capacity !== undefined ? { capacity: dto.capacity } : {}),
           ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
@@ -1078,7 +1089,9 @@ export class PortalListingsService {
       const bp = await tx.beachPoint.update({
         where: { id: beachPointId },
         data: {
-          ...(dto.description !== undefined ? { description: dto.description?.trim() || null } : {}),
+          ...(dto.description !== undefined
+            ? { description: dto.description?.trim() || null }
+            : {}),
           ...(dto.openHour !== undefined ? { openHour: dto.openHour } : {}),
           ...(dto.closeHour !== undefined ? { closeHour: dto.closeHour } : {}),
           ...(dto.defaultHourlyPriceMinor !== undefined

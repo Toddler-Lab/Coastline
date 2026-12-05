@@ -170,9 +170,7 @@ export function ActivityBookingPanel({
             <p className="text-xs font-semibold text-fg">{activity.title}</p>
             <p className="text-xs text-muted">
               {clampedQty} × {activity.priceUnitLabel} ·{' '}
-              <span className="font-bold text-primary">
-                {formatMoney(totalMinor, currency)}
-              </span>
+              <span className="font-bold text-primary">{formatMoney(totalMinor, currency)}</span>
             </p>
             <p className="text-[11px] text-muted">
               {confirmed.isLive
@@ -299,12 +297,8 @@ export function ActivityBookingPanel({
       {/* Step 3: Quantity stepper */}
       <div className="flex items-center justify-between rounded-xl border border-line bg-surface/50 px-3.5 py-2.5">
         <div>
-          <p className="text-xs font-semibold text-fg">
-            Quantity ({activity.priceUnitLabel})
-          </p>
-          <p className="text-[11px] text-muted">
-            {formatMoney(unitPriceMinor, currency)} each
-          </p>
+          <p className="text-xs font-semibold text-fg">Quantity ({activity.priceUnitLabel})</p>
+          <p className="text-[11px] text-muted">{formatMoney(unitPriceMinor, currency)} each</p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -316,9 +310,7 @@ export function ActivityBookingPanel({
           >
             <Minus className="size-4" />
           </button>
-          <span className="tabular w-7 text-center text-sm font-bold text-fg">
-            {clampedQty}
-          </span>
+          <span className="tabular w-7 text-center text-sm font-bold text-fg">{clampedQty}</span>
           <button
             type="button"
             aria-label="Increase quantity"
@@ -347,7 +339,10 @@ export function ActivityBookingPanel({
       </div>
 
       {errorMsg ? (
-        <p role="alert" className="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger">
+        <p
+          role="alert"
+          className="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger"
+        >
           {errorMsg}
         </p>
       ) : null}
@@ -369,9 +364,7 @@ export function ActivityBookingPanel({
           onClick={handleConfirm}
           className="flex min-h-12 w-full items-center justify-center rounded-xl bg-action-bg px-5 text-sm font-bold text-action-fg shadow-md transition-all duration-200 hover:bg-primary-hover active:scale-[0.98] disabled:opacity-50"
         >
-          {submitting
-            ? 'Confirming...'
-            : `Reserve Activity · ${formatMoney(totalMinor, currency)}`}
+          {submitting ? 'Confirming...' : `Reserve Activity · ${formatMoney(totalMinor, currency)}`}
         </button>
 
         <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">

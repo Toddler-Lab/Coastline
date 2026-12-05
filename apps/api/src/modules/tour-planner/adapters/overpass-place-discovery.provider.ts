@@ -72,7 +72,11 @@ export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
         params.geometry.coordinates,
       );
       if (distanceMeters > params.corridorMeters) continue;
-      if (params.categories && params.categories.length > 0 && !params.categories.includes(item.category)) {
+      if (
+        params.categories &&
+        params.categories.length > 0 &&
+        !params.categories.includes(item.category)
+      ) {
         continue;
       }
       withDistances.push({
@@ -128,8 +132,7 @@ export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
     const out: TourStopCandidateDto[] = [];
 
     for (const venue of diningVenues) {
-      const lat =
-        venue.beachPoint?.latitude ?? venue.spot?.latitude ?? venue.destination.latitude;
+      const lat = venue.beachPoint?.latitude ?? venue.spot?.latitude ?? venue.destination.latitude;
       const lon =
         venue.beachPoint?.longitude ?? venue.spot?.longitude ?? venue.destination.longitude;
       const listingRef = `dining-${venue.code.toLowerCase()}`;
@@ -319,7 +322,13 @@ export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
 
   private mapSpotKind(kind: string): TourStopCategory {
     if (kind === 'HERITAGE') return 'CULTURE';
-    if (kind === 'FOREST' || kind === 'TEA_GARDEN' || kind === 'LAKE' || kind === 'WATERFALL' || kind === 'PARK') {
+    if (
+      kind === 'FOREST' ||
+      kind === 'TEA_GARDEN' ||
+      kind === 'LAKE' ||
+      kind === 'WATERFALL' ||
+      kind === 'PARK'
+    ) {
       return 'NATURE';
     }
     return 'TOURIST_SPOT';

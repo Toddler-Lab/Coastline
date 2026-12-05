@@ -84,7 +84,9 @@ export default async function AdminOverviewPage({
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-7">
           {overview.byEngine.map((row) => (
             <Card key={row.engine} className="p-3.5">
-              <p className="text-caption font-semibold text-muted">{row.engine.replace(/_/g, ' ')}</p>
+              <p className="text-caption font-semibold text-muted">
+                {row.engine.replace(/_/g, ' ')}
+              </p>
               <p className="tabular mt-1 text-title">{row.bookingsCount}</p>
               <p className="tabular text-caption text-muted">
                 {formatMoney(row.grossMinor, overview.currency)}

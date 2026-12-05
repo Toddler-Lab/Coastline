@@ -12,7 +12,8 @@ import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 
 export const metadata: Metadata = {
   title: 'Hotels & Resorts in Bangladesh | Coastline',
-  description: 'Book beachfront resorts, heritage cottages and boutique hotels across Bangladesh with instant confirmation.',
+  description:
+    'Book beachfront resorts, heritage cottages and boutique hotels across Bangladesh with instant confirmation.',
 };
 
 const DEST_TABS = [
@@ -48,9 +49,8 @@ export default async function StaysPage({
     );
   }
 
-  const filteredHotels = selectedDest === 'all'
-    ? hotels
-    : hotels.filter((h) => h.destinationSlug === selectedDest);
+  const filteredHotels =
+    selectedDest === 'all' ? hotels : hotels.filter((h) => h.destinationSlug === selectedDest);
 
   return (
     <div className="page pb-24">
@@ -166,7 +166,9 @@ export default async function StaysPage({
 
                   <p className="mt-2 flex items-center gap-1 text-xs text-muted">
                     <MapPin className="size-3.5 flex-none" />
-                    <span className="truncate">{formatDistance(hotel.distanceMeters)} to beach</span>
+                    <span className="truncate">
+                      {formatDistance(hotel.distanceMeters)} to beach
+                    </span>
                   </p>
 
                   <p className="mt-1 text-xs text-success font-medium">

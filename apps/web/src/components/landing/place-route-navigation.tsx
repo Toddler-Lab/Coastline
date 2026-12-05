@@ -16,8 +16,7 @@ export function PlaceRouteNavigation({ destination }: { destination: Destination
     ? destination.spots.find((s) => s.slug === currentSpotSlug)
     : undefined;
   const hasSunbeds =
-    destination.slug === 'coxs-bazar' ||
-    destination.spots.some((s) => Boolean(s.beachPointCode));
+    destination.slug === 'coxs-bazar' || destination.spots.some((s) => Boolean(s.beachPointCode));
 
   const tabs = match
     ? [

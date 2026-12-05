@@ -27,24 +27,16 @@ describe('RidesDirectory', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Noah \/ Hiace/i }));
 
-    expect(
-      screen.getByText('Toyota Hiace Super GL (12-Seat) — Group Charter'),
-    ).toBeTruthy();
-    expect(
-      screen.queryByText('Coastal 155cc Bike Hire — Laboni to Inani'),
-    ).toBeNull();
+    expect(screen.getByText('Toyota Hiace Super GL (12-Seat) — Group Charter')).toBeTruthy();
+    expect(screen.queryByText('Coastal 155cc Bike Hire — Laboni to Inani')).toBeNull();
   });
 
   it('switches to Custom Request & Sealed Bids tab', () => {
     render(<RidesDirectory />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /Custom Request & Sealed Bids/i }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: /Custom Request & Sealed Bids/i }));
 
-    expect(
-      screen.getByRole('heading', { name: /Post a custom vehicle request/i }),
-    ).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Post a custom vehicle request/i })).toBeTruthy();
     expect(screen.getByText('RREQ-84A2F1')).toBeTruthy();
     expect(screen.getByText('Coastal Caravan BD')).toBeTruthy();
   });

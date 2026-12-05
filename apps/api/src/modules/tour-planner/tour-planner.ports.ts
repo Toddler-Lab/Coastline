@@ -20,7 +20,9 @@ export interface GeocodingProvider {
 }
 
 export interface RouteProvider {
-  computeRoute(waypoints: Array<{ latitude: number; longitude: number }>): Promise<RouteComputationResult>;
+  computeRoute(
+    waypoints: Array<{ latitude: number; longitude: number }>,
+  ): Promise<RouteComputationResult>;
 }
 
 export interface PlaceDiscoveryProvider {

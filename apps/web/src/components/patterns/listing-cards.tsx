@@ -60,12 +60,18 @@ export function HotelCard({ hotel, spotName }: { hotel: HotelSummaryDto; spotNam
   return (
     <CardShell href={listingHref(hotelListingId(hotel))}>
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-alt">
-        <Photo src={hotel.featuredImage} alt={hotel.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        <Photo
+          src={hotel.featuredImage}
+          alt={hotel.name}
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        />
         <TypeBadge service="stay" />
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="text-base font-bold text-fg transition-colors group-hover:text-primary">{hotel.name}</h3>
+          <h3 className="text-base font-bold text-fg transition-colors group-hover:text-primary">
+            {hotel.name}
+          </h3>
           {hotel.starRating > 0 ? (
             <span
               className="inline-flex flex-none items-center gap-1 rounded-full bg-warn/15 px-2 py-0.5 text-xs font-semibold text-warn"
@@ -105,11 +111,17 @@ export function VenueCard({ venue }: { venue: DiningVenueSummary }) {
   return (
     <CardShell href={listingHref(venueListingId(venue))}>
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-alt">
-        <Photo src={imageSrc} alt={venue.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        <Photo
+          src={imageSrc}
+          alt={venue.name}
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        />
         <TypeBadge service="food" />
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-4">
-        <h3 className="text-base font-bold text-fg transition-colors group-hover:text-primary">{venue.name}</h3>
+        <h3 className="text-base font-bold text-fg transition-colors group-hover:text-primary">
+          {venue.name}
+        </h3>
         <p className="flex items-center gap-1.5 text-xs text-muted">
           <MapPin aria-hidden className="size-3.5 flex-none" />
           <span className="truncate">{venue.beachPointName ?? 'In town'}</span>
@@ -122,7 +134,10 @@ export function VenueCard({ venue }: { venue: DiningVenueSummary }) {
             {fact}
           </span>
           {venue.cuisineTags.slice(0, 1).map((tag) => (
-            <span key={tag} className="inline-flex rounded-full bg-surface-alt px-2.5 py-0.5 text-xs text-muted">
+            <span
+              key={tag}
+              className="inline-flex rounded-full bg-surface-alt px-2.5 py-0.5 text-xs text-muted"
+            >
               {tag}
             </span>
           ))}
@@ -184,7 +199,9 @@ export function SpotCard({
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-4">
-        <h3 className="text-base font-bold text-fg transition-colors group-hover:text-primary">{spot.name}</h3>
+        <h3 className="text-base font-bold text-fg transition-colors group-hover:text-primary">
+          {spot.name}
+        </h3>
         <p className="text-xs text-muted">
           {destination.name} · {facts.join(' · ')}
         </p>
@@ -202,7 +219,9 @@ export function SpotCard({
             {bookable} {bookable === 1 ? 'place' : 'places'} to book
           </p>
         ) : spot.description ? (
-          <p className="mt-auto line-clamp-2 border-t border-line/60 pt-3 text-xs text-muted">{spot.description}</p>
+          <p className="mt-auto line-clamp-2 border-t border-line/60 pt-3 text-xs text-muted">
+            {spot.description}
+          </p>
         ) : null}
       </div>
     </CardShell>

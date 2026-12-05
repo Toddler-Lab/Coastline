@@ -1,10 +1,7 @@
 import { Bike, Bus, Car, Compass, TramFront, type LucideProps } from '@/components/ui/icons';
 import type { VehicleType } from '@/lib/rides-data';
 
-export function VehicleIcon({
-  type,
-  ...props
-}: { type: VehicleType } & LucideProps) {
+export function VehicleIcon({ type, ...props }: { type: VehicleType } & LucideProps) {
   switch (type) {
     case 'BIKE':
       return <Bike aria-hidden {...props} />;

@@ -37,7 +37,8 @@ export async function listPhotographers(params?: {
   const query = new URLSearchParams();
   if (params?.destination) query.set('destination', params.destination);
   if (params?.style) query.set('style', params.style);
-  if (params?.maxBudgetMinor !== undefined) query.set('maxBudgetMinor', String(params.maxBudgetMinor));
+  if (params?.maxBudgetMinor !== undefined)
+    query.set('maxBudgetMinor', String(params.maxBudgetMinor));
   if (params?.sort) query.set('sort', params.sort);
   if (params?.q) query.set('q', params.q);
   const qs = query.toString();
@@ -85,7 +86,10 @@ export async function counterBid(bidId: string, payload: CounterBidPayload): Pro
   });
 }
 
-export async function acceptBid(bidId: string, payload: AcceptBidPayload = {}): Promise<PhotoJobDto> {
+export async function acceptBid(
+  bidId: string,
+  payload: AcceptBidPayload = {},
+): Promise<PhotoJobDto> {
   return clientApi<PhotoJobDto>(`/bids/${encodeURIComponent(bidId)}/accept`, {
     method: 'POST',
     headers: idempotencyHeaders(),

@@ -75,8 +75,18 @@ describeDb('provider and desk workspaces', () => {
     });
     await prisma.provider.createMany({
       data: [
-        { id: PROVIDER_A, publicId: 'PRV-TEST-A', name: 'Provider A', destinationId: TEST_DESTINATION },
-        { id: PROVIDER_B, publicId: 'PRV-TEST-B', name: 'Provider B', destinationId: TEST_DESTINATION },
+        {
+          id: PROVIDER_A,
+          publicId: 'PRV-TEST-A',
+          name: 'Provider A',
+          destinationId: TEST_DESTINATION,
+        },
+        {
+          id: PROVIDER_B,
+          publicId: 'PRV-TEST-B',
+          name: 'Provider B',
+          destinationId: TEST_DESTINATION,
+        },
       ],
     });
     await prisma.providerMember.createMany({

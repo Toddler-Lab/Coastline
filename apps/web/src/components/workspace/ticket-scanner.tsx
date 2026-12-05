@@ -101,10 +101,10 @@ export function TicketScanner({ mode = 'desk' }: { mode?: 'desk' | 'provider' })
               : found.kind === 'offering'
                 ? found.booking.publicRef
                 : found.job.publicRef;
-        await clientApi(
-          `/provider/bookings/${engine}/${encodeURIComponent(ref)}/check-in`,
-          { method: 'POST', body: '{}' },
-        );
+        await clientApi(`/provider/bookings/${engine}/${encodeURIComponent(ref)}/check-in`, {
+          method: 'POST',
+          body: '{}',
+        });
         const refreshed = await clientApi<DeskLookupDto>('/provider/tickets/validate', {
           method: 'POST',
           body: JSON.stringify({ query: ref }),
@@ -230,8 +230,14 @@ export function TicketScanner({ mode = 'desk' }: { mode?: 'desk' | 'provider' })
         canCheckIn: b.status === 'CONFIRMED',
         rows: [
           { label: 'Guest', value: b.tourist.name },
-          { label: 'Items', value: b.lines.map((l) => `${l.quantity}× ${l.nameSnapshot}`).join(', ') },
-          { label: 'Destination', value: `${b.destinationName}${b.spotName ? ` · ${b.spotName}` : ''}` },
+          {
+            label: 'Items',
+            value: b.lines.map((l) => `${l.quantity}× ${l.nameSnapshot}`).join(', '),
+          },
+          {
+            label: 'Destination',
+            value: `${b.destinationName}${b.spotName ? ` · ${b.spotName}` : ''}`,
+          },
           { label: 'Total', value: `${formatMoney(b.totalMinor, b.currency)} (SANDBOX)` },
         ],
       };
@@ -355,8 +361,8 @@ export function TicketScanner({ mode = 'desk' }: { mode?: 'desk' | 'provider' })
           </Card>
         ) : !error ? (
           <Card className="p-5 text-body-sm text-muted">
-            Scan a ticket QR or type a reference (`BK`, `HTL`, `RS`, `ACT`, `PJ`) to check guests
-            in within your assigned scope.
+            Scan a ticket QR or type a reference (`BK`, `HTL`, `RS`, `ACT`, `PJ`) to check guests in
+            within your assigned scope.
           </Card>
         ) : null}
       </div>

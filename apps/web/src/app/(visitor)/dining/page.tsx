@@ -13,7 +13,8 @@ import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 
 export const metadata: Metadata = {
   title: 'Dining & Sunbed Delivery | Coastline',
-  description: 'Explore coastal seafood kitchens, beach cafes and restaurants with live delivery directly to your sunbed in Cox’s Bazar.',
+  description:
+    'Explore coastal seafood kitchens, beach cafes and restaurants with live delivery directly to your sunbed in Cox’s Bazar.',
 };
 
 const FILTER_TABS = [
@@ -54,8 +55,7 @@ export default async function DiningPage({
     if (currentFilter === 'reservations') return venue.reservationsEnabled;
     if (currentFilter === 'seafood') {
       return (
-        venue.cuisineTags.some((t) => /seafood|fish|grill/i.test(t)) ||
-        /seafood/i.test(venue.name)
+        venue.cuisineTags.some((t) => /seafood|fish|grill/i.test(t)) || /seafood/i.test(venue.name)
       );
     }
     if (currentFilter === 'cafe') {
@@ -182,7 +182,10 @@ export default async function DiningPage({
 
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {venue.cuisineTags.map((tag) => (
-                        <span key={tag} className="glass-tile rounded-full px-2.5 py-0.5 text-[11px] font-medium text-muted">
+                        <span
+                          key={tag}
+                          className="glass-tile rounded-full px-2.5 py-0.5 text-[11px] font-medium text-muted"
+                        >
                           {tag}
                         </span>
                       ))}
@@ -191,9 +194,13 @@ export default async function DiningPage({
 
                   <div className="mt-5 flex items-center justify-between border-t border-line/60 pt-4">
                     <div>
-                      <span className="text-[10px] uppercase tracking-wider text-muted">Items from</span>
+                      <span className="text-[10px] uppercase tracking-wider text-muted">
+                        Items from
+                      </span>
                       <p className="text-base font-extrabold text-fg">
-                        {venue.priceFromMinor !== null ? formatMoney(venue.priceFromMinor, 'BDT') : '—'}
+                        {venue.priceFromMinor !== null
+                          ? formatMoney(venue.priceFromMinor, 'BDT')
+                          : '—'}
                       </p>
                     </div>
                     <span className="inline-flex items-center rounded-xl bg-primary/12 px-4 py-2 text-xs font-bold text-primary group-hover:bg-action-bg group-hover:text-action-fg transition-colors">

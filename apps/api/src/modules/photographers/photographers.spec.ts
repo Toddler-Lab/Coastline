@@ -38,7 +38,12 @@ async function seedTestPhotographers(prisma: PrismaService) {
   await prisma.user.createMany({
     data: [
       { id: RAFI_USER_ID, name: 'Rafi Hasan', email: 'rafi.test@coastline.demo', role: 'PROVIDER' },
-      { id: NILA_USER_ID, name: 'Nila Rahman', email: 'nila.test@coastline.demo', role: 'PROVIDER' },
+      {
+        id: NILA_USER_ID,
+        name: 'Nila Rahman',
+        email: 'nila.test@coastline.demo',
+        role: 'PROVIDER',
+      },
     ],
   });
 
@@ -170,9 +175,7 @@ describeDb('photographers marketplace (WP-26 to WP-28)', () => {
   });
 
   it('lists published photographers, filters by style, and returns package details', async () => {
-    const listRes = await request(app.getHttpServer())
-      .get(`${API}/photographers`)
-      .expect(200);
+    const listRes = await request(app.getHttpServer()).get(`${API}/photographers`).expect(200);
     const items = listRes.body.data as PhotographerSummaryDto[];
     expect(items).toHaveLength(2);
 
@@ -191,7 +194,9 @@ describeDb('photographers marketplace (WP-26 to WP-28)', () => {
   });
 
   it('supports direct package booking, delivery, extra-photo balance charge, and review', async () => {
-    const detailRes = await request(app.getHttpServer()).get(`${API}/photographers/rafi`).expect(200);
+    const detailRes = await request(app.getHttpServer())
+      .get(`${API}/photographers/rafi`)
+      .expect(200);
     const storyPkg = (detailRes.body.data as PhotographerDetailDto).packages.find(
       (p) => p.code === 'story',
     )!;
@@ -258,7 +263,9 @@ describeDb('photographers marketplace (WP-26 to WP-28)', () => {
   });
 
   it('refunds excess deposit when PER_PHOTO selected count costs less than deposit', async () => {
-    const detailRes = await request(app.getHttpServer()).get(`${API}/photographers/rafi`).expect(200);
+    const detailRes = await request(app.getHttpServer())
+      .get(`${API}/photographers/rafi`)
+      .expect(200);
     const keepersPkg = (detailRes.body.data as PhotographerDetailDto).packages.find(
       (p) => p.code === 'keepers',
     )!;
@@ -298,7 +305,9 @@ describeDb('photographers marketplace (WP-26 to WP-28)', () => {
   });
 
   it('handles REQUEST_ONLY approval and decline with full deposit refund', async () => {
-    const detailRes = await request(app.getHttpServer()).get(`${API}/photographers/nila`).expect(200);
+    const detailRes = await request(app.getHttpServer())
+      .get(`${API}/photographers/nila`)
+      .expect(200);
     const pkg = (detailRes.body.data as PhotographerDetailDto).packages[0];
 
     const bookRes = await request(app.getHttpServer())
@@ -427,7 +436,9 @@ describeDb('photographers marketplace (WP-26 to WP-28)', () => {
   });
 
   it('supports dispute + admin resolution and 48h auto-settlement sweep', async () => {
-    const detailRes = await request(app.getHttpServer()).get(`${API}/photographers/rafi`).expect(200);
+    const detailRes = await request(app.getHttpServer())
+      .get(`${API}/photographers/rafi`)
+      .expect(200);
     const storyPkg = (detailRes.body.data as PhotographerDetailDto).packages[0];
 
     const bookRes = await request(app.getHttpServer())

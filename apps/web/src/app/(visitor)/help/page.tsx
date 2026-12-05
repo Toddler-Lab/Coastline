@@ -49,7 +49,9 @@ export default function HelpPage() {
             </span>
             <div>
               <h3 className="text-sm font-bold text-danger">Emergency Hotlines</h3>
-              <p className="text-xs text-muted">999 National Service · 01320-169999 Tourist Police</p>
+              <p className="text-xs text-muted">
+                999 National Service · 01320-169999 Tourist Police
+              </p>
             </div>
           </div>
           <a
@@ -74,7 +76,10 @@ export default function HelpPage() {
             <details key={item.q} className="glass-card group rounded-2xl p-4">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-sm text-fg">
                 {item.q}
-                <ChevronDown aria-hidden className="size-4 text-muted transition-transform group-open:rotate-180" />
+                <ChevronDown
+                  aria-hidden
+                  className="size-4 text-muted transition-transform group-open:rotate-180"
+                />
               </summary>
               <p className="mt-2.5 text-xs text-muted leading-relaxed">{item.a}</p>
             </details>

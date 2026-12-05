@@ -1,6 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Bell, CalendarDays, Inbox, MessageSquare, ShieldAlert, Sparkles } from '@/components/ui/icons';
+import {
+  Bell,
+  CalendarDays,
+  Inbox,
+  MessageSquare,
+  ShieldAlert,
+  Sparkles,
+} from '@/components/ui/icons';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 
 export const metadata: Metadata = { title: 'Inbox & Notifications | Coastline' };
@@ -43,7 +50,9 @@ export default function InboxPage() {
                 <span className="text-[10px] text-muted">Platform Update</span>
               </div>
               <p className="mt-1 text-xs leading-relaxed text-muted">
-                Your live booking confirmations, check-in QR codes, and sunbed passes appear directly in the Trips tab. Beach desks and hotel attendants can scan your QR code for rapid paperless check-in.
+                Your live booking confirmations, check-in QR codes, and sunbed passes appear
+                directly in the Trips tab. Beach desks and hotel attendants can scan your QR code
+                for rapid paperless check-in.
               </p>
               <div className="mt-3 flex gap-2">
                 <Link
@@ -64,7 +73,8 @@ export default function InboxPage() {
           </div>
           <h3 className="mt-3 text-base font-bold text-fg">No direct messages</h3>
           <p className="mt-1 text-xs text-muted max-w-sm mx-auto">
-            Conversations with local providers, dining kitchens, and desk attendants will be displayed here in real time.
+            Conversations with local providers, dining kitchens, and desk attendants will be
+            displayed here in real time.
           </p>
         </div>
       </div>

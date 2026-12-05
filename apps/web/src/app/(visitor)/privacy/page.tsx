@@ -20,7 +20,9 @@ export default function PrivacyPage() {
           <div>
             <h3 className="text-sm font-bold text-fg">Privacy Standards</h3>
             <p className="mt-1 text-xs text-muted leading-relaxed">
-              Coastline protects your privacy. In demonstration mode, session cookies manage persona switching. When real authentication goes live, personal data is strictly isolated, and payment card details are never handled directly by our application servers.
+              Coastline protects your privacy. In demonstration mode, session cookies manage persona
+              switching. When real authentication goes live, personal data is strictly isolated, and
+              payment card details are never handled directly by our application servers.
             </p>
           </div>
         </div>

@@ -158,9 +158,7 @@ export async function seedPhotographers(prisma: PrismaClient): Promise<void> {
   const spots = await prisma.spot.findMany({
     select: { id: true, destinationId: true, slug: true },
   });
-  const spotByDestAndSlug = new Map(
-    spots.map((s) => [`${s.destinationId}:${s.slug}`, s.id]),
-  );
+  const spotByDestAndSlug = new Map(spots.map((s) => [`${s.destinationId}:${s.slug}`, s.id]));
 
   for (const p of PHOTOGRAPHERS) {
     const destinationId = destBySlug.get(p.destinationSlug);

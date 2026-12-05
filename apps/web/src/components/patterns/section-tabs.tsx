@@ -178,7 +178,9 @@ export function SectionTabs({
                     )}
                   >
                     <span className="truncate">{tab.label}</span>
-                    {isActive ? <Check aria-hidden className="size-4 shrink-0 text-primary" /> : null}
+                    {isActive ? (
+                      <Check aria-hidden className="size-4 shrink-0 text-primary" />
+                    ) : null}
                   </Link>
                 );
               })}

@@ -74,7 +74,10 @@ export function pointToPolylineMeters(
   for (let i = 0; i < coords.length - 1; i++) {
     const [lon1, lat1] = coords[i]!;
     const [lon2, lat2] = coords[i + 1]!;
-    const len = haversineMeters({ latitude: lat1, longitude: lon1 }, { latitude: lat2, longitude: lon2 });
+    const len = haversineMeters(
+      { latitude: lat1, longitude: lon1 },
+      { latitude: lat2, longitude: lon2 },
+    );
     segLengths.push(len);
     totalLength += len;
   }
@@ -109,7 +112,8 @@ export function pointToPolylineMeters(
     accumulated += segLengths[i] ?? 0;
   }
 
-  const routeProgress = totalLength > 0 ? Math.max(0, Math.min(1, bestLengthAlong / totalLength)) : 0;
+  const routeProgress =
+    totalLength > 0 ? Math.max(0, Math.min(1, bestLengthAlong / totalLength)) : 0;
   return {
     distanceMeters: Math.round(minDist),
     routeProgress: Number(routeProgress.toFixed(4)),

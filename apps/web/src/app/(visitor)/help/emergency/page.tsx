@@ -31,8 +31,8 @@ export default async function EmergencyPage() {
         <Card className="p-4">
           <h2 className="text-title-sm">When you call</h2>
           <p className="mt-1 text-body-sm text-muted">
-            Say where you are: the destination, the spot name and a landmark you can see. Spot names are on every page in
-            Coastline.
+            Say where you are: the destination, the spot name and a landmark you can see. Spot names
+            are on every page in Coastline.
           </p>
         </Card>
         <section aria-labelledby="nearby-title">
@@ -45,7 +45,10 @@ export default async function EmergencyPage() {
             body="Local hospitals, first aid and lifeguard posts will be listed here per destination. Call the numbers above if you need help now."
           />
         </section>
-        <p className="text-caption text-muted">Numbers are entered by the operator for each destination; 999 is the national emergency service.</p>
+        <p className="text-caption text-muted">
+          Numbers are entered by the operator for each destination; 999 is the national emergency
+          service.
+        </p>
       </div>
     </div>
   );

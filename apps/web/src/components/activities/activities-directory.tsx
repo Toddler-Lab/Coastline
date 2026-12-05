@@ -74,7 +74,8 @@ export function ActivitiesDirectory() {
               Parasailing, Marine Drive rides, boats &amp; entry passes
             </h1>
             <p className="text-sm leading-relaxed text-muted">
-              Pick a destination and spot, choose your time slot or departure, and reserve in seconds.
+              Pick a destination and spot, choose your time slot or departure, and reserve in
+              seconds.
             </p>
           </div>
 
@@ -216,10 +217,7 @@ export function ActivitiesDirectory() {
                 <X className="size-4" />
               </button>
             </div>
-            <ActivityBookingPanel
-              activity={quickBookItem}
-              onDone={() => setQuickBookItem(null)}
-            />
+            <ActivityBookingPanel activity={quickBookItem} onDone={() => setQuickBookItem(null)} />
           </div>
         ) : null}
       </dialog>

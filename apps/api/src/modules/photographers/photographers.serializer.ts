@@ -129,9 +129,7 @@ export function serializePhotographerDetail(
   };
 }
 
-export function serializeCounter(
-  counter: BidWithRelations['counter'],
-): BidCounterDto | null {
+export function serializeCounter(counter: BidWithRelations['counter']): BidCounterDto | null {
   if (!counter) return null;
   return {
     id: counter.id,
@@ -171,9 +169,7 @@ export function serializeBid(bid: BidWithRelations): BidDto {
   };
 }
 
-export function serializeQuoteRequestForTourist(
-  req: QuoteRequestWithRelations,
-): QuoteRequestDto {
+export function serializeQuoteRequestForTourist(req: QuoteRequestWithRelations): QuoteRequestDto {
   return {
     id: req.id,
     publicRef: req.publicRef,

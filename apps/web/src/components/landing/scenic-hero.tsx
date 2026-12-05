@@ -8,13 +8,7 @@ import type { SearchEntry } from '@/lib/search';
 import { DRONE_DESTINATIONS } from '@/lib/scenic-places-data';
 import { AmbientAudioControl } from './ambient-audio-control';
 
-const DEFAULT_SEEDED = new Set([
-  'coxs-bazar',
-  'sylhet',
-  'rangamati',
-  'bandarban',
-  'sundarbans',
-]);
+const DEFAULT_SEEDED = new Set(['coxs-bazar', 'sylhet', 'rangamati', 'bandarban', 'sundarbans']);
 
 export function DroneStage({
   lang = 'en',
@@ -69,7 +63,6 @@ export function DroneStage({
       className="dl-stage dl-stage-transparent"
       aria-label="Scenic views of Bangladesh"
     >
-
       {/* Minimal, crisp left hero copy + glass search */}
       <div className="dl-hero-copy">
         <div className="dl-kicker">

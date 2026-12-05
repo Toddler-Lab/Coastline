@@ -4,11 +4,7 @@ import Link from 'next/link';
 import type { SharedTourRouteSummaryDto } from '@coastline/api-contracts';
 import { ExternalLink, Navigation, Route } from 'lucide-react';
 
-export function AttachedRouteBadge({
-  route,
-}: {
-  route: SharedTourRouteSummaryDto;
-}) {
+export function AttachedRouteBadge({ route }: { route: SharedTourRouteSummaryDto }) {
   return (
     <div className="mt-2 rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -39,8 +35,7 @@ export function AttachedRouteBadge({
 
       {route.checkpoints.length > 0 ? (
         <p className="mt-1.5 text-muted">
-          Stops:{' '}
-          {route.checkpoints.map((cp, i) => `${i + 1}. ${cp.name}`).join(' → ')}
+          Stops: {route.checkpoints.map((cp, i) => `${i + 1}. ${cp.name}`).join(' → ')}
         </p>
       ) : null}
     </div>

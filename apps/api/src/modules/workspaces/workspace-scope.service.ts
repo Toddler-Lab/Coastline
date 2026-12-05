@@ -134,8 +134,7 @@ export class WorkspaceScopeService {
     const owned = await this.approvedServiceTypes(actor);
     if (!owned || !wanted.some((t) => owned.includes(t))) {
       throw forbidden(
-        message ??
-          `Your provider account is not approved for ${wanted.join(' / ')} operations.`,
+        message ?? `Your provider account is not approved for ${wanted.join(' / ')} operations.`,
       );
     }
   }
@@ -198,7 +197,12 @@ export class WorkspaceScopeService {
     actor: Actor,
     offeringId: string,
     options: { ownerOnly?: string } = {},
-  ): Promise<{ offeringId: string; listingId: string; providerId: string; role: ProviderMemberRole | 'ADMIN' }> {
+  ): Promise<{
+    offeringId: string;
+    listingId: string;
+    providerId: string;
+    role: ProviderMemberRole | 'ADMIN';
+  }> {
     if (!UUID_RE.test(offeringId)) throw notFound('Offering not found.');
     const offering = await this.prisma.offering.findUnique({
       where: { id: offeringId },
@@ -220,7 +224,12 @@ export class WorkspaceScopeService {
     actor: Actor,
     slotId: string,
     options: { ownerOnly?: string } = {},
-  ): Promise<{ slotId: string; offeringId: string; providerId: string; role: ProviderMemberRole | 'ADMIN' }> {
+  ): Promise<{
+    slotId: string;
+    offeringId: string;
+    providerId: string;
+    role: ProviderMemberRole | 'ADMIN';
+  }> {
     if (!UUID_RE.test(slotId)) throw notFound('Slot not found.');
     const slot = await this.prisma.offeringSlot.findUnique({
       where: { id: slotId },
@@ -240,7 +249,12 @@ export class WorkspaceScopeService {
     actor: Actor,
     roomTypeId: string,
     options: { ownerOnly?: string } = {},
-  ): Promise<{ roomTypeId: string; hotelId: string; providerId: string | null; role: ProviderMemberRole | 'ADMIN' }> {
+  ): Promise<{
+    roomTypeId: string;
+    hotelId: string;
+    providerId: string | null;
+    role: ProviderMemberRole | 'ADMIN';
+  }> {
     if (!UUID_RE.test(roomTypeId)) throw notFound('Room type not found.');
     const rt = await this.prisma.roomType.findUnique({
       where: { id: roomTypeId },
@@ -248,10 +262,17 @@ export class WorkspaceScopeService {
     });
     if (!rt) throw notFound('Room type not found.');
     if (actor.role === 'ADMIN') {
-      return { roomTypeId: rt.id, hotelId: rt.hotelId, providerId: rt.hotel.providerId, role: 'ADMIN' };
+      return {
+        roomTypeId: rt.id,
+        hotelId: rt.hotelId,
+        providerId: rt.hotel.providerId,
+        role: 'ADMIN',
+      };
     }
     if (!rt.hotel.providerId) throw notFound('Room type not found.');
-    const role = await this.assertProvider(actor, rt.hotel.providerId, { ownerOnly: options.ownerOnly });
+    const role = await this.assertProvider(actor, rt.hotel.providerId, {
+      ownerOnly: options.ownerOnly,
+    });
     return { roomTypeId: rt.id, hotelId: rt.hotelId, providerId: rt.hotel.providerId, role };
   }
 
@@ -270,7 +291,9 @@ export class WorkspaceScopeService {
       return { roomId: room.id, hotelId: room.hotelId, role: 'ADMIN' };
     }
     if (!room.hotel.providerId) throw notFound('Room not found.');
-    const role = await this.assertProvider(actor, room.hotel.providerId, { ownerOnly: options.ownerOnly });
+    const role = await this.assertProvider(actor, room.hotel.providerId, {
+      ownerOnly: options.ownerOnly,
+    });
     return { roomId: room.id, hotelId: room.hotelId, role };
   }
 

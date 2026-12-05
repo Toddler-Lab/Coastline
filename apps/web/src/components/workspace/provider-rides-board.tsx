@@ -1,15 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import {
-  CheckCircle2,
-  Clock,
-  LockKeyhole,
-  MapPin,
-  Play,
-  Send,
-  Users,
-} from '@/components/ui/icons';
+import { CheckCircle2, Clock, LockKeyhole, MapPin, Play, Send, Users } from '@/components/ui/icons';
 import {
   INITIAL_RIDE_JOBS,
   INITIAL_RIDE_REQUESTS,
@@ -72,11 +64,7 @@ export function ProviderRidesBoard() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      listProviderRideRequests(),
-      listProviderVehicleOffers(),
-      listProviderRideJobs(),
-    ])
+    Promise.all([listProviderRideRequests(), listProviderVehicleOffers(), listProviderRideJobs()])
       .then(([apiReqs, apiOffers, apiJobs]) => {
         if (!active) return;
         if (apiReqs.length > 0) {
@@ -98,7 +86,8 @@ export function ProviderRidesBoard() {
               budgetMinor: r.budgetMinor,
               notes: r.notes ?? '',
               bidsCloseLabel: 'Live',
-              status: r.status === 'ACCEPTED' ? 'ACCEPTED' : r.status === 'OPEN' ? 'OPEN' : 'CLOSED',
+              status:
+                r.status === 'ACCEPTED' ? 'ACCEPTED' : r.status === 'OPEN' ? 'OPEN' : 'CLOSED',
               tourRoute: r.tourRoute ?? null,
               bids: r.bids.map((b) => ({
                 id: b.id,
@@ -115,7 +104,14 @@ export function ProviderRidesBoard() {
                 extraHourPriceMinor: b.extraHourPriceMinor,
                 estimatedTotalMinor: b.estimatedTotalMinor,
                 message: b.message ?? '',
-                status: b.status === 'ACCEPTED' ? 'ACCEPTED' : b.status === 'WITHDRAWN' ? 'WITHDRAWN' : b.status === 'ACTIVE' ? 'ACTIVE' : 'DECLINED',
+                status:
+                  b.status === 'ACCEPTED'
+                    ? 'ACCEPTED'
+                    : b.status === 'WITHDRAWN'
+                      ? 'WITHDRAWN'
+                      : b.status === 'ACTIVE'
+                        ? 'ACTIVE'
+                        : 'DECLINED',
                 counter: b.counter
                   ? {
                       id: b.counter.id,
@@ -278,9 +274,7 @@ export function ProviderRidesBoard() {
     };
 
     setRequests((prev) =>
-      prev.map((r) =>
-        r.id === req.id ? { ...r, bids: [...r.bids, newBid] } : r,
-      ),
+      prev.map((r) => (r.id === req.id ? { ...r, bids: [...r.bids, newBid] } : r)),
     );
     setBiddingReqId(null);
     setBidMessage('');
@@ -299,9 +293,7 @@ export function ProviderRidesBoard() {
           ? r
           : {
               ...r,
-              bids: r.bids.map((b) =>
-                b.id === bidId ? { ...b, status: 'WITHDRAWN' } : b,
-              ),
+              bids: r.bids.map((b) => (b.id === bidId ? { ...b, status: 'WITHDRAWN' } : b)),
             },
       ),
     );
@@ -332,13 +324,9 @@ export function ProviderRidesBoard() {
                 return {
                   ...b,
                   unitPriceMinor:
-                    decision === 'ACCEPTED'
-                      ? b.counter.proposedUnitPriceMinor
-                      : b.unitPriceMinor,
+                    decision === 'ACCEPTED' ? b.counter.proposedUnitPriceMinor : b.unitPriceMinor,
                   estimatedTotalMinor:
-                    decision === 'ACCEPTED'
-                      ? b.counter.proposedTotalMinor
-                      : b.estimatedTotalMinor,
+                    decision === 'ACCEPTED' ? b.counter.proposedTotalMinor : b.estimatedTotalMinor,
                   counter: { ...b.counter, status: decision },
                 };
               }),
@@ -356,9 +344,7 @@ export function ProviderRidesBoard() {
         // Fallback
       }
     }
-    setJobs((prev) =>
-      prev.map((j) => (j.id === jobId ? { ...j, status: 'IN_PROGRESS' } : j)),
-    );
+    setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, status: 'IN_PROGRESS' } : j)));
   };
 
   const handleCompleteJob = async (job: RideJob) => {
@@ -522,9 +508,7 @@ export function ProviderRidesBoard() {
                             </span>
                           )}
                         </div>
-                        {req.notes && (
-                          <p className="text-xs text-muted">{req.notes}</p>
-                        )}
+                        {req.notes && <p className="text-xs text-muted">{req.notes}</p>}
                         {req.tourRoute ? <AttachedRouteBadge route={req.tourRoute} /> : null}
                       </div>
 
@@ -533,9 +517,7 @@ export function ProviderRidesBoard() {
                       ) : (
                         <Button
                           size="sm"
-                          onClick={() =>
-                            setBiddingReqId(isBidding ? null : req.id)
-                          }
+                          onClick={() => setBiddingReqId(isBidding ? null : req.id)}
                         >
                           {isBidding ? 'Close Form' : 'Submit Sealed Bid'}
                         </Button>
@@ -559,9 +541,7 @@ export function ProviderRidesBoard() {
                           <Select
                             id={`u-${req.id}`}
                             value={priceUnit}
-                            onChange={(e) =>
-                              setPriceUnit(e.target.value as RidePriceUnit)
-                            }
+                            onChange={(e) => setPriceUnit(e.target.value as RidePriceUnit)}
                           >
                             <option value="FULL_DAY">Full Day</option>
                             <option value="PER_TRIP">Per Trip</option>
@@ -585,9 +565,7 @@ export function ProviderRidesBoard() {
                             type="number"
                             min={1}
                             value={includedHours}
-                            onChange={(e) =>
-                              setIncludedHours(Number(e.target.value) || 1)
-                            }
+                            onChange={(e) => setIncludedHours(Number(e.target.value) || 1)}
                           />
                         </Field>
                         <Field label="Overtime rate (Tk/hr)" htmlFor={`o-${req.id}`}>
@@ -656,9 +634,7 @@ export function ProviderRidesBoard() {
                       {offer.destinationName} · {offer.rideDate} at {offer.pickupTime} · Pickup:{' '}
                       {offer.pickupPoint}
                     </p>
-                    {offer.message && (
-                      <p className="text-xs text-fg">{offer.message}</p>
-                    )}
+                    {offer.message && <p className="text-xs text-fg">{offer.message}</p>}
                   </div>
 
                   <div className="text-right">
@@ -679,21 +655,18 @@ export function ProviderRidesBoard() {
                 {offer.status === 'PENDING' && (
                   <div className="space-y-2.5 pt-1">
                     <div className="flex flex-wrap gap-2">
-                      <Button
-                        size="sm"
-                        onClick={() => handleOfferDecision(offer, 'ACCEPTED')}
-                      >
+                      <Button size="sm" onClick={() => handleOfferDecision(offer, 'ACCEPTED')}>
                         Accept {formatBdtMinor(offer.offeredFareMinor)}
                       </Button>
                       <Button
                         size="sm"
                         variant="secondary"
                         onClick={() => {
-                          setCounterOfferId(
-                            counterOfferId === offer.id ? null : offer.id,
-                          );
+                          setCounterOfferId(counterOfferId === offer.id ? null : offer.id);
                           setCounterOfferBdt(
-                            String(Math.round((offer.listedFareMinor + offer.offeredFareMinor) / 200)),
+                            String(
+                              Math.round((offer.listedFareMinor + offer.offeredFareMinor) / 200),
+                            ),
                           );
                         }}
                       >
@@ -764,16 +737,15 @@ export function ProviderRidesBoard() {
                       {bid.vehicleLabel} · {req.pickupPoint} → {req.dropoffPoint}
                     </h3>
                     <p className="text-xs text-muted">
-                      {req.rideDate} ({req.timeWindow}) · {bid.includedHours}h included (+{formatBdtMinor(bid.extraHourPriceMinor)}/hr)
+                      {req.rideDate} ({req.timeWindow}) · {bid.includedHours}h included (+
+                      {formatBdtMinor(bid.extraHourPriceMinor)}/hr)
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="text-base font-extrabold text-fg tabular">
                       {formatBdtMinor(bid.estimatedTotalMinor)}
                     </p>
-                    <p className="text-[11px] text-muted">
-                      {PRICE_UNIT_LABELS[bid.priceUnit]}
-                    </p>
+                    <p className="text-[11px] text-muted">{PRICE_UNIT_LABELS[bid.priceUnit]}</p>
                   </div>
                 </div>
 
@@ -781,25 +753,21 @@ export function ProviderRidesBoard() {
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warn/30 bg-warn/10 p-3 text-xs">
                     <span>
                       Tourist counter-offer:{' '}
-                      <strong>{formatBdtMinor(bid.counter.proposedTotalMinor)}</strong>{' '}
-                      — {bid.counter.message}
+                      <strong>{formatBdtMinor(bid.counter.proposedTotalMinor)}</strong> —{' '}
+                      {bid.counter.message}
                     </span>
                     {bid.counter.status === 'PENDING' ? (
                       <div className="flex gap-2">
                         <Button
                           size="sm"
-                          onClick={() =>
-                            handleCounterDecision(req.id, bid.id, 'ACCEPTED')
-                          }
+                          onClick={() => handleCounterDecision(req.id, bid.id, 'ACCEPTED')}
                         >
                           Accept Counter
                         </Button>
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() =>
-                            handleCounterDecision(req.id, bid.id, 'DECLINED')
-                          }
+                          onClick={() => handleCounterDecision(req.id, bid.id, 'DECLINED')}
                         >
                           Decline
                         </Button>
@@ -916,10 +884,7 @@ export function ProviderRidesBoard() {
                     )}
                     {isCompleting && (
                       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface-alt/60 p-2.5">
-                        <label
-                          htmlFor={`hrs-${job.id}`}
-                          className="text-xs font-semibold text-fg"
-                        >
+                        <label htmlFor={`hrs-${job.id}`} className="text-xs font-semibold text-fg">
                           Actual hours used:
                         </label>
                         <Input

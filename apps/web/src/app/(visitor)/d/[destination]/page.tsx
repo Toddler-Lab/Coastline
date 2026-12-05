@@ -44,11 +44,5 @@ export default async function DestinationPage({ params }: { params: Promise<Para
 
   const inventory = await loadInventory(viewer.userId, destination.slug);
 
-  return (
-    <DestinationDroneView
-      destination={destination}
-      inventory={inventory}
-      slug={rawSlug}
-    />
-  );
+  return <DestinationDroneView destination={destination} inventory={inventory} slug={rawSlug} />;
 }

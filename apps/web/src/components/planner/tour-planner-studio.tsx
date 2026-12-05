@@ -47,9 +47,30 @@ const ROUTE_STOP_FILTERS: Array<{
 ];
 
 const REGION_FALLBACKS = [
-  { slug: 'coxs-bazar', name: "Cox's Bazar", nameBn: 'কক্সবাজার', latitude: 21.422, longitude: 91.978, mapZoom: 13.2 },
-  { slug: 'sylhet', name: 'Sylhet', nameBn: 'সিলেট', latitude: 24.8949, longitude: 91.8687, mapZoom: 12.5 },
-  { slug: 'rangamati', name: 'Rangamati', nameBn: 'রাঙামাটি', latitude: 22.6533, longitude: 92.1789, mapZoom: 12.8 },
+  {
+    slug: 'coxs-bazar',
+    name: "Cox's Bazar",
+    nameBn: 'কক্সবাজার',
+    latitude: 21.422,
+    longitude: 91.978,
+    mapZoom: 13.2,
+  },
+  {
+    slug: 'sylhet',
+    name: 'Sylhet',
+    nameBn: 'সিলেট',
+    latitude: 24.8949,
+    longitude: 91.8687,
+    mapZoom: 12.5,
+  },
+  {
+    slug: 'rangamati',
+    name: 'Rangamati',
+    nameBn: 'রাঙামাটি',
+    latitude: 22.6533,
+    longitude: 92.1789,
+    mapZoom: 12.8,
+  },
 ];
 
 function formatDistance(meters: number | null): string | null {
@@ -89,7 +110,8 @@ function toCheckpointDto(place: RealMapPlace): TourCheckpointDto {
     latitude: place.latitude,
     longitude: place.longitude,
     sourceName: place.sourceName,
-    attribution: place.sourceName === 'Coastline' ? 'Listed on Coastline' : '© OpenStreetMap contributors',
+    attribution:
+      place.sourceName === 'Coastline' ? 'Listed on Coastline' : '© OpenStreetMap contributors',
     listingPublicId: place.listingPublicId ?? null,
   };
 }
@@ -120,11 +142,7 @@ function CategoryIcon({ category }: { category: TourStopCategory }) {
   }
 }
 
-export function TourPlannerStudio({
-  initialCatalog,
-}: {
-  initialCatalog: PlannerCatalogResponse;
-}) {
+export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerCatalogResponse }) {
   const { lang } = useLanguage();
 
   const regions = useMemo(
@@ -205,7 +223,9 @@ export function TourPlannerStudio({
           setSearchResults(
             pts.map((pt, idx) =>
               enrichWithCoastlineMatch({
-                id: pt.placeRef ?? `search:${idx}:${pt.latitude.toFixed(4)},${pt.longitude.toFixed(4)}`,
+                id:
+                  pt.placeRef ??
+                  `search:${idx}:${pt.latitude.toFixed(4)},${pt.longitude.toFixed(4)}`,
                 name: pt.name,
                 nameBn: pt.nameBn ?? null,
                 category: 'TOURIST_SPOT',
@@ -388,9 +408,7 @@ export function TourPlannerStudio({
                     aria-selected={active}
                     onClick={() => handleFlyRegion(region)}
                     className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                      active
-                        ? 'bg-primary text-on-primary shadow-sm'
-                        : 'text-muted hover:text-fg'
+                      active ? 'bg-primary text-on-primary shadow-sm' : 'text-muted hover:text-fg'
                     }`}
                   >
                     {lang === 'bn' && region.nameBn ? region.nameBn : region.name}
@@ -567,7 +585,9 @@ export function TourPlannerStudio({
                         </button>
                         <button
                           type="button"
-                          onClick={() => setCheckpoints((prev) => prev.filter((c) => c.id !== cp.id))}
+                          onClick={() =>
+                            setCheckpoints((prev) => prev.filter((c) => c.id !== cp.id))
+                          }
                           aria-label={`Remove ${cp.name}`}
                           className="rounded-lg p-1 text-muted hover:text-danger"
                         >

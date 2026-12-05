@@ -144,9 +144,7 @@ export function ShareRouteSheet({
       }
     >
       <div className="space-y-5">
-        {saving ? (
-          <p className="text-body-sm text-muted">Saving shareable route…</p>
-        ) : null}
+        {saving ? <p className="text-body-sm text-muted">Saving shareable route…</p> : null}
 
         {error ? (
           <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-body-sm text-red-600 dark:text-red-400">

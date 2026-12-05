@@ -41,10 +41,7 @@ export default async function SearchPage({
   const offline = destOffline || searchRes.offline;
 
   const totalMatches = data
-    ? data.destinations.length +
-      data.spots.length +
-      data.listings.length +
-      data.providers.length
+    ? data.destinations.length + data.spots.length + data.listings.length + data.providers.length
     : 0;
 
   return (
