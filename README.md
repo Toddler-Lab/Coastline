@@ -119,7 +119,7 @@ commits are excluded from the counts. A day-by-day account is kept in [JOURNAL.m
   drone-landing visual direction and prototype.
 - **Lost and found (Dec 5):** end-to-end lost-and-found flows for visitors, desks, providers and
   admins — schema, contracts, help module with claim verification and expiry job, private photo
-  handling and seed data (branch `feat/lost-and-found`, pending merge into `dev`).
+  handling and seed data (merged into `dev` on Dec 5).
 - **Integration:** merged the four dining streams into the shared dining branch.
 
 ### saim1sh — [@saim1sh](https://github.com/saim1sh)
@@ -168,9 +168,10 @@ What runs on `dev` today:
    workspaces isolated by `ProviderServiceType` and `OWNER`/`STAFF`; destination-scoped desk with
    lookup, arrivals, check-in and alerts; admin console with approvals, listing-revision diffs,
    bookings, users and roles, settings and an append-only audit log.
-
-**In review:** lost and found with verified claims, desk handover and private photos
-(`feat/lost-and-found`).
+10. **Lost and found** (`/help/lost-found`, `/desk/lost-found`, `/provider/lost-found`,
+    `/admin/lost-found`): public board without private details, claims checked against hashed
+    verification answers with a three-attempt lock, desk handover, expiry and disposal, private
+    photos served only to desk staff and admin.
 
 **Planned** (see [docs/implementation-plan.md](docs/implementation-plan.md)): payments ledger and
 payouts, complaints, inbox and reviews, AI-assisted virtual guide, and real sign-in (the final phase).
@@ -439,7 +440,7 @@ Codified in [AGENTS.md](AGENTS.md):
 
 API modules: `audit`, `bookings`, `catalogue`, `checkout`, `dining`, `hotels`, `identity`,
 `listings`, `media`, `offerings`, `payments`, `photographers`, `places`, `rides`, `saved`, `search`,
-`tour-planner`, `workspaces` (plus `help` on `feat/lost-and-found`).
+`help` (lost and found), `tour-planner`, `workspaces`.
 
 ---
 
@@ -449,7 +450,7 @@ API modules: `audit`, `bookings`, `catalogue`, `checkout`, `dining`, `hotels`, `
 |---|---|
 | `main` | Stable snapshot; last synchronised from `dev` on 2026-11-29 |
 | `dev` | Integration branch; all current features |
-| `feat/*` | One feature per branch, merged into `dev` after review (currently `feat/lost-and-found`) |
+| `feat/*` | One feature per branch, merged into `dev` after review |
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) with a scope,
 for example `feat(rides): ...`, `fix(web): ...`, `docs: ...`. Work packages from the implementation
