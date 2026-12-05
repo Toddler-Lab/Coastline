@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CalendarDays, Camera, Flag } from '@/components/ui/icons';
+import { CalendarDays, Camera } from '@/components/ui/icons';
 import { getViewer } from '@/lib/session';
 import { loadTrips } from '@/lib/trips-server';
 import { isUpcoming, type TripItem } from '@/lib/trips';
@@ -9,6 +9,7 @@ import { dhakaDateKey, relativeDateLabel } from '@/lib/format';
 import { EmptyState, Notice } from '@/components/ui/feedback-states';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 import { TripCard } from '@/components/patterns/trip-card';
+import { TripsReports } from '@/components/lost-found/trips-reports';
 
 export const metadata: Metadata = { title: 'Trips' };
 
@@ -58,7 +59,11 @@ export default async function TripsPage({
 
   return (
     <div className="page max-w-3xl pb-24">
-      <PageHeader title="My Trips & Bookings" subtitle="Live tickets, reservations and past journeys" className="lg:pt-6" />
+      <PageHeader
+        title="My Trips & Bookings"
+        subtitle="Live tickets, reservations and past journeys"
+        className="lg:pt-6"
+      />
       <nav aria-label="Trip types" className="mt-2 border-b border-line pb-3">
         <ul className="scrollbar-none flex gap-2 overflow-x-auto py-1">
           {TABS.map((item) => (
@@ -146,12 +151,7 @@ export default async function TripsPage({
             body="Photographer and guide requests, with the bids you receive, will appear here once hiring opens."
           />
         ) : (
-          <EmptyState
-            icon={Flag}
-            title="No reports"
-            body="Lost-item reports, claims and problems you report will appear here with their status."
-            action={{ label: 'Get help', href: '/help' }}
-          />
+          <TripsReports userId={viewer.userId} />
         )}
       </div>
     </div>

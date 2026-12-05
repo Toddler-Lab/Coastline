@@ -23,7 +23,21 @@ describe('MediaService (WP-07)', () => {
       }),
       findUnique: vi.fn(async ({ where }: any) => storedRows.get(where.id) ?? null),
     },
+    /** media id -> destination id of the lost-and-found item it is linked to. */
+    lostFoundMedia: {
+      findUnique: vi.fn(async ({ where }: any) => {
+        const destinationId = linkedLostFound.get(where.mediaId);
+        return destinationId ? { item: { destinationId } } : null;
+      }),
+    },
+    deskAssignment: {
+      findFirst: vi.fn(async ({ where }: any) =>
+        deskAssignments.has(`${where.userId}:${where.destinationId}`) ? { id: 'a' } : null,
+      ),
+    },
   } as any;
+  const linkedLostFound = new Map<string, string>();
+  const deskAssignments = new Set<string>();
 
   const ownerActor: Actor = {
     id: '00000000-0000-4000-8000-000000000001',
@@ -124,5 +138,42 @@ describe('MediaService (WP-07)', () => {
 
     const adminRead = await service.getMediaBytes(uploaded.id, 'full', adminActor);
     expect(adminRead.buffer.length).toBeGreaterThan(0);
+  });
+
+  it('keeps lost-and-found photos private to desk staff of the item destination', async () => {
+    const pngBuffer = await sharp({
+      create: { width: 80, height: 80, channels: 3, background: { r: 20, g: 120, b: 200 } },
+    })
+      .png()
+      .toBuffer();
+    const tourist: Actor = { ...otherActor, id: '00000000-0000-4000-8000-0000000000b1' };
+    const uploaded = await service.uploadImage(
+      tourist,
+      { buffer: pngBuffer, originalname: 'wallet.png' },
+      'LOST_FOUND',
+      'PUBLIC',
+    );
+    // A LOST_FOUND upload is private even when the client asks for PUBLIC.
+    expect(uploaded.visibility).toBe('PRIVATE');
+
+    const desk: Actor = { ...otherActor, id: '00000000-0000-4000-8000-0000000000d1', role: 'DESK' };
+    const otherDesk: Actor = { ...desk, id: '00000000-0000-4000-8000-0000000000d2' };
+    deskAssignments.add(`${desk.id}:dest-a`);
+    deskAssignments.add(`${otherDesk.id}:dest-b`);
+
+    // Not yet linked to an item: no desk may read it.
+    await expect(service.getMediaBytes(uploaded.id, 'thumb', desk)).rejects.toMatchObject({
+      status: 403,
+    });
+
+    linkedLostFound.set(uploaded.id, 'dest-a');
+    const deskRead = await service.getMediaBytes(uploaded.id, 'thumb', desk);
+    expect(deskRead.isPublic).toBe(false);
+    await expect(service.getMediaBytes(uploaded.id, 'thumb', otherDesk)).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(service.getMediaBytes(uploaded.id, 'thumb', otherActor)).rejects.toMatchObject({
+      status: 403,
+    });
   });
 });

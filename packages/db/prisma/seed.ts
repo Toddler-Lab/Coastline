@@ -10,6 +10,7 @@ import { PrismaClient, type PaymentMethod } from '../src/index';
 import { beachPointImageFor } from './beach-point-images';
 import { HOTELS } from './seed-hotels';
 import { seedDining } from './seed-dining';
+import { seedLostFound } from './seed-lost-found';
 import { seedOfferings } from './seed-offerings';
 import { seedPhotographers } from './seed-photographers';
 import { syncEngineListingsAndProviders } from './seed-portal-sync';
@@ -90,7 +91,7 @@ const POINTS: PointSeed[] = [
     code: 'KOL',
     name: 'Kolatoli Beach',
     description: 'Wide open sand with the main lifeguard tower and the busiest sunbed line.',
-    latitude: 21.4150,
+    latitude: 21.415,
     longitude: 91.9835,
     openHour: 8,
     closeHour: 18,
@@ -114,8 +115,8 @@ const POINTS: PointSeed[] = [
     code: 'HIM',
     name: 'Himchari',
     description: 'Cliff-backed beach south of town, where the hills meet the water.',
-    latitude: 21.3500,
-    longitude: 92.0280,
+    latitude: 21.35,
+    longitude: 92.028,
     openHour: 8,
     closeHour: 17,
     priceMinor: 15000,
@@ -127,7 +128,7 @@ const POINTS: PointSeed[] = [
     name: 'Inani Beach',
     description: 'Long, quiet coral-sand stretch on the marine drive; fewer beds, more space.',
     latitude: 21.2135,
-    longitude: 92.0480,
+    longitude: 92.048,
     openHour: 8,
     closeHour: 17,
     priceMinor: 15000,
@@ -139,7 +140,7 @@ const POINTS: PointSeed[] = [
     name: 'Teknaf',
     description: 'The far southern tip at the Naf river mouth, looking across to Myanmar.',
     latitude: 20.8462,
-    longitude: 92.2720,
+    longitude: 92.272,
     openHour: 8,
     closeHour: 17,
     priceMinor: 12000,
@@ -244,7 +245,10 @@ async function main(): Promise<void> {
   const spotIds = new Map<string, string>();
   for (const point of POINTS) {
     // A beach point is the sunbed row of one BEACH spot (WP-05).
-    const spotSlug = point.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const spotSlug = point.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
     const spotData = {
       name: point.name,
       kind: 'BEACH' as const,
@@ -537,7 +541,9 @@ async function main(): Promise<void> {
     const rt = sayeman.roomTypes[0];
     const room = rt.rooms[0];
     const checkIn = today;
-    const checkOut = new Date(Date.parse(`${today}T00:00:00.000Z`) + 2 * 86_400_000).toISOString().slice(0, 10);
+    const checkOut = new Date(Date.parse(`${today}T00:00:00.000Z`) + 2 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
     const nights = 2;
     const totalMinor = rt.basePriceMinor * nights;
 
@@ -582,7 +588,9 @@ async function main(): Promise<void> {
                 },
                 {
                   roomId: room.id,
-                  stayDate: new Date(Date.parse(`${today}T00:00:00.000Z`) + 1 * 86_400_000).toISOString().slice(0, 10),
+                  stayDate: new Date(Date.parse(`${today}T00:00:00.000Z`) + 1 * 86_400_000)
+                    .toISOString()
+                    .slice(0, 10),
                 },
               ],
             },
@@ -594,6 +602,7 @@ async function main(): Promise<void> {
 
   await seedOfferings(prisma);
   await syncEngineListingsAndProviders(prisma);
+  await seedLostFound(prisma);
 
   const counts = {
     users: await prisma.user.count(),

@@ -35,10 +35,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { Logo } from '@/components/patterns/logo';
 import { AccountMenuButton } from '@/components/patterns/workspace-switcher';
 import { WORKSPACE_LABEL, useSession, type Workspace } from '@/components/patterns/session';
-import {
-  SLOT_SERVICE_TYPES,
-  providerVerticalSummary,
-} from './provider-service-gate';
+import { SLOT_SERVICE_TYPES, providerVerticalSummary } from './provider-service-gate';
 
 export interface NavItem {
   href: string;
@@ -85,6 +82,7 @@ export const WORKSPACE_NAV: Record<StaffWorkspace, NavItem[]> = {
       icon: Car,
       serviceTypes: ['RIDE'],
     },
+    { href: '/provider/lost-found', label: 'Lost & found', icon: PackageSearch },
     { href: '/provider/inbox', label: 'Inbox', icon: Inbox, soon: true },
     { href: '/provider/earnings', label: 'Earnings', icon: Wallet, soon: true },
     { href: '/provider/reviews', label: 'Reviews', icon: Star, soon: true },
@@ -93,12 +91,7 @@ export const WORKSPACE_NAV: Record<StaffWorkspace, NavItem[]> = {
     { href: '/desk', label: 'Scan', icon: ScanLine, primary: true },
     { href: '/desk/arrivals', label: 'Arrivals', icon: ListChecks, primary: true },
     { href: '/desk/alerts', label: 'Alerts', icon: Bell, primary: true },
-    {
-      href: '/desk/lost-found',
-      label: 'Lost & found',
-      icon: PackageSearch,
-      soon: true,
-    },
+    { href: '/desk/lost-found', label: 'Lost & found', icon: PackageSearch, primary: true },
     { href: '/desk/reports', label: 'Reports', icon: Flag, soon: true },
   ],
   admin: [
@@ -113,7 +106,7 @@ export const WORKSPACE_NAV: Record<StaffWorkspace, NavItem[]> = {
     { href: '/admin/audit', label: 'Audit Log', icon: ScrollText },
     { href: '/admin/payments', label: 'Payments', icon: Receipt, soon: true },
     { href: '/admin/payouts', label: 'Payouts', icon: Wallet, soon: true },
-    { href: '/admin/lost-found', label: 'Lost & found', icon: PackageSearch, soon: true },
+    { href: '/admin/lost-found', label: 'Lost & found', icon: PackageSearch },
     { href: '/admin/complaints', label: 'Complaints', icon: Flag, soon: true },
   ],
 };
