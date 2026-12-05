@@ -1,3 +1,4 @@
+import type { PaymentMethod } from './index';
 import type { ListingType } from './offerings';
 
 /** Double-entry accounts (docs/workflows.md section 6.3). */
@@ -57,6 +58,18 @@ export interface LedgerLineDto {
   currency: string;
 }
 
+/** The payment a ledger entry posts, with the gateway that recorded it. */
+export interface LedgerPaymentDto {
+  id: string;
+  type: 'CHARGE' | 'REFUND';
+  /** Adapter that recorded it, e.g. `SANDBOX` (no money moved). */
+  provider: string;
+  method: PaymentMethod | null;
+  externalRef: string | null;
+  amountMinor: number;
+  currency: string;
+}
+
 export interface LedgerEntryDto {
   id: string;
   /** `PAYMENT_CHARGE` or `PAYMENT_REFUND` today; payouts add more. */
@@ -65,6 +78,8 @@ export interface LedgerEntryDto {
   memo: string;
   postedAt: string;
   reversesEntryId: string | null;
+  /** Set for payment entries (`PAYMENT_CHARGE`, `PAYMENT_REFUND`). */
+  payment: LedgerPaymentDto | null;
   lines: LedgerLineDto[];
 }
 
