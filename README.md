@@ -1,7 +1,8 @@
 # Coastline
 
-> **Tourism service platform for Bangladesh**  
-> *Pick a destination and a spot, then find and book everything there: stays, food, sunbeds, rides, boats, tours, entry tickets and photographers, with help on the spot.*
+> **Tourism service platform for Bangladesh**
+> *Pick a destination and a spot, then find and book everything there: stays, food, sunbeds, rides,
+> boats, tours, entry tickets and photographers, with help on the spot.*
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg)](https://www.typescriptlang.org/)
 [![Next.js](https://img.shields.io/badge/Next.js-16.4-black.svg)](https://nextjs.org/)
@@ -14,40 +15,33 @@
 ---
 
 > [!IMPORTANT]
-> **Active v2 development on branch `dev`.** Coastline is being expanded from its Cox's Bazar
-> beach foundation into a full multi-destination service platform. The target is described in
+> **Active development happens on `dev`.** `main` was last synchronised on 2026-11-29; feature
+> work lands on `dev` through short-lived feature branches. The target product is described in
 > [docs/design.md](docs/design.md) and built in the order of
-> [docs/implementation-plan.md](docs/implementation-plan.md) (previous `redesign/v2` and
-> `design/drone-landing` branches are already merged into `dev`). Sections marked *current build*
-> describe what runs today.
+> [docs/implementation-plan.md](docs/implementation-plan.md).
 >
 > **Payments and affiliation.** Payments use a sandbox gateway: every payment, commission and
-> payout is recorded, and no money moves. Coastline is an independent platform; nothing implies
-> government endorsement or official tariffs.
+> payout is recorded, and no money moves. Coastline is an independent platform that earns a
+> commission on bookings; nothing implies government endorsement or official tariffs.
 
 ---
 
 ## Table of Contents
 
 - [Overview](#overview)
-- [Key Features](#key-features)
-  - [Target (v2)](#target-v2)
-  - [Current build](#current-build)
-- [Technology Stack & Monorepo Architecture](#technology-stack--monorepo-architecture)
+- [Team & Contributions](#team--contributions)
+- [Features](#features)
+- [Technology Stack](#technology-stack)
 - [Prerequisites](#prerequisites)
 - [Quick Start Guide](#quick-start-guide)
-  - [1. Clone & Install Dependencies](#1-clone--install-dependencies)
-  - [2. Configure Environment Variables](#2-configure-environment-variables)
-  - [3. Start PostgreSQL Database](#3-start-postgresql-database)
-  - [4. Run Migrations & Seed Data](#4-run-migrations--seed-data)
-  - [5. Run the Application](#5-run-the-application)
 - [Application URLs & Access Points](#application-urls--access-points)
 - [Demo Personas](#demo-personas)
 - [Workspace Commands & Scripts](#workspace-commands--scripts)
 - [Testing & Quality Assurance](#testing--quality-assurance)
-- [REST API Reference](#rest-api-reference)
-- [Project Invariants & Design Principles](#project-invariants--design-principles)
+- [REST API Overview](#rest-api-overview)
+- [Engineering Invariants](#engineering-invariants)
 - [Repository Structure](#repository-structure)
+- [Branching & Workflow](#branching--workflow)
 - [Documentation Index](#documentation-index)
 
 ---
@@ -56,98 +50,147 @@
 
 Coastline brings every service a tourist needs at a destination into one place. The operator adds
 destinations (Cox's Bazar, Sylhet, Rangamati, ...) and their spots (Laboni Beach, Ratargul, Kaptai
-Lake, ...) from the admin console. Service providers run their own business in a provider portal,
-spot staff run a desk, and the platform earns a commission on each booking.
+Lake, ...) from the admin console. Service providers run their business in a provider portal, spot
+staff run a desk, and the platform earns a commission on each booking.
 
 | Workspace | Who | What they do |
 |---|---|---|
-| Visitor | Tourists | Explore destinations and spot hubs, book through one checkout, keep tickets in Trips, message providers, hire photographers, get help |
+| Visitor | Tourists | Explore destinations and spot hubs, plan a route, book through one checkout, keep tickets in Trips, hire photographers and rides, get help |
 | Provider | Hotels, restaurants, sunbed operators, transport, boats, tours, guides, photographers, ticketed sites | Listings, prices, availability, bookings, check-in, bids, earnings |
-| Desk | Spot staff | Ticket scan, lost and found, complaints, alerts |
-| Admin | Platform operator | Destinations and spots, approvals, commission, payments and payouts, audit |
+| Desk | Spot staff | Ticket scan and check-in, arrivals, spot alerts, lost and found, reports |
+| Admin | Platform operator | Destinations and spots, provider and listing approvals, bookings, users and roles, settings, audit |
 
 ---
 
-## Key Features
+## Team & Contributions
 
-### Target (v2)
+Coastline is built by a three-person team. The summary below is derived from the commit history of
+every branch on the GitHub remote (`origin/main`, `origin/dev`, `origin/feat/lost-and-found`) up to
+**2026-12-05**. Rebased or cherry-picked copies of the same commit are counted once, and merge
+commits are excluded from the counts. A day-by-day account is kept in [JOURNAL.md](JOURNAL.md).
 
-- **Explore and spot hubs:** every spot shows what you can book, what is nearby (ATM, pharmacy,
-  hospital, washroom, prayer room), what to know (rules, safety, best time) and where to get help.
-- **One checkout and one ticket** for stays, food, sunbeds, rides, boats, tours and entry tickets.
-- **Photographers:** book a package (for example 20 photos for Tk 100, or Tk 5 per photo) or post a
-  request and compare sealed bids; pay a deposit, keep the photos you want, pay the balance.
-- **Help:** emergency information, lost and found with verified claims and desk handover, and
-  problem reports.
-- **Route planner and virtual guide (planned):** map-based itineraries with general place
-  suggestions as well as Coastline listings; optional AI explanations grounded in retrieved place
-  data, with a usable non-AI fallback. Prototype routes: Laboni Beach -> Inani Beach and Rangamati
-  -> Cox's Bazar. See [docs/implementation-plan.md](docs/implementation-plan.md) WP-32–34.
-- **Inbox, reviews and saved items.**
-- **Business model:** commission per booking, double-entry ledger, provider payouts.
-- **Light and dark themes, Bangla and English, phone-first.** Sign-in is the last phase.
+| Member | GitHub | Commits | Active days | Primary ownership |
+|---|---|---:|---:|---|
+| **Md. Maruf Rayhan** | [@marufrayhan606](https://github.com/marufrayhan606) | 40 | 15 | Project lead and integrator: monorepo foundation, sunbeds, hotels, landing experience, photographers backend, activities engine, places/search, rides, role portals, tour planner |
+| **Sumiya Tasnim** | [@SumiyaTasnim](https://github.com/SumiyaTasnim) | 27 | 6 | Dining vertical, platform API hardening (payments port, idempotency), v2 redesign specification and rebuild, multi-destination model, workspaces, checkout, lost and found |
+| **saim1sh** | [@saim1sh](https://github.com/saim1sh) | 9 | 3 | Early frontend prototype and Cox's Bazar dataset, photographer marketplace UI, interactive Bangladesh destination map, destination navigation |
 
-### Current build
+### Md. Maruf Rayhan — [@marufrayhan606](https://github.com/marufrayhan606)
+
+- **Foundation (Oct 20 – Nov 10):** initialised the repository and documentation set; set up the pnpm
+  workspace, shared tsconfig packages, `api-contracts` and the Prisma/PostgreSQL layer with
+  migrations and seeds; built the NestJS runtime (Prisma service, auth guards, audit, health checks)
+  and the Next.js app shell.
+- **Sunbed booking:** beach-point catalogue, occupancy grid, interactive 2D Cox's Bazar map with
+  shoreline-accurate beach points, the sunbed booking engine and orders API.
+- **Hotels (Nov 11):** hotels, room types, numbered rooms and nightly inventory; room assignment,
+  availability and booking endpoints; hotel discovery, property page and booking modal.
+- **Visual direction (Nov 21 – Nov 30):** immersive drone landing, spot hubs and shared language;
+  4K video glassmorphism UI with ambient audio; unified dark theme; Next.js 16.4.6 upgrade and
+  Turbopack configuration; place-first visitor navigation; repository clean-up and naming.
+- **Marketplaces and engines:** photography marketplace backend wired to the UI (WP-26 – WP-28);
+  generic offering engine powering activities, boats, tours and tickets; ride fare and vehicle-hire
+  marketplace with sealed bids.
+- **Platform phases:** quality harness with CI and Playwright smoke tests (WP-01); component library
+  gallery with keyboard/focus tests (WP-03); places, listings, media, search and nearby (WP-05 – WP-09).
+- **Operations (Dec 2):** role-scoped admin, provider and desk portals with provider isolation by
+  service type and `OWNER`/`STAFF` membership; Solar duotone icon set and navbar polish.
+- **Tour planner (Dec 4 – Dec 5):** clickable vector tour planner with shareable routes attached to
+  ride jobs.
+- **Integration:** merged the photographers, harness, component-library, destination-map and
+  tour-planner branches into `dev`, and `dev` into `main`.
+
+### Sumiya Tasnim — [@SumiyaTasnim](https://github.com/SumiyaTasnim)
+
+- **Hotel reliability (Nov 11):** fixed hotel cancellation, check-in, overbooking races and input
+  validation.
+- **Dining vertical (Nov 11):** delivered in four parallel streams and merged together — venues,
+  menus and tables foundation; public catalogue and discovery pages; hourly table reservations;
+  food delivery to a booked sunbed with a kitchen board; dining administration and operations desk;
+  cross-stream journey tests and documentation.
+- **Developer experience (Nov 13):** one-command Docker PostgreSQL setup (`pnpm db:up`) and a
+  time-rule override for testing sunbed food orders.
+- **API hardening (Nov 14):** payment-provider port with the `SANDBOX` adapter (WP-07),
+  `Idempotency-Key` on booking-creating endpoints (WP-08), beach-point photos and lost-bed conflict
+  details (WP-09), plain user-facing error messages and release guards (WP-10).
+- **v2 redesign (Nov 17 – Nov 18):** wrote the v2 plan for a multi-destination service platform,
+  rebuilt the web UI on it, and added destinations, spots, alerts and emergency contacts (WP-05),
+  provider and desk workspaces with real scopes, checkout quotes and saved items; authored the
+  drone-landing visual direction and prototype.
+- **Lost and found (Dec 5):** end-to-end lost-and-found flows for visitors, desks, providers and
+  admins — schema, contracts, help module with claim verification and expiry job, private photo
+  handling and seed data (branch `feat/lost-and-found`, pending merge into `dev`).
+- **Integration:** merged the four dining streams into the shared dining branch.
+
+### saim1sh — [@saim1sh](https://github.com/saim1sh)
+
+- **Early prototype (Nov 10):** set up a React + Vite frontend prototype (`frontend/`) and
+  collected a Cox's Bazar reference dataset (`coxs_bazar_data/`: packages, transport, travel tips);
+  both are kept on `main` only.
+- **Landing and marketplace UI (Nov 25):** made the landing navbar responsive; built the
+  photographer marketplace preview with activity and photographer notes; kept filled actions legible
+  across themes; local setup fixes.
+- **Destination map (Dec 1):** integrated the interactive Bangladesh destination map (district
+  geodata), moved destination and spot navigation into the top navbar, routed destinations to
+  separate pages, and scoped activities and photography to the selected destination.
+
+> Commit counts measure activity, not effort or value: a single commit may be a one-line fix or a
+> full vertical. Read them together with the ownership notes above.
+
+---
+
+## Features
 
 What runs on `dev` today:
 
-1. **Multi-destination Discovery & Immersive Hub Pages (`/`, `/destinations`, `/d/[destination]`, `/d/[destination]/s/[spot]`)**:
-   - Full-viewport scenic hero, interactive Bangladesh outline map, spots rail, and nested crossfading spot hubs (Cox's Bazar, Sylhet, and Rangamati seeded in PostgreSQL; Bandarban and Sundarbans appear in static showcase data in `apps/web/src/lib/scenic-places-data.ts` until seeded).
-   - Cookie-backed English and Bangla toggle and light/dark/system themes.
-   - Search across places and services (`/search`) and saved wishlist (`/saved`).
-   - Top-level service directories (`/stays`, `/dining`, `/sunbeds`, `/activities`, `/photographers`) alongside destination-scoped lists (`/d/[destination]/[service]`).
+1. **Multi-destination discovery and hubs** (`/`, `/destinations`, `/d/[destination]`,
+   `/d/[destination]/s/[spot]`): full-viewport scenic landing, interactive Bangladesh map, spot hubs
+   with alerts and emergency contacts, search (`/search`), nearby (`/nearby`) and saved items
+   (`/saved`). Cox's Bazar, Sylhet, Rangamati, Bandarban and Sundarbans are
+   seeded. English/Bangla and light/dark themes.
+2. **Sunbeds** (`/sunbeds`, `/sunbeds/[beachPoint]`): MapLibre GL map picker over six Cox's Bazar
+   beach points with 1–4 hour slots and row/slot locking against double booking.
+3. **Stays and dining** (`/stays`, `/dining`, `/l/...`): room-night inventory locking; hourly table
+   reservations; food delivered to an active booked sunbed (`Placed → Preparing → Ready → Delivered`).
+4. **Activities** (`/activities`): generic offering engine for boats, tours, rides and entry tickets
+   with schedules and slots.
+5. **Photographers** (`/photographers`): profiles and packages, quote requests, sealed bids and
+   counters, job delivery and settlement.
+6. **Rides** (`/d/[destination]/rides`; `/rides` redirects there): ride fare and vehicle-hire
+   marketplace with requests, sealed bids, counters and trip jobs.
+7. **Tour planner** (`/planner`, `/routes/[shareCode]`): route builder with presets, place search,
+   map pins and up to ten checkpoints; road routing and stops along the route from OpenStreetMap
+   services (OSRM, Overpass, Nominatim) with fixture fallback; shareable routes that can be
+   attached to ride requests and jobs. Set `TOUR_PLANNER_PROVIDER_MODE=fixture` to run offline.
+8. **Checkout and Trips** (`/checkout/[draft]`, `/trips`): server-verified quotes, sandbox payment
+   methods (`BKASH`, `NAGAD`, `CARD` via `SANDBOX`) and HMAC-signed QR tickets.
+9. **Role-scoped portals** (`/provider`, `/desk`, `/admin`, `/become-a-provider`): provider
+   workspaces isolated by `ProviderServiceType` and `OWNER`/`STAFF`; destination-scoped desk with
+   lookup, arrivals, check-in and alerts; admin console with approvals, listing-revision diffs,
+   bookings, users and roles, settings and an append-only audit log.
 
-2. **Interactive 2D Sunbed Map Picker (`/sunbeds`, `/sunbeds/[beachPoint]`)**:
-   - Built on [MapLibre GL](https://maplibre.org/) with multi-layer satellite imagery, bathymetry styling, and an accessible bed list below the map.
-   - Six Cox's Bazar beach points (`SUG`, `KOL`, `LAB`, `HIM`, `INA`, `TEK`) with 1–4 hour slots, minor-unit pricing, and PostgreSQL row/slot locking against double booking.
+**In review:** lost and found with verified claims, desk handover and private photos
+(`feat/lost-and-found`).
 
-3. **Stays (`/stays`, `/l/hotel-[slug]`) & Dining (`/dining`, `/l/dining-[code]`)**:
-   - Hotel discovery, room-type availability, and night-level locking (`hotel_room_nights`).
-   - Dining venues with hourly table reservations (`1–3` hours, optional deposit, `table_slots` locking) and food delivery to an active booked sunbed (`Placed -> Preparing -> Ready -> Delivered`).
-
-4. **Shared Checkout Quote, Trips & Digital QR Tickets (`/checkout/[draft]`, `/trips`, `/trips/[ref]`)**:
-   - Server-verified price quotes via `POST /api/v1/checkout/quote` and sandbox payment selection (`BKASH`, `NAGAD`, `CARD` via `SANDBOX` adapter).
-   - Unified Trips timeline and HMAC-signed QR tickets across sunbeds, stays, table reservations, and food orders.
-
-5. **Role-Scoped Operational Portals (`/provider`, `/desk`, `/admin`, `/become-a-provider`)**:
-   - **Provider (`/provider`)**: Scoped by `provider_members` (`OWNER` vs `STAFF`) and strictly isolated by approved `ProviderServiceType` (`DINING`, `STAY`, `SUNBED`, `RIDE`, `PHOTOGRAPHER`, `ACTIVITY`/`BOAT`/`TOUR`/`TICKET`). Includes vertical-tailored Today KPIs, unified bookings & ticket check-in, unified listings & engine inventory editors (rooms, menus/tables, sunbeds, offerings/slots) with `ListingRevision` review for material edits on `ACTIVE` listings, plus vertical-gated Kitchen (`/provider/orders`), Ride Bids (`/provider/rides`), Photo Studio (`/provider/requests`), and Slot Calendar (`/provider/calendar`). Tourists can apply via `/become-a-provider`.
-   - **Desk (`/desk`)**: Destination-scoped (`desk_assignments`) ticket QR/reference lookup (`BK`, `HTL`, `RS`, `ACT`, `PJ`), arrivals board, check-in, and spot alerts management (`/desk/alerts`).
-   - **Admin (`/admin`)**: Platform overview, Destinations & Spots CRUD + Emergency Contacts, Provider onboarding & approvals, Unified Listings & side-by-side `ListingRevision` diff approvals, Cross-Engine Bookings & dispute resolution, Alerts, Users/Roles/Desk Assignments, Platform Settings, and cursor-paginated append-only Audit Log (`Soon` pages remain for Payments/Payouts `WP-19` and Lost & Found/Complaints `WP-21/22`).
-
-6. **Photographers (`/photographers`) & Activities (`/activities`)**:
-   - **Photographers (`WP-26` to `WP-28`)**: Full `PhotographersModule` backend and wired marketplace UI for photographer profiles, packages, quote requests, sealed bids, bid counters, and photo job delivery/settlement.
-   - **Activities & Generic Offerings (`OfferingsModule`, `ListingsModule`)**: Cross-destination `/activities` directory and booking flow for boats, rides, tours, and entry tickets backed by `offerings`, `offering_schedules`, `offering_slots`, and `offering_bookings`.
+**Planned** (see [docs/implementation-plan.md](docs/implementation-plan.md)): payments ledger and
+payouts, complaints, inbox and reviews, AI-assisted virtual guide, and real sign-in (the final phase).
 
 ---
 
-## Technology Stack & Monorepo Architecture
-
-Coastline is structured as a clean TypeScript modular monorepo using **pnpm workspaces** (no Turborepo required):
-
-```text
-Coastline/
-├── apps/
-│   ├── web/                     # Next.js 16 (App Router), React 19, Tailwind CSS v4, MapLibre GL
-│   └── api/                     # NestJS 11 + Express, Class-Validator, Swagger OpenAPI
-├── packages/
-│   ├── api-contracts/           # Shared TypeScript request/response DTOs, enums, and types
-│   ├── db/                      # PostgreSQL 16+ Prisma schema, migrations, and seed scripts
-│   └── tsconfig/                # Base, NestJS, and Library tsconfig definitions
-├── infra/
-│   └── compose.yaml             # Docker Compose for PostgreSQL 16
-├── docs/                        # Specifications, PRD, and architecture documentation
-├── .vscode/                     # IDE settings (Tailwind CSS v4 lint rules)
-└── AGENTS.md                    # Core engineering rules and domain invariants
-```
+## Technology Stack
 
 | Layer | Technology | Role |
 |---|---|---|
-| **Frontend** | Next.js 16.4, React 19, Tailwind CSS v4, Lucide Icons | Responsive modern UI, server-side data fetching, client state |
-| **Mapping Engine** | MapLibre GL 6.x | High-performance WebGL 2D satellite and shoreline mapping |
-| **Backend API** | NestJS 11.2, Node.js 22–24, Express | Business logic, authentication guards, orders API, OpenAPI docs |
-| **Database & ORM** | PostgreSQL 16+, Prisma ORM 6.19 | ACID transactions, inventory slot locking, audit logs |
-| **Contracts** | TypeScript 5.9 | Shared end-to-end type safety between client and server |
-| **Testing** | Vitest 3.2, Supertest | Unit testing, NestJS controllers/services, DB integration tests |
+| Frontend | Next.js 16.4 (App Router), React 19, Tailwind CSS v4, Radix primitives | Visitor site and operational portals |
+| Mapping | MapLibre GL | Sunbed shoreline map, destination and route maps |
+| Backend | NestJS 11.2 on Express, Node.js 22–24 | Business rules, authorisation, state transitions, OpenAPI |
+| Database | PostgreSQL 16+, Prisma 6.19 | Transactions, inventory locks, audit and ledger tables |
+| Contracts | TypeScript 5.9 (`packages/api-contracts`) | Shared request/response types |
+| Testing | Vitest 3.2, Supertest, Playwright | Unit, API, integration and browser journeys |
+| Tooling | pnpm workspaces, Docker Compose, GitHub Actions | Monorepo, local database, CI |
+
+The browser never connects to PostgreSQL; the API owns business rules, authorisation and state
+transitions.
 
 ---
 
@@ -221,13 +264,13 @@ Other database commands: `pnpm db:down` stops the container (data is kept in a D
 
 ### 4. Run Migrations & Seed Data
 
-Deploy the Prisma migrations and seed the 6 beach points, sunbeds, and initial demo bookings:
+Apply the Prisma migrations and seed the demo data (destinations, spots, beach points, stays, dining, offerings, photographers, rides, portal accounts and sample bookings):
 
 ```bash
 # Apply schema migrations
 pnpm db:migrate
 
-# Seed beach points, sunbeds, tariffs, and demo orders
+# Seed destinations, listings, personas and demo bookings
 pnpm db:seed
 ```
 
@@ -258,6 +301,7 @@ Once started, the following services are available:
 |---|---|---|
 | **Explore** | [http://localhost:3000](http://localhost:3000) | Drone stage hero, Bangladesh map, spots rail, service overview, help |
 | **Top-level discovery** | `/destinations`, `/stays`, `/dining`, `/sunbeds`, `/activities`, `/photographers` | Cross-destination directories, activities, and photographer marketplace |
+| **Rides & tour planner** | `/d/coxs-bazar/rides`, [/planner](http://localhost:3000/planner) | Ride requests and sealed bids; route planner with shareable `/routes/<code>` links |
 | **Destination & spots** | [/d/coxs-bazar](http://localhost:3000/d/coxs-bazar) | Destination hub; spot hubs at `/d/coxs-bazar/s/<spot>` |
 | **Sunbed picker** | [/sunbeds/kol](http://localhost:3000/sunbeds/kol) | Beach chips, time controls, map, accessible bed list |
 | **Listing & booking** | `/l/<listing>`, `/l/<listing>/book` | Stays, tables and food to your sunbed, then `/checkout/<draft>` |
@@ -305,8 +349,9 @@ Run these from the repository root:
 | `pnpm dev:api` | Starts only the NestJS API server on port 3001 with hot reload |
 | `pnpm dev:web` | Starts only the Next.js Web server on port 3000 |
 | `pnpm build` | Compiles all packages and applications for production |
-| `pnpm typecheck` | Runs `tsc --noEmit` across all 5 workspace projects |
+| `pnpm typecheck` | Runs `tsc --noEmit` across all workspace projects |
 | `pnpm test` | Runs the full Vitest unit and integration test suite |
+| `pnpm test:e2e` | Runs the Playwright browser journeys |
 | `pnpm format` | Formats all files across the repository with Prettier |
 | `pnpm format:check`| Checks formatting compliance across all files |
 | `pnpm db:up` | Starts the Docker PostgreSQL and creates the dev and test databases |
@@ -323,71 +368,52 @@ Run these from the repository root:
 
 ## Testing & Quality Assurance
 
-The repository enforces strict type-safety and automated test coverage across services, controllers, guards, and business logic:
-
 ```bash
-# Run all tests
-pnpm test
-
-# Run tests in watch mode for the API
-pnpm --filter @coastline/api test:watch
-
-# Validate TypeScript across all projects
-pnpm typecheck
+pnpm test            # all unit, API and integration tests
+pnpm test:e2e        # Playwright browser journeys
+pnpm typecheck       # tsc --noEmit across all workspaces
+pnpm format:check    # Prettier compliance
 ```
 
-Current test suite coverage includes:
-- **`OrdersService`**: Inventory validation, slot booking, double-booking prevention, cancellation rules, check-in validation.
-- **`OrdersController` & `AdminOrdersController`**: Tourist and admin HTTP boundaries, persona authentication, DTO validation.
-- **`CatalogueService` & `CatalogueController`**: Beach point geodata, availability queries, sunbed state serialization.
-- **`IdentityController`**: Demo persona switching and session persistence.
-- **`Guards & Filters`**: Role-based access control, demo auth headers, global exception normalization.
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs format check, typecheck, Prisma
+schema validation, database migration and seed, the test suite, a full build and Playwright
+end-to-end tests. Testing strategy is described in [docs/testing.md](docs/testing.md).
 
 ---
 
-## REST API Reference
+## REST API Overview
 
-The API is fully documented with OpenAPI/Swagger at [http://localhost:3001/api/docs](http://localhost:3001/api/docs). Key endpoints:
+The API is served under `/api/v1` and documented with OpenAPI at
+[http://localhost:3001/api/docs](http://localhost:3001/api/docs). The full reference is
+[docs/api.md](docs/api.md).
 
-### Public Places, Catalogue & Availability
-- `GET /api/v1/destinations`, `GET /api/v1/destinations/:destination`, `GET /api/v1/destinations/:destination/spots/:spot` — Active destinations, spots, alerts, and emergency contacts.
-- `GET /api/v1/beach-points?date=&destination=` — List shoreline beach points with live free-bed counts.
-- `GET /api/v1/beach-points/:code?date=` — Hourly slot matrix and live sunbed availability for a beach point.
-- `GET /api/v1/hotels?destination=&spot=...`, `GET /api/v1/hotels/:slug` — Hotel listings and room types.
-
-### Orders, Checkout & Saved Items
-- `POST /api/v1/checkout/quote` — Server-side price quote before payment (`sunbed`, `stay`, `table`, `food`).
-- `GET /api/v1/payments/methods` — Supported sandbox checkout methods (`BKASH`, `NAGAD`, `CARD`).
-- `POST /api/v1/orders`, `GET /api/v1/orders`, `GET /api/v1/orders/me`, `GET /api/v1/orders/:ref`, `POST /api/v1/orders/:ref/cancel` — Sunbed bookings and tickets.
-- `POST /api/v1/hotels/bookings` — Room stay bookings.
-- `GET /api/v1/saved`, `POST /api/v1/saved`, `DELETE /api/v1/saved` — Saved hotels, dining venues, and spots.
-
-### Dining
-- `GET /api/v1/dining/venues` and `GET /api/v1/dining/venues/:code` — Venue directory and venue menu.
-- `GET /api/v1/dining/venues/:code/availability?date=` — Hourly table availability for a Dhaka date.
-- `POST /api/v1/dining/reservations`, `GET /api/v1/dining/reservations/me`, `GET /api/v1/dining/reservations/:ref`, `POST /api/v1/dining/reservations/:ref/cancel` — Table reservations.
-- `GET /api/v1/dining/delivery/beds`, `POST /api/v1/dining/food-orders`, `GET /api/v1/dining/food-orders/me`, `GET /api/v1/dining/food-orders/:ref`, `POST /api/v1/dining/food-orders/:ref/cancel` — Food delivery to a booked sunbed.
-
-### Provider, Desk & Administration
-- `/api/v1/provider/*` — Provider-scoped `today`, venues/menu edits, reservations check-in/cancel, and kitchen food orders.
-- `/api/v1/desk/*` — Desk-scoped `arrivals`, `lookup`, and `bookings/:ref/check-in`.
-- `/api/v1/admin/*` — Admin overview, beach-points, orders, ticket validation, and `/api/v1/admin/dining/*`. Full list in [docs/api.md](docs/api.md).
-
-### Identity & Health
-- `GET /api/v1/session` — Current actor profile and provider/desk workspace scopes.
-- `GET /api/v1/demo/users` — List available seeded demo personas (when `DEMO_AUTH_ENABLED=true`).
-- `GET /api/v1/health/live` & `GET /api/v1/health/ready` — Application and database liveness probes.
+| Area | Module(s) | Examples |
+|---|---|---|
+| Places & discovery | `places`, `catalogue`, `search`, `listings`, `media` | `GET /destinations`, `GET /beach-points`, `GET /search`, `GET /nearby` |
+| Bookings | `bookings`, `hotels`, `dining`, `offerings` | `POST /orders`, `POST /hotels/bookings`, `POST /dining/reservations`, `POST /dining/food-orders` |
+| Marketplaces | `photographers`, `rides` | `POST /rides/requests`, `POST /rides/requests/:ref/bids`, `POST /rides/bids/:bidId/accept` |
+| Tour planner | `tour-planner` | `GET /tour-planner/presets`, `GET /tour-planner/geocode`, `POST /tour-planner/route`, `POST /tour-planner/routes`, `GET /tour-planner/routes/:shareCode` |
+| Checkout & saved | `checkout`, `payments`, `saved` | `POST /checkout/quote`, `GET /payments/methods`, `GET /saved` |
+| Workspaces | `workspaces`, `audit` | `/provider/*`, `/desk/*`, `/admin/*` |
+| Identity & health | `identity` | `GET /session`, `GET /demo/users`, `GET /health/live`, `GET /health/ready` |
 
 ---
 
-## Project Invariants & Design Principles
+## Engineering Invariants
 
-As codified in [AGENTS.md](AGENTS.md):
-- **Monetary Values**: All money is represented strictly as integer minor units (`BDT 50.00` = `5000` Paisa) paired with ISO currency `BDT`. Floating-point currency math is prohibited.
-- **Timezone Invariance**: All database timestamps and API dates are stored strictly in UTC and presented in Bangladesh Standard Time (`Asia/Dhaka`, UTC+6).
-- **Concurrency & Double-Booking Protection**: All inventory slot reservations execute inside serializable or locked PostgreSQL transactions. Overlapping booking slots for the same bed are rejected with HTTP `409 Conflict`.
-- **Audit Logging**: Privilege transitions (e.g. check-ins, cancellations) write immutable append-only audit log entries.
-- **Privacy & Security**: Demo personas use synthetic fixtures. No real credit card credentials, payment tokens, or personally identifiable information (PII) are stored or logged.
+Codified in [AGENTS.md](AGENTS.md):
+
+- **Money** is stored as integer minor units with an ISO currency (`BDT 50.00` = `5000`).
+- **Time** is stored in UTC and presented in `Asia/Dhaka`.
+- **Inventory** is protected by database transactions, locks and constraints; conflicting bookings
+  return `409 Conflict`. Bookings snapshot names, prices, commission and cancellation policy.
+- **Audit and ledger rows** are append-only; corrections are made by reversal. Places, providers and
+  listings are hidden, never deleted.
+- **Payments** go through the payment-provider port; the only adapter is `SANDBOX`. Card numbers,
+  CVVs, wallet PINs and one-time codes are never rendered or accepted.
+- **Privacy:** sealed bids; lost-and-found private details and photos are visible only to the
+  item's desk staff and admin; uploads are re-encoded and stripped of metadata.
+- **Migrations** are checked in and never rewritten once applied.
 
 ---
 
@@ -395,32 +421,39 @@ As codified in [AGENTS.md](AGENTS.md):
 
 ```text
 .
-├── .vscode/                     # Editor settings (Tailwind v4 lint suppression)
 ├── apps/
-│   ├── web/                     # Next.js 16 Web Application
-│   │   ├── public/              # Static assets, map markers, media, worker scripts
-│   │   └── src/
-│   │       ├── app/             # App Router: (visitor), provider, desk, admin
-│   │       ├── components/      # ui, patterns, landing, flows, trips, photographers, workspace, map
-│   │       └── lib/             # API client, session, places, checkout, i18n, theme, format helpers
-│   └── api/                     # NestJS 11 REST API
-│       ├── src/
-│       │   ├── common/          # Auth guards, exceptions, idempotency, time helpers, Prisma module
-│       │   ├── config/          # Environment configuration & validation
-│       │   ├── health/          # Health check controllers
-│       │   └── modules/         # audit, bookings, catalogue, checkout, dining, hotels, identity, payments, places, saved, workspaces
-│       └── test/                # Test environment & global test setup
+│   ├── web/                 # Next.js app: (visitor), provider, desk, admin route groups
+│   └── api/                 # NestJS API: common/, config/, health/, modules/
 ├── packages/
-│   ├── api-contracts/           # Shared DTOs, interfaces, and API types
-│   ├── db/                      # Prisma schema, migrations, and deterministic seed script
-│   └── tsconfig/                # Shared base TypeScript configurations
-├── infra/
-│   └── compose.yaml             # Docker Compose PostgreSQL service
-├── docs/                        # Specifications, PRD, and architecture documentation
-├── AGENTS.md                    # Core engineering rules and domain invariants
-├── package.json                 # Monorepo root scripts & pnpm configuration
-└── pnpm-workspace.yaml          # pnpm workspace definition
+│   ├── api-contracts/       # Shared DTOs, enums and types
+│   ├── db/                  # Prisma schema, migrations and seeds
+│   └── tsconfig/            # Shared TypeScript configurations
+├── infra/compose.yaml       # Docker Compose PostgreSQL
+├── scripts/                 # Tooling (e.g. db-up.mjs)
+├── docs/                    # PRD, design, architecture, data model, API, workflows, ADRs
+├── .github/workflows/       # CI pipeline
+├── AGENTS.md                # Engineering rules and domain invariants
+├── JOURNAL.md               # Day-by-day development journal
+└── README.md
 ```
+
+API modules: `audit`, `bookings`, `catalogue`, `checkout`, `dining`, `hotels`, `identity`,
+`listings`, `media`, `offerings`, `payments`, `photographers`, `places`, `rides`, `saved`, `search`,
+`tour-planner`, `workspaces` (plus `help` on `feat/lost-and-found`).
+
+---
+
+## Branching & Workflow
+
+| Branch | Purpose |
+|---|---|
+| `main` | Stable snapshot; last synchronised from `dev` on 2026-11-29 |
+| `dev` | Integration branch; all current features |
+| `feat/*` | One feature per branch, merged into `dev` after review (currently `feat/lost-and-found`) |
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) with a scope,
+for example `feat(rides): ...`, `fix(web): ...`, `docs: ...`. Work packages from the implementation
+plan are referenced as `WP-nn`.
 
 ---
 
@@ -430,17 +463,17 @@ As codified in [AGENTS.md](AGENTS.md):
 |---|---|
 | Any change | [AGENTS.md](AGENTS.md), then your work package in [docs/implementation-plan.md](docs/implementation-plan.md) |
 | Product scope and services | [docs/PRD.md](docs/PRD.md) |
-| UI, layout, navigation, pages | [docs/design.md](docs/design.md) |
-| Route planner and virtual guide | [docs/implementation-plan.md](docs/implementation-plan.md) WP-32–34; [docs/workflows.md](docs/workflows.md) section 11 |
+| UI, layout, navigation, pages | [docs/design.md](docs/design.md), [docs/design-drone-landing.md](docs/design-drone-landing.md) |
 | Database and migrations | [docs/data-model.md](docs/data-model.md) |
 | Endpoints | [docs/api.md](docs/api.md) |
 | Booking, photographers, payments, lost and found, complaints | [docs/workflows.md](docs/workflows.md) |
-| Photographers & rides marketplaces | [docs/photographers.md](docs/photographers.md), [docs/rides.md](docs/rides.md) |
+| Photographers and rides marketplaces | [docs/photographers.md](docs/photographers.md), [docs/rides.md](docs/rides.md) |
 | Roles, scopes, uploads, privacy | [docs/security.md](docs/security.md) |
-| Modules and structure | [docs/architecture.md](docs/architecture.md), [ADR-001](docs/ADR-001-stack.md), [ADR-002](docs/ADR-002-multi-destination-platform.md) |
+| Modules and structure | [docs/architecture.md](docs/architecture.md), [ADR-001](docs/ADR-001-stack.md), [ADR-002](docs/ADR-002-multi-destination-platform.md), [ADR-003](docs/ADR-003-immersive-visual-direction.md) |
 | Tests | [docs/testing.md](docs/testing.md) |
 | Configuration and deployment | [docs/operations.md](docs/operations.md) |
 | Milestones | [docs/delivery-plan.md](docs/delivery-plan.md) |
+| Project history | [JOURNAL.md](JOURNAL.md) |
 
 ---
 

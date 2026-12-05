@@ -6,12 +6,15 @@ relevant to the assigned task; [README.md](README.md) maps work areas to docs.
 ## Current state
 
 The repository is a working pnpm monorepo on branch `dev`: the Next.js web app, the NestJS API,
-the Prisma schema with 14 migrations and multi-destination seeds, and unit/API/integration tests.
-Sunbed booking, dining, hotels, activities/offerings, photographers marketplace, rides, multi-destination
-discovery (`Cox's Bazar`, `Sylhet`, `Rangamati`), saved items, checkout quotes (`SANDBOX`), and
-role-scoped operational portals (`TOURIST`, `PROVIDER` isolated by `ProviderServiceType` + `OWNER`/`STAFF`, `DESK`, `ADMIN`) are running, while remaining v2
+the Prisma schema with 18 migrations and multi-destination seeds, and unit/API/integration tests.
+Sunbed booking, dining, hotels, activities/offerings, photographers marketplace, rides fare and
+vehicle-hire marketplace, tour planner with shareable routes, multi-destination discovery
+(`Cox's Bazar`, `Sylhet`, `Rangamati`, `Bandarban`, `Sundarbans`), saved items, checkout quotes
+(`SANDBOX`), and role-scoped operational portals (`TOURIST`, `PROVIDER` isolated by
+`ProviderServiceType` + `OWNER`/`STAFF`, `DESK`, `ADMIN`) are running, while remaining v2
 features are built in the order of [docs/implementation-plan.md](docs/implementation-plan.md) and
-[docs/design.md](docs/design.md).
+[docs/design.md](docs/design.md). Known deviations awaiting review are listed in
+[docs/security.md](docs/security.md) section 10.2 and [docs/rides.md](docs/rides.md).
 When a task asks for documentation or structure only, do not add application code.
 
 ## Read first

@@ -246,20 +246,21 @@ Public routes are stable deep links.
 | `/` | Explore | Hub | Implemented |
 | `/destinations` | All destinations directory | List | Implemented |
 | `/stays`, `/dining`, `/sunbeds` | Top-level cross-destination stay, dining and sunbed directories | List | Implemented |
-| `/photographers` | Photographers marketplace (interactive preview) | Hub | Preview (`demo-data.ts`) |
+| `/photographers` | Photographers marketplace: profiles, packages, requests, bids and jobs | Hub | Implemented (API-backed, WP-26–28) |
+| `/activities` | Activities, boats, tours and entry tickets across destinations | List | Implemented (offering engine) |
 | `/search?q=&type=&destination=` | Search results | List | Implemented |
-| `/planner` | Choose a supported route and trip preferences | Flow | Planned (WP-34) |
-| `/planner/[routeSlug]` | Route map, general place suggestions and editable itinerary | Planner | Planned (WP-34) |
+| `/planner` | Route builder: presets, place search, map pins, checkpoints, stops along the route, share | Planner | Implemented (section 7.17) |
+| `/routes/[shareCode]` | Read-only shared route | Detail | Implemented |
 | `/d/[destination]` | Destination | Hub | Implemented (seeded destinations) |
-| `/d/[destination]/[service]` | Service list in a destination (`stay`, `food`, `sunbeds`, plus planned `rides`, `boats`, `tours`, `tickets`, `photographers`, `shopping`, `facilities`) | List | Implemented (`stay`, `food`, `sunbeds`) |
+| `/d/[destination]/[service]` | Service list in a destination (`stay`, `food`, `sunbeds`, `activities`, `photographers`, `rides`, plus planned `boats`, `tours`, `tickets`, `shopping`, `facilities`) | List | Implemented (`stay`, `food`, `sunbeds`, `activities`, `photographers`, `rides`) |
 | `/d/[destination]/s/[spot]` | Spot hub | Hub | Implemented |
 | `/d/[destination]/s/[spot]/[service]` | Service list at a spot | List | Implemented (`stay`, `food`, `sunbeds`) |
 | `/l/[listing]` | Listing detail (any bookable or info listing) | Detail | Implemented (stays & dining) |
 | `/l/[listing]/book` | Booking steps for that listing | Flow | Implemented (stays & dining) |
 | `/sunbeds/[beachPoint]` | Sunbed picker (map) | Flow | Implemented |
-| `/photographers/[provider]` | Photographer profile, packages, portfolio | Detail | Planned (WP-26) |
-| `/requests/new?type=photographer&spot=` | Post a photographer request | Flow | Planned (WP-27) |
-| `/requests/[ref]` | Request with incoming bids | Detail | Planned (WP-27) |
+| `/photographers/[provider]` | Photographer profile, packages, portfolio | Detail | Not a separate route: profiles open inside `/photographers` |
+| `/requests/new?type=photographer&spot=` | Post a photographer request | Flow | Not a separate route: handled inside `/photographers` |
+| `/requests/[ref]` | Request with incoming bids | Detail | Not a separate route: handled inside `/photographers` |
 | `/checkout/[draft]` | Shared checkout | Flow | Implemented (quote + direct create) |
 | `/trips` | Trips timeline | List | Implemented |
 | `/trips/[ref]` | Ticket or order detail | Detail | Implemented |
@@ -278,13 +279,14 @@ Public routes are stable deep links.
 
 | Route | Page | Status on `dev` |
 |---|---|---|
-| `/provider/onboarding` | Become a provider: business details, service types, destination, documents | Planned (WP-16) |
+| `/become-a-provider` | Become a provider: business details, service types, destination, documents | Implemented (WP-16) |
 | `/provider` | Today: arrivals, open requests, recent bookings, earnings this week | Implemented |
-| `/provider/listings`, `/provider/listings/[id]` | Listings/venues and editor | Implemented (dining venues) |
+| `/provider/listings`, `/provider/listings/[id]` | Listings and editor adapting to the approved vertical (rooms, menus/tables, sunbeds, offerings) with revisions | Implemented |
 | `/provider/orders` | Kitchen queue (food orders) | Implemented |
-| `/provider/calendar` | Availability and blocked dates | `Soon` placeholder |
+| `/provider/calendar` | Availability and blocked dates (offering slots) | Implemented |
 | `/provider/bookings`, `/provider/bookings/[ref]` | Bookings, check-in, cancel | Implemented `/provider/bookings` |
-| `/provider/requests`, `/provider/requests/[ref]` | Open photographer or guide requests, place a bid | `Soon` placeholder (`/provider/requests`) |
+| `/provider/requests`, `/provider/requests/[ref]` | Open photographer requests, place a bid (Photo Studio) | Implemented (`PHOTOGRAPHER` only) |
+| `/provider/rides` | Ride requests, sealed bids, offers and trip jobs | Implemented (`RIDE` only) |
 | `/provider/inbox` | Conversations | `Soon` placeholder |
 | `/provider/earnings` | Gross, commission, net, payouts | `Soon` placeholder |
 | `/provider/reviews` | Reviews and replies | `Soon` placeholder |
@@ -292,15 +294,16 @@ Public routes are stable deep links.
 | `/desk/arrivals` | Arrivals by day | Implemented |
 | `/desk/lost-found`, `/desk/lost-found/[ref]` | Log found items, verify claims, hand over | `Soon` placeholder (`/desk/lost-found`) |
 | `/desk/reports` | Complaint intake for the desk's destination | `Soon` placeholder |
-| `/desk/alerts` | Spot alerts for the desk's destination | `Soon` placeholder |
+| `/desk/alerts` | Spot alerts for the desk's destination | Implemented |
 | `/admin` | Overview | Implemented |
-| `/admin/destinations`, `/admin/destinations/[slug]` | Destinations and their spots | Implemented (read-only) |
-| `/admin/providers`, `/admin/providers/[id]` | Provider applications and accounts | `Soon` placeholder (`/admin/providers`) |
-| `/admin/listings` | Listing approval queue | `Soon` placeholder |
+| `/admin/destinations`, `/admin/destinations/[slug]` | Destinations, spots and emergency contacts editor | Implemented |
+| `/admin/providers`, `/admin/providers/[id]` | Provider applications, decisions, service types and members | Implemented |
+| `/admin/listings` | Listing and revision approvals with a diff | Implemented |
 | `/admin/bookings` | All bookings | Implemented |
 | `/admin/payments`, `/admin/payouts` | Payment records, commission, payouts | `Soon` placeholder |
-| `/admin/lost-found`, `/admin/complaints`, `/admin/alerts` | Help operations | `Soon` placeholder |
-| `/admin/users`, `/admin/settings`, `/admin/audit` | Users, commission and platform settings, audit log | `Soon` placeholder |
+| `/admin/alerts` | Spot alerts | Implemented |
+| `/admin/lost-found`, `/admin/complaints` | Help operations | `Soon` placeholder (lost and found in review on `feat/lost-and-found`) |
+| `/admin/users`, `/admin/settings`, `/admin/audit` | Users, roles and desk assignments; platform settings; audit log | Implemented |
 
 ### 6.3 Routes from the current build
 
@@ -310,7 +313,7 @@ Public routes are stable deep links.
 | `/hotels`, `/hotels/[slug]` | `/d/[destination]/stay`, `/l/[listing]` |
 | `/food`, `/food/[code]` | `/d/[destination]/food`, `/l/[listing]` |
 | `/bookings`, `/bookings/[ref]`, `/food/orders/[ref]`, `/food/reservations/[ref]` | `/trips`, `/trips/[ref]` |
-| `/rides`, `/activities` | `/d/[destination]/rides`, `/d/[destination]/tours` |
+| `/rides` | `/d/[destination]/rides` |
 | `/admin/bookings`, `/admin/points`, `/admin/dining/*` | `/desk`, `/provider/*`, `/admin/*` |
 
 Every old route answers with a permanent redirect.
@@ -610,70 +613,50 @@ contacts; provider approvals; listing approvals with a diff of changes; payments
 commission settings per service type; payouts; lost-and-found and complaints oversight; alerts;
 users and roles; audit search.
 
-### 7.17 Tour planner (`/planner`, `/planner/[routeSlug]`)
+### 7.17 Tour planner (`/planner`, `/routes/[shareCode]`)
 
-The tour planner is a visual route and itinerary tool. It is not a chatbot and does not require a
-Coastline listing for a place to appear. AI is optional assistance for sorting and explaining
-retrieved places; the map and manual planner work when AI and external APIs are off.
+**As built (2026-12-04).** The planner is a visual route builder, not a chatbot. It replaced the
+two-route card selector specified earlier; there is no `/planner/[routeSlug]` page and no AI guide.
 
-**Route selection (`/planner`):** show route cards with origin, destination, approximate journey
-scale (local/long-distance), supported transport mode when known, and a notice that demo geometry
-or estimates may be approximate. MVP cards are the Laboni Beach -> Inani Beach local route and
-Rangamati -> Cox's Bazar long-distance route. Do not state exact drive times, road condition or
-transit availability unless returned by a configured route source. Selecting a card opens its
-planner.
-
-**Planner page:**
+**Planner page (`/planner`):**
 
 ```text
 +----------------------------------------------------+
-| Plan a route: Laboni Beach -> Inani Beach           |
-| [Map with route line and numbered stop markers]     |
-| [Food] [Nature] [Viewpoints] [Activities] [All]     |
-| Available time [ 4 hours v ]   [Suggest stops]      |
+| Presets: Laboni -> Inani · Ratargul -> Jaflong ·    |
+|          Rangamati -> Cox's Bazar                    |
+| From [search / spot / map pin]  To [ ... ]          |
+| Checkpoints (up to 10)  [reorder] [remove]          |
+| [Map: route line, checkpoints, suggested stops]     |
+| [Food] [Tourist spots] [Viewpoints] [Nature] ...    |
 |----------------------------------------------------|
-| 1  Stop name              General place             |
-|    Why it may fit · source · checked date            |
-|    Detour/time only when provided by route data      |
-|    [Why this stop?]  [Add to plan]                   |
-| 2  Coastline activity     Bookable on Coastline       |
-|    [View listing]  [Add to plan]                     |
+| Suggested stops along the route                     |
+|   Name · Coastline listing | General place          |
+|   Source · freshness · distance from route          |
+|   [Add as checkpoint]  [View listing]               |
 |----------------------------------------------------|
-| Your plan · reorder stops · remove · clear            |
-| Estimated visit schedule · assumptions shown         |
+| Distance / time (only from road routing)            |
+| [Open in Google Maps]  [Share with hired ride]      |
 +----------------------------------------------------+
 ```
 
-- Provide an accessible ordered stop list as the complete alternative to map markers. Selecting a
-  list item also focuses its map marker; map-only interaction is never required.
-- Controls: route is fixed by the selected route card for MVP; available minutes (positive bounded
-  integer); optional interest categories from the documented enum; party size (bounded positive
-  integer, only used as a preference); language follows the EN/BN app locale.
-- Stop suggestions merge two visibly distinct sources: public/general-place candidates and active
-  Coastline listings. A general place card says `General place`; a listing says `Coastline listing`
-  and links to `/l/[listing]`. Never imply that a general place is bookable through Coastline.
-- Every general place displays its source/attribution and freshness state (`Recently checked`,
-  `May be outdated`, or `Source date unavailable`). Show only fields present in the source. A missing
-  opening time, price, accessibility detail or safety note is shown as unknown/omitted, never filled
-  in by AI.
-- `Suggest stops` calls the recommendations endpoint. AI may order/select supplied stops and return
-  a validated reason code; localized reason text is generated from Coastline's EN/BN message
-  catalogue. Do not render free-form AI-written place descriptions. `Why this stop?` uses the same
-  structured response; it is not an open-ended chat. The tourist can add, remove and reorder stops
-  without AI. Preserve manually selected order when they edit the plan after receiving suggestions.
-- Schedule is an estimate: sum only available visit durations and route detours. If either is
-  missing, label schedule/duration incomplete instead of fabricating a total. Do not claim live
-  traffic, current opening status, safe travel conditions or turn-by-turn navigation.
-- Persist only in client state/local storage for the prototype. Do not ask for GPS permission; the
-  route begins from the selected known route. External navigation may be offered as a link only if a
-  route provider supplies a valid target URL; do not present it as Coastline turn-by-turn guidance.
-- Error states: AI unavailable -> show deterministic suggestions; place service unavailable ->
-  show fixture/previously loaded data if available and a retry action; no candidates -> explain that
-  no matching stops were found and allow manual browse. A failed API call never blocks viewing the
-  route catalogue or editing a loaded plan.
-- Phone layout places route summary and list before map or provides a prominent map/list switch;
-  desktop may show map beside the list. All inputs, reorder actions, map controls and status messages
-  are keyboard accessible and use shared design tokens. Follow WCAG 2.2 AA and EN/BN requirements.
+- Endpoints come from presets, the Coastline spot catalogue, place search or a map pin. No GPS
+  permission is requested.
+- Suggested stops show their type (`Coastline listing` or `General place`), source, attribution
+  and freshness. Only Coastline listings link to `/l/[listing]`; a general place is never shown as
+  bookable or as a partner.
+- When routing falls back to a straight preview line (`isDemoGeometry`), the UI says so and omits
+  distance and travel time. Provider limitations from the API are shown in plain language.
+- "Open in Google Maps" hands off navigation; Coastline does not offer turn-by-turn guidance, live
+  traffic or current conditions.
+- "Share with hired ride" saves the route, shows its share code and `/routes/<code>` link, and lets
+  the visitor attach it to a ride request or an active ride job.
+- Copy is available in English and Bangla.
+
+**Shared route (`/routes/[shareCode]`):** read-only map, endpoints, checkpoints, distance and
+duration when known, demo-geometry notice, and the external navigation link.
+
+**Still to verify against the rest of this guide:** an accessible ordered stop list as a full
+alternative to the map, 360/768/1280 layouts, keyboard reordering, and WCAG 2.2 AA (WP-30).
 
 ## 8. Component library
 

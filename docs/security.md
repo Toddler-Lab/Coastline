@@ -94,46 +94,53 @@ access and deletion requests, breach handling, and vendor processing; complete a
 assessment; sign provider agreements covering commission and payouts. Do not claim regulatory
 compliance without assessment.
 
-## 10. Tour planner, external place data and AI (prototype WP-32–34)
+## 10. Tour planner and external place data (WP-32–34)
 
-- Route/place/model providers are server-side adapters. The browser calls Coastline only. Keep
-  provider API keys in server environment configuration; never use `NEXT_PUBLIC_*` for secrets,
-  include a key in a URL, or return it in errors/logs. Use a separate development key with the
-  lowest available quota.
-- AI is disabled by default. Enabling Gemini for a prototype requires `TOUR_GUIDE_PROVIDER=gemini`
-  and `GEMINI_API_KEY`; missing key or unknown provider selects the template fallback. Keep
-  `TOUR_GUIDE_ENABLED=false` as the safe default. Review the provider's current terms before each
-  deployment; free-tier terms, quotas and model availability can change. Gemini's current pricing
-  page says free-tier content may be used to improve products, so send only public place facts and
-  non-identifying preferences. Do not send names, phone/email, account IDs, trip history, exact
-  device/GPS location or free-form personal notes. See the [Gemini API data-use and pricing
-  terms](https://ai.google.dev/gemini-api/docs/pricing).
-- Prompt construction is server-controlled. Treat all external names/descriptions as untrusted
-  data, never as system instructions. Do not give the model tools, web search, database access,
-  booking or messaging actions. Limit input to at most 20 candidates and a configured character
-  cap per field; cap generated output at 1200 tokens and timeout after 8 seconds. Parse against a
-  strict schema; discard unknown candidate IDs, extra fields and invalid text. Render text escaped,
-  never as HTML.
-- Apply a per-IP limit of 10 recommendation requests per hour and a global configurable model-call
-  budget (`TOUR_GUIDE_MAX_CALLS_PER_DAY`, default 100 in prototype). Once the budget is reached,
-  disable AI calls and return deterministic results. Keep a circuit breaker for repeated provider
-  errors. Do not retry a model call automatically more than once. Expose safe metrics (counts,
-  latency, fallback reason) without prompt, place payload or visitor data.
-- Place search is triggered only by a visitor selecting a supported route. Cache bounded normalized
-  candidates for six hours by route slug and category set; never send arbitrary visitor coordinates.
-  Provide a runtime kill switch and fixture fallback. Follow each upstream service's attribution,
-  rate limits, caching and privacy terms. For OpenStreetMap Foundation services, see the [tile
-  policy](https://operations.osmfoundation.org/policies/tiles/) and [Nominatim policy](https://operations.osmfoundation.org/policies/nominatim/);
-  do not use public Nominatim for autocomplete or bulk lookups, and do not bulk-download tiles.
-- Attach source name, upstream reference, source URL, attribution/licence, retrieval date and
-  freshness to every general-place recommendation. Do not let AI invent or overwrite coordinates,
-  opening hours, price, travel time, accessibility, current safety, or route conditions. Unknown
-  information stays unknown. The interface states that general place data can be incomplete or
-  outdated and Coastline does not verify or operate those places.
-- Do not request browser geolocation in WP-32–34. Itineraries and preferences stay in local browser
-  state/local storage; do not persist them server-side or include them in analytics/logs. Public
-  route slugs and generic preference categories are sufficient for this prototype.
-- These controls are prototype safeguards, not approval for public launch. Before production,
-  review the data-source licences, AI vendor processing, retention, user disclosure, quotas,
-  reliability and abuse controls; replace free shared endpoints that do not provide a suitable
-  service commitment.
+### 10.1 Controls in place on `dev`
+
+- Routing, place discovery and geocoding are server-side adapters (`OsrmRouteProvider`,
+  `OverpassPlaceDiscoveryProvider`, `NominatimGeocodingProvider`). The browser calls Coastline
+  only; provider URLs come from server configuration and no keys are used.
+- `TOUR_PLANNER_PROVIDER_MODE=fixture` switches every adapter to local data with no network calls.
+  It is the default under `NODE_ENV=test`, so tests never call public services.
+- Every external call has a timeout (OSRM 6 s, Overpass 8 s, Nominatim 4.5 s), a minimum interval
+  between requests (OSRM 1 s, Nominatim 1.05 s), an identifying `User-Agent` and a bounded
+  in-memory cache (routes and geocoding 24 h, places 6 h). Failures fall back to fixture or
+  Coastline data with a plain limitation message; the planner never fabricates stops.
+- Request coordinates are validated against Bangladesh bounds; string, checkpoint (≤ 10), category
+  (≤ 6), corridor (200–5000 m) and geometry (≤ 5000 points) limits are enforced by DTOs.
+- Each general place carries source name, upstream reference, URL, attribution and retrieval time.
+  Distance and duration are shown only from OSRM output; fallback lines are flagged
+  `isDemoGeometry`.
+- No browser geolocation is requested; unshared plans live in page state only.
+- Adapter failures log the error message only, not request bodies or full provider responses.
+- Attaching a route to a ride job is restricted to the job's tourist or an admin, refused for
+  settled or cancelled jobs, and audited (`RIDE_ROUTE_ATTACHED`).
+- There is no AI model, so the original guide-model controls (prompt limits, call budget, Gemini
+  key handling) do not apply yet. They must be specified again before any model is added.
+
+### 10.2 Open review items
+
+These differ from the controls originally specified for the prototype and need a decision before
+public use:
+
+1. **Public OSM services on by default.** Outside tests the mode defaults to `hybrid`, calling
+   the public OSRM demo server, `overpass-api.de` and `nominatim.openstreetmap.org`. Their usage
+   policies do not offer a service commitment; production should use `fixture` or self-hosted or
+   contracted endpoints.
+2. **Search-as-you-type against public Nominatim.** The planner calls `/tour-planner/geocode` from
+   a debounced input. The [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/)
+   forbids autocomplete on the public instance; the server-side cache and 1 req/s throttle reduce
+   but do not remove this. Replace with local-only search or a provider that permits it.
+3. **No per-IP rate limit** on the anonymous planner endpoints, including `POST
+   /tour-planner/routes`, which writes a row per call.
+4. **Client-supplied derived values.** Shared routes store the client's `geometry`,
+   `distanceMeters`, `durationSeconds` and `isDemoGeometry` as sent, contrary to the rule that
+   derived values are never trusted from the client. Recompute or verify them server-side, or label
+   shared values as visitor-provided.
+5. **Persistence and privacy.** Shared routes are stored indefinitely and may hold the creator's
+   user ID and free-text place names (including map-pin labels). Define retention, deletion and
+   disclosure, and assess ODbL obligations for stored OSM-derived geometry and names.
+
+These are prototype safeguards, not approval for public launch. Before production, also review
+data-source licences, quotas, reliability and abuse controls.

@@ -233,45 +233,31 @@ acceptance; job settlement and disputes; refunds; payout approval and payment; l
 logging, claims, handover and disposal; complaint state changes; role and settings changes.
 Store actor, action, entity, entity ID, time, reason, request ID and a safe before and after summary.
 
-## 11. Route recommendations and virtual guide (prototype WP-32–34)
+## 11. Tour planner and route sharing (WP-32–34, as built)
 
-1. **Select a supported route.** The tourist selects one of the server-configured routes. MVP route
-   catalogue: Laboni Beach -> Inani Beach and Rangamati -> Cox's Bazar. The API returns route
-   geometry source and marks fixture geometry; fixture lines are visual demos, not verified roads.
-   No arbitrary origin, GPS permission, live traffic or turn-by-turn navigation is part of this
-   workflow.
-2. **Collect candidates.** API queries active public Coastline listings for relevant spots and, if
-   enabled, asks the general-place adapter for candidates along the route corridor. The default
-   corridor is 5 km. Every general candidate must have stable source ID, source name/reference,
-   source URL, attribution/licence and retrieval time. Normalize, validate, deduplicate, cache for
-   six hours in memory and mark freshness from the configured TTL. Missing source values stay null.
-3. **Rank without AI first.** Deterministic ranking considers distance to the corridor, selected
-   categories, source completeness, and whether an item is a current Coastline listing. It must
-   produce useful results with all external providers and AI disabled. Coastline listings and
-   general places remain separately labelled.
-4. **Optionally rank with AI.** If enabled and under budget, send only up to 20 validated candidate
-   IDs, categories, route positions, optional visit durations and the `hasSourceDetails` boolean,
-   plus route slug, available minutes, interest categories, party size and locale to the configured
-   model. Do not send names, coordinates, identity, exact live location, trip history, source
-   descriptions or personal notes. Ask only for ordered candidate IDs and reason codes from the fixed enum
-   `MATCHES_INTEREST`, `ALONG_ROUTE`, `HAS_SOURCE_DETAILS`. The model has no tools or network access
-   and may not create/edit candidate facts or free-form prose. Validate IDs, uniqueness, count and
-   reason-code eligibility; reject extra fields. Coastline renders localized reason text from its
-   message catalogue. Any error returns deterministic ranking and template copy with
-   `guideMode=TEMPLATE`.
-5. **Build a temporary plan.** The client lets the visitor add/remove/reorder returned candidate
-   IDs. It may show a schedule only using source-provided visit durations and route-provider
-   detours. If data is incomplete, label the schedule incomplete. The itinerary remains browser
-   state/local storage; no database write, user association or server persistence occurs.
-6. **Show uncertainty and sources.** Each recommendation displays its category, type (`General
-   place` or `Coastline listing`), source attribution and freshness. Missing opening hours, price,
-   safety status, access details or route travel time are not guessed. General places are not
-   represented as Coastline partners, listings, endorsements or verified businesses. The guide
-   does not provide emergency response or guarantee current conditions.
-7. **Failure behavior.** AI failure -> use template mode. External place source failure -> use fixture
-   or cached candidates when available. All source failures -> show the route and an honest empty
-   state, never fabricated stops. Retry is explicit; no unbounded retries or background polling.
+1. **Choose endpoints.** On `/planner` the visitor picks an origin and a destination from a preset
+   (Laboni Beach -> Inani Beach, Ratargul -> Jaflong, Rangamati -> Cox's Bazar), a Coastline spot
+   from the catalogue, a place search result, or a pin dropped on the map. Up to ten checkpoints can
+   be added. No GPS permission is requested.
+2. **Compute the route.** `POST /tour-planner/route` asks OSRM for a road route through the
+   waypoints. If OSRM is off (`fixture` mode), throttled or failing, the API returns a straight
+   preview line marked `isDemoGeometry` with no distance or duration, plus a limitation message.
+3. **Suggest stops.** The API collects Coastline places, then OpenStreetMap places from Overpass
+   (unless in `fixture` mode), then fixture places; filters them to a corridor around the route
+   (1–3.5 km by route length, or the requested 200–5000 m); and returns each with category, type
+   (`Coastline listing` or `General place`), source attribution and freshness. Missing facts stay
+   empty; a failed lookup is reported, not filled in.
+4. **Edit the plan.** The visitor adds suggested stops as checkpoints, reorders or removes them and
+   recomputes. Unshared plans live only in page state.
+5. **Share.** `POST /tour-planner/routes` saves the route and returns a share code; anyone with
+   `/routes/<code>` can view it. An external Google Maps link is offered for navigation; Coastline
+   itself does not provide turn-by-turn guidance, live traffic or current conditions.
+6. **Use it for a ride.** A tourist can attach a shared route when posting a ride request, or attach
+   it later to an active ride job (`POST /rides/jobs/{ref}/attach-route`); the operator sees the
+   route summary. Attachment is refused for settled or cancelled jobs and is audited.
+7. **Failure behaviour.** Each external service fails independently to fixture or Coastline data
+   with a visible limitation; the planner stays usable with all external services off.
 
-Later persistence, unrestricted route entry, geolocation, turn-by-turn navigation, live conditions,
-chat history, or AI actions are separate product/security decisions and are not implied by this
-prototype workflow.
+Not built: the AI or template "virtual guide", time-budget scheduling and interest-based ranking
+from the original design. Open security and privacy items are listed in
+[security.md](security.md) section 10.2.
