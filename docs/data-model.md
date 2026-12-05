@@ -29,6 +29,7 @@ Eighteen applied migrations (as of 2026-12-05). Tables by the migration that cre
 | `20261201140500_phase_b_schema_and_backfill_prep` | `provider_service_types`, `listing_revisions`, `media`; drops the `HotelZone` enum |
 | `20261201140600_phase_b_listing_backfill_and_search` | — (listing backfill and search indexes) |
 | `20261201221200_add_ride_marketplace` | `ride_quote_requests`, `ride_bids`, `ride_bid_counters`, `ride_vehicle_offers`, `ride_jobs` |
+| `20261202090000_lost_and_found` | `lost_found_items`, `lost_found_media`, `verification_questions`, `lost_found_matches`, `claims`, `claim_attempts` (applied before the two later migrations on databases that ran it early) |
 | `20261202120000_role_portals_and_settings` | `settings`; adds `providers.review_note`, `providers.document_media_ids`, `listings.status_reason`, `beach_points.provider_id` |
 | `20261204205000_tour_planner_routes` | `tour_routes`; adds nullable `tour_route_id` to `ride_quote_requests` and `ride_jobs` |
 
@@ -54,8 +55,7 @@ Notes on what these mean today:
 - **Tour planner:** `tour_routes` (shared routes; see section 12).
 
 Not yet on `dev`: `commission_rules`, `ledger_entries`/`ledger_lines`, payouts (WP-10/19);
-lost-and-found and complaints tables (WP-21/22; lost and found is in review on
-`feat/lost-and-found`); conversations, notifications and reviews (WP-24/25).
+complaints tables (WP-22); conversations, notifications and reviews (WP-24/25).
 
 ## 2. Places
 
