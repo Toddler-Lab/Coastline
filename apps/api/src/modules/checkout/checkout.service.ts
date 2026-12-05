@@ -76,7 +76,8 @@ export class CheckoutService {
     );
   }
 
-  private async parse<T extends object>(type: ClassConstructor<T>, raw: unknown): Promise<T> {
+  /** Validates `raw` with an engine create DTO, as that endpoint would. */
+  async parse<T extends object>(type: ClassConstructor<T>, raw: unknown): Promise<T> {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
       throw validation('request must be an object.');
     }

@@ -57,6 +57,11 @@ export class PaymentsService {
     private readonly accounting: PaymentAccountingService,
   ) {}
 
+  /** The adapter in use, as recorded in `payments.provider` (e.g. `SANDBOX`). */
+  get providerName(): string {
+    return this.provider.name;
+  }
+
   async charge(tx: Tx, input: ChargeInput): Promise<Payment> {
     const plan = await this.accounting.planCharge(tx, input.target, input.amountMinor);
     const result = await this.provider.charge({
@@ -85,6 +90,67 @@ export class PaymentsService {
     });
     await this.accounting.post(tx, payment, plan);
     return payment;
+  }
+
+  /**
+   * Opens a checkout charge on the gateway. The row is PENDING with no
+   * commission; `settleCharge` records the result. A gateway that refuses to
+   * start throws PAYMENT_FAILED and writes nothing.
+   */
+  async beginCharge(tx: Tx, input: ChargeInput & { method: PaymentMethod }): Promise<Payment> {
+    const result = await this.provider.startCharge({
+      amountMinor: input.amountMinor,
+      currency: input.currency,
+      method: input.method,
+      reference: input.reference,
+      idempotencyKey: `charge:${input.reference}`,
+    });
+    if (result.status !== 'PENDING' || !result.externalRef) {
+      throw paymentFailed();
+    }
+    return tx.payment.create({
+      data: {
+        ...input.target,
+        type: 'CHARGE',
+        provider: this.provider.name,
+        method: input.method,
+        status: 'PENDING',
+        amountMinor: input.amountMinor,
+        currency: input.currency,
+        externalRef: result.externalRef,
+      },
+    });
+  }
+
+  /**
+   * Records the gateway result of a PENDING charge exactly once: the row is
+   * locked, and a payment already settled is returned unchanged with
+   * `changed: false`. Approval computes commission and posts the ledger.
+   */
+  async settleCharge(
+    tx: Tx,
+    paymentId: string,
+    outcome: 'SUCCEEDED' | 'FAILED',
+  ): Promise<{ payment: Payment; changed: boolean }> {
+    await tx.$queryRaw`SELECT id FROM payments WHERE id = ${paymentId}::uuid FOR UPDATE`;
+    const current = await tx.payment.findUniqueOrThrow({ where: { id: paymentId } });
+    if (current.status !== 'PENDING' || current.type !== 'CHARGE') {
+      return { payment: current, changed: false };
+    }
+    if (outcome === 'FAILED') {
+      const payment = await tx.payment.update({
+        where: { id: paymentId },
+        data: { status: 'FAILED' },
+      });
+      return { payment, changed: true };
+    }
+    const plan = await this.accounting.planCharge(tx, targetOf(current), current.amountMinor);
+    const payment = await tx.payment.update({
+      where: { id: paymentId },
+      data: { status: 'SUCCEEDED', ...commissionTotals(plan) },
+    });
+    await this.accounting.post(tx, payment, plan);
+    return { payment, changed: true };
   }
 
   /** Refunds by reversal to the method of the parent's latest charge. */
@@ -125,6 +191,17 @@ export class PaymentsService {
     await this.accounting.post(tx, payment, plan);
     return payment;
   }
+}
+
+/** The parent a stored payment belongs to. */
+export function targetOf(payment: Payment): PaymentTarget {
+  if (payment.orderId) return { orderId: payment.orderId };
+  if (payment.reservationId) return { reservationId: payment.reservationId };
+  if (payment.foodOrderId) return { foodOrderId: payment.foodOrderId };
+  if (payment.photoJobId) return { photoJobId: payment.photoJobId };
+  if (payment.rideJobId) return { rideJobId: payment.rideJobId };
+  if (payment.bookingId) return { bookingId: payment.bookingId };
+  throw new Error(`Payment ${payment.id} has no parent`);
 }
 
 /** Totals stored on the payment row; null for money recorded before the ledger. */

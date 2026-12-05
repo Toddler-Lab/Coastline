@@ -70,6 +70,12 @@ function generateRef(dateKey: string): string {
   return `BK-${cleanDate}-${suffix}`;
 }
 
+/**
+ * Orders that were actually placed. Checkout holds (PENDING_PAYMENT) and holds
+ * that ran out (EXPIRED) are not bookings and stay out of every list.
+ */
+export const PLACED_ORDER_STATUSES = ['CONFIRMED', 'CANCELLED'] as const;
+
 @Injectable()
 export class OrdersService {
   constructor(
@@ -80,10 +86,15 @@ export class OrdersService {
     private readonly payments: PaymentsService,
   ) {}
 
+  /**
+   * Places a sunbed order. With `hold`, the order is created PENDING_PAYMENT
+   * and holds its beds until `hold.expiresAt`; checkout charges it later.
+   */
   async createOrder(
     actor: Actor,
     dto: CreateOrderDto,
     requestId?: string,
+    hold?: { expiresAt: Date },
   ): Promise<OrderDto> {
     if (actor.role !== 'TOURIST') {
       throw forbidden('Admins cannot place tourist bookings. Switch to a visitor account to book.');
@@ -110,7 +121,9 @@ export class OrdersService {
 
     const todayKey = dhakaDateKey(now);
     const bookingDateKey = dhakaDateKey(startDate);
-    const maxFutureDate = new Date(Date.parse(`${todayKey}T00:00:00.000Z`) + (MAX_ADVANCE_DAYS + 1) * 24 * HOUR_MS);
+    const maxFutureDate = new Date(
+      Date.parse(`${todayKey}T00:00:00.000Z`) + (MAX_ADVANCE_DAYS + 1) * 24 * HOUR_MS,
+    );
     if (startDate.getTime() >= maxFutureDate.getTime()) {
       throw unprocessable(`Bookings can only be placed up to ${MAX_ADVANCE_DAYS} days in advance.`);
     }
@@ -118,7 +131,9 @@ export class OrdersService {
     // All items must have the same start time and hours
     for (const item of dto.items) {
       if (item.startsAt !== firstItem.startsAt || item.hours !== firstItem.hours) {
-        throw unprocessable('All beds in a single order must share the same start time and duration.');
+        throw unprocessable(
+          'All beds in a single order must share the same start time and duration.',
+        );
       }
     }
 
@@ -210,7 +225,8 @@ export class OrdersService {
           data: {
             publicRef,
             touristId: actor.id,
-            status: 'CONFIRMED',
+            status: hold ? 'PENDING_PAYMENT' : 'CONFIRMED',
+            holdExpiresAt: hold?.expiresAt ?? null,
             subtotalMinor: totalMinor,
             totalMinor,
             currency: 'BDT',
@@ -249,18 +265,20 @@ export class OrdersService {
 
         // After the slots are inserted, so a lost race never reaches the provider.
         // A declined charge throws PAYMENT_FAILED and rolls all of this back.
-        const charge = await this.payments.charge(tx, {
-          target: { orderId: order.id },
-          amountMinor: totalMinor,
-          currency: 'BDT',
-          method: resolvePaymentMethod(dto.paymentMethod),
-          reference: publicRef,
-        });
+        const charge = hold
+          ? null
+          : await this.payments.charge(tx, {
+              target: { orderId: order.id },
+              amountMinor: totalMinor,
+              currency: 'BDT',
+              method: resolvePaymentMethod(dto.paymentMethod),
+              reference: publicRef,
+            });
 
         await this.audit.record(
           {
             actorUserId: actor.id,
-            action: AuditActions.ORDER_PLACED,
+            action: hold ? AuditActions.ORDER_HELD : AuditActions.ORDER_PLACED,
             entityType: 'order',
             entityId: order.id,
             details: {
@@ -275,7 +293,7 @@ export class OrdersService {
           tx,
         );
 
-        return { ...order, payments: [charge] };
+        return { ...order, payments: charge ? [charge] : [] };
       });
 
       return serializeOrder(createdOrder, this.ticketService);
@@ -328,7 +346,7 @@ export class OrdersService {
 
   async getTouristOrders(touristId: string): Promise<OrderDto[]> {
     const orders = await this.prisma.order.findMany({
-      where: { touristId },
+      where: { touristId, status: { in: [...PLACED_ORDER_STATUSES] } },
       orderBy: { placedAt: 'desc' },
       include: {
         items: true,
@@ -450,7 +468,7 @@ export class OrdersService {
   /* Admin Operations -------------------------------------------------------- */
 
   async findAdminOrders(query: AdminOrderQueryDto): Promise<AdminOrderListDto> {
-    const where: Prisma.OrderWhereInput = {};
+    const where: Prisma.OrderWhereInput = { status: { in: [...PLACED_ORDER_STATUSES] } };
 
     if (query.ref) {
       where.publicRef = { equals: query.ref.trim(), mode: 'insensitive' };
@@ -473,7 +491,9 @@ export class OrdersService {
           },
         },
       };
-      const staysOnDay: Prisma.OrderWhereInput = { hotelBookings: { some: { checkInDate: query.date } } };
+      const staysOnDay: Prisma.OrderWhereInput = {
+        hotelBookings: { some: { checkInDate: query.date } },
+      };
       delete where.items;
       where.OR = query.pointCode ? [sunbedsOnDay] : [sunbedsOnDay, staysOnDay];
     }
@@ -585,7 +605,9 @@ export class OrdersService {
     const dayEnd = dhakaHourToUtc(dateKey, 24);
 
     const [allBeds, points, bookedSlotsCount, paidOrders] = await Promise.all([
-      this.prisma.sunbed.findMany({ select: { status: true, beachPoint: { select: { openHour: true, closeHour: true } } } }),
+      this.prisma.sunbed.findMany({
+        select: { status: true, beachPoint: { select: { openHour: true, closeHour: true } } },
+      }),
       this.catalogue.list(dateKey),
       this.prisma.bookingSlot.count({
         where: {
@@ -636,4 +658,3 @@ export class OrdersService {
     };
   }
 }
-

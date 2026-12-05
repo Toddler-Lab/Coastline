@@ -13,17 +13,23 @@ import {
 } from '@/components/ui/icons';
 import { ApiError } from '@/lib/api';
 import { describeConflictDetails } from '@/lib/booking';
+import type { CheckoutDto } from '@coastline/api-contracts';
 import {
   PAYMENT_METHODS,
+  answerSandbox,
   clearDraft,
+  holdDraft,
+  isHeldKind,
   loadDraft,
+  payHeld,
   placeDraft,
+  placedFromCheckout,
   type CheckoutDraft,
   type PaymentMethodId,
   type PlacedBooking,
 } from '@/lib/checkout';
 import { cn } from '@/lib/cn';
-import { formatMoney } from '@/lib/format';
+import { formatIsoTime, formatMoney } from '@/lib/format';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Card, DetailRows } from '@/components/ui/display';
 import { EmptyState, Notice, Skeleton } from '@/components/ui/feedback-states';
@@ -57,6 +63,9 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [declined, setDeclined] = useState(false);
   const [placed, setPlaced] = useState<PlacedBooking | null>(null);
+  /** The server's hold for sunbeds and stays, once the visitor first pays. */
+  const [held, setHeld] = useState<CheckoutDto | null>(null);
+  const [priceChanged, setPriceChanged] = useState(false);
 
   useEffect(() => setDraft(loadDraft(draftId)), [draftId]);
 
@@ -86,18 +95,80 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
   const stepIndex =
     phase === 'review' ? 0 : phase === 'contact' ? 1 : phase === 'done' ? steps.length - 1 : 2;
 
+  const heldFlow = draft ? isHeldKind(draft.request.kind) : false;
+
+  function finish(result: PlacedBooking) {
+    if (draft) clearDraft(draft.id);
+    setPlaced(result);
+    setPhase('done');
+  }
+
   async function submit() {
     if (!draft) return;
     setSubmitting(true);
     setError(null);
     try {
-      const result = await placeDraft(draft);
-      clearDraft(draft.id);
-      setPlaced(result);
-      setPhase('done');
+      finish(await placeDraft(draft));
     } catch (caught) {
       setError(errorText(caught));
       setPhase(free ? 'contact' : 'pay');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  /** Sunbeds and stays: hold once, then open the charge on the gateway. */
+  async function startHeldPayment() {
+    if (!draft) return;
+    setSubmitting(true);
+    setError(null);
+    setDeclined(false);
+    try {
+      let checkout = held;
+      if (!checkout) {
+        checkout = await holdDraft(draft);
+        setHeld(checkout);
+        if (checkout.status === 'CONFIRMED') {
+          finish(placedFromCheckout(checkout));
+          return;
+        }
+        // design.md 7.8: stop and show the server's total before charging it.
+        if (checkout.totalMinor !== draft.totalMinor) {
+          setPriceChanged(true);
+          return;
+        }
+      }
+      const paying = await payHeld(checkout.ref, method);
+      setHeld(paying);
+      if (paying.status === 'CONFIRMED') {
+        finish(placedFromCheckout(paying));
+      } else if (paying.gateway) {
+        setPhase('gateway');
+      }
+    } catch (caught) {
+      setError(errorText(caught));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function answerGateway(outcome: 'approve' | 'decline') {
+    const step = held?.gateway;
+    if (!step) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const result = await answerSandbox(step.externalRef, outcome);
+      setHeld(result);
+      if (result.status === 'CONFIRMED') {
+        finish(placedFromCheckout(result));
+        return;
+      }
+      setDeclined(outcome === 'decline');
+      setPhase('pay');
+    } catch (caught) {
+      setError(errorText(caught));
+      setPhase('pay');
     } finally {
       setSubmitting(false);
     }
@@ -119,7 +190,10 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
         <div className="mt-8 rounded-3xl border border-line bg-surface p-6 shadow-xl">
           <DetailRows
             rows={[
-              { label: 'Booking Reference', value: <span className="font-mono font-bold text-fg">{placed.ref}</span> },
+              {
+                label: 'Booking Reference',
+                value: <span className="font-mono font-bold text-fg">{placed.ref}</span>,
+              },
               ...(draft ? [{ label: 'Booking', value: draft.title }] : []),
               ...(placed.totalMinor > 0
                 ? [
@@ -179,7 +253,15 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
     />
   );
   const canBook = user?.role === 'TOURIST';
-  const methodLabel = PAYMENT_METHODS.find((item) => item.id === method)?.label ?? method;
+  const step = heldFlow ? (held?.gateway ?? null) : null;
+  const methodLabel =
+    PAYMENT_METHODS.find((item) => item.id === (step?.method ?? method))?.label ?? method;
+  const payMinor = held?.totalMinor ?? draft.totalMinor;
+  const payCurrency = held?.currency ?? draft.currency;
+  const heldUntil =
+    held?.status === 'PENDING_PAYMENT' && held.holdExpiresAt
+      ? formatIsoTime(held.holdExpiresAt)
+      : null;
 
   const footer =
     phase === 'review' ? (
@@ -206,14 +288,20 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
       <Button
         size="lg"
         block
+        loading={submitting}
         disabled={!canBook || !online}
         onClick={() => {
+          if (heldFlow) {
+            setPriceChanged(false);
+            void startHeldPayment();
+            return;
+          }
           setError(null);
           setDeclined(false);
           setPhase('gateway');
         }}
       >
-        Pay {formatMoney(draft.totalMinor, draft.currency)}
+        Pay {formatMoney(payMinor, payCurrency)}
       </Button>
     ) : (
       <div className="grid grid-cols-2 gap-2">
@@ -222,13 +310,21 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
           variant="secondary"
           disabled={submitting}
           onClick={() => {
+            if (heldFlow) {
+              void answerGateway('decline');
+              return;
+            }
             setDeclined(true);
             setPhase('pay');
           }}
         >
           Decline
         </Button>
-        <Button size="lg" loading={submitting} onClick={() => void submit()}>
+        <Button
+          size="lg"
+          loading={submitting}
+          onClick={() => void (heldFlow ? answerGateway('approve') : submit())}
+        >
           Approve
         </Button>
       </div>
@@ -269,7 +365,21 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
       ) : null}
       {declined && phase === 'pay' ? (
         <Notice tone="warn" icon={CircleX} className="mb-5" title="Payment declined">
-          Nothing was charged and nothing was booked. Try again or choose another method.
+          {heldUntil
+            ? `Nothing was charged. Your booking is held until ${heldUntil}. Try again or choose another method.`
+            : 'Nothing was charged and nothing was booked. Try again or choose another method.'}
+        </Notice>
+      ) : null}
+      {priceChanged && held && phase === 'pay' ? (
+        <Notice tone="info" icon={Info} className="mb-5" title="The price has changed">
+          The provider&apos;s current price is {formatMoney(held.totalMinor, held.currency)} instead
+          of {formatMoney(draft.totalMinor, draft.currency)}. Nothing was charged. Pay the new total
+          to continue, or change your booking.
+        </Notice>
+      ) : null}
+      {heldUntil && phase === 'pay' && !declined ? (
+        <Notice tone="info" icon={Info} className="mb-5" title={`Held for you until ${heldUntil}`}>
+          Pay before then to keep it. After that it is released and nothing is charged.
         </Notice>
       ) : null}
 
@@ -341,7 +451,9 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
             <p id="gateway-title" className="text-label">
               Payment gateway
             </p>
-            <span className="font-mono text-caption text-muted">Provider: SANDBOX</span>
+            <span className="font-mono text-caption text-muted">
+              Provider: {step?.provider ?? 'SANDBOX'}
+            </span>
           </header>
           <div className="space-y-4 p-5">
             <DetailRows
@@ -349,9 +461,19 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
                 { label: 'Merchant', value: 'Coastline' },
                 { label: 'Method', value: methodLabel },
                 { label: 'For', value: draft.title },
+                ...(step
+                  ? [
+                      {
+                        label: 'Reference',
+                        value: <span className="font-mono">{step.externalRef}</span>,
+                      },
+                    ]
+                  : []),
                 {
                   label: 'Amount',
-                  value: formatMoney(draft.totalMinor, draft.currency),
+                  value: step
+                    ? formatMoney(step.amountMinor, step.currency)
+                    : formatMoney(draft.totalMinor, draft.currency),
                   strong: true,
                 },
               ]}

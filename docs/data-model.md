@@ -33,6 +33,8 @@ Eighteen applied migrations (as of 2026-12-05). Tables by the migration that cre
 | `20261202120000_role_portals_and_settings` | `settings`; adds `providers.review_note`, `providers.document_media_ids`, `listings.status_reason`, `beach_points.provider_id` |
 | `20261204205000_tour_planner_routes` | `tour_routes`; adds nullable `tour_route_id` to `ride_quote_requests` and `ride_jobs` |
 | `20261206090000_commission_and_ledger` | `commission_rules`, `payment_allocations`, `ledger_entries`, `ledger_lines`, `LedgerAccount`; adds `payments.commission_minor`/`provider_net_minor`; balance and append-only triggers; relabels `MOCK` payments `SANDBOX` |
+| `20261206100000_checkout_pending_states` | Adds `PENDING_PAYMENT`/`EXPIRED` to `OrderStatus`, `PENDING` to `PaymentStatus`, `orders.hold_expires_at` |
+| `20261206100100_checkout_pending_constraints` | Hold and pending-commission checks; one pending charge per booking |
 
 Notes on what these mean today:
 
@@ -59,8 +61,12 @@ Notes on what these mean today:
   `ledger_lines`; `payments.commission_minor` and `payments.provider_net_minor` (null on rows
   recorded before the ledger). See section 6.
 
-Not yet on `dev`: payouts (WP-19); payment `purpose`/`PENDING` status and pending-payment drafts
-(checkout step of WP-10);
+- **Held checkout (WP-10):** `orders.status` gains `PENDING_PAYMENT` and `EXPIRED` with
+  `orders.hold_expires_at` (required while held); `payments.status` gains `PENDING` (no commission
+  until settled); at most one pending charge per booking (partial unique index).
+
+Not yet on `dev`: payouts (WP-19); payment `purpose`; held checkout for table reservations and
+food orders;
 complaints tables (WP-22); conversations, notifications and reviews (WP-24/25).
 
 ## 2. Places

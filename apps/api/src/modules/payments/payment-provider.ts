@@ -34,6 +34,13 @@ export interface PaymentResult {
 export interface PaymentProvider {
   /** Value recorded in `payments.provider`, e.g. `SANDBOX`. */
   readonly name: string;
+  /** Charges at once (bookings that pay on their create endpoint). */
   charge(request: PaymentRequest): Promise<PaymentResult>;
+  /**
+   * Opens a charge the tourist completes on the gateway's own screen
+   * (checkout). Returns `PENDING` with the reference the gateway result will
+   * name, or `FAILED` when the gateway refuses to start it.
+   */
+  startCharge(request: PaymentRequest): Promise<PaymentResult>;
   refund(request: PaymentRequest): Promise<PaymentResult>;
 }

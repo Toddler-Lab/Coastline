@@ -37,9 +37,12 @@ enum HotelRoomStatus {
   RETIRED
 }
 
+/// PENDING_PAYMENT holds inventory until hold_expires_at; EXPIRED released it unpaid.
 enum OrderStatus {
+  PENDING_PAYMENT
   CONFIRMED
   CANCELLED
+  EXPIRED
 }
 
 enum OrderItemStatus {
@@ -53,7 +56,9 @@ enum PaymentType {
   REFUND
 }
 
+/// PENDING: sent to the gateway, awaiting its result (checkout).
 enum PaymentStatus {
+  PENDING
   SUCCEEDED
   FAILED
 }
@@ -516,6 +521,7 @@ model Order {
   cancelledAt   DateTime?   @map("cancelled_at") @db.Timestamptz(6)
   cancelReason  String?     @map("cancel_reason")
   cancelledById String?     @map("cancelled_by_id") @db.Uuid
+  holdExpiresAt DateTime?   @map("hold_expires_at") @db.Timestamptz(6)
 
   tourist       User           @relation("OrderTourist", fields: [touristId], references: [id], onDelete: Restrict)
   cancelledBy   User?          @relation("OrderCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
@@ -525,6 +531,7 @@ model Order {
 
   @@index([touristId, placedAt])
   @@index([status, placedAt])
+  @@index([status, holdExpiresAt])
   @@map("orders")
 }
 

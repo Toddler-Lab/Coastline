@@ -14,6 +14,11 @@ export class DecliningPaymentProvider implements PaymentProvider {
     return { status: 'FAILED', externalRef: null };
   }
 
+  async startCharge(request: PaymentRequest): Promise<PaymentResult> {
+    this.charges.push(request);
+    return { status: 'FAILED', externalRef: null };
+  }
+
   async refund(request: PaymentRequest): Promise<PaymentResult> {
     this.refunds.push(request);
     return { status: 'FAILED', externalRef: null };

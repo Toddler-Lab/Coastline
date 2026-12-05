@@ -13,7 +13,7 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 import { dhakaDateKey, isDateKey } from '../../common/time/dhaka';
 import { AuditActions } from '../audit/audit.actions';
 import { AuditService } from '../audit/audit.service';
-import { OrdersService } from '../bookings/orders.service';
+import { OrdersService, PLACED_ORDER_STATUSES } from '../bookings/orders.service';
 import { TicketService } from '../bookings/ticket.service';
 import { FoodOrdersService } from '../dining/delivery/food-orders.service';
 import { ReservationsService } from '../dining/reservations/reservations.service';
@@ -226,7 +226,7 @@ export class PortalBookingsService {
         memberRole:
           actor.role === 'ADMIN'
             ? 'ADMIN'
-            : ((Array.isArray(p.members) && p.members[0]?.role) || 'STAFF'),
+            : (Array.isArray(p.members) && p.members[0]?.role) || 'STAFF',
         serviceTypes: p.serviceTypes.map((st) => st.listingType),
       })),
       metrics: {
@@ -291,6 +291,7 @@ export class PortalBookingsService {
     // 1. SUNBED & STAY orders
     if (wantEngine('SUNBED') || wantEngine('STAY')) {
       const orders = await this.prisma.order.findMany({
+        where: { status: { in: [...PLACED_ORDER_STATUSES] } },
         orderBy: { placedAt: 'desc' },
         take: 150,
         include: {
@@ -303,7 +304,9 @@ export class PortalBookingsService {
                   beachPoint: {
                     include: {
                       provider: { select: { id: true, name: true } },
-                      spot: { include: { destination: { select: { id: true, slug: true, name: true } } } },
+                      spot: {
+                        include: { destination: { select: { id: true, slug: true, name: true } } },
+                      },
                     },
                   },
                 },
@@ -333,9 +336,7 @@ export class PortalBookingsService {
         const oi = order.items[0];
         if (!hb && !oi) continue;
 
-        const destination = hb
-          ? hb.hotel.destination
-          : oi!.sunbed.beachPoint.spot.destination;
+        const destination = hb ? hb.hotel.destination : oi!.sunbed.beachPoint.spot.destination;
         const spotName = hb ? (hb.hotel.spot?.name ?? null) : oi!.sunbed.beachPoint.spot.name;
         const provider = hb ? hb.hotel.provider : oi!.sunbed.beachPoint.provider;
 
@@ -538,7 +539,8 @@ export class PortalBookingsService {
           paymentProvider: payment?.provider ?? 'SANDBOX',
           paymentMethod: (payment?.method as PaymentMethod | null) ?? null,
           canCheckIn: b.status === 'CONFIRMED',
-          canCancel: mode !== 'desk' && (b.status === 'CONFIRMED' || b.status === 'PENDING_PAYMENT'),
+          canCancel:
+            mode !== 'desk' && (b.status === 'CONFIRMED' || b.status === 'PENDING_PAYMENT'),
           canMarkNoShow: mode !== 'desk' && b.status === 'CONFIRMED',
           isDisputed: false,
           disputeReason: null,
@@ -590,7 +592,9 @@ export class PortalBookingsService {
           paymentProvider: payment?.provider ?? 'SANDBOX',
           paymentMethod: (payment?.method as PaymentMethod | null) ?? null,
           canCheckIn: j.status === 'SCHEDULED',
-          canCancel: mode !== 'desk' && ['SCHEDULED', 'AWAITING_APPROVAL', 'PENDING_PAYMENT'].includes(j.status),
+          canCancel:
+            mode !== 'desk' &&
+            ['SCHEDULED', 'AWAITING_APPROVAL', 'PENDING_PAYMENT'].includes(j.status),
           canMarkNoShow: false,
           isDisputed: j.status === 'DISPUTED',
           disputeReason: j.disputeReason,
@@ -653,7 +657,8 @@ export class PortalBookingsService {
         if (query.destination && item.destinationSlug !== query.destination) return false;
         if (query.status && item.status.toUpperCase() !== query.status.toUpperCase()) return false;
         if (qLower) {
-          const hay = `${item.publicRef} ${item.title} ${item.subtitle} ${item.tourist.name} ${item.providerName}`.toLowerCase();
+          const hay =
+            `${item.publicRef} ${item.title} ${item.subtitle} ${item.tourist.name} ${item.providerName}`.toLowerCase();
           if (!hay.includes(qLower)) return false;
         }
         return true;
@@ -1114,7 +1119,10 @@ export class PortalBookingsService {
       const order = await this.prisma.order.findFirst({
         where: { publicRef: { equals: publicRef, mode: 'insensitive' } },
         select: {
-          items: { take: 1, select: { sunbed: { select: { beachPoint: { select: { providerId: true } } } } } },
+          items: {
+            take: 1,
+            select: { sunbed: { select: { beachPoint: { select: { providerId: true } } } } },
+          },
           hotelBookings: { take: 1, select: { hotel: { select: { providerId: true } } } },
         },
       });

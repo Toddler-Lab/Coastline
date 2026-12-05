@@ -11,7 +11,8 @@ export type Role = (typeof ROLES)[number];
 export const SUNBED_STATUSES = ['AVAILABLE', 'OUT_OF_SERVICE', 'RETIRED'] as const;
 export type SunbedStatus = (typeof SUNBED_STATUSES)[number];
 
-export const ORDER_STATUSES = ['CONFIRMED', 'CANCELLED'] as const;
+/** PENDING_PAYMENT: held at checkout until paid or expired. EXPIRED: the hold ran out unpaid. */
+export const ORDER_STATUSES = ['PENDING_PAYMENT', 'CONFIRMED', 'CANCELLED', 'EXPIRED'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export const ORDER_ITEM_STATUSES = ['RESERVED', 'CHECKED_IN', 'CANCELLED'] as const;
@@ -166,7 +167,8 @@ export interface PaymentMethodDto {
   label: string;
 }
 
-export const PAYMENT_STATUSES = ['SUCCEEDED', 'FAILED'] as const;
+/** PENDING: sent to the gateway and awaiting its result. */
+export const PAYMENT_STATUSES = ['PENDING', 'SUCCEEDED', 'FAILED'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
 /** Message of the `PAYMENT_FAILED` (HTTP 422) error. */
@@ -1021,3 +1023,5 @@ export * from './tour-planner';
 export * from './lost-found';
 
 export * from './finance';
+
+export * from './checkout';
