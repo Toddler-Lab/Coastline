@@ -45,7 +45,15 @@ export interface RideBidDto {
   extraHourPriceMinor: number;
   estimatedTotalMinor: number;
   message: string | null;
-  status: 'ACTIVE' | 'ACCEPTED' | 'WITHDRAWN' | 'REJECTED' | 'EXPIRED' | 'COUNTERED' | 'DECLINED' | 'CLOSED';
+  status:
+    | 'ACTIVE'
+    | 'ACCEPTED'
+    | 'WITHDRAWN'
+    | 'REJECTED'
+    | 'EXPIRED'
+    | 'COUNTERED'
+    | 'DECLINED'
+    | 'CLOSED';
   revision: number;
   currency: string;
   counter: RideBidCounterDto | null;

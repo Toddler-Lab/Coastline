@@ -263,10 +263,12 @@ export class HotelsService {
     };
   }
 
+  /** Books a stay. With `hold`, see `OrdersService.createOrder`. */
   async createHotelBooking(
     actor: Actor,
     dto: CreateHotelOrderDto,
     requestId?: string,
+    hold?: { expiresAt: Date },
   ): Promise<OrderDto> {
     if (actor.role !== 'TOURIST') {
       throw forbidden('Admins cannot place tourist bookings. Switch to a visitor account to book.');
@@ -344,7 +346,8 @@ export class HotelsService {
             data: {
               publicRef,
               touristId: actor.id,
-              status: 'CONFIRMED',
+              status: hold ? 'PENDING_PAYMENT' : 'CONFIRMED',
+              holdExpiresAt: hold?.expiresAt ?? null,
               subtotalMinor: totalMinor,
               totalMinor,
               currency: 'BDT',
@@ -385,18 +388,20 @@ export class HotelsService {
 
           // After the room nights are inserted, so a lost race never reaches the
           // provider. A declined charge throws PAYMENT_FAILED and rolls this back.
-          const charge = await this.payments.charge(tx, {
-            target: { orderId: order.id },
-            amountMinor: totalMinor,
-            currency: 'BDT',
-            method: paymentMethod,
-            reference: publicRef,
-          });
+          const charge = hold
+            ? null
+            : await this.payments.charge(tx, {
+                target: { orderId: order.id },
+                amountMinor: totalMinor,
+                currency: 'BDT',
+                method: paymentMethod,
+                reference: publicRef,
+              });
 
           await this.audit.record(
             {
               actorUserId: actor.id,
-              action: AuditActions.ORDER_PLACED,
+              action: hold ? AuditActions.ORDER_HELD : AuditActions.ORDER_PLACED,
               entityType: 'hotel_order',
               entityId: order.id,
               details: {
@@ -414,7 +419,7 @@ export class HotelsService {
             tx,
           );
 
-          return { ...order, payments: [charge] };
+          return { ...order, payments: charge ? [charge] : [] };
         });
 
         return serializeOrder(createdOrder, this.ticketService);
