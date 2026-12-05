@@ -9,11 +9,7 @@ import type {
 import type { Actor } from '../../common/auth/actor';
 import { Roles } from '../../common/auth/auth.decorators';
 import { CurrentActor } from '../../common/auth/current-actor.decorator';
-import {
-  AdminListingQueryDto,
-  ListingDecisionDto,
-  RevisionDecisionDto,
-} from './dto/portals.dto';
+import { AdminListingQueryDto, ListingDecisionDto, RevisionDecisionDto } from './dto/portals.dto';
 import { PortalListingsService } from './portal-listings.service';
 
 @ApiTags('admin-listings')

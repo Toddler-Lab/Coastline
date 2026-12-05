@@ -374,7 +374,10 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
 
         <div className="no-print grid gap-2.5 sm:grid-cols-2">
           {placeHref ? (
-            <Link href={placeHref} className={buttonClass('secondary', 'md', 'w-full justify-center rounded-xl')}>
+            <Link
+              href={placeHref}
+              className={buttonClass('secondary', 'md', 'w-full justify-center rounded-xl')}
+            >
               <MapPin aria-hidden className="size-4 mr-2" /> View place
             </Link>
           ) : null}

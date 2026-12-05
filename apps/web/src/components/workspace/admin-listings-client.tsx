@@ -69,7 +69,8 @@ export function AdminListingsClient({
   const filteredListings = listings.filter((l) => {
     if (statusFilter !== 'ALL' && l.status !== statusFilter) return false;
     if (query.trim()) {
-      const hay = `${l.title} ${l.publicId} ${l.providerName} ${l.destinationName} ${l.type}`.toLowerCase();
+      const hay =
+        `${l.title} ${l.publicId} ${l.providerName} ${l.destinationName} ${l.type}`.toLowerCase();
       if (!hay.includes(query.trim().toLowerCase())) return false;
     }
     return true;
@@ -203,10 +204,7 @@ export function AdminListingsClient({
               {filteredListings.map((l) => {
                 const busy = busyId === l.id;
                 return (
-                  <div
-                    key={l.id}
-                    className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center"
-                  >
+                  <div key={l.id} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center">
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-sm bg-surface-alt px-2 py-0.5 text-caption font-semibold text-primary">
@@ -234,9 +232,9 @@ export function AdminListingsClient({
                       ) : null}
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      {(l.status === 'PENDING_REVIEW' ||
-                        l.status === 'CHANGES_REQUESTED' ||
-                        l.status === 'DRAFT') ? (
+                      {l.status === 'PENDING_REVIEW' ||
+                      l.status === 'CHANGES_REQUESTED' ||
+                      l.status === 'DRAFT' ? (
                         <>
                           <Button
                             size="sm"

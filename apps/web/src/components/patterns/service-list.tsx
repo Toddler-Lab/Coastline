@@ -11,7 +11,11 @@ import {
   Umbrella,
   Video,
 } from '@/components/ui/icons';
-import type { BeachPointSummary, DestinationDetailDto, SpotSummaryDto } from '@coastline/api-contracts';
+import type {
+  BeachPointSummary,
+  DestinationDetailDto,
+  SpotSummaryDto,
+} from '@coastline/api-contracts';
 import type { PlaceInventory } from '@/lib/places';
 import { sunbedPickerHref } from '@/lib/places';
 import { SERVICES, type ServiceKey } from '@/lib/services';
@@ -93,7 +97,8 @@ function SunbedPointCard({ point }: { point: BeachPointSummary }) {
           </p>
 
           <p className="mt-1 text-xs text-muted">
-            Reference slot: <span className="font-medium text-fg">{slotLabel(point.referenceSlotLabel)}</span>
+            Reference slot:{' '}
+            <span className="font-medium text-fg">{slotLabel(point.referenceSlotLabel)}</span>
           </p>
         </div>
 
@@ -131,7 +136,9 @@ export function ServiceListView({
   offline: boolean;
 }) {
   const meta = SERVICES[service];
-  const base = spot ? `/d/${destination.slug}/s/${spot.slug}/${service}` : `/d/${destination.slug}/${service}`;
+  const base = spot
+    ? `/d/${destination.slug}/s/${spot.slug}/${service}`
+    : `/d/${destination.slug}/${service}`;
   const placeName = spot ? spot.name : destination.name;
   const backHref = spot ? `/d/${destination.slug}/s/${spot.slug}` : `/d/${destination.slug}`;
   const sort = one(params.sort) ?? 'recommended';
@@ -153,13 +160,21 @@ export function ServiceListView({
     ];
     if (slugs.length > 1) {
       filters.push(
-        <ChipLink key="all" href={withParams(base, { sort: sort === 'recommended' ? undefined : sort, filter })} selected={!spotFilter}>
+        <ChipLink
+          key="all"
+          href={withParams(base, { sort: sort === 'recommended' ? undefined : sort, filter })}
+          selected={!spotFilter}
+        >
           All spots
         </ChipLink>,
         ...slugs.map((slug) => (
           <ChipLink
             key={slug}
-            href={withParams(base, { spot: slug, sort: sort === 'recommended' ? undefined : sort, filter })}
+            href={withParams(base, {
+              spot: slug,
+              sort: sort === 'recommended' ? undefined : sort,
+              filter,
+            })}
             selected={spotFilter === slug}
           >
             {spotNames.get(slug) ?? slug}
@@ -184,25 +199,47 @@ export function ServiceListView({
       <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {hotels.map((hotel) => (
           <li key={hotel.id}>
-            <HotelCard hotel={hotel} spotName={hotel.spotSlug ? spotNames.get(hotel.spotSlug) : undefined} />
+            <HotelCard
+              hotel={hotel}
+              spotName={hotel.spotSlug ? spotNames.get(hotel.spotSlug) : undefined}
+            />
           </li>
         ))}
       </ul>
     );
   } else if (service === 'food') {
-    const keep = { spot: spot ? undefined : one(params.spot), sort: sort === 'recommended' ? undefined : sort };
+    const keep = {
+      spot: spot ? undefined : one(params.spot),
+      sort: sort === 'recommended' ? undefined : sort,
+    };
     filters.push(
-      <ChipLink key="reserve" href={withParams(base, { ...keep, filter: filter === 'reserve' ? undefined : 'reserve' })} selected={filter === 'reserve'}>
+      <ChipLink
+        key="reserve"
+        href={withParams(base, { ...keep, filter: filter === 'reserve' ? undefined : 'reserve' })}
+        selected={filter === 'reserve'}
+      >
         Reserve a table
       </ChipLink>,
-      <ChipLink key="delivers" href={withParams(base, { ...keep, filter: filter === 'delivers' ? undefined : 'delivers' })} selected={filter === 'delivers'}>
+      <ChipLink
+        key="delivers"
+        href={withParams(base, { ...keep, filter: filter === 'delivers' ? undefined : 'delivers' })}
+        selected={filter === 'delivers'}
+      >
         Delivers to your sunbed
       </ChipLink>,
     );
     const venues = inventory.venues
       .filter((venue) => !spotFilter || venue.spotSlug === spotFilter)
-      .filter((venue) => (filter === 'reserve' ? venue.reservationsEnabled : filter === 'delivers' ? venue.deliveryEnabled : true))
-      .sort((a, b) => (sort === 'price' ? (a.priceFromMinor ?? Infinity) - (b.priceFromMinor ?? Infinity) : 0));
+      .filter((venue) =>
+        filter === 'reserve'
+          ? venue.reservationsEnabled
+          : filter === 'delivers'
+            ? venue.deliveryEnabled
+            : true,
+      )
+      .sort((a, b) =>
+        sort === 'price' ? (a.priceFromMinor ?? Infinity) - (b.priceFromMinor ?? Infinity) : 0,
+      );
     count = venues.length;
     body = (
       <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -214,7 +251,9 @@ export function ServiceListView({
       </ul>
     );
   } else if (service === 'sunbeds') {
-    const points = inventory.spots.filter((item) => item.totalBeds > 0 && (!spot || item.spotSlug === spot.slug));
+    const points = inventory.spots.filter(
+      (item) => item.totalBeds > 0 && (!spot || item.spotSlug === spot.slug),
+    );
     count = points.length;
     body = (
       <ul className="grid gap-4 md:grid-cols-2">
@@ -311,8 +350,7 @@ export function ServiceListView({
                 </div>
                 <div className="mt-6 border-t border-line/60 pt-4">
                   <p className="text-base font-extrabold text-fg">
-                    {pkg.price}{' '}
-                    <span className="text-xs font-normal text-muted">{pkg.unit}</span>
+                    {pkg.price} <span className="text-xs font-normal text-muted">{pkg.unit}</span>
                   </p>
                   <Link
                     href={pkg.href}
@@ -328,8 +366,9 @@ export function ServiceListView({
         <div className="glass-card flex items-start gap-3 rounded-2xl p-4 text-xs text-muted">
           <ShieldCheck className="size-4 flex-none text-primary mt-0.5" />
           <div>
-            <span className="font-bold text-fg">Sealed Bids & Identity Checked:</span>{' '}
-            Photographers in Coastline&apos;s network go through identity checks. All custom requests receive sealed private bids so you get the fairest beach market rates.
+            <span className="font-bold text-fg">Sealed Bids & Identity Checked:</span> Photographers
+            in Coastline&apos;s network go through identity checks. All custom requests receive
+            sealed private bids so you get the fairest beach market rates.
           </div>
         </div>
       </div>
@@ -415,7 +454,10 @@ export function ServiceListView({
           <div className="flex flex-wrap items-center gap-2">
             <ArrowUpDown aria-hidden className="size-4 text-muted" />
             <span className="text-muted">Sort by:</span>
-            {(service === 'stay' ? ['recommended', 'price', 'distance'] : ['recommended', 'price']).map((option) => (
+            {(service === 'stay'
+              ? ['recommended', 'price', 'distance']
+              : ['recommended', 'price']
+            ).map((option) => (
               <Link
                 key={option}
                 href={withParams(base, {
@@ -431,7 +473,11 @@ export function ServiceListView({
                     : 'inline-flex h-9 items-center rounded-full px-3 text-muted hover:bg-surface-alt hover:text-fg'
                 }
               >
-                {option === 'recommended' ? 'Recommended' : option === 'price' ? 'Price' : 'Distance'}
+                {option === 'recommended'
+                  ? 'Recommended'
+                  : option === 'price'
+                    ? 'Price'
+                    : 'Distance'}
               </Link>
             ))}
           </div>
@@ -476,7 +522,10 @@ export function ServiceListView({
 
       <div className="mt-6">
         {offline ? (
-          <ErrorState message="Coastline's booking service did not answer. Try again in a moment." retryHref={base} />
+          <ErrorState
+            message="Coastline's booking service did not answer. Try again in a moment."
+            retryHref={base}
+          />
         ) : count > 0 ? (
           one(params.view) === 'map' ? (
             <div className="space-y-6">
@@ -495,7 +544,10 @@ export function ServiceListView({
                     Centered on <strong className="text-fg">{placeName}</strong> ({count}{' '}
                     {count === 1 ? 'listing' : 'listings'})
                   </span>
-                  <Link href={`/nearby?destination=${destination.slug}`} className="font-semibold text-primary hover:underline">
+                  <Link
+                    href={`/nearby?destination=${destination.slug}`}
+                    className="font-semibold text-primary hover:underline"
+                  >
                     Open Nearby 5 km explorer
                   </Link>
                 </div>
@@ -518,7 +570,10 @@ export function ServiceListView({
             }
             action={
               spot
-                ? { label: `${meta.label} in ${destination.name}`, href: `/d/${destination.slug}/${service}` }
+                ? {
+                    label: `${meta.label} in ${destination.name}`,
+                    href: `/d/${destination.slug}/${service}`,
+                  }
                 : filter || spotFilter
                   ? { label: 'Clear filters', href: base }
                   : { label: `Back to ${destination.name}`, href: `/d/${destination.slug}` }

@@ -66,7 +66,9 @@ export function ProviderListingEditor({
   const [titleBn, setTitleBn] = useState(listing.titleBn ?? '');
   const [summary, setSummary] = useState(listing.summary);
   const [description, setDescription] = useState(listing.description);
-  const [fromPriceTaka, setFromPriceTaka] = useState(String(Math.round(listing.fromPriceMinor / 100)));
+  const [fromPriceTaka, setFromPriceTaka] = useState(
+    String(Math.round(listing.fromPriceMinor / 100)),
+  );
   const [freeUntilHours, setFreeUntilHours] = useState(
     String(listing.cancellationPolicy.freeUntilHours),
   );
@@ -119,10 +121,7 @@ export function ProviderListingEditor({
       );
       router.refresh();
     } catch (caught) {
-      toast.push(
-        caught instanceof ApiError ? caught.message : 'Could not save listing.',
-        'danger',
-      );
+      toast.push(caught instanceof ApiError ? caught.message : 'Could not save listing.', 'danger');
     } finally {
       setSavingCore(false);
     }
@@ -196,10 +195,7 @@ export function ProviderListingEditor({
       toast.push('Offering added with 7 days of generated slots.', 'success');
       router.refresh();
     } catch (caught) {
-      toast.push(
-        caught instanceof ApiError ? caught.message : 'Could not add offering.',
-        'danger',
-      );
+      toast.push(caught instanceof ApiError ? caught.message : 'Could not add offering.', 'danger');
     } finally {
       setSavingOff(false);
     }
@@ -328,17 +324,17 @@ export function ProviderListingEditor({
       );
       toast.push(isActive ? 'Table enabled.' : 'Table taken offline.', 'success');
     } catch (caught) {
-      toast.push(
-        caught instanceof ApiError ? caught.message : 'Could not update table.',
-        'danger',
-      );
+      toast.push(caught instanceof ApiError ? caught.message : 'Could not update table.', 'danger');
     }
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge tone={listingStatusTone(listing.status)} label={listing.status.replace(/_/g, ' ')} />
+        <StatusBadge
+          tone={listingStatusTone(listing.status)}
+          label={listing.status.replace(/_/g, ' ')}
+        />
         <span className="rounded-sm bg-surface-alt px-2 py-0.5 text-caption text-muted">
           {listing.type} · {listing.bookingMode}
         </span>
@@ -442,7 +438,7 @@ export function ProviderListingEditor({
                 <Button type="submit" loading={savingCore}>
                   {listing.status === 'ACTIVE' ? 'Submit revision' : 'Save draft'}
                 </Button>
-                {(listing.status === 'DRAFT' || listing.status === 'CHANGES_REQUESTED') ? (
+                {listing.status === 'DRAFT' || listing.status === 'CHANGES_REQUESTED' ? (
                   <Button
                     type="button"
                     variant="secondary"
@@ -700,10 +696,7 @@ export function ProviderListingEditor({
               />
             </Field>
           </div>
-          <Field
-            label="Daily departure/start times (HH:mm, comma-separated)"
-            htmlFor="off-times"
-          >
+          <Field label="Daily departure/start times (HH:mm, comma-separated)" htmlFor="off-times">
             <Input
               id="off-times"
               value={offTimes}

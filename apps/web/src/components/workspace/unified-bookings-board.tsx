@@ -91,7 +91,8 @@ export function UnifiedBookingsBoard({
   const filtered = bookings.filter((b) => {
     if (engineFilter !== 'ALL' && b.engine !== engineFilter) return false;
     if (query.trim()) {
-      const hay = `${b.publicRef} ${b.title} ${b.subtitle} ${b.tourist.name} ${b.providerName} ${b.destinationName}`.toLowerCase();
+      const hay =
+        `${b.publicRef} ${b.title} ${b.subtitle} ${b.tourist.name} ${b.providerName} ${b.destinationName}`.toLowerCase();
       if (!hay.includes(query.trim().toLowerCase())) return false;
     }
     return true;

@@ -101,9 +101,7 @@ export class PhotographersService {
         isPublished: true,
         provider: {
           status: 'APPROVED',
-          ...(query.destination
-            ? { destination: { slug: query.destination } }
-            : {}),
+          ...(query.destination ? { destination: { slug: query.destination } } : {}),
         },
         ...(query.style ? { styles: { has: query.style } } : {}),
       },
@@ -243,10 +241,7 @@ export class PhotographersService {
   /* Quote Requests, Sealed Bids & Counters (WP-27)                           */
   /* ------------------------------------------------------------------------ */
 
-  async createQuoteRequest(
-    actor: Actor,
-    dto: CreateQuoteRequestDto,
-  ): Promise<QuoteRequestDto> {
+  async createQuoteRequest(actor: Actor, dto: CreateQuoteRequestDto): Promise<QuoteRequestDto> {
     const destination = await this.prisma.destination.findFirst({
       where: { slug: dto.destinationSlug, isActive: true },
     });
@@ -990,11 +985,7 @@ export class PhotographersService {
     return this.loadJobOrThrow(job.id);
   }
 
-  async selectJobPhotos(
-    actor: Actor,
-    ref: string,
-    dto: SelectJobPhotosDto,
-  ): Promise<PhotoJobDto> {
+  async selectJobPhotos(actor: Actor, ref: string, dto: SelectJobPhotosDto): Promise<PhotoJobDto> {
     const job = await this.prisma.photoJob.findUnique({
       where: { publicRef: ref },
       include: { previews: true },
@@ -1126,11 +1117,7 @@ export class PhotographersService {
     return this.loadJobOrThrow(job.id);
   }
 
-  async resolveDispute(
-    actor: Actor,
-    ref: string,
-    dto: ResolveDisputeDto,
-  ): Promise<PhotoJobDto> {
+  async resolveDispute(actor: Actor, ref: string, dto: ResolveDisputeDto): Promise<PhotoJobDto> {
     const job = await this.prisma.photoJob.findUnique({ where: { publicRef: ref } });
     if (!job) {
       throw notFound(`Photography job ${ref} not found.`);
@@ -1218,7 +1205,8 @@ export class PhotographersService {
       const currentCount = job.photographer.reviewCount;
       const currentRating = job.photographer.rating;
       const nextCount = currentCount + 1;
-      const nextRating = Math.round(((currentRating * currentCount + dto.rating) / nextCount) * 10) / 10;
+      const nextRating =
+        Math.round(((currentRating * currentCount + dto.rating) / nextCount) * 10) / 10;
 
       await tx.photographerProfile.update({
         where: { id: job.photographerId },
@@ -1232,11 +1220,7 @@ export class PhotographersService {
     return this.loadJobOrThrow(job.id);
   }
 
-  async sendMessage(
-    actor: Actor,
-    ref: string,
-    dto: SendJobMessageDto,
-  ): Promise<PhotoJobDto> {
+  async sendMessage(actor: Actor, ref: string, dto: SendJobMessageDto): Promise<PhotoJobDto> {
     const job = await this.prisma.photoJob.findUnique({ where: { publicRef: ref } });
     if (!job) {
       throw notFound(`Photography job ${ref} not found.`);

@@ -50,8 +50,7 @@ export default async function ListingEditorPage({ params }: { params: Promise<{ 
     const venues = await serverApi<DiningAdminVenueDto[]>('/provider/venues', viewer.userId).catch(
       () => [],
     );
-    diningVenue =
-      venues.find((v) => v.code === listing.diningInventory?.code) ?? null;
+    diningVenue = venues.find((v) => v.code === listing.diningInventory?.code) ?? null;
   }
 
   return (
@@ -63,11 +62,7 @@ export default async function ListingEditorPage({ params }: { params: Promise<{ 
           <Link href="/provider/listings" className={buttonClass('text')}>
             <ArrowLeft aria-hidden className="size-5" /> All listings
           </Link>
-          <Link
-            href={`/l/${listing.slug}`}
-            className={buttonClass('secondary')}
-            target="_blank"
-          >
+          <Link href={`/l/${listing.slug}`} className={buttonClass('secondary')} target="_blank">
             View as visitor <ExternalLink aria-hidden className="size-4" />
           </Link>
         </>

@@ -43,7 +43,10 @@ export function TripCard({ trip }: { trip: TripItem }) {
         </span>
         <span className="block font-mono text-xs text-muted">{trip.ref}</span>
       </span>
-      <ChevronRight aria-hidden className="size-5 flex-none text-muted transition-colors group-hover:text-primary" />
+      <ChevronRight
+        aria-hidden
+        className="size-5 flex-none text-muted transition-colors group-hover:text-primary"
+      />
     </Link>
   );
 }

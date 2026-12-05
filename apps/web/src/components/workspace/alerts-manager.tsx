@@ -96,10 +96,7 @@ export function AlertsManager({
       toast.push('Alert ended.', 'success');
       router.refresh();
     } catch (caught) {
-      toast.push(
-        caught instanceof ApiError ? caught.message : 'Could not end alert.',
-        'danger',
-      );
+      toast.push(caught instanceof ApiError ? caught.message : 'Could not end alert.', 'danger');
     } finally {
       setEndingId(null);
     }
@@ -129,10 +126,7 @@ export function AlertsManager({
                   ? 'warn'
                   : 'info';
             return (
-              <div
-                key={alert.id}
-                className="flex flex-col gap-3 p-4 md:flex-row md:items-center"
-              >
+              <div key={alert.id} className="flex flex-col gap-3 p-4 md:flex-row md:items-center">
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge tone={tone} label={`${alert.severity} · ${alert.kind}`} />

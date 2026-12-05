@@ -66,7 +66,8 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     bookingMode: 'DEPARTURE',
     title: 'Marine Drive Open-Air Sunset Jeep',
     titleBn: 'মেরিন ড্রাইভ সানসেট জিপ',
-    summary: '80 km coastal highway run from Laboni through Himchhari cliffs to Inani coral stones.',
+    summary:
+      '80 km coastal highway run from Laboni through Himchhari cliffs to Inani coral stones.',
     description:
       'Ride an open-top coastal 4x4 along the scenic Marine Drive with stops at Himchhari viewpoint, Patuartek, and Inani coral rocks during golden hour.',
     priceMinor: 180000,
@@ -86,7 +87,8 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
         'Fixed per-seat fare with no haggling',
       ],
       included: ['Open-air 4x4 seat', 'Fuel & tolls', 'Local driver-guide'],
-      safetyNote: 'Seats have lap belts; bring a light windbreaker for the return ride after sunset.',
+      safetyNote:
+        'Seats have lap belts; bring a light windbreaker for the return ride after sunset.',
     },
   },
   {
@@ -223,7 +225,10 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     maxQty: 4,
     ratingAvg: 4.9,
     ratingCount: 184,
-    images: ['/media/places/sylhet_ratargul_boats.webp', '/media/places/sylhet_ratargul_aerial.webp'],
+    images: [
+      '/media/places/sylhet_ratargul_boats.webp',
+      '/media/places/sylhet_ratargul_aerial.webp',
+    ],
     providerName: 'Ratargul Boatmen Guild',
     startTimes: ['08:00', '10:30', '14:30'],
     attributes: {
@@ -279,7 +284,10 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     maxQty: 8,
     ratingAvg: 4.9,
     ratingCount: 115,
-    images: ['/media/places/rangamati_kaptai_lake.webp', '/media/places/rangamati_hanging_bridge.webp'],
+    images: [
+      '/media/places/rangamati_kaptai_lake.webp',
+      '/media/places/rangamati_hanging_bridge.webp',
+    ],
     providerName: 'Kaptai Lake Cruisers',
     startTimes: ['09:00', '13:30'],
     attributes: {
@@ -344,7 +352,11 @@ export async function seedOfferings(prisma: PrismaClient): Promise<void> {
       where: { name: item.providerName, destinationId: dest.id },
     });
     if (!provider) {
-      const slugHash = item.providerName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8).toUpperCase();
+      const slugHash = item.providerName
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '')
+        .slice(0, 8)
+        .toUpperCase();
       provider = await prisma.provider.create({
         data: {
           publicId: `PRV-${slugHash}-${dest.slug.slice(0, 3).toUpperCase()}`,

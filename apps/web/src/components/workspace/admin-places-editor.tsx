@@ -3,14 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  ArrowDown,
-  ArrowUp,
-  ChevronRight,
-  Phone,
-  Plus,
-  Trash2,
-} from '@/components/ui/icons';
+import { ArrowDown, ArrowUp, ChevronRight, Phone, Plus, Trash2 } from '@/components/ui/icons';
 import type {
   AdminDestinationDetailDto,
   AdminDestinationDto,
@@ -20,11 +13,7 @@ import type {
   EmergencyContactKind,
   SpotKind,
 } from '@coastline/api-contracts';
-import {
-  DESTINATION_ACCENTS,
-  EMERGENCY_CONTACT_KINDS,
-  SPOT_KINDS,
-} from '@coastline/api-contracts';
+import { DESTINATION_ACCENTS, EMERGENCY_CONTACT_KINDS, SPOT_KINDS } from '@coastline/api-contracts';
 import { ApiError, clientApi } from '@/lib/api';
 import { SPOT_KIND_LABELS, spotHref } from '@/lib/places';
 import { StatusBadge } from '@/components/ui/badge';
@@ -331,7 +320,10 @@ export function AdminDestinationDetailClient({
         ...prev,
         spots: prev.spots.map((s) => (s.id === spot.id ? updated : s)),
       }));
-      toast.push(updated.isActive ? `${updated.name} visible.` : `${updated.name} hidden.`, 'success');
+      toast.push(
+        updated.isActive ? `${updated.name} visible.` : `${updated.name} hidden.`,
+        'success',
+      );
     } catch (caught) {
       toast.push(caught instanceof ApiError ? caught.message : 'Could not update spot.', 'danger');
     }
@@ -400,7 +392,10 @@ export function AdminDestinationDetailClient({
       }));
       toast.push('Contact removed.', 'success');
     } catch (caught) {
-      toast.push(caught instanceof ApiError ? caught.message : 'Could not remove contact.', 'danger');
+      toast.push(
+        caught instanceof ApiError ? caught.message : 'Could not remove contact.',
+        'danger',
+      );
     }
   }
 

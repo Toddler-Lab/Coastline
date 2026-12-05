@@ -76,7 +76,10 @@ export function AdminUsersClient({
         { method: 'PATCH', body: JSON.stringify({ isActive: !user.isActive }) },
       );
       setUsers((prev) => prev.map((u) => (u.id === user.id ? updated : u)));
-      toast.push(updated.isActive ? `${updated.name} activated.` : `${updated.name} deactivated.`, 'success');
+      toast.push(
+        updated.isActive ? `${updated.name} activated.` : `${updated.name} deactivated.`,
+        'success',
+      );
     } catch (caught) {
       toast.push(
         caught instanceof ApiError ? caught.message : 'Could not update status.',
@@ -217,7 +220,7 @@ export function AdminUsersClient({
                 </div>
               </div>
 
-              {(user.role === 'DESK' || user.deskAssignments.length > 0) ? (
+              {user.role === 'DESK' || user.deskAssignments.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-2 rounded-sm bg-surface-alt p-2.5 text-caption">
                   <span className="font-semibold text-muted">Desk destinations:</span>
                   {user.deskAssignments.map((da) => (
@@ -250,7 +253,11 @@ export function AdminUsersClient({
                         </option>
                       ))}
                     </Select>
-                    <Button size="sm" variant="secondary" onClick={() => void addDeskScope(user.id)}>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => void addDeskScope(user.id)}
+                    >
                       <Plus aria-hidden className="size-3.5" /> Assign
                     </Button>
                   </div>

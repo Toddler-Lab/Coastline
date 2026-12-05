@@ -73,39 +73,35 @@ export class RidesService {
       });
       if (anyProvider) return anyProvider.id;
     }
-    throw new ForbiddenException(
-      'Your provider account is not approved for RIDE operations.',
-    );
+    throw new ForbiddenException('Your provider account is not approved for RIDE operations.');
   }
 
-  private serializeBid(
-    bid: {
+  private serializeBid(bid: {
+    id: string;
+    requestId: string;
+    providerId: string;
+    vehicleType: RideBidDto['vehicleType'];
+    vehicleLabel: string;
+    withDriver: boolean;
+    priceUnit: RideBidDto['priceUnit'];
+    unitPriceMinor: number;
+    includedHours: number;
+    extraHourPriceMinor: number;
+    estimatedTotalMinor: number;
+    message: string | null;
+    status: RideBidDto['status'];
+    revision: number;
+    currency: string;
+    createdAt: Date;
+    provider: { name: string };
+    counter: {
       id: string;
-      requestId: string;
-      providerId: string;
-      vehicleType: RideBidDto['vehicleType'];
-      vehicleLabel: string;
-      withDriver: boolean;
-      priceUnit: RideBidDto['priceUnit'];
-      unitPriceMinor: number;
-      includedHours: number;
-      extraHourPriceMinor: number;
-      estimatedTotalMinor: number;
+      proposedUnitPriceMinor: number;
+      proposedTotalMinor: number;
       message: string | null;
-      status: RideBidDto['status'];
-      revision: number;
-      currency: string;
-      createdAt: Date;
-      provider: { name: string };
-      counter: {
-        id: string;
-        proposedUnitPriceMinor: number;
-        proposedTotalMinor: number;
-        message: string | null;
-        status: 'PENDING' | 'ACCEPTED' | 'DECLINED';
-      } | null;
-    },
-  ): RideBidDto {
+      status: 'PENDING' | 'ACCEPTED' | 'DECLINED';
+    } | null;
+  }): RideBidDto {
     return {
       id: bid.id,
       requestId: bid.requestId,
@@ -535,7 +531,12 @@ export class RidesService {
           action: 'ride.bid.accepted',
           entityType: 'ride_job',
           entityId: job.id,
-          details: { jobRef, bidId: bid.id, depositMinor, estimatedTotalMinor: bid.estimatedTotalMinor },
+          details: {
+            jobRef,
+            bidId: bid.id,
+            depositMinor,
+            estimatedTotalMinor: bid.estimatedTotalMinor,
+          },
         },
         tx,
       );
@@ -613,11 +614,7 @@ export class RidesService {
     return rows.map((j) => this.serializeJob(j));
   }
 
-  async attachRouteToJob(
-    actor: Actor,
-    ref: string,
-    dto: AttachRideRouteDto,
-  ): Promise<RideJobDto> {
+  async attachRouteToJob(actor: Actor, ref: string, dto: AttachRideRouteDto): Promise<RideJobDto> {
     const job = await this.prisma.rideJob.findUnique({
       where: { publicRef: ref },
     });
@@ -731,11 +728,7 @@ export class RidesService {
     return rows.map((r) => this.serializeRequest(r, providerId));
   }
 
-  async submitBid(
-    actor: Actor,
-    requestRef: string,
-    dto: SubmitRideBidDto,
-  ): Promise<RideBidDto> {
+  async submitBid(actor: Actor, requestRef: string, dto: SubmitRideBidDto): Promise<RideBidDto> {
     const providerId = await this.resolveActorProviderId(actor);
     const req = await this.prisma.rideQuoteRequest.findUnique({
       where: { publicRef: requestRef },
@@ -917,11 +910,7 @@ export class RidesService {
     return this.serializeJob(updated);
   }
 
-  async completeJob(
-    actor: Actor,
-    ref: string,
-    dto: CompleteRideJobDto,
-  ): Promise<RideJobDto> {
+  async completeJob(actor: Actor, ref: string, dto: CompleteRideJobDto): Promise<RideJobDto> {
     const providerId = await this.resolveActorProviderId(actor);
     const job = await this.prisma.rideJob.findUnique({ where: { publicRef: ref } });
     if (!job) throw new NotFoundException('Ride job not found.');

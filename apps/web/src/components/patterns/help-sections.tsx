@@ -65,9 +65,25 @@ export function EmergencyContacts({ contacts }: { contacts?: EmergencyContactDto
 export function HelpShortcuts() {
   return (
     <div className="grid gap-3 md:grid-cols-3">
-      <RowLink href="/help/emergency" icon={Siren} title="Emergency" body="Numbers and what to do" tone="danger" />
-      <RowLink href="/help/lost-found" icon={PackageSearch} title="Lost and found" body="Report or find an item" />
-      <RowLink href="/help/report" icon={Flag} title="Report a problem" body="Overcharging, safety, a listing" />
+      <RowLink
+        href="/help/emergency"
+        icon={Siren}
+        title="Emergency"
+        body="Numbers and what to do"
+        tone="danger"
+      />
+      <RowLink
+        href="/help/lost-found"
+        icon={PackageSearch}
+        title="Lost and found"
+        body="Report or find an item"
+      />
+      <RowLink
+        href="/help/report"
+        icon={Flag}
+        title="Report a problem"
+        body="Overcharging, safety, a listing"
+      />
     </div>
   );
 }
@@ -75,7 +91,8 @@ export function HelpShortcuts() {
 export function NoDispatchNote() {
   return (
     <p className="text-body-sm text-muted">
-      These are public numbers. Coastline is a booking platform: it does not dispatch police, ambulance or rescue.
+      These are public numbers. Coastline is a booking platform: it does not dispatch police,
+      ambulance or rescue.
     </p>
   );
 }

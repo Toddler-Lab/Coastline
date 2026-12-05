@@ -57,7 +57,12 @@ describe('RidesService.attachRouteToJob', () => {
         id: 'route-1',
         shareCode: 'RT-ABC123',
         title: 'House Building → Diyabari',
-        origin: { name: 'House Building', latitude: 23.8749, longitude: 90.4008, source: 'FIXTURE' },
+        origin: {
+          name: 'House Building',
+          latitude: 23.8749,
+          longitude: 90.4008,
+          source: 'FIXTURE',
+        },
         destination: { name: 'Diyabari', latitude: 23.8685, longitude: 90.3652, source: 'FIXTURE' },
         checkpoints: [],
         distanceMeters: 4200,
@@ -72,7 +77,9 @@ describe('RidesService.attachRouteToJob', () => {
 
     const prisma = {
       rideJob: { findUnique: vi.fn().mockResolvedValue(mockJob) },
-      tourRoute: { findUnique: vi.fn().mockResolvedValue({ id: 'route-1', shareCode: 'RT-ABC123' }) },
+      tourRoute: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'route-1', shareCode: 'RT-ABC123' }),
+      },
       $transaction: vi.fn().mockImplementation(async (cb) => cb(txMock)),
     };
 

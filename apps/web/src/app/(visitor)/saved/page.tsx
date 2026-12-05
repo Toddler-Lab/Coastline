@@ -119,9 +119,7 @@ export default function SavedPage() {
                 <h3 className="mt-3 text-lg font-bold text-fg group-hover:text-primary">
                   {item.title}
                 </h3>
-                {item.subtitle ? (
-                  <p className="mt-1 text-sm text-muted">{item.subtitle}</p>
-                ) : null}
+                {item.subtitle ? <p className="mt-1 text-sm text-muted">{item.subtitle}</p> : null}
               </div>
 
               <div className="mt-4 pt-3 border-t border-line/60">

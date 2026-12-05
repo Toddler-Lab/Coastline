@@ -1,9 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type {
-  AdminUserDto,
-  AuditEventPageDto,
-  PlatformSettingDto,
-} from '@coastline/api-contracts';
+import type { AdminUserDto, AuditEventPageDto, PlatformSettingDto } from '@coastline/api-contracts';
 import type { Prisma } from '@coastline/db';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, notFound, unprocessable } from '../../common/errors/api-errors';
@@ -249,9 +245,7 @@ export class AdminPlatformService {
       if (bounds) {
         const numeric = Number(entry.value);
         if (!Number.isFinite(numeric) || numeric < bounds.min || numeric > bounds.max) {
-          throw unprocessable(
-            `${entry.key} must be between ${bounds.min} and ${bounds.max}.`,
-          );
+          throw unprocessable(`${entry.key} must be between ${bounds.min} and ${bounds.max}.`);
         }
       }
     }
@@ -262,7 +256,11 @@ export class AdminPlatformService {
         await tx.setting.upsert({
           where: { key: entry.key },
           update: { value: entry.value as Prisma.InputJsonValue, updatedById: actor.id },
-          create: { key: entry.key, value: entry.value as Prisma.InputJsonValue, updatedById: actor.id },
+          create: {
+            key: entry.key,
+            value: entry.value as Prisma.InputJsonValue,
+            updatedById: actor.id,
+          },
         });
         changed[entry.key] = entry.value;
       }
@@ -341,7 +339,10 @@ export class AdminPlatformService {
       id: string;
       providerId: string;
       role: AdminUserDto['providerMemberships'][number]['role'];
-      provider: { name: string; status: AdminUserDto['providerMemberships'][number]['providerStatus'] };
+      provider: {
+        name: string;
+        status: AdminUserDto['providerMemberships'][number]['providerStatus'];
+      };
     }>;
   }): AdminUserDto {
     return {

@@ -22,12 +22,16 @@ export default function AboutPage() {
             <span>Modern Bangladesh Tourism Platform</span>
           </div>
           <p className="text-sm leading-relaxed text-fg">
-            Coastline brings everything a visitor needs at a destination into one unified experience: choose a destination and spot, explore stays, beach sunbeds, and dining, store every digital pass in Trips, and access immediate local help on the ground.
+            Coastline brings everything a visitor needs at a destination into one unified
+            experience: choose a destination and spot, explore stays, beach sunbeds, and dining,
+            store every digital pass in Trips, and access immediate local help on the ground.
           </p>
           <div className="rounded-2xl bg-surface-alt p-4 flex items-start gap-3">
             <ShieldCheck className="size-5 text-primary flex-none mt-0.5" />
             <p className="text-xs text-muted leading-relaxed">
-              Coastline is an independent platform. It is not run or endorsed by any government authority. Providers set their own prices, and Coastline earns an agreed commission on each completed booking.
+              Coastline is an independent platform. It is not run or endorsed by any government
+              authority. Providers set their own prices, and Coastline earns an agreed commission on
+              each completed booking.
             </p>
           </div>
         </div>
@@ -38,7 +42,9 @@ export default function AboutPage() {
             <h2>Become a Coastline Partner & Provider</h2>
           </div>
           <p className="text-xs text-muted leading-relaxed">
-            Hotels, seaside resorts, restaurants, beach sunbed operators, lake trawlers, eco-guides, and beach photographers can register and manage their listings from the Coastline Provider portal.
+            Hotels, seaside resorts, restaurants, beach sunbed operators, lake trawlers, eco-guides,
+            and beach photographers can register and manage their listings from the Coastline
+            Provider portal.
           </p>
           <div className="mt-4">
             <Link

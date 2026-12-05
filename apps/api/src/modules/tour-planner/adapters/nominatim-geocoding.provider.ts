@@ -162,7 +162,8 @@ export class NominatimGeocodingProvider implements GeocodingProvider {
         if (!isWithinBangladesh(lat, lon)) continue;
         const display = row.display_name ?? row.name ?? 'Place';
         const parts = display.split(',').map((p) => p.trim());
-        const name = row.name && row.name.trim().length > 0 ? row.name.trim() : (parts[0] ?? display);
+        const name =
+          row.name && row.name.trim().length > 0 ? row.name.trim() : (parts[0] ?? display);
         const subtitle = parts.slice(1, 3).join(', ') || 'Bangladesh';
         mapped.push({
           name,

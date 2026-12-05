@@ -78,10 +78,7 @@ export function ProviderCalendarClient({
       );
       toast.push(updated.isBlocked ? 'Slot blocked.' : 'Slot reopened for bookings.', 'success');
     } catch (caught) {
-      toast.push(
-        caught instanceof ApiError ? caught.message : 'Could not update slot.',
-        'danger',
-      );
+      toast.push(caught instanceof ApiError ? caught.message : 'Could not update slot.', 'danger');
     } finally {
       setBusySlotId(null);
     }
@@ -114,12 +111,7 @@ export function ProviderCalendarClient({
           </Select>
         </Field>
         <Field label="Date (Asia/Dhaka)" htmlFor="cal-date">
-          <Input
-            id="cal-date"
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
+          <Input id="cal-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
       </Card>
 

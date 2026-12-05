@@ -47,7 +47,11 @@ export function ProviderOnboardingForm({
 
   function toggleType(t: ListingType) {
     setServiceTypes((prev) =>
-      prev.includes(t) ? (prev.length > 1 ? prev.filter((item) => item !== t) : prev) : [...prev, t],
+      prev.includes(t)
+        ? prev.length > 1
+          ? prev.filter((item) => item !== t)
+          : prev
+        : [...prev, t],
     );
   }
 

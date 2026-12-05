@@ -2,16 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import {
-  Car,
-  Check,
-  Clock,
-  LockKeyhole,
-  MapPin,
-  Search,
-  Star,
-  Users,
-} from '@/components/ui/icons';
+import { Car, Check, Clock, LockKeyhole, MapPin, Search, Star, Users } from '@/components/ui/icons';
 import {
   PRICE_UNIT_LABELS,
   RIDE_PACKAGES,
@@ -146,7 +137,8 @@ export function RidesDirectory({
               Hire bikes, TomToms, cars, Hiace &amp; jeeps with clear fares
             </h1>
             <p className="text-sm leading-relaxed text-muted">
-              Book fixed-fare routes and hourly packages upfront, or post a custom trip for verified local operators to bid on.
+              Book fixed-fare routes and hourly packages upfront, or post a custom trip for verified
+              local operators to bid on.
             </p>
           </div>
 
@@ -297,9 +289,7 @@ export function RidesDirectory({
       {tab === 'custom' ? (
         <RideCustomBids
           initialDestination={
-            destFilter === 'sylhet' || destFilter === 'rangamati'
-              ? destFilter
-              : 'coxs-bazar'
+            destFilter === 'sylhet' || destFilter === 'rangamati' ? destFilter : 'coxs-bazar'
           }
           initialRouteCode={initialRouteCode}
         />
@@ -348,11 +338,7 @@ export function RidesDirectory({
             <EmptyState
               title="No matching vehicles"
               body="Try clearing a filter or post a custom ride request so local operators can send sealed bids."
-              action={
-                <Button onClick={() => setTab('custom')}>
-                  Post Custom Ride Request
-                </Button>
-              }
+              action={<Button onClick={() => setTab('custom')}>Post Custom Ride Request</Button>}
             />
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -435,7 +421,8 @@ export function RidesDirectory({
                             {formatBdtMinor(pkg.fareMinor)}
                           </p>
                           <p className="text-[11px] text-muted">
-                            {PRICE_UNIT_LABELS[pkg.priceUnit]} · +{formatBdtMinor(pkg.extraHourRateMinor)}/hr
+                            {PRICE_UNIT_LABELS[pkg.priceUnit]} · +
+                            {formatBdtMinor(pkg.extraHourRateMinor)}/hr
                           </p>
                         </div>
                         <Button size="sm" onClick={() => setSelectedPkg(pkg)}>

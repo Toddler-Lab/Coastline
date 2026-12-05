@@ -14,7 +14,17 @@ interface SpotSeed {
   slug: string;
   name: string;
   nameBn: string;
-  kind: 'FOREST' | 'RIVER' | 'LAKE' | 'WATERFALL' | 'HILL' | 'ISLAND' | 'HERITAGE' | 'PARK' | 'MARKET' | 'OTHER';
+  kind:
+    | 'FOREST'
+    | 'RIVER'
+    | 'LAKE'
+    | 'WATERFALL'
+    | 'HILL'
+    | 'ISLAND'
+    | 'HERITAGE'
+    | 'PARK'
+    | 'MARKET'
+    | 'OTHER';
   description: string;
   latitude: number;
   longitude: number;
@@ -167,7 +177,8 @@ export const DESTINATIONS: DestinationSeed[] = [
     content: {
       about:
         'Bandarban is the highest hill district of Bangladesh, home to misty viewpoints, crater lakes, and remote waterfalls.',
-      bestTime: 'October to March offers clear skies and dry ridge trails; winter mornings bring sea-of-clouds views.',
+      bestTime:
+        'October to March offers clear skies and dry ridge trails; winter mornings bring sea-of-clouds views.',
       gettingThere: 'Overnight buses run from Dhaka to Bandarban town, or via Chattogram.',
     },
     spots: [
@@ -176,7 +187,8 @@ export const DESTINATIONS: DestinationSeed[] = [
         name: 'Nilgiri Hill',
         nameBn: 'নীলগিরি পাহাড়',
         kind: 'HILL',
-        description: 'High-altitude ridge viewpoint overlooking rolling Bandarban hills and morning clouds.',
+        description:
+          'High-altitude ridge viewpoint overlooking rolling Bandarban hills and morning clouds.',
         latitude: 21.9114,
         longitude: 92.3239,
       },
@@ -194,7 +206,8 @@ export const DESTINATIONS: DestinationSeed[] = [
         name: 'Nafakhum Waterfall',
         nameBn: 'নাফাখুম ঝরনা',
         kind: 'WATERFALL',
-        description: 'A dramatic cascade on the Sangu River reached by boat and trail from Remakri.',
+        description:
+          'A dramatic cascade on the Sangu River reached by boat and trail from Remakri.',
         latitude: 21.7475,
         longitude: 92.5197,
       },
@@ -223,8 +236,10 @@ export const DESTINATIONS: DestinationSeed[] = [
     content: {
       about:
         'The Sundarbans is the largest mangrove forest on earth, navigated through tidal rivers and creeks from Khulna and Mongla.',
-      bestTime: 'November to February is cool, calm, and ideal for multi-day vessel cruises and wildlife spotting.',
-      gettingThere: 'Trains, flights (via Jashore), and buses reach Khulna and Mongla, where permitted forest vessels depart.',
+      bestTime:
+        'November to February is cool, calm, and ideal for multi-day vessel cruises and wildlife spotting.',
+      gettingThere:
+        'Trains, flights (via Jashore), and buses reach Khulna and Mongla, where permitted forest vessels depart.',
     },
     spots: [
       {
@@ -232,7 +247,8 @@ export const DESTINATIONS: DestinationSeed[] = [
         name: 'Karamjal',
         nameBn: 'করমজল',
         kind: 'FOREST',
-        description: 'Accessible mangrove boardwalk, watchtower, and wildlife rescue centre near Mongla.',
+        description:
+          'Accessible mangrove boardwalk, watchtower, and wildlife rescue centre near Mongla.',
         latitude: 22.4283,
         longitude: 89.5892,
       },
@@ -250,7 +266,8 @@ export const DESTINATIONS: DestinationSeed[] = [
         name: 'Hiron Point',
         nameBn: 'হিরণ পয়েন্ট',
         kind: 'RIVER',
-        description: 'Southern estuary junction known for spotted deer, estuarine birds, and river views.',
+        description:
+          'Southern estuary junction known for spotted deer, estuarine birds, and river views.',
         latitude: 21.7789,
         longitude: 89.4619,
       },
@@ -259,7 +276,8 @@ export const DESTINATIONS: DestinationSeed[] = [
         name: 'Harbaria Eco-Park',
         nameBn: 'হাড়বাড়িয়া ইকোপার্ক',
         kind: 'PARK',
-        description: 'Elevated wooden trail winding through dense Sundari and Golpata mangrove groves.',
+        description:
+          'Elevated wooden trail winding through dense Sundari and Golpata mangrove groves.',
         latitude: 22.2972,
         longitude: 89.6114,
       },

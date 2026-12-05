@@ -5,12 +5,7 @@ export type VehicleType = 'BIKE' | 'TOMTOM_CNG' | 'CAR' | 'MICROBUS' | 'JEEP';
 export type RidePriceUnit = 'PER_TRIP' | 'PER_HOUR' | 'FULL_DAY' | 'PER_SEAT';
 
 export type RideJobStatus =
-  | 'PENDING_DEPOSIT'
-  | 'CONFIRMED'
-  | 'IN_PROGRESS'
-  | 'COMPLETED'
-  | 'SETTLED'
-  | 'CANCELLED';
+  'PENDING_DEPOSIT' | 'CONFIRMED' | 'IN_PROGRESS' | 'COMPLETED' | 'SETTLED' | 'CANCELLED';
 
 export type RideRequestStatus = 'OPEN' | 'ACCEPTED' | 'CLOSED';
 export type RideBidStatus = 'ACTIVE' | 'ACCEPTED' | 'WITHDRAWN' | 'DECLINED';
@@ -179,7 +174,8 @@ export const RIDE_PACKAGES: RidePackage[] = [
       'Self-drive with NID/Passport deposit or hire with rider',
       'Full tank handover at Laboni or Sugandha point',
     ],
-    safetyNote: 'Valid motorcycle license required for self-drive; helmets mandatory on Marine Drive.',
+    safetyNote:
+      'Valid motorcycle license required for self-drive; helmets mandatory on Marine Drive.',
   },
   {
     id: 'ride-pkg-2',
@@ -212,7 +208,8 @@ export const RIDE_PACKAGES: RidePackage[] = [
       'Rain-curtain canopy & USB charging port',
       'Local driver waits at each stop',
     ],
-    safetyNote: 'TomToms operate within town & beach road zones; not permitted on Marine Drive highway.',
+    safetyNote:
+      'TomToms operate within town & beach road zones; not permitted on Marine Drive highway.',
   },
   {
     id: 'ride-pkg-3',
@@ -245,7 +242,8 @@ export const RIDE_PACKAGES: RidePackage[] = [
       'Fuel, bridge tolls, and parking fees covered',
       'Chilled AC cabin with experienced coastal driver',
     ],
-    safetyNote: 'Seatbelts on all 4 seats; 10-hour window ends by 22:00 BST unless overtime is agreed.',
+    safetyNote:
+      'Seatbelts on all 4 seats; 10-hour window ends by 22:00 BST unless overtime is agreed.',
   },
   {
     id: 'ride-pkg-4',

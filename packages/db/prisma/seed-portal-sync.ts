@@ -68,7 +68,8 @@ export async function syncEngineListingsAndProviders(prisma: PrismaClient): Prom
       kindSummary: 'Beachfront Dining & Seafood',
       phone: '+880 1700 000001',
       email: 'seabreeze@coastline.demo',
-      about: 'Beachfront restaurants serving fresh coastal seafood, table reservations, and delivery.',
+      about:
+        'Beachfront restaurants serving fresh coastal seafood, table reservations, and delivery.',
       payoutMethodLabel: 'bKash Merchant · 01700-***001',
       verifiedAt: new Date(),
     },
@@ -189,11 +190,7 @@ export async function syncEngineListingsAndProviders(prisma: PrismaClient): Prom
   const offeringProviders = await prisma.provider.findMany({
     where: {
       name: {
-        in: [
-          "Bay Sky Sports Cox's",
-          'Kaptai Boat Guild',
-          'Ratargul Boatmen Cooperative',
-        ],
+        in: ["Bay Sky Sports Cox's", 'Kaptai Boat Guild', 'Ratargul Boatmen Cooperative'],
       },
     },
     select: { id: true },
@@ -226,7 +223,10 @@ export async function syncEngineListingsAndProviders(prisma: PrismaClient): Prom
   for (const hotel of hotels) {
     let providerId = hotel.providerId;
     if (!providerId) {
-      const publicId = `PRV-HTL-${hotel.slug.slice(0, 8).toUpperCase().replace(/[^A-Z0-9]/g, '')}`;
+      const publicId = `PRV-HTL-${hotel.slug
+        .slice(0, 8)
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, '')}`;
       const existing = await prisma.provider.findFirst({
         where: { OR: [{ publicId }, { name: hotel.name, destinationId: hotel.destinationId }] },
       });
@@ -317,7 +317,10 @@ export async function syncEngineListingsAndProviders(prisma: PrismaClient): Prom
   for (const venue of venues) {
     let providerId = venue.providerId;
     if (!providerId) {
-      const publicId = `PRV-DIN-${venue.code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)}`;
+      const publicId = `PRV-DIN-${venue.code
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, '')
+        .slice(0, 8)}`;
       const existing = await prisma.provider.findFirst({
         where: { OR: [{ publicId }, { name: venue.name, destinationId: venue.destinationId }] },
       });
@@ -346,9 +349,7 @@ export async function syncEngineListingsAndProviders(prisma: PrismaClient): Prom
     });
 
     const minPrice =
-      venue.menuItems.length > 0
-        ? Math.min(...venue.menuItems.map((m) => m.priceMinor))
-        : 25000;
+      venue.menuItems.length > 0 ? Math.min(...venue.menuItems.map((m) => m.priceMinor)) : 25000;
     const slug = `dining-${venue.code.toLowerCase()}`;
     const listing = await prisma.listing.upsert({
       where: { slug },
@@ -479,7 +480,12 @@ export async function syncEngineListingsAndProviders(prisma: PrismaClient): Prom
     const existingMedia = await prisma.listingMedia.count({ where: { listingId: listing.id } });
     if (existingMedia === 0 && bp.imageUrl) {
       await prisma.listingMedia.create({
-        data: { listingId: listing.id, url: bp.imageUrl, sortOrder: 0, alt: bp.imageAlt ?? bp.name },
+        data: {
+          listingId: listing.id,
+          url: bp.imageUrl,
+          sortOrder: 0,
+          alt: bp.imageAlt ?? bp.name,
+        },
       });
     }
   }

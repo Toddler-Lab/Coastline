@@ -147,7 +147,9 @@ export class ProvidersPortalService {
         data: {
           ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
           ...(dto.nameBn !== undefined ? { nameBn: dto.nameBn?.trim() || null } : {}),
-          ...(dto.kindSummary !== undefined ? { kindSummary: dto.kindSummary?.trim() || null } : {}),
+          ...(dto.kindSummary !== undefined
+            ? { kindSummary: dto.kindSummary?.trim() || null }
+            : {}),
           ...(dto.phone !== undefined ? { phone: dto.phone?.trim() || null } : {}),
           ...(dto.email !== undefined ? { email: dto.email?.trim() || null } : {}),
           ...(dto.about !== undefined ? { about: dto.about?.trim() || null } : {}),

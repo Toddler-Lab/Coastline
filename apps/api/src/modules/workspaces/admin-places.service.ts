@@ -26,7 +26,9 @@ import type { Scope } from './workspace-scope.service';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function serializeOpenHours(value: Prisma.JsonValue | null): { open: number; close: number } | null {
+function serializeOpenHours(
+  value: Prisma.JsonValue | null,
+): { open: number; close: number } | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const obj = value as Record<string, unknown>;
   return typeof obj.open === 'number' && typeof obj.close === 'number'
@@ -73,7 +75,10 @@ export class AdminPlacesService {
     }));
   }
 
-  async getDestination(idOrSlug: string, now: Date = new Date()): Promise<AdminDestinationDetailDto> {
+  async getDestination(
+    idOrSlug: string,
+    now: Date = new Date(),
+  ): Promise<AdminDestinationDetailDto> {
     const d = await this.prisma.destination.findFirst({
       where: UUID_RE.test(idOrSlug) ? { id: idOrSlug } : { slug: idOrSlug },
       include: {
@@ -153,7 +158,12 @@ export class AdminPlacesService {
           action: AuditActions.DESTINATION_CREATED,
           entityType: 'Destination',
           entityId: dest.id,
-          details: { slug: dest.slug, name: dest.name, accent: dest.accent, isActive: dest.isActive },
+          details: {
+            slug: dest.slug,
+            name: dest.name,
+            accent: dest.accent,
+            isActive: dest.isActive,
+          },
           requestId,
         },
         tx,
@@ -203,12 +213,16 @@ export class AdminPlacesService {
           ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
           ...(dto.nameBn !== undefined ? { nameBn: dto.nameBn?.trim() || null } : {}),
           ...(dto.tagline !== undefined ? { tagline: dto.tagline.trim() } : {}),
-          ...(dto.description !== undefined ? { description: dto.description?.trim() || null } : {}),
+          ...(dto.description !== undefined
+            ? { description: dto.description?.trim() || null }
+            : {}),
           ...(dto.accent !== undefined ? { accent: dto.accent } : {}),
           ...(dto.latitude !== undefined ? { latitude: dto.latitude } : {}),
           ...(dto.longitude !== undefined ? { longitude: dto.longitude } : {}),
           ...(dto.mapZoom !== undefined ? { mapZoom: dto.mapZoom } : {}),
-          ...(mergedContent !== undefined ? { content: mergedContent as Prisma.InputJsonValue } : {}),
+          ...(mergedContent !== undefined
+            ? { content: mergedContent as Prisma.InputJsonValue }
+            : {}),
           ...(dto.sortOrder !== undefined ? { sortOrder: dto.sortOrder } : {}),
           ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
         },
@@ -267,7 +281,9 @@ export class AdminPlacesService {
           description: dto.description?.trim() || null,
           latitude: dto.latitude,
           longitude: dto.longitude,
-          openHours: dto.openHours ? (dto.openHours as unknown as Prisma.InputJsonValue) : undefined,
+          openHours: dto.openHours
+            ? (dto.openHours as unknown as Prisma.InputJsonValue)
+            : undefined,
           entryInfo: dto.entryInfo?.trim() || null,
           content: (dto.content ?? { rules: [], tips: [] }) as Prisma.InputJsonValue,
           sortOrder: dto.sortOrder ?? 10,
@@ -284,7 +300,12 @@ export class AdminPlacesService {
           action: AuditActions.SPOT_CREATED,
           entityType: 'Spot',
           entityId: spot.id,
-          details: { destinationSlug: dest.slug, slug: spot.slug, name: spot.name, kind: spot.kind },
+          details: {
+            destinationSlug: dest.slug,
+            slug: spot.slug,
+            name: spot.name,
+            kind: spot.kind,
+          },
           requestId,
         },
         tx,
@@ -318,7 +339,9 @@ export class AdminPlacesService {
           ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
           ...(dto.nameBn !== undefined ? { nameBn: dto.nameBn?.trim() || null } : {}),
           ...(dto.kind !== undefined ? { kind: dto.kind } : {}),
-          ...(dto.description !== undefined ? { description: dto.description?.trim() || null } : {}),
+          ...(dto.description !== undefined
+            ? { description: dto.description?.trim() || null }
+            : {}),
           ...(dto.latitude !== undefined ? { latitude: dto.latitude } : {}),
           ...(dto.longitude !== undefined ? { longitude: dto.longitude } : {}),
           ...(dto.openHours !== undefined
@@ -329,7 +352,9 @@ export class AdminPlacesService {
               }
             : {}),
           ...(dto.entryInfo !== undefined ? { entryInfo: dto.entryInfo?.trim() || null } : {}),
-          ...(mergedContent !== undefined ? { content: mergedContent as Prisma.InputJsonValue } : {}),
+          ...(mergedContent !== undefined
+            ? { content: mergedContent as Prisma.InputJsonValue }
+            : {}),
           ...(dto.sortOrder !== undefined ? { sortOrder: dto.sortOrder } : {}),
           ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
         },
@@ -508,7 +533,11 @@ export class AdminPlacesService {
     return { deleted: true };
   }
 
-  async listAlerts(scope: Scope, destinationSlug?: string, now: Date = new Date()): Promise<PortalAlertDto[]> {
+  async listAlerts(
+    scope: Scope,
+    destinationSlug?: string,
+    now: Date = new Date(),
+  ): Promise<PortalAlertDto[]> {
     const where: Prisma.SpotAlertWhereInput = {};
     if (scope !== null) {
       where.destinationId = { in: scope };

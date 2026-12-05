@@ -47,7 +47,9 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
     <header className={`dl-nav ${isSolid ? 'solid' : ''} ${isHub ? 'dl-nav-hub' : ''}`} id="nav">
       <Link className="dl-logo" href="/" aria-label="Coastline home">
         <LogoMark />
-        <span className={`font-extrabold tracking-tight ${isHub ? 'hidden min-[440px]:inline' : ''}`}>
+        <span
+          className={`font-extrabold tracking-tight ${isHub ? 'hidden min-[440px]:inline' : ''}`}
+        >
           Coastline
         </span>
       </Link>

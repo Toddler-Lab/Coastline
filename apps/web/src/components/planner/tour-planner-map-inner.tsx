@@ -143,8 +143,16 @@ function themeLibertyStyle(
       if (id === 'landcover_sand') {
         return { ...layer, paint: { ...layer.paint, 'fill-color': '#26241c' } };
       }
-      if (srcLayer === 'park' || id.includes('wood') || id.includes('grass') || id.includes('wetland')) {
-        return { ...layer, paint: { ...layer.paint, 'fill-color': '#132620', 'fill-opacity': 0.85 } };
+      if (
+        srcLayer === 'park' ||
+        id.includes('wood') ||
+        id.includes('grass') ||
+        id.includes('wetland')
+      ) {
+        return {
+          ...layer,
+          paint: { ...layer.paint, 'fill-color': '#132620', 'fill-opacity': 0.85 },
+        };
       }
       if (srcLayer === 'building' || id.includes('building')) {
         return {
@@ -433,7 +441,9 @@ export default function TourPlannerMapInner({
       const nameBn = props['name:bn'] ? String(props['name:bn']).trim() : null;
       const geom = hit.geometry;
       const [lon, lat] =
-        geom.type === 'Point' ? (geom.coordinates as [number, number]) : [e.lngLat.lng, e.lngLat.lat];
+        geom.type === 'Point'
+          ? (geom.coordinates as [number, number])
+          : [e.lngLat.lng, e.lngLat.lat];
 
       const { category, label } = classifyVectorFeature(props, hit.sourceLayer ?? '');
       const cleanLabel = label.replace(/_/g, ' ');
@@ -633,9 +643,7 @@ export default function TourPlannerMapInner({
             type="button"
             onClick={() => setBaseLayer('vector')}
             className={`rounded-full px-3 py-1 font-semibold transition ${
-              baseLayer === 'vector'
-                ? 'bg-primary text-on-primary'
-                : 'text-fg hover:bg-surface-alt'
+              baseLayer === 'vector' ? 'bg-primary text-on-primary' : 'text-fg hover:bg-surface-alt'
             }`}
           >
             Map

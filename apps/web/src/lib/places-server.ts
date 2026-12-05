@@ -39,7 +39,10 @@ export const loadDestinations = cache(async function loadDestinations(
   userId: string,
 ): Promise<{ destinations: DestinationSummaryDto[]; offline: boolean }> {
   try {
-    return { destinations: await serverApi<DestinationSummaryDto[]>('/destinations', userId), offline: false };
+    return {
+      destinations: await serverApi<DestinationSummaryDto[]>('/destinations', userId),
+      offline: false,
+    };
   } catch {
     return { destinations: [], offline: true };
   }
@@ -51,14 +54,21 @@ export const loadDestination = cache(async function loadDestination(
   userId: string,
 ): Promise<DestinationDetailDto | null> {
   try {
-    return await serverApi<DestinationDetailDto>(`/destinations/${encodeURIComponent(slug)}`, userId);
+    return await serverApi<DestinationDetailDto>(
+      `/destinations/${encodeURIComponent(slug)}`,
+      userId,
+    );
   } catch (error) {
     if (isNotFound(error)) return null;
     throw error;
   }
 });
 
-export async function loadSpot(destination: string, spot: string, userId: string): Promise<SpotDetailDto | null> {
+export async function loadSpot(
+  destination: string,
+  spot: string,
+  userId: string,
+): Promise<SpotDetailDto | null> {
   try {
     return await serverApi<SpotDetailDto>(
       `/destinations/${encodeURIComponent(destination)}/spots/${encodeURIComponent(spot)}`,
@@ -71,7 +81,9 @@ export async function loadSpot(destination: string, spot: string, userId: string
 }
 
 /** The destination picked on Explore (cookie), else the first active one. */
-export async function currentDestinationSlug(destinations: DestinationSummaryDto[]): Promise<string | null> {
+export async function currentDestinationSlug(
+  destinations: DestinationSummaryDto[],
+): Promise<string | null> {
   const store = await cookies();
   const remembered = store.get(DESTINATION_COOKIE)?.value;
   if (remembered && destinations.some((destination) => destination.slug === remembered)) {

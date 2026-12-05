@@ -177,8 +177,7 @@ export function AdminProviderDetailClient({
 
   async function toggleServiceType(listingType: ListingType) {
     const existing = provider.serviceTypes.find((st) => st.listingType === listingType);
-    const nextStatus: ProviderStatus =
-      existing?.status === 'APPROVED' ? 'SUSPENDED' : 'APPROVED';
+    const nextStatus: ProviderStatus = existing?.status === 'APPROVED' ? 'SUSPENDED' : 'APPROVED';
     try {
       const updated = await clientApi<AdminProviderDetailDto>(
         `/admin/providers/${encodeURIComponent(provider.id)}/service-types`,
@@ -271,11 +270,7 @@ export function AdminProviderDetailClient({
             </Button>
           ) : null}
           {provider.status === 'APPROVED' ? (
-            <Button
-              variant="danger"
-              disabled={busy}
-              onClick={() => setDecisionAction('suspend')}
-            >
+            <Button variant="danger" disabled={busy} onClick={() => setDecisionAction('suspend')}>
               Suspend
             </Button>
           ) : null}
@@ -288,11 +283,7 @@ export function AdminProviderDetailClient({
               >
                 Request changes
               </Button>
-              <Button
-                variant="danger"
-                disabled={busy}
-                onClick={() => setDecisionAction('reject')}
-              >
+              <Button variant="danger" disabled={busy} onClick={() => setDecisionAction('reject')}>
                 Reject
               </Button>
             </>

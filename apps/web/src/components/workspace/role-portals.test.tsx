@@ -1,10 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { DiningAdminVenueDto, SessionUser } from '@coastline/api-contracts';
-import {
-  canUseWorkspace,
-  defaultLandingForRole,
-} from '@/components/patterns/session';
+import { canUseWorkspace, defaultLandingForRole } from '@/components/patterns/session';
 import { ApprovalDiff } from './approval-diff';
 import {
   enginesForServiceTypes,

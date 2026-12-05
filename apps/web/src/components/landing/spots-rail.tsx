@@ -9,13 +9,7 @@ import {
   type DroneDestination,
 } from '@/lib/scenic-places-data';
 
-const DEFAULT_SEEDED = new Set([
-  'coxs-bazar',
-  'sylhet',
-  'rangamati',
-  'bandarban',
-  'sundarbans',
-]);
+const DEFAULT_SEEDED = new Set(['coxs-bazar', 'sylhet', 'rangamati', 'bandarban', 'sundarbans']);
 
 const SPOT_KINDS: Record<string, { en: string; bn: string }> = {
   BEACH: { en: 'Beach', bn: 'সৈকত' },
@@ -47,11 +41,13 @@ export function SpotsRailSection({
   const filteredDestinations =
     activeDestination === 'all'
       ? DRONE_DESTINATIONS
-      : DRONE_DESTINATIONS.filter((d) => d.id === activeDestination || d.aliases?.includes(activeDestination));
+      : DRONE_DESTINATIONS.filter(
+          (d) => d.id === activeDestination || d.aliases?.includes(activeDestination),
+        );
 
-  const spotsList: SpotItem[] = filteredDestinations.flatMap((destination) =>
-    destination.spots.map((spot) => ({ destination, spot })),
-  ).map((item, index) => ({ ...item, index }));
+  const spotsList: SpotItem[] = filteredDestinations
+    .flatMap((destination) => destination.spots.map((spot) => ({ destination, spot })))
+    .map((item, index) => ({ ...item, index }));
 
   return (
     <section id="explore" style={{ paddingBottom: 'clamp(60px, 8vw, 110px)' }}>
@@ -66,7 +62,9 @@ export function SpotsRailSection({
         }}
       >
         <div>
-          <div className="dl-eyebrow">{lang === 'bn' ? 'অঞ্চলভিত্তিক স্পট' : 'Spots by Destination'}</div>
+          <div className="dl-eyebrow">
+            {lang === 'bn' ? 'অঞ্চলভিত্তিক স্পট' : 'Spots by Destination'}
+          </div>
           <h2 className="dl-h2" style={{ marginBottom: 0 }}>
             <span>{lang === 'bn' ? 'অঞ্চল বেছে নিন,' : 'Select region,'}</span>{' '}
             <span className="serif">{lang === 'bn' ? 'স্পটে নামুন।' : 'land at the spot.'}</span>
@@ -81,7 +79,11 @@ export function SpotsRailSection({
 
       {/* Destination Region Tabs */}
       <div className="wrap mt-6">
-        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Destination filter">
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="tablist"
+          aria-label="Destination filter"
+        >
           <button
             type="button"
             role="tab"
@@ -105,9 +107,7 @@ export function SpotsRailSection({
                 aria-selected={isSelected}
                 onClick={() => setActiveDestination(dest.id)}
                 className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all ${
-                  isSelected
-                    ? 'scale-105 shadow-md'
-                    : 'glass-card text-muted hover:text-fg'
+                  isSelected ? 'scale-105 shadow-md' : 'glass-card text-muted hover:text-fg'
                 }`}
                 style={
                   isSelected

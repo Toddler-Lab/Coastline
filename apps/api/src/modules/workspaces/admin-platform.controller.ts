@@ -1,10 +1,6 @@
 import { Body, Controller, Delete, Get, Headers, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type {
-  AdminUserDto,
-  AuditEventPageDto,
-  PlatformSettingDto,
-} from '@coastline/api-contracts';
+import type { AdminUserDto, AuditEventPageDto, PlatformSettingDto } from '@coastline/api-contracts';
 import type { Actor } from '../../common/auth/actor';
 import { Roles } from '../../common/auth/auth.decorators';
 import { CurrentActor } from '../../common/auth/current-actor.decorator';

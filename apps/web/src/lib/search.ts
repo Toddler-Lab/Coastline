@@ -47,7 +47,9 @@ export function buildSearchIndex(
       label: spot.name,
       sublabel: `${SPOT_KIND_LABELS[spot.kind]} in ${current.name}`,
       href: spotHref(current.slug, spot.slug),
-      keywords: [spot.nameBn, spot.beachPointCode, spot.kind, 'spot', current.name].filter(Boolean).join(' '),
+      keywords: [spot.nameBn, spot.beachPointCode, spot.kind, 'spot', current.name]
+        .filter(Boolean)
+        .join(' '),
     });
   }
 
@@ -57,7 +59,13 @@ export function buildSearchIndex(
       label: hotel.name,
       sublabel: `Stay · ${hotel.area ?? hotel.address}`,
       href: listingHref(hotelListingId(hotel)),
-      keywords: ['stay hotel resort room', hotel.banglaName, hotel.area, hotel.spotSlug, current.name]
+      keywords: [
+        'stay hotel resort room',
+        hotel.banglaName,
+        hotel.area,
+        hotel.spotSlug,
+        current.name,
+      ]
         .filter(Boolean)
         .join(' '),
       service: 'stay',

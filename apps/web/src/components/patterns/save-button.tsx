@@ -13,9 +13,13 @@ const SAVED_KEY = '/saved';
 /** Shared saved list; SWR dedupes it across every save button on the page. */
 export function useSaved() {
   const { user } = useSession();
-  return useSWR<SavedItemDto[]>(user?.role === 'TOURIST' ? SAVED_KEY : null, (path: string) => clientApi(path), {
-    revalidateOnFocus: false,
-  });
+  return useSWR<SavedItemDto[]>(
+    user?.role === 'TOURIST' ? SAVED_KEY : null,
+    (path: string) => clientApi(path),
+    {
+      revalidateOnFocus: false,
+    },
+  );
 }
 
 /** Optimistic save toggle with an Undo snackbar (design.md 9). Visitors only. */
@@ -56,9 +60,14 @@ export function SaveButton({
     await mutate(optimistic, { revalidate: false });
     try {
       if (next) {
-        await clientApi(SAVED_KEY, { method: 'POST', body: JSON.stringify({ type, key: itemKey }) });
+        await clientApi(SAVED_KEY, {
+          method: 'POST',
+          body: JSON.stringify({ type, key: itemKey }),
+        });
       } else {
-        await clientApi(`${SAVED_KEY}?type=${type}&key=${encodeURIComponent(itemKey)}`, { method: 'DELETE' });
+        await clientApi(`${SAVED_KEY}?type=${type}&key=${encodeURIComponent(itemKey)}`, {
+          method: 'DELETE',
+        });
       }
       await mutate();
     } catch {

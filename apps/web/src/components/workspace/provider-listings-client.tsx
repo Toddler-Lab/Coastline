@@ -60,10 +60,9 @@ export function ProviderListingsClient({
   );
   const [providerId, setProviderId] = useState(ownerProviders[0]?.id ?? '');
   const selectedProvider = ownerProviders.find((p) => p.id === providerId);
-  const allowedTypes: ListingType[] =
-    selectedProvider?.serviceTypes.length
-      ? selectedProvider.serviceTypes
-      : ['ACTIVITY', 'TOUR', 'BOAT', 'RIDE', 'TICKET'];
+  const allowedTypes: ListingType[] = selectedProvider?.serviceTypes.length
+    ? selectedProvider.serviceTypes
+    : ['ACTIVITY', 'TOUR', 'BOAT', 'RIDE', 'TICKET'];
 
   const [type, setType] = useState<ListingType>(allowedTypes[0] ?? 'ACTIVITY');
   const [bookingMode, setBookingMode] = useState<BookingMode>('TIME_SLOT');
@@ -140,7 +139,10 @@ export function ProviderListingsClient({
                   <div className="flex flex-1 flex-col gap-1.5 p-4">
                     <div className="flex items-start justify-between gap-2">
                       <h2 className="text-title-sm">{item.title}</h2>
-                      <StatusBadge tone={toneFor(item.status)} label={item.status.replace(/_/g, ' ')} />
+                      <StatusBadge
+                        tone={toneFor(item.status)}
+                        label={item.status.replace(/_/g, ' ')}
+                      />
                     </div>
                     <p className="text-caption text-muted">
                       {item.type} · {item.destinationName}

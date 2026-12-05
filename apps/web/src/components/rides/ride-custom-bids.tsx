@@ -139,7 +139,8 @@ export function RideCustomBids({
               budgetMinor: r.budgetMinor,
               notes: r.notes ?? '',
               bidsCloseLabel: 'Live',
-              status: r.status === 'ACCEPTED' ? 'ACCEPTED' : r.status === 'OPEN' ? 'OPEN' : 'CLOSED',
+              status:
+                r.status === 'ACCEPTED' ? 'ACCEPTED' : r.status === 'OPEN' ? 'OPEN' : 'CLOSED',
               tourRoute: r.tourRoute ?? null,
               bids: r.bids.map((b) => ({
                 id: b.id,
@@ -156,7 +157,14 @@ export function RideCustomBids({
                 extraHourPriceMinor: b.extraHourPriceMinor,
                 estimatedTotalMinor: b.estimatedTotalMinor,
                 message: b.message ?? '',
-                status: b.status === 'ACCEPTED' ? 'ACCEPTED' : b.status === 'WITHDRAWN' ? 'WITHDRAWN' : b.status === 'ACTIVE' ? 'ACTIVE' : 'DECLINED',
+                status:
+                  b.status === 'ACCEPTED'
+                    ? 'ACCEPTED'
+                    : b.status === 'WITHDRAWN'
+                      ? 'WITHDRAWN'
+                      : b.status === 'ACTIVE'
+                        ? 'ACTIVE'
+                        : 'DECLINED',
                 counter: b.counter
                   ? {
                       id: b.counter.id,
@@ -213,7 +221,8 @@ export function RideCustomBids({
     e.preventDefault();
     const dest = DESTINATIONS.find((d) => d.slug === destSlug) ?? DESTINATIONS[0];
     const budgetNum = Number(budgetBdt);
-    const budgetMinor = Number.isFinite(budgetNum) && budgetNum > 0 ? Math.round(budgetNum * 100) : undefined;
+    const budgetMinor =
+      Number.isFinite(budgetNum) && budgetNum > 0 ? Math.round(budgetNum * 100) : undefined;
 
     try {
       const apiCreated = await createRideRequest({
@@ -437,9 +446,7 @@ export function RideCustomBids({
         // Fallback to local state
       }
     }
-    setJobs((prev) =>
-      prev.map((j) => (j.id === jobId ? { ...j, status: 'SETTLED' } : j)),
-    );
+    setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, status: 'SETTLED' } : j)));
   };
 
   return (
@@ -457,7 +464,8 @@ export function RideCustomBids({
             </div>
             <h2 className="text-lg font-bold text-fg">Post a custom vehicle request</h2>
             <p className="text-xs leading-relaxed text-muted">
-              Need a Hiace for a family day out, a bike for 3 days, or a Chander Gari convoy? Verified local operators send sealed fares.
+              Need a Hiace for a family day out, a bike for 3 days, or a Chander Gari convoy?
+              Verified local operators send sealed fares.
             </p>
           </div>
 
@@ -618,9 +626,7 @@ export function RideCustomBids({
               <Send className="size-4" aria-hidden />
               Post Request for Sealed Bids
             </Button>
-            {attachedRoute ? (
-              <AttachedRouteBadge route={attachedRoute} />
-            ) : null}
+            {attachedRoute ? <AttachedRouteBadge route={attachedRoute} /> : null}
           </form>
         </Card>
       </div>
@@ -754,25 +760,20 @@ export function RideCustomBids({
                         <Users className="size-3.5 text-primary/80" aria-hidden />
                         {req.passengerCount} pax · {PRICE_UNIT_LABELS[req.priceUnit]}
                       </span>
-                      {req.budgetMinor && (
-                        <span>Target: {formatBdtMinor(req.budgetMinor)}</span>
-                      )}
+                      {req.budgetMinor && <span>Target: {formatBdtMinor(req.budgetMinor)}</span>}
                     </div>
-                    {req.notes && (
-                      <p className="pt-1 text-xs text-muted">{req.notes}</p>
-                    )}
+                    {req.notes && <p className="pt-1 text-xs text-muted">{req.notes}</p>}
                     {req.tourRoute ? <AttachedRouteBadge route={req.tourRoute} /> : null}
                   </div>
-                  <span className="text-xs font-medium text-muted">
-                    {req.bidsCloseLabel}
-                  </span>
+                  <span className="text-xs font-medium text-muted">{req.bidsCloseLabel}</span>
                 </div>
 
                 {/* Sealed Bids list */}
                 {req.bids.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-line bg-surface-alt/40 p-4 text-center text-xs text-muted">
-                    Waiting for verified {req.destinationName} operators to submit sealed bids. Switch to{' '}
-                    <span className="font-semibold text-fg">/provider/rides</span> to simulate an operator bid.
+                    Waiting for verified {req.destinationName} operators to submit sealed bids.
+                    Switch to <span className="font-semibold text-fg">/provider/rides</span> to
+                    simulate an operator bid.
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -788,9 +789,7 @@ export function RideCustomBids({
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div className="space-y-0.5">
                               <div className="flex items-center gap-2">
-                                <p className="text-sm font-bold text-fg">
-                                  {bid.providerName}
-                                </p>
+                                <p className="text-sm font-bold text-fg">{bid.providerName}</p>
                                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-warn">
                                   <Star className="size-3 fill-current" aria-hidden />
                                   {bid.providerRating.toFixed(1)}
@@ -800,8 +799,7 @@ export function RideCustomBids({
                                 </span>
                               </div>
                               <p className="text-xs font-medium text-fg">
-                                {bid.vehicleLabel} ·{' '}
-                                {bid.withDriver ? 'With driver' : 'Self-drive'}
+                                {bid.vehicleLabel} · {bid.withDriver ? 'With driver' : 'Self-drive'}
                               </p>
                               <p className="text-xs text-muted">{bid.message}</p>
                             </div>
@@ -823,8 +821,10 @@ export function RideCustomBids({
                             <div className="flex items-center justify-between rounded-xl bg-primary-soft/60 px-3 py-2 text-xs">
                               <span className="flex items-center gap-1.5 text-fg">
                                 <MessageSquare className="size-3.5 text-primary" aria-hidden />
-                                Counter-offer: <strong>{formatBdtMinor(bid.counter.proposedTotalMinor)}</strong> —{' '}
-                                {bid.counter.message}
+                                Counter-offer:{' '}
+                                <strong>
+                                  {formatBdtMinor(bid.counter.proposedTotalMinor)}
+                                </strong> — {bid.counter.message}
                               </span>
                               <StatusBadge tone="warn" label={bid.counter.status} />
                             </div>
@@ -833,10 +833,7 @@ export function RideCustomBids({
                           {req.status === 'OPEN' && bid.status === 'ACTIVE' && (
                             <div className="space-y-2.5 pt-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <Button
-                                  size="sm"
-                                  onClick={() => handleAcceptBid(req, bid)}
-                                >
+                                <Button size="sm" onClick={() => handleAcceptBid(req, bid)}>
                                   Accept &amp; Pay 20% Deposit ({formatBdtMinor(deposit)})
                                 </Button>
                                 {!bid.counter && (
@@ -871,10 +868,7 @@ export function RideCustomBids({
                                     placeholder="Optional note to operator"
                                     aria-label="Counter offer message"
                                   />
-                                  <Button
-                                    size="sm"
-                                    onClick={() => handleSendCounter(req.id, bid)}
-                                  >
+                                  <Button size="sm" onClick={() => handleSendCounter(req.id, bid)}>
                                     Send Counter
                                   </Button>
                                 </div>

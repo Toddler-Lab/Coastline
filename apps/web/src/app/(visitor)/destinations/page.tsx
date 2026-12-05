@@ -6,7 +6,8 @@ import { PageHeader } from '@/components/patterns/spot-hub-sections';
 
 export const metadata: Metadata = {
   title: 'Destinations of Bangladesh | Coastline',
-  description: 'Explore the 5 premier tourism territories of Bangladesh: Cox’s Bazar, Sylhet, Rangamati, Bandarban, and Sundarbans.',
+  description:
+    'Explore the 5 premier tourism territories of Bangladesh: Cox’s Bazar, Sylhet, Rangamati, Bandarban, and Sundarbans.',
 };
 
 export default function DestinationsPage() {
@@ -20,7 +21,8 @@ export default function DestinationsPage() {
 
       <div className="mt-6 grid gap-8 lg:grid-cols-2">
         {DRONE_DESTINATIONS.map((dest, idx) => {
-          const isFullWidth = idx === DRONE_DESTINATIONS.length - 1 && DRONE_DESTINATIONS.length % 2 === 1;
+          const isFullWidth =
+            idx === DRONE_DESTINATIONS.length - 1 && DRONE_DESTINATIONS.length % 2 === 1;
           return (
             <div
               key={dest.id}
@@ -100,9 +102,7 @@ export default function DestinationsPage() {
                 </div>
 
                 <div className="mt-auto flex items-center justify-between gap-4 border-t border-line pt-4 mt-6">
-                  <span className="text-xs text-muted">
-                    Full region guide & bookings
-                  </span>
+                  <span className="text-xs text-muted">Full region guide & bookings</span>
                   <Link
                     href={`/d/${dest.id}`}
                     className="inline-flex flex-none items-center gap-2 rounded-xl bg-action-bg px-4 py-2.5 text-xs font-bold text-action-fg shadow-md transition-all hover:bg-[#148f85]"

@@ -97,7 +97,8 @@ export const ACTIVITIES_CATALOG: ActivityItem[] = [
     spotName: 'Laboni Beach',
     category: 'rides',
     bookingMode: 'DEPARTURE',
-    summary: '80 km coastal highway run from Laboni through Himchhari cliffs to Inani coral stones.',
+    summary:
+      '80 km coastal highway run from Laboni through Himchhari cliffs to Inani coral stones.',
     description:
       'Ride an open-top coastal 4x4 along the scenic Marine Drive with stops at Himchhari viewpoint, Patuartek, and Inani coral rocks during golden hour.',
     priceMinor: 180000,
@@ -229,7 +230,13 @@ export const ACTIVITIES_CATALOG: ActivityItem[] = [
     slots: [
       { id: 'h-0800', time: '08:00', label: '08:00 AM – 12:00 PM · Morning', remaining: 40 },
       { id: 'h-1200', time: '12:00', label: '12:00 PM – 04:00 PM · Afternoon', remaining: 35 },
-      { id: 'h-1600', time: '16:00', label: '04:00 PM – 05:30 PM · Golden Hour', remaining: 18, popular: true },
+      {
+        id: 'h-1600',
+        time: '16:00',
+        label: '04:00 PM – 05:30 PM · Golden Hour',
+        remaining: 18,
+        popular: true,
+      },
     ],
   },
   {
@@ -264,7 +271,13 @@ export const ACTIVITIES_CATALOG: ActivityItem[] = [
     ],
     included: ['Kayak & paddle', 'Life vest', 'Waterproof pouch', 'Guide'],
     slots: [
-      { id: 'i-0830', time: '08:30', label: '08:30 AM · Low Tide Clear', remaining: 6, popular: true },
+      {
+        id: 'i-0830',
+        time: '08:30',
+        label: '08:30 AM · Low Tide Clear',
+        remaining: 6,
+        popular: true,
+      },
       { id: 'i-1500', time: '15:00', label: '03:00 PM · Afternoon', remaining: 4 },
     ],
   },
@@ -289,7 +302,10 @@ export const ACTIVITIES_CATALOG: ActivityItem[] = [
     rating: 4.9,
     reviewsCount: 184,
     image: '/media/places/sylhet_ratargul_boats.webp',
-    gallery: ['/media/places/sylhet_ratargul_boats.webp', '/media/places/sylhet_ratargul_aerial.webp'],
+    gallery: [
+      '/media/places/sylhet_ratargul_boats.webp',
+      '/media/places/sylhet_ratargul_aerial.webp',
+    ],
     providerName: 'Ratargul Boatmen Guild',
     cancellationText: 'Free cancellation up to 6 hours before departure.',
     safetyNote: 'No engine boats inside the swamp; keep voices low to spot kingfishers & monkeys.',
@@ -300,7 +316,13 @@ export const ACTIVITIES_CATALOG: ActivityItem[] = [
     ],
     included: ['Private boat & oarsman', 'Life jackets', 'Watchtower stop'],
     slots: [
-      { id: 'r-0800', time: '08:00', label: '08:00 AM · Mist & Birds', remaining: 8, popular: true },
+      {
+        id: 'r-0800',
+        time: '08:00',
+        label: '08:00 AM · Mist & Birds',
+        remaining: 8,
+        popular: true,
+      },
       { id: 'r-1030', time: '10:30', label: '10:30 AM · Morning', remaining: 10 },
       { id: 'r-1430', time: '14:30', label: '02:30 PM · Afternoon', remaining: 6 },
     ],
@@ -362,7 +384,10 @@ export const ACTIVITIES_CATALOG: ActivityItem[] = [
     rating: 4.9,
     reviewsCount: 115,
     image: '/media/places/rangamati_kaptai_lake.webp',
-    gallery: ['/media/places/rangamati_kaptai_lake.webp', '/media/places/rangamati_hanging_bridge.webp'],
+    gallery: [
+      '/media/places/rangamati_kaptai_lake.webp',
+      '/media/places/rangamati_hanging_bridge.webp',
+    ],
     providerName: 'Kaptai Lake Cruisers',
     cancellationText: 'Free cancellation up to 12 hours before departure.',
     safetyNote: 'Life jackets stored under every bench; shaded canopy protects from midday sun.',
@@ -373,7 +398,13 @@ export const ACTIVITIES_CATALOG: ActivityItem[] = [
     ],
     included: ['4-hour lake cruise', 'Life jacket', 'Ghat boarding'],
     slots: [
-      { id: 'kp-0900', time: '09:00', label: '09:00 AM · Morning Departure', remaining: 7, popular: true },
+      {
+        id: 'kp-0900',
+        time: '09:00',
+        label: '09:00 AM · Morning Departure',
+        remaining: 7,
+        popular: true,
+      },
       { id: 'kp-1330', time: '13:30', label: '01:30 PM · Afternoon Cruise', remaining: 9 },
     ],
   },
@@ -409,7 +440,13 @@ export const ACTIVITIES_CATALOG: ActivityItem[] = [
     ],
     included: ['4x4 Chander Gari seat', 'Hill permit coordination', 'Driver'],
     slots: [
-      { id: 'sj-0600', time: '06:00', label: '06:00 AM · Morning Convoy', remaining: 4, popular: true },
+      {
+        id: 'sj-0600',
+        time: '06:00',
+        label: '06:00 AM · Morning Convoy',
+        remaining: 4,
+        popular: true,
+      },
       { id: 'sj-1030', time: '10:30', label: '10:30 AM · Midday Convoy', remaining: 6 },
     ],
   },

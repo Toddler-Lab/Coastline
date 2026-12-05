@@ -12,13 +12,7 @@ import {
   type RegionMapZone,
 } from '@/lib/scenic-places-data';
 
-const DEFAULT_SEEDED = new Set([
-  'coxs-bazar',
-  'sylhet',
-  'rangamati',
-  'bandarban',
-  'sundarbans',
-]);
+const DEFAULT_SEEDED = new Set(['coxs-bazar', 'sylhet', 'rangamati', 'bandarban', 'sundarbans']);
 
 const KIND_LABELS: Record<string, { en: string; bn: string }> = {
   SEA: { en: 'Coast & Sea', bn: 'সমুদ্র ও উপকূল' },
@@ -301,7 +295,10 @@ export function BangladeshMapSection({
                   </span>
                   <h3>
                     {d.name}{' '}
-                    <span className="bn" style={{ fontWeight: 500, opacity: 0.85, fontSize: '0.7em' }}>
+                    <span
+                      className="bn"
+                      style={{ fontWeight: 500, opacity: 0.85, fontSize: '0.7em' }}
+                    >
                       {d.bn}
                     </span>
                   </h3>
@@ -317,7 +314,10 @@ export function BangladeshMapSection({
                         key={s.id}
                         style={
                           hoveredSpotId === s.id
-                            ? { borderColor: currentZone.color, background: 'rgba(255,255,255,0.3)' }
+                            ? {
+                                borderColor: currentZone.color,
+                                background: 'rgba(255,255,255,0.3)',
+                              }
                             : {}
                         }
                       >

@@ -131,10 +131,7 @@ export function ProviderRequestsBoard() {
     }
   }
 
-  async function handleJobAction(
-    action: () => Promise<PhotoJobDto>,
-    successMsg: string,
-  ) {
+  async function handleJobAction(action: () => Promise<PhotoJobDto>, successMsg: string) {
     setError(null);
     setNotice(null);
     try {
@@ -330,7 +327,9 @@ export function ProviderRequestsBoard() {
                             <div className="mt-2 flex gap-2">
                               <Button
                                 size="sm"
-                                onClick={() => handleCounterDecision(req.myBid!.counter!.id, 'accept')}
+                                onClick={() =>
+                                  handleCounterDecision(req.myBid!.counter!.id, 'accept')
+                                }
                               >
                                 <Check className="mr-1 h-3.5 w-3.5" />
                                 Accept counter
@@ -365,7 +364,10 @@ export function ProviderRequestsBoard() {
                             <option value="PER_HOUR">Per hour</option>
                           </Select>
                         </Field>
-                        <Field label="Unit / package price (Tk)" htmlFor={`bid-price-${req.publicRef}`}>
+                        <Field
+                          label="Unit / package price (Tk)"
+                          htmlFor={`bid-price-${req.publicRef}`}
+                        >
                           <Input
                             id={`bid-price-${req.publicRef}`}
                             type="number"
@@ -385,7 +387,10 @@ export function ProviderRequestsBoard() {
                             required
                           />
                         </Field>
-                        <Field label="Extra photo price (Tk)" htmlFor={`bid-extra-${req.publicRef}`}>
+                        <Field
+                          label="Extra photo price (Tk)"
+                          htmlFor={`bid-extra-${req.publicRef}`}
+                        >
                           <Input
                             id={`bid-extra-${req.publicRef}`}
                             type="number"
@@ -552,7 +557,10 @@ export function ProviderRequestsBoard() {
                         onSubmit={(e) => handleDeliverSubmit(e, job.publicRef)}
                         className="mt-4 grid gap-3 rounded-xl border border-line bg-surface-subtle p-4 sm:grid-cols-2"
                       >
-                        <Field label="Delivered photo count" htmlFor={`deliver-count-${job.publicRef}`}>
+                        <Field
+                          label="Delivered photo count"
+                          htmlFor={`deliver-count-${job.publicRef}`}
+                        >
                           <Input
                             id={`deliver-count-${job.publicRef}`}
                             type="number"

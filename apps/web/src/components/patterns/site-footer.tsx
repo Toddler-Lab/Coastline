@@ -11,7 +11,10 @@ export function SiteFooter() {
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5">
           {/* Brand & Purpose */}
           <div className="lg:col-span-2">
-            <Link href="/" className="inline-flex items-center gap-2.5 text-lg font-extrabold text-fg">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2.5 text-lg font-extrabold text-fg"
+            >
               <LogoMark className="size-7" />
               <span>Coastline</span>
               <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
@@ -19,7 +22,8 @@ export function SiteFooter() {
               </span>
             </Link>
             <p className="mt-3 max-w-sm text-xs leading-relaxed text-muted">
-              Next-generation tourism platform connecting travelers with beach sunbeds, heritage stays, local cuisine, and local guides across Bangladesh.
+              Next-generation tourism platform connecting travelers with beach sunbeds, heritage
+              stays, local cuisine, and local guides across Bangladesh.
             </p>
             <div className="mt-4 flex items-center gap-2 text-xs text-muted">
               <span>Independent platform · Commission on bookings · Sandbox payments</span>
@@ -96,7 +100,10 @@ export function SiteFooter() {
                 <p className="text-xs text-muted">Coastline does not dispatch police or rescue.</p>
               </li>
               <li>
-                <a href="tel:999" className="font-semibold text-danger hover:underline flex items-center gap-1.5">
+                <a
+                  href="tel:999"
+                  className="font-semibold text-danger hover:underline flex items-center gap-1.5"
+                >
                   <Phone className="size-3.5" /> 999 National Emergency
                 </a>
               </li>
@@ -122,9 +129,15 @@ export function SiteFooter() {
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-line/60 pt-6 text-xs text-muted sm:flex-row">
           <p>© 2026 Coastline Bangladesh. All rights reserved.</p>
           <div className="flex gap-4">
-            <Link href="/terms" className="hover:text-fg">Terms</Link>
-            <Link href="/privacy" className="hover:text-fg">Privacy</Link>
-            <Link href="/about" className="hover:text-fg">About Coastline</Link>
+            <Link href="/terms" className="hover:text-fg">
+              Terms
+            </Link>
+            <Link href="/privacy" className="hover:text-fg">
+              Privacy
+            </Link>
+            <Link href="/about" className="hover:text-fg">
+              About Coastline
+            </Link>
           </div>
         </div>
       </div>
