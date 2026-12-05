@@ -188,6 +188,14 @@ describeDb('admin finance: commission rules and ledger (WP-10)', () => {
 
       const entry = page1.items[0]!;
       expect(entry.sourceType).toBe('PAYMENT_CHARGE');
+      // Finance views show the gateway that recorded each payment.
+      expect(entry.payment).toMatchObject({
+        id: entry.sourceId,
+        type: 'CHARGE',
+        provider: 'SANDBOX',
+        method: 'CARD',
+      });
+      expect(entry.payment!.externalRef).toMatch(/^SBX-BK-/);
       const debit = entry.lines.reduce((sum, line) => sum + line.debitMinor, 0);
       const credit = entry.lines.reduce((sum, line) => sum + line.creditMinor, 0);
       expect(debit).toBe(credit);

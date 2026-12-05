@@ -143,6 +143,25 @@ export class FinanceService {
       include: { lines: { include: { provider: PROVIDER_REF }, orderBy: { debitMinor: 'desc' } } },
     });
     const page = rows.slice(0, take);
+    const paymentIds = page
+      .filter((entry) => entry.sourceType.startsWith('PAYMENT_'))
+      .map((entry) => entry.sourceId);
+    const payments = new Map(
+      (
+        await this.prisma.payment.findMany({
+          where: { id: { in: paymentIds } },
+          select: {
+            id: true,
+            type: true,
+            provider: true,
+            method: true,
+            externalRef: true,
+            amountMinor: true,
+            currency: true,
+          },
+        })
+      ).map((payment) => [payment.id, { ...payment, currency: payment.currency.trim() }]),
+    );
     return {
       items: page.map((entry) => ({
         id: entry.id,
@@ -151,6 +170,7 @@ export class FinanceService {
         memo: entry.memo,
         postedAt: entry.postedAt.toISOString(),
         reversesEntryId: entry.reversesEntryId,
+        payment: payments.get(entry.sourceId) ?? null,
         lines: entry.lines.map((line) => ({
           account: line.account,
           provider: providerRef(line.provider),

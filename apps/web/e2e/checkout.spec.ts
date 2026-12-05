@@ -25,11 +25,12 @@ test.describe('Held checkout journey (seeded DB, sandbox gateway)', () => {
     // A few days ahead, so the run does not collide with seeded bookings.
     await page.goto(`/d/coxs-bazar/sunbeds?point=lab&date=${dhakaDayKey(5)}`);
     const freeBed = page.locator('label', { hasText: /free/i }).locator('input[type=checkbox]');
-    await expect(freeBed.first()).toBeEnabled();
+    // The picker enables beds once its time slots load; dev servers compile on first visit.
+    await expect(freeBed.first()).toBeEnabled({ timeout: 20_000 });
     await freeBed.first().check({ force: true });
     await page.getByRole('button', { name: /Confirm & Reserve/ }).click();
 
-    await expect(page).toHaveURL(/\/checkout\//);
+    await expect(page).toHaveURL(/\/checkout\//, { timeout: 20_000 });
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await page.getByRole('button', { name: 'Continue to payment' }).click();
     await page.getByRole('radio', { name: /Nagad/ }).check();

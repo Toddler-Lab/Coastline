@@ -104,7 +104,7 @@ export const WORKSPACE_NAV: Record<StaffWorkspace, NavItem[]> = {
     { href: '/admin/users', label: 'Users & Roles', icon: Users },
     { href: '/admin/settings', label: 'Settings', icon: Settings },
     { href: '/admin/audit', label: 'Audit Log', icon: ScrollText },
-    { href: '/admin/payments', label: 'Payments', icon: Receipt, soon: true },
+    { href: '/admin/payments', label: 'Payments', icon: Receipt },
     { href: '/admin/payouts', label: 'Payouts', icon: Wallet, soon: true },
     { href: '/admin/lost-found', label: 'Lost & found', icon: PackageSearch },
     { href: '/admin/complaints', label: 'Complaints', icon: Flag, soon: true },

@@ -1,14 +1,67 @@
 import type { Metadata } from 'next';
-import { ComingSoon } from '@/components/workspace/staff-page-shell';
+import type {
+  AdminProviderSummaryDto,
+  CommissionRuleDto,
+  LedgerBalanceDto,
+  LedgerPageDto,
+  PlatformSettingDto,
+} from '@coastline/api-contracts';
+import { serverApi } from '@/lib/api';
+import { apiErrorMessage } from '@/lib/places-server';
+import { getViewer } from '@/lib/session';
+import { ErrorState } from '@/components/ui/feedback-states';
+import { AdminPaymentsClient } from '@/components/workspace/admin-payments-client';
+import { StaffPage } from '@/components/workspace/staff-page-shell';
 
 export const metadata: Metadata = { title: 'Payments' };
 
-export default function Page() {
+export default async function AdminPaymentsPage() {
+  const viewer = await getViewer();
+  const get = <T,>(path: string) => serverApi<T>(path, viewer.userId);
+
+  let data: [
+    LedgerBalanceDto[],
+    LedgerPageDto,
+    CommissionRuleDto[],
+    AdminProviderSummaryDto[],
+    PlatformSettingDto[],
+  ];
+  try {
+    data = await Promise.all([
+      get<LedgerBalanceDto[]>('/admin/ledger/balances'),
+      get<LedgerPageDto>('/admin/ledger?limit=20'),
+      get<CommissionRuleDto[]>('/admin/commission-rules'),
+      get<AdminProviderSummaryDto[]>('/admin/providers'),
+      get<PlatformSettingDto[]>('/admin/settings'),
+    ]);
+  } catch (error) {
+    return (
+      <StaffPage title="Payments">
+        <ErrorState message={apiErrorMessage(error)} retryHref="/admin/payments" />
+      </StaffPage>
+    );
+  }
+  const [balances, ledger, rules, providers, settings] = data;
+  const defaultSetting = Number(settings.find((s) => s.key === 'default_commission_bps')?.value);
+
   return (
-    <ComingSoon
+    <StaffPage
       title="Payments"
-      body="Payment records, refunds and commission, with the provider of each payment."
-      workPackage="WP-19"
-    />
+      description="Commission and the double-entry ledger for every charge and refund."
+    >
+      <AdminPaymentsClient
+        balances={balances}
+        ledger={ledger}
+        rules={rules}
+        providers={providers
+          .map((provider) => ({
+            id: provider.id,
+            publicId: provider.publicId,
+            name: provider.name,
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name))}
+        defaultBps={Number.isInteger(defaultSetting) ? defaultSetting : null}
+      />
+    </StaffPage>
   );
 }
