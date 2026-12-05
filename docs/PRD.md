@@ -61,7 +61,7 @@ Each listing has a type and a booking mode. The UI and the booking engine follow
 | Stay | `STAY` | `NIGHTS` | Hotels, resorts, cottages, homestays. Existing hotel engine |
 | Food | `FOOD` | `TIME_SLOT` (table), `ORDER` (to a sunbed) | Existing dining engine |
 | Beach | `SUNBED` | `TIME_SLOT` | Existing sunbed engine and map picker |
-| Move | `RIDE` | `DEPARTURE` or `TIME_SLOT` | Tomtom, CNG, jeep, car with driver, bicycle or scooter hire |
+| Move | `RIDE` | `QUOTE` (request and sealed bids) or fare offer on a listed vehicle | Bike, tomtom/CNG, car, microbus, jeep, with or without driver. Built as a separate rides marketplace; see [rides.md](rides.md) |
 | Water | `BOAT` | `DEPARTURE` or `TIME_SLOT` | Lake boats, speedboats, swamp-forest boats, launches |
 | Do | `TOUR`, `ACTIVITY` | `DEPARTURE` or `TIME_SLOT` | Guided tours, trekking, parasailing, kayaking |
 | Guide | `GUIDE` | `QUOTE` or `TIME_SLOT` | Private local guides |
@@ -121,14 +121,14 @@ Each listing has a type and a booking mode. The UI and the booking engine follow
 - **FR-21 Language and theme.** Bangla and English; light, dark and system theme.
 - **FR-22 Sign-in (last phase).** Phone number with one-time code, email optional, replacing the
   seeded-account switcher (WP-35).
-- **FR-23 Route planner and virtual guide (prototype WP-32–34).** A tourist selects a supported
-  route, chooses available time and interest categories, sees general places and Coastline listings
-  along the route, and creates/reorders a temporary itinerary. Each recommendation shows its type,
-  source, attribution and freshness. Optional server-side AI may rank or explain only retrieved
-  candidate records; deterministic results and a manual planner work with AI disabled. Never invent
-  facts, imply that a general place is a Coastline partner, or show unsupported drive time, opening
-  hours, price, safety/access information. MVP routes are Laboni Beach -> Inani Beach and Rangamati
-  -> Cox's Bazar; fixture geometry is visibly marked as demo.
+- **FR-23 Route planner (WP-32–34).** A tourist picks an origin and destination (preset, Coastline
+  spot, place search or map pin), adds up to ten checkpoints, sees a road route with suggested
+  general places and Coastline listings along it, and can share the route or attach it to a ride.
+  Each suggestion shows its type, source, attribution and freshness. Never invent facts, imply
+  that a general place is a Coastline partner, or show drive time, opening hours, price or
+  safety/access information the sources do not supply; fallback geometry is visibly marked as a
+  preview. *Status:* route builder, stop discovery, sharing and ride attachment are built; the
+  optional AI guide and time-budget scheduling are not.
 
 ## 6. Non-functional requirements
 
@@ -142,11 +142,11 @@ seeds.
 
 - **Sign-in comes last.** Until then a seeded-account switcher selects tourist, provider, desk and
   admin accounts; it is disabled in production.
-- **Tour planner is a prototype.** No database persistence for routes, external place records or
-  visitor itineraries; route definitions are application fixtures, plans remain in browser state.
-  General places may come from a user-triggered OSM-derived lookup when configured, subject to
-  source terms and attribution. AI is off by default; an opt-in free-tier API is for public-data
-  experiments only. Free-tier quota and availability are not a production guarantee.
+- **Tour planner is a prototype.** Routes and stops come from public OpenStreetMap-based services
+  (OSRM, Overpass, Nominatim) with fixture fallback; free public endpoints carry no production
+  guarantee. Only routes a visitor chooses to share are stored. Retention of shared routes, use of
+  public geocoding for search-as-you-type, and the AI guide are open decisions (see
+  [security.md](security.md) section 10.2).
 - **Payments are sandbox.** The sandbox gateway behaves like a live provider and every payment is
   recorded. Enabling a live gateway is a separate, reviewed decision.
 - **Commission** defaults to 10 % for every service type and is configurable.
@@ -162,8 +162,6 @@ See [implementation-plan.md](implementation-plan.md) for phase gates and
 [delivery-plan.md](delivery-plan.md) for release acceptance. Critical outcomes: no inventory
 oversell; immutable booking snapshots; provider isolation; every payment recorded with a balanced
 commission split; photographer bidding is sealed and settles on actual count; lost-and-found claims
-need verification and a recorded handover; complete audit for privileged transitions. Tour planner
-acceptance is specified in implementation-plan WP-32–34 and testing.md: both demo routes work with
-fixtures and no AI/network; external place candidates carry attribution/freshness; invalid or failed
-AI falls back without fabricating facts; visitors can build an editable plan from general places and
-Coastline listings.
+need verification and a recorded handover; complete audit for privileged transitions. The tour
+planner works with every external service off (fixture mode), labels each stop's source and
+freshness, and never presents fallback geometry as a road route.

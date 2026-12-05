@@ -24,19 +24,28 @@ shared types in `packages/api-contracts`
 
 ## 2. Implemented endpoints (on `dev`)
 
+Verified against the NestJS controllers on 2026-12-05. Sections 3–8 describe the full target API;
+where they differ, this table is what runs today.
+
 | Area | Endpoints |
 |---|---|
 | Identity | `GET /session`, `GET /demo/users` |
 | Places | `GET /destinations`, `GET /destinations/{destination}`, `GET /destinations/{destination}/spots/{spot}` |
+| Listings & search | `GET /listings`, `GET /listings/{slugOrId}`, `GET /providers/{publicId}`, `GET /search`, `GET /nearby` |
+| Media | `POST /media` (image upload, rate-limited per user), `GET /media/{id}` |
 | Sunbeds | `GET /beach-points?date=&destination=`, `GET /beach-points/{code}?date=` |
 | Sunbed orders | `POST /orders`, `GET /orders`, `GET /orders/me`, `GET /orders/{ref}`, `POST /orders/{ref}/cancel` |
 | Hotels | `GET /hotels?destination=&spot=`, `GET /hotels/{slug}`, `POST /hotels/bookings` |
 | Dining | `GET /dining/venues?destination=&spot=&kind=&beachPointCode=&reservable=&delivers=`, `GET /dining/venues/{code}`, `GET /dining/venues/{code}/availability?date=`, `POST /dining/reservations`, `GET /dining/reservations/me`, `GET /dining/reservations/{ref}`, `POST /dining/reservations/{ref}/cancel`, `GET /dining/delivery/beds`, `POST /dining/food-orders`, `GET /dining/food-orders/me`, `GET /dining/food-orders/{ref}`, `POST /dining/food-orders/{ref}/cancel` |
+| Offerings (activities, boats, tours, tickets) | `GET /listings/{slugOrId}/availability`, `POST /bookings`, `POST /bookings/{publicRef}/pay`, `POST /bookings/{publicRef}/cancel`, `GET /bookings/me`, `GET /bookings/{publicRef}` |
+| Photographers | `GET /photographers`, `GET /photographers/{publicId}`, `POST /photographers/{publicId}/book`, `POST /quote-requests`, `GET /quote-requests/me`, `GET /quote-requests/{ref}`, `POST /quote-requests/{ref}/cancel`, `POST /bids/{id}/counter`, `POST /bids/{id}/accept`, `GET /photo-jobs/me`, `GET /photo-jobs/{ref}`, `POST /photo-jobs/{ref}/selection\|dispute\|review\|messages` |
+| Rides | `POST /rides/requests`, `GET /rides/requests/me`, `POST /rides/requests/{ref}/cancel`, `POST /rides/bids/{bidId}/counter`, `POST /rides/bids/{bidId}/accept`, `POST /rides/offers`, `GET /rides/offers/me`, `GET /rides/jobs/me`, `POST /rides/jobs/{ref}/attach-route`, `POST /rides/jobs/{ref}/settle` (see [rides.md](rides.md)) |
+| Tour planner | `GET /tour-planner/catalog?destination=`, `GET /tour-planner/presets`, `GET /tour-planner/geocode?q=`, `POST /tour-planner/route`, `POST /tour-planner/routes`, `GET /tour-planner/routes/{shareCode}` (section 4.1) |
 | Checkout & Payments | `POST /checkout/quote`, `GET /payments/methods` |
 | Saved | `GET /saved`, `POST /saved`, `DELETE /saved` |
-| Provider (scoped by `provider_members` & `ProviderServiceType`) | `POST /provider/applications`, `GET /provider/me`, `PATCH /provider/me/{providerId}`, `GET /provider/dashboard`, `GET /provider/bookings`, `POST /provider/bookings/{engine}/{ref}/{check-in\|cancel\|no-show}`, `POST /provider/tickets/validate`, `GET/POST /provider/listings`, `GET/PATCH /provider/listings/{id}`, `POST /provider/listings/{id}/{submit\|archive\|offerings}`, `PATCH /provider/offerings/{id}`, `GET /provider/listings/{id}/slots`, `POST /provider/slots/{id}/block`, `PATCH /provider/room-types/{id}`, `PATCH /provider/hotel-rooms/{id}`, `PATCH /provider/beach-points/{code}`, `PATCH /provider/sunbeds/{id}`, `PATCH /provider/dining-tables/{id}`, plus `DINING`-gated `/provider/today`, `/provider/venues*`, `/provider/menu-items/{id}`, `/provider/reservations*`, `/provider/food-orders*`, `RIDE`-gated `/provider/rides/*`, and `PHOTOGRAPHER`-gated `/provider/photographer/*`, `/provider/requests*`, `/provider/jobs*` |
-| Desk (scoped by `desk_assignments`) | `GET /desk/arrivals`, `POST /desk/lookup` (`BK`/`HTL`/`RS`/`ACT`/`PJ`), `POST /desk/bookings/{ref}/check-in`, `GET/POST /desk/alerts`, `PATCH /desk/alerts/{id}`, `POST /desk/alerts/{id}/deactivate` |
-| Admin (operational console) | `GET /admin/platform-overview`, `GET/POST/PATCH /admin/destinations*`, `POST/PATCH/reorder /admin/spots*`, `POST/PATCH/DELETE /admin/emergency-contacts*`, `GET/POST/PATCH /admin/alerts*`, `GET/POST/PATCH /admin/providers*` (approve/reject/suspend/reactivate/service-types/members), `GET/POST /admin/listings*` & `/admin/listing-revisions/{id}/{approve\|reject}`, `GET /admin/bookings`, `POST /admin/bookings/{engine}/{ref}/{check-in\|cancel\|no-show}`, `POST /admin/jobs/{ref}/resolve-dispute`, `GET/PATCH /admin/users*` & desk assignments, `GET/PATCH /admin/settings`, `GET /admin/audit-events`, plus legacy `/admin/overview`, `/admin/orders*`, `/admin/dining/*` |
+| Provider (scoped by `provider_members` & `ProviderServiceType`) | `POST /provider/applications`, `GET /provider/me`, `PATCH /provider/me/{providerId}`, `GET /provider/dashboard`, `GET /provider/bookings`, `POST /provider/bookings/{engine}/{ref}/{check-in\|cancel\|no-show}`, `POST /provider/tickets/validate`, `GET/POST /provider/listings`, `GET/PATCH /provider/listings/{id}`, `POST /provider/listings/{id}/{submit\|archive\|offerings}`, `PATCH /provider/offerings/{id}`, `GET /provider/listings/{id}/slots`, `POST /provider/slots/{id}/block`, `PATCH /provider/room-types/{id}`, `PATCH /provider/hotel-rooms/{id}`, `PATCH /provider/beach-points/{code}`, `PATCH /provider/sunbeds/{id}`, `PATCH /provider/dining-tables/{id}`; `DINING`-gated `GET /provider/today`, `GET /provider/venues`, `PATCH /provider/venues/{code}`, `PATCH /provider/menu-items/{id}`, `GET /provider/reservations`, `POST /provider/reservations/{ref}/check-in\|cancel`, `GET /provider/food-orders`, `POST /provider/food-orders/{ref}/status`; `RIDE`-gated `GET /provider/rides/requests`, `POST /provider/rides/requests/{ref}/bids`, `POST /provider/rides/bids/{bidId}/withdraw`, `POST /provider/rides/counters/{counterId}/respond`, `GET /provider/rides/offers`, `POST /provider/rides/offers/{ref}/respond`, `GET /provider/rides/jobs`, `POST /provider/rides/jobs/{ref}/start\|complete`; `PHOTOGRAPHER`-gated `GET/PATCH /provider/photographer/profile`, `GET /provider/requests`, `POST /provider/requests/{ref}/bids`, `PATCH /provider/bids/{id}`, `POST /provider/bids/{id}/withdraw`, `POST /provider/counters/{id}/accept\|decline`, `GET /provider/jobs`, `POST /provider/jobs/{ref}/approve\|decline\|start\|deliver` |
+| Desk (scoped by `desk_assignments`) | `GET /desk/destinations`, `GET /desk/arrivals`, `GET /desk/unified-arrivals`, `POST /desk/lookup` (`BK`/`HTL`/`RS`/`ACT`/`PJ`), `POST /desk/bookings/{ref}/check-in`, `GET/POST /desk/alerts`, `POST /desk/alerts/{id}/end` |
+| Admin (operational console) | `GET /admin/platform-overview`; places: `GET/POST /admin/destinations`, `GET /admin/destinations/{idOrSlug}`, `PATCH /admin/destinations/{id}`, `POST /admin/destinations/{id}/spots`, `POST /admin/destinations/{id}/spots/reorder`, `PATCH /admin/spots/{id}`, `POST /admin/destinations/{id}/emergency-contacts`, `PATCH/DELETE /admin/emergency-contacts/{id}`, `GET/POST /admin/alerts`, `POST /admin/alerts/{id}/end`; providers: `GET /admin/providers`, `GET /admin/providers/{id}`, `POST /admin/providers/{id}/decision\|service-types\|members`, `DELETE /admin/providers/{id}/members/{userId}`; listings: `GET /admin/listings`, `GET /admin/listings/{id}`, `POST /admin/listings/{id}/decision`, `GET /admin/revisions`, `POST /admin/revisions/{id}/decision`; bookings: `GET /admin/bookings`, `POST /admin/bookings/{engine}/{ref}/check-in\|cancel`, `POST /admin/jobs/{ref}/resolve-dispute`, `POST /admin/photographers/sweep-timeouts`; platform: `GET /admin/users`, `PATCH /admin/users/{id}/role\|status`, `POST /admin/desk-assignments`, `DELETE /admin/desk-assignments/{id}`, `GET/PATCH /admin/settings`, `GET /admin/audit-events`; legacy: `GET /admin/overview`, `GET /admin/beach-points`, `GET /admin/orders`, `POST /admin/orders/{ref}/cancel\|check-in`, `POST /admin/tickets/validate`, `/admin/dining/*` |
 | Health | `GET /health/live`, `GET /health/ready` |
 
 Planned transition (WP-10): create endpoints will stop accepting `paymentMethod` directly and
@@ -89,87 +98,62 @@ Old `/admin/dining/*` routes stay until the web app no longer uses them.
 | `POST /complaints`, `GET /complaints/me`, `GET /complaints/{ref}`, `POST /complaints/{ref}/reopen` | Complaints |
 | `POST /media` | Upload an image (multipart, purpose required) |
 
-### 4.1 Tour planner and virtual guide (planned WP-32–34)
+### 4.1 Tour planner (WP-32–34, as built)
 
-These public endpoints power a visual route planner, not an open-ended chatbot. They accept only
-server-known route slugs; they do not accept arbitrary coordinates or GPS. External place discovery
-and AI are optional adapters. Route data, Coastline listings and general places are returned with
-provenance so the UI can distinguish them.
+A visual route builder: the visitor picks an origin and a destination (preset, Coastline spot,
+place search or map pin), adds up to ten checkpoints, and gets a road route plus stop suggestions
+along it. There is no chat and no AI guide; the `GuideModel` step from the original design is not
+implemented. All endpoints are `@AllowAnonymous`.
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /tour-planner/routes` | List supported route cards; return only routes enabled by server config |
-| `POST /tour-planner/recommendations` | Discover, filter, rank and optionally reorder stops for one supported route |
+| `GET /tour-planner/catalog?destination=` | Active destinations and up to 150 active spots (with coordinates, category and hub link) for the picker |
+| `GET /tour-planner/presets` | Preset routes: `laboni-to-inani`, `ratargul-to-jaflong`, `rangamati-to-coxs-bazar` |
+| `GET /tour-planner/geocode?q=` | Place search (`q` ≤ 120 chars): Coastline places and fixtures first, then OpenStreetMap Nominatim bounded to Bangladesh when fewer than six local matches |
+| `POST /tour-planner/route` | Compute a route and stop candidates |
+| `POST /tour-planner/routes` | Save a route and return a share code (`RT-XXXXXX`) |
+| `GET /tour-planner/routes/{shareCode}` | Load a shared route (case-insensitive code) |
 
-`GET /tour-planner/routes` response `data[]` fields: `slug`, `start { placeRef, name, nameBn?,
-latitude, longitude }`, `end { ... }`, `journeyScale` (`LOCAL` or `LONG_DISTANCE`), optional
-`transportMode`, `geometry` (GeoJSON LineString), `geometrySource`, `sourceUrl`, `attribution`,
-`isDemoGeometry`, and optional `externalNavigationUrl`. `isDemoGeometry=true` means the line is only
-a visual fixture, not a verified road route. Do not return drive-time or road-distance claims for
-fixture geometry.
+`POST /tour-planner/route` request: `origin` and `destination` (`TourPlacePoint`: `name`,
+optional `nameBn`/`subtitle`/`placeRef`, `latitude`/`longitude` within Bangladesh bounds
+20.3–26.7 N, 88.0–92.8 E, `source` of `COASTLINE`/`OSM`/`FIXTURE`/`MAP_PIN`); optional
+`checkpoints` (≤ 10); optional `categories` (≤ 6 of `FOOD`, `TOURIST_SPOT`, `VIEWPOINT`, `NATURE`,
+`CULTURE`, `FACILITY`); optional `corridorMeters` (integer 200–5000; default 1000 m for spans under
+15 km, 2800 m under 60 km, otherwise 3500 m).
 
-Request for `POST /tour-planner/recommendations`:
+Response `data`: `geometry` (GeoJSON LineString), `geometrySource`, `attribution`,
+`isDemoGeometry`, nullable `distanceMeters`/`durationSeconds`, `candidates[]`
+(`TourStopCandidateDto`: `candidateId`, `kind` `COASTLINE_LISTING`|`GENERAL_PLACE`, `category`,
+coordinates, nullable `description`, `distanceFromRouteMeters`, `routeProgress`,
+`source { name, ref, url, attribution, retrievedAt }`, `freshness`, `listingPublicId`),
+`limitations[]` (plain-language notes when a provider failed or was skipped), and
+`externalNavigationUrl` (a Google Maps directions link; Coastline gives no turn-by-turn guidance).
 
-```json
-{
-  "routeSlug": "laboni-to-inani",
-  "availableMinutes": 240,
-  "interests": ["FOOD", "NATURE"],
-  "partySize": 3,
-  "locale": "EN"
-}
-```
+Behaviour:
 
-Validation: `routeSlug` must be an enabled server route; `availableMinutes` integer 30–1440;
-`interests` optional unique list of at most five values from `FOOD`, `NATURE`, `VIEWPOINT`,
-`ACTIVITY`, `CULTURE`, `REST_STOP`, `FACILITY`, `OTHER`; `partySize` integer 1–20, default 1;
-`locale` is `EN` or `BN`, default from the request locale. Reject unknown fields. Do not accept a
-client-provided provider key, candidate fact, price, distance, source, role, or user coordinates.
+1. **Routing** uses OSRM (`TOUR_PLANNER_OSRM_URL`, default the public demo server) with a 6 s
+   timeout, at most one request per second and a 24-hour in-memory cache. In `fixture` mode, when
+   throttled, or on any failure it returns a straight waypoint line with `isDemoGeometry=true`,
+   null distance/duration and a limitation message. Distance and duration are only ever reported
+   from OSRM output.
+2. **Stop discovery** merges Coastline places first, then OpenStreetMap places from Overpass
+   (`TOUR_PLANNER_OVERPASS_URL`; 8 s timeout, 6-hour cache; skipped in `fixture` mode), then fixture
+   candidates. A failed lookup adds a limitation and keeps the Coastline and fixture results.
+3. **Geocoding** uses Nominatim (`TOUR_PLANNER_NOMINATIM_URL`), 4.5 s timeout, ≥ 1.05 s between
+   requests, 24-hour cache.
+4. **Sharing:** `POST /tour-planner/routes` takes `title` (optional, ≤ 160), `origin`,
+   `destination`, `checkpoints` (≤ 10), `geometry` (2–5000 coordinates), `geometrySource`,
+   `isDemoGeometry` and optional non-negative `distanceMeters`/`durationSeconds`, stores a
+   `tour_routes` row with the current user as creator when there is one, and retries share-code
+   collisions up to three times.
+5. **Rides:** a ride request can carry `tourRouteId`, and a tourist can attach a shared route to an
+   active ride job with `POST /rides/jobs/{ref}/attach-route`; both show the route summary to the
+   operator.
 
-Response `data`: `route` (same route card as above), `guideMode` (`AI` or `TEMPLATE`),
-`limitations[]`, `recommendations[]`. Each recommendation has `candidateId`, `rank`, `reasonCode`
-(`MATCHES_INTEREST`, `ALONG_ROUTE`, `HAS_SOURCE_DETAILS`), `kind`
-(`GENERAL_PLACE` or `COASTLINE_LISTING`), `name`, optional `nameBn`, `category`, coordinates,
-optional plain-text source `description`, nullable `detourMeters`, nullable `visitMinutes`,
-`source { name, ref, url, attribution, licence?, retrievedAt, sourceUpdatedAt? }`, `freshness`
-(`RECENT`, `STALE`, `UNKNOWN`), and optional `listingPublicId`. A `COASTLINE_LISTING` must be an
-active public listing and links to `/l/{listingPublicId}`. General places never have a booking URL.
-Nullable fields remain null when the source has no value. `detourMeters` is null unless calculated
-by a road route provider; distance from a route line alone must not be described as travel distance.
-
-The API performs these steps in order: validate route and preferences; load configured route
-geometry; retrieve candidates from Coastline listings plus the enabled `PlaceDiscoveryProvider`;
-validate coordinates and required provenance; filter to the configured route corridor (default
-`TOUR_PLANNER_CORRIDOR_METERS=5000`); calculate nearest distance to route geometry (`routeOffsetMeters`)
-and cumulative position from the route start (`routePositionMeters`); deduplicate by source-qualified
-ID, or by normalized name + category + coordinates within 25 m; rank deterministically by category
-interest match (if selected), lower route offset, completeness of source fields, earlier route
-position, then stable `candidateId` ascending; keep at most 20 candidates for the optional guide
-call. A final no-AI result contains at most eight candidates ordered by route position (candidate ID
-ascending if route position is unavailable). Coastline listings do not receive an automatic ranking
-boost over general places. Then optionally call `GuideModel` with route slug, available minutes,
-interests, party size, locale, and at most 20 candidate ID/kind/category/route-position/optional-
-visit-duration/`hasSourceDetails` records. Do not send place names, source descriptions, account
-details, exact visitor location or coordinates to the model. Expected model JSON is
-`{ "orderedCandidateIds": ["candidate-id"], "reasons": [{ "candidateId":
-"candidate-id", "reasonCode": "MATCHES_INTEREST|ALONG_ROUTE|HAS_SOURCE_DETAILS" }] }`. The server
-requires 1–8 unique IDs from the supplied set and one reason for every ID, rejects extra fields, and
-generates localized reason text from the reason code. It accepts `MATCHES_INTEREST` only when the supplied
-category matches a requested interest, `ALONG_ROUTE` only when route geometry supports a calculated
-position/offset, and `HAS_SOURCE_DETAILS` only when `hasSourceDetails=true`.
-Any invalid ID, missing/duplicate ID, malformed schema or missing reason invalidates the whole model
-response and returns deterministic results. An ineligible reason code is replaced by the applicable
-deterministic server reason code. The model does not write free-form explanation or candidate facts.
-It cannot invent or edit candidate fields.
-When disabled, timed out, rate limited, or invalid, return deterministic results with
-`guideMode=TEMPLATE`. If all sources fail and no cached/fixture candidates exist, return an empty
-recommendation list with a useful limitation rather than fabricated places.
-
-Responses include source attribution and retrieval/freshness data in both modes. Do not cache
-personal preferences or AI output server-side. Do not log request bodies, prompts, full place
-payloads or provider keys. Public endpoints are rate-limited; see [security.md](security.md)
-section 10. External provider failures are translated to the standard error envelope only when no
-fallback is possible; never expose upstream stack traces or credentials.
+Known gaps against the original specification, tracked in [security.md](security.md) section 10:
+no per-IP rate limit on the planner endpoints; shared-route geometry, distance and duration are
+client-supplied and stored as sent; no AI or template guide; external providers are on by default
+outside tests (`TOUR_PLANNER_PROVIDER_MODE=hybrid`).
 
 ## 5. Provider (`/provider`, scoped by membership)
 
@@ -192,12 +176,12 @@ fallback is possible; never expose upstream stack traces or credentials.
 
 ## 6. Desk (`/desk`, scoped by destination assignment)
 
-`GET /desk/arrivals`, `POST /desk/lookup`, `POST /desk/bookings/{ref}/check-in` *(implemented)*;
-planned: `GET/POST /desk/lost-found`, `GET /desk/lost-found/{ref}`, `POST /desk/lost-found/{ref}/receive`,
+`GET /desk/destinations`, `GET /desk/arrivals`, `GET /desk/unified-arrivals`, `POST /desk/lookup`,
+`POST /desk/bookings/{ref}/check-in`, `GET/POST /desk/alerts`, `POST /desk/alerts/{id}/end`
+*(implemented)*; planned: `GET/POST /desk/lost-found`, `GET /desk/lost-found/{ref}`, `POST /desk/lost-found/{ref}/receive`,
 `POST /desk/matches/{id}/confirm|dismiss`, `GET /desk/claims`, `POST /desk/claims/{ref}/verify|reject`,
 `POST /desk/claims/{ref}/handover`, `POST /desk/lost-found/{ref}/dispose`,
-`GET /desk/complaints`, `POST /desk/complaints/{ref}/acknowledge|note|escalate|resolve`,
-`GET/POST /desk/alerts`, `POST /desk/alerts/{id}/end`.
+`GET /desk/complaints`, `POST /desk/complaints/{ref}/acknowledge|note|escalate|resolve`.
 
 ## 7. Admin (`/admin`)
 

@@ -184,7 +184,7 @@ Suggested order: DL-01 → DL-02 → DL-03 → DL-04 → DL-07 → DL-05 → DL-
 type (`globals.css` + `drone-landing.css`), DL-03 `DroneStage`, DL-04 Explore hero with rail and
 search, DL-05 map and spots rail, DL-06 photographer promo and help, DL-07 destination and spot
 heroes with nested backgrounds, DL-08 fly-through, plus top-level directories (`/destinations`,
-`/stays`, `/dining`, `/sunbeds`) and the `/photographers` UI preview. The EN/BN switch writes a
+`/stays`, `/dining`, `/sunbeds`) and the `/photographers` page (API-backed since 2026-11-29). The EN/BN switch writes a
 cookie and is shared across Hub and nav components.
 
 **Still open:** DL-09 measured quality (axe, Lighthouse, 320 px pass), DL-10 data-model fields for

@@ -9,30 +9,53 @@ This document describes the v2 model. Section 1 summarises what exists on `dev` 
 
 ## 1. What exists on `dev`
 
-Nine applied migrations (`init`, `hotel_bookings`, `dining_foundation`, `hotel_booking_check_in_time`,
-`payments_provider_and_method`, `idempotency_keys`, `beach_point_image`, `places`,
-`workspaces_and_saved`):
+Eighteen applied migrations (as of 2026-12-05). Tables by the migration that created them:
 
-- **Identity & Workspaces:** `users` (`TOURIST`, `PROVIDER`, `DESK`, `ADMIN`), `providers` (without
-  `public_id`, `service_types` or `listings` yet), `provider_members` (`OWNER`, `STAFF`),
-  `desk_assignments`, `saved_items` (`SavedItemType`: `HOTEL`, `VENUE`, `SPOT` with `item_key`).
-- **Places:** `destinations`, `spots`, `emergency_contacts`, `spot_alerts` (without `hero_media_id`
-  yet).
-- **Sunbeds:** `beach_points` (with `spot_id`, `image_url`, `image_alt`, `image_credit`), `sunbeds`,
-  `orders`, `order_items`, `booking_slots` (one row per bed and hour; unique active slot prevents
-  double booking).
-- **Hotels:** `hotels` (with `destination_id`, `spot_id`, `provider_id`, nullable `area`, and legacy
-  `HotelZone` enum still required), `room_types`, `hotel_rooms`, `hotel_bookings`,
-  `hotel_room_nights` (one row per room and night).
-- **Dining:** `dining_venues` (with `destination_id`, `spot_id`, `provider_id`), `menu_categories`,
-  `menu_items`, `dining_tables`, `table_reservations`, `table_slots`, `food_orders`,
-  `food_order_items`.
-- **Money & Platform:** `payments` with `provider = 'SANDBOX'`, `method` (`BKASH`, `NAGAD`, `CARD`
-  nullable), `status` (`SUCCEEDED`, `FAILED`), `type` (`CHARGE`, `REFUND`), exactly one parent;
-  `idempotency_keys`; `audit_events`.
+| Migration | Tables created |
+|---|---|
+| `20261021000000_init` | `users`, `beach_points`, `sunbeds`, `orders`, `order_items`, `booking_slots`, `payments`, `audit_events` |
+| `20261111033718_hotel_bookings` | `hotels`, `room_types`, `hotel_rooms`, `hotel_bookings`, `hotel_room_nights` |
+| `20261111100000_dining_foundation` | `dining_venues`, `menu_categories`, `menu_items`, `dining_tables`, `table_reservations`, `table_slots`, `food_orders`, `food_order_items` |
+| `20261111110000_hotel_booking_check_in_time` | — (column change) |
+| `20261114100000_payments_provider_and_method` | — (`payments.provider`, `payments.method`) |
+| `20261114110000_idempotency_keys` | `idempotency_keys` |
+| `20261114120000_beach_point_image` | — (beach-point image columns) |
+| `20261117120000_places` | `destinations`, `spots`, `emergency_contacts`, `spot_alerts` |
+| `20261117130000_workspaces_and_saved` | `providers`, `provider_members`, `desk_assignments`, `saved_items` |
+| `20261129150354_photography_marketplace` | `photographer_profiles`, `photographer_packages`, `quote_requests`, `bids`, `bid_counters`, `photo_jobs`, `job_previews`, `job_messages` |
+| `20261129150500_photography_constraints` | — (checks and partial unique indexes) |
+| `20261130044101_generic_offering_engine` | `listings`, `listing_media`, `offerings`, `offering_schedules`, `offering_slots`, `bookings`, `booking_lines` |
+| `20261130051500_offering_constraints` | — (checks and partial unique indexes) |
+| `20261201140500_phase_b_schema_and_backfill_prep` | `provider_service_types`, `listing_revisions`, `media`; drops the `HotelZone` enum |
+| `20261201140600_phase_b_listing_backfill_and_search` | — (listing backfill and search indexes) |
+| `20261201221200_add_ride_marketplace` | `ride_quote_requests`, `ride_bids`, `ride_bid_counters`, `ride_vehicle_offers`, `ride_jobs` |
+| `20261202120000_role_portals_and_settings` | `settings`; adds `providers.review_note`, `providers.document_media_ids`, `listings.status_reason`, `beach_points.provider_id` |
+| `20261204205000_tour_planner_routes` | `tour_routes`; adds nullable `tour_route_id` to `ride_quote_requests` and `ride_jobs` |
 
-These engines keep their tables and locking. Remaining v2 WPs attach generic `listings`,
-`offerings`, `commission_rules`, `ledger_entries`/`ledger_lines`, help, and quote tables.
+Notes on what these mean today:
+
+- **Identity & workspaces:** `users` (`TOURIST`, `PROVIDER`, `DESK`, `ADMIN`); `providers` with
+  `public_id`, status, review note and private document media; `provider_members` (`OWNER`,
+  `STAFF`); `provider_service_types` (approved verticals that gate the provider portal);
+  `desk_assignments`; `saved_items`.
+- **Places and listings:** `destinations`, `spots` (with `hero_media_id`), `emergency_contacts`,
+  `spot_alerts`; generic `listings` with `listing_revisions` for material edits and `media`.
+- **Existing engines** keep their own tables and locking: sunbeds (`booking_slots`, one row per bed
+  and hour), hotels (`hotel_room_nights`, one row per room and night; free-text `area` replaces
+  `HotelZone`), dining (`table_slots`, `food_orders`).
+- **Generic offering engine:** `offerings`, `offering_schedules`, `offering_slots`, `bookings`,
+  `booking_lines` for activities, boats, tours and entry tickets.
+- **Marketplaces:** photographers (`quote_requests`, sealed `bids`, one `bid_counters` row per bid,
+  `photo_jobs`) and rides (`ride_quote_requests`, `ride_bids`, `ride_bid_counters`,
+  `ride_vehicle_offers`, `ride_jobs`). See section 5 and [rides.md](rides.md).
+- **Money & platform:** `payments` (`provider = 'SANDBOX'`, `method`, `status`, `type`; exactly one
+  parent, including photo jobs, ride jobs and offering bookings); `idempotency_keys`;
+  `audit_events`; `settings` (key/value JSONB).
+- **Tour planner:** `tour_routes` (shared routes; see section 12).
+
+Not yet on `dev`: `commission_rules`, `ledger_entries`/`ledger_lines`, payouts (WP-10/19);
+lost-and-found and complaints tables (WP-21/22; lost and found is in review on
+`feat/lost-and-found`); conversations, notifications and reviews (WP-24/25).
 
 ## 2. Places
 
@@ -95,6 +118,12 @@ confirms it; expiry releases inventory exactly once.
 | `bid_counters` | `bid_id`, `proposed_unit_price_minor`, `proposed_total_minor`, `message`, `status` (`PENDING`, `ACCEPTED`, `DECLINED`) | One counter per bid |
 | `jobs` | `booking_id` unique, `request_id` nullable, `provider_id`, `price_unit`, `unit_price_minor`, `included_count`, `extra_unit_price_minor`, `delivered_count`, `selected_count`, `final_total_minor`, `delivery_link`, `status` (`SCHEDULED`, `IN_PROGRESS`, `DELIVERED`, `SETTLED`, `DISPUTED`, `CANCELLED`) | Accepted bid or direct package booking becomes a job linked to a booking |
 | `job_previews` | `job_id`, `media_id`, `selected` | Watermarked previews for per-photo selection |
+
+**As built:** the photographer tables shipped as above, with the job table named `photo_jobs`
+(statuses add `PENDING_PAYMENT` and `AWAITING_APPROVAL`). Rides did **not** reuse `quote_requests`:
+the ride fare and vehicle-hire marketplace has its own tables (`ride_quote_requests`, `ride_bids`,
+`ride_bid_counters`, `ride_vehicle_offers`, `ride_jobs`) with enums `VehicleType`, `RidePriceUnit`,
+`RideJobStatus` and `TouristOfferStatus`; see [rides.md](rides.md).
 
 ## 6. Payments, commission, ledger, payouts
 
@@ -161,51 +190,45 @@ sort; PostGIS is optional.
   spots, providers of every type, facilities, alerts, emergency numbers and found items.
 - No secrets, credentials or real personal data in seeds or fixtures.
 
-## 12. Tour planner prototype data (WP-32–34)
+## 12. Tour planner data (WP-32–34, as built on `dev`)
 
-The prototype adds **no Prisma tables and no database migration** for routes, guide prompts, or
-tourist itineraries. This is intentional: only two fixed demo routes are supported, visitor plans
-are temporary, and external place data has source/licence obligations that must be assessed before
-it is persisted. Do not add an admin-managed route/stop CMS as part of this feature.
+The planner shipped on 2026-12-04 as an open route builder rather than the two-route fixture
+prototype originally specified. Its persistent data is one table plus two optional links:
 
-Store the two route definitions as versioned application data in `apps/api` (not as user input):
+| Table / column | Fields | Rules |
+|---|---|---|
+| `tour_routes` | `id`, `share_code` (unique, `RT-XXXXXX`), `creator_id` nullable → `users`, `title`, `origin` JSONB, `destination` JSONB, `checkpoints` JSONB (default `[]`), `geometry` JSONB (GeoJSON LineString), `geometry_source`, `is_demo_geometry`, `distance_meters` nullable, `duration_seconds` nullable, `created_at`, `updated_at` | Written only when a visitor explicitly shares a route (`POST /tour-planner/routes`); anonymous creation allowed; `creator_id` is set when a seeded account is active and is `SET NULL` if the user is removed |
+| `ride_quote_requests.tour_route_id` | nullable UUID → `tour_routes` | A ride request may carry a shared route (`SET NULL` on delete) |
+| `ride_jobs.tour_route_id` | nullable UUID → `tour_routes` | Attached by the tourist (or admin) via `POST /rides/jobs/{ref}/attach-route` while the job is not `SETTLED`/`CANCELLED`; audited as `RIDE_ROUTE_ATTACHED` |
 
-| Route slug | Start | End | Type | Geometry status |
-|---|---|---|---|---|
-| `laboni-to-inani` | Cox's Bazar destination / Laboni Beach spot | Cox's Bazar destination / Inani Beach spot | `LOCAL` | Fixture GeoJSON until a configured route provider supplies road-following geometry |
-| `rangamati-to-coxs-bazar` | Rangamati destination | Cox's Bazar destination | `LONG_DISTANCE` | Fixture GeoJSON until a configured route provider supplies road-following geometry |
+Not persisted: computed routes that are not shared, place candidates and planner preferences.
+Candidates are returned as API DTOs (`TourStopCandidateDto`):
 
-Route config fields: `slug`, `startPlaceRef`, `endPlaceRef`, `journeyScale`, optional supported
-`transportMode`, `geometry` (GeoJSON LineString coordinates in `[longitude, latitude]` order),
-`geometrySource`, `sourceUrl`, `attribution`, `isDemoGeometry`, and optional route-provider
-`externalNavigationUrl`. Do not label straight-line or hand-drawn geometry as a road route. Only
-route-provider output may supply road distance, detour or travel duration. The MVP UI must visibly
-mark fixture geometry and omit unsupported travel-time claims.
-
-Place candidates are normalized API DTOs, not persisted rows:
-
-| Field | Type/rule |
+| Field | Rule |
 |---|---|
-| `candidateId` | Stable source-qualified ID, e.g. `osm:node:123` or `listing:<publicId>`; never generated by the model |
-| `kind` | `GENERAL_PLACE` or `COASTLINE_LISTING` |
-| `name`, `nameBn` | Required non-empty source/listing value; no AI translation stored as source data |
-| `category` | `FOOD`, `NATURE`, `VIEWPOINT`, `ACTIVITY`, `CULTURE`, `REST_STOP`, `FACILITY`, `OTHER` |
-| `latitude`, `longitude` | Valid source coordinates; WGS84 decimal degrees |
-| `routePositionMeters`, `routeOffsetMeters` | API-derived by nearest point on the selected GeoJSON line and cumulative Haversine segment length from its start; used only for route ordering/corridor filtering, never labelled as road detour or travel distance |
-| `description` | Optional short plain text from source/listing; strip markup and cap length |
-| `openingHours`, `priceText`, `visitMinutes` | Optional source values; null when unavailable; never inferred by the model |
-| `sourceName`, `sourceRef`, `sourceUrl`, `attribution`, `licence` | Required provenance for general places; `sourceRef` must preserve upstream object ID |
-| `retrievedAt`, `sourceUpdatedAt` | UTC timestamps; source update may be null |
-| `freshness` | `RECENT`, `STALE`, `UNKNOWN`, calculated by API from configured TTL; not a model judgment |
-| `listingPublicId` | Required only for `COASTLINE_LISTING`; resolve through listings service |
+| `candidateId` | Source-qualified ID (Coastline spot/listing, OSM element or fixture) |
+| `kind` | `COASTLINE_LISTING` or `GENERAL_PLACE` |
+| `category` | `FOOD`, `TOURIST_SPOT`, `VIEWPOINT`, `NATURE`, `CULTURE`, `FACILITY` |
+| `latitude`, `longitude` | WGS84; request coordinates are bounded to Bangladesh |
+| `distanceFromRouteMeters`, `routeProgress` | Derived from the route geometry for corridor filtering and ordering; not a road detour |
+| `description` | Nullable plain text from the source |
+| `source` | `{ name, ref, url, attribution, retrievedAt }` |
+| `freshness` | `RECENT`, `STALE`, `UNKNOWN` |
+| `listingPublicId` | Set only for Coastline listings |
 
-MVP caches normalized external place results in a bounded in-process TTL cache only (default
-`TOUR_PLANNER_PLACE_CACHE_TTL_SECONDS=21600`, maximum 86400). Do not write external records to
-PostgreSQL or log complete provider responses. A process restart may clear cache. Tests use fixtures
-and a controllable clock. If future work persists/imports OSM-derived data, first document ODbL
-attribution/share-alike implications and retention/update behavior, then add a reviewed migration;
-never silently turn an ephemeral prototype lookup into a database import.
+Route endpoints (`TourPlacePoint`) carry `name`, optional `nameBn`/`subtitle`/`placeRef`,
+coordinates and a `source` of `COASTLINE`, `OSM`, `FIXTURE` or `MAP_PIN`. Three presets are
+application data in `apps/api/src/modules/tour-planner/fixtures`: `laboni-to-inani`,
+`ratargul-to-jaflong` and `rangamati-to-coxs-bazar`.
 
-An itinerary is client state: route slug, preference inputs, and ordered candidate IDs. It must be
-reconstructed from the latest API candidate response, not treated as an authoritative record. Do
-not persist it on the server or associate it with a user until a separate product/privacy decision.
+External results are held only in bounded in-process caches (routes and geocoding 24 hours, places
+6 hours); nothing from OSM services is written to PostgreSQL except the geometry and endpoint/
+checkpoint names a visitor chooses to share.
+
+**Open review items** (decisions the original design deferred and the implementation has taken
+implicitly; see [security.md](security.md) section 10):
+
+1. Shared routes are persisted and may be linked to a user. Retention, deletion and whether
+   shared routes should be listable per user need a product/privacy decision.
+2. Shared route geometry and names may be derived from OSM data; ODbL attribution and share-alike
+   implications of storing them have not been documented.
