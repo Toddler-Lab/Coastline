@@ -123,6 +123,6 @@ describe('DroneLandingView', () => {
     expect(container.querySelectorAll('.glass-card').length).toBeGreaterThan(0);
     expect(container.querySelector('section#services')?.className).not.toContain('bg-surface/30');
     expect(container.querySelector('a[href="/activities"]')).not.toBeNull();
-    expect(container.querySelector('a[href="/photographers"]')).not.toBeNull();
+    expect(container.querySelector('a[href="/planner"]')).not.toBeNull();
   });
 });
