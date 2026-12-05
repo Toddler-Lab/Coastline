@@ -1,18 +1,19 @@
 import type {
   CheckoutQuoteLineDto,
+  CreateFoodOrderRequest,
   CreateHotelBookingItem,
   CreateOrderRequest,
-  OrderStatus,
+  CreateReservationRequest,
   PaymentDto,
   PaymentMethod,
   PaymentMethodDto,
 } from './index';
 
 /**
- * Engines on the shared checkout (docs/workflows.md 3 and 6). Tables and food
- * orders join next; until then they keep paying on their create endpoints.
+ * Engines on the shared checkout (docs/workflows.md 3 and 6). A table is paid
+ * by its deposit; a table without one is confirmed at once.
  */
-export const CHECKOUT_KINDS = ['sunbed', 'stay'] as const;
+export const CHECKOUT_KINDS = ['sunbed', 'stay', 'table', 'food'] as const;
 export type CheckoutKind = (typeof CHECKOUT_KINDS)[number];
 
 /** Minutes a checkout holds inventory before it expires unpaid. */
@@ -24,7 +25,15 @@ export const CHECKOUT_HOLD_MINUTES = 10;
  */
 export type CreateCheckoutRequest =
   | { kind: 'sunbed'; request: Omit<CreateOrderRequest, 'paymentMethod'> }
-  | { kind: 'stay'; request: Omit<CreateHotelBookingItem, 'paymentMethod'> };
+  | { kind: 'stay'; request: Omit<CreateHotelBookingItem, 'paymentMethod'> }
+  | { kind: 'table'; request: Omit<CreateReservationRequest, 'paymentMethod'> }
+  | { kind: 'food'; request: Omit<CreateFoodOrderRequest, 'paymentMethod'> };
+
+/**
+ * Where a checkout stands, the same for every engine. CONFIRMED covers every
+ * paid state of the booking (checked in, preparing, delivered...).
+ */
+export type CheckoutStatus = 'PENDING_PAYMENT' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED';
 
 /** The gateway step the client shows after `pay`. */
 export interface CheckoutGatewayDto {
@@ -39,9 +48,10 @@ export interface CheckoutGatewayDto {
 export interface CheckoutDto {
   ref: string;
   kind: CheckoutKind;
-  status: OrderStatus;
+  status: CheckoutStatus;
   title: string;
   lines: CheckoutQuoteLineDto[];
+  /** What is charged: the full total, or a table deposit (0 when none is due). */
   totalMinor: number;
   currency: string;
   /** When an unpaid hold is released; null once paid, cancelled or expired. */

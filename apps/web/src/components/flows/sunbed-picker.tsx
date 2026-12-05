@@ -4,7 +4,16 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import useSWR from 'swr';
-import { Clock, Info, List, MapPin, ShieldCheck, Sparkles, TriangleAlert, Umbrella } from '@/components/ui/icons';
+import {
+  Clock,
+  Info,
+  List,
+  MapPin,
+  ShieldCheck,
+  Sparkles,
+  TriangleAlert,
+  Umbrella,
+} from '@/components/ui/icons';
 import type { BeachPointDetail, BeachPointSummary } from '@coastline/api-contracts';
 import {
   CANCEL_CUTOFF_MINUTES,
@@ -249,7 +258,6 @@ export function SunbedPicker({
         kind: 'sunbed',
         body: {
           items: selectedBeds.map((bed) => ({ sunbedId: bed.id, startsAt: startIso, hours })),
-          paymentMethod: 'MOCK',
         },
       },
     });
@@ -490,9 +498,7 @@ export function SunbedPicker({
                 setNotice(null);
               }}
             >
-              {startIso ? null : (
-                <option value="">{bn ? 'কোনো সময় নেই' : 'No start time'}</option>
-              )}
+              {startIso ? null : <option value="">{bn ? 'কোনো সময় নেই' : 'No start time'}</option>}
               {startOptions.map(({ slot, disabled, why }) => (
                 <option key={slot.startsAt} value={slot.startsAt} disabled={disabled}>
                   {formatIsoTime(slot.startsAt)}
@@ -541,9 +547,7 @@ export function SunbedPicker({
         <Notice
           tone="warn"
           icon={TriangleAlert}
-          title={
-            bn ? 'এই তারিখে আর কোনো স্লট বাকি নেই' : 'No bookable hours left on this date'
-          }
+          title={bn ? 'এই তারিখে আর কোনো স্লট বাকি নেই' : 'No bookable hours left on this date'}
         >
           {bn ? 'উপর থেকে অন্য একটি দিন নির্বাচন করুন।' : 'Pick another day above.'}
         </Notice>
@@ -678,9 +682,8 @@ export function SunbedPicker({
             {selectedBeds.length > 0 && startIso ? (
               <>
                 <p className="tabular text-base font-extrabold text-fg">
-                  {selectedBeds.length}{' '}
-                  {bn ? 'টি বেড' : selectedBeds.length === 1 ? 'bed' : 'beds'} · {hours}{' '}
-                  {bn ? 'ঘণ্টা' : hours === 1 ? 'hr' : 'hrs'} ·{' '}
+                  {selectedBeds.length} {bn ? 'টি বেড' : selectedBeds.length === 1 ? 'bed' : 'beds'}{' '}
+                  · {hours} {bn ? 'ঘণ্টা' : hours === 1 ? 'hr' : 'hrs'} ·{' '}
                   <span className="text-primary">{formatMoney(totalMinor)}</span>
                 </p>
                 <p className="truncate text-xs text-muted">

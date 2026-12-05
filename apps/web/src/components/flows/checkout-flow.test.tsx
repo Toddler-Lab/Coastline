@@ -27,7 +27,11 @@ const DRAFT: CheckoutDraft = {
   backHref: '/sunbeds',
   request: {
     kind: 'sunbed',
-    body: { items: [{ sunbedId: 'bed-1', startsAt: '2099-01-02T04:00:00.000Z', hours: 2 }] },
+    body: {
+      items: [{ sunbedId: 'bed-1', startsAt: '2099-01-02T04:00:00.000Z', hours: 2 }],
+      // Drafts saved before checkout held bookings still carry this.
+      paymentMethod: 'MOCK',
+    } as Extract<CheckoutDraft['request'], { kind: 'sunbed' }>['body'],
   },
 };
 
@@ -127,7 +131,7 @@ describe('CheckoutFlow, held sunbed checkout', () => {
     const hold = calls.find((c) => c.url.endsWith('/checkout'))!;
     expect(JSON.parse(String(hold.init.body))).toEqual({
       kind: 'sunbed',
-      request: DRAFT.request.body,
+      request: { items: [{ sunbedId: 'bed-1', startsAt: '2099-01-02T04:00:00.000Z', hours: 2 }] },
     });
     expect((hold.init.headers as Record<string, string>)['Idempotency-Key']).toBe('checkout-d1');
     const pay = calls.find((c) => c.url.endsWith('/pay'))!;
@@ -211,5 +215,46 @@ describe('CheckoutFlow, held sunbed checkout', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Pay/ }));
     expect(await screen.findByText('Booking not completed')).toBeTruthy();
     expect(screen.getByText(/Your hold ended/)).toBeTruthy();
+  });
+
+  it('confirms a table without a deposit through checkout, with nothing to pay', async () => {
+    const table: CheckoutDraft = {
+      ...DRAFT,
+      service: 'food',
+      title: 'Table for 2',
+      lines: [{ label: 'Table T1', amountMinor: 0 }],
+      totalMinor: 0,
+      request: {
+        kind: 'table',
+        body: { tableId: 't1', startsAt: '2099-01-02T12:00:00.000Z', hours: 2, partySize: 2 },
+      },
+    };
+    sessionStorage.setItem('coastline_checkout_d1', JSON.stringify(table));
+    route = (url) => {
+      if (url.endsWith('/checkout')) {
+        return {
+          status: 201,
+          body: {
+            data: checkout({
+              ref: 'RS-20990102-BBBB',
+              kind: 'table',
+              status: 'CONFIRMED',
+              totalMinor: 0,
+              holdExpiresAt: null,
+            }),
+          },
+        };
+      }
+      throw new Error(`unexpected ${url}`);
+    };
+
+    render(<CheckoutFlow draftId="d1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+
+    expect(await screen.findByText('Booking Confirmed!')).toBeTruthy();
+    expect(screen.getByText('RS-20990102-BBBB')).toBeTruthy();
+    expect(calls.map((c) => c.url)).toEqual(['/api/v1/checkout']);
+    expect(JSON.parse(String(calls[0]!.init.body)).kind).toBe('table');
   });
 });

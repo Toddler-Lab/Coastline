@@ -150,12 +150,16 @@ Decline and never collects card numbers, PINs or one-time codes. A live adapter 
 or SSLCommerz integration) is a separate, reviewed change. Every payment-creating call needs an
 `Idempotency-Key`; a retry returns the first result.
 
-### 6.1.1 Held checkout as built (sunbeds and stays)
+### 6.1.1 Held checkout as built (sunbeds, stays, tables, food orders)
 
 1. `POST /checkout` validates the engine's create request, prices it from the database and creates
    the order in `PENDING_PAYMENT` with `hold_expires_at` 10 minutes ahead. Beds or room nights are
    taken exactly as for a paid booking (the same unique active-slot rows decide races). Nothing is
    charged, no ticket exists, and the hold appears in no tourist, provider, desk or admin list.
+   A table holds its table-hours and charges only its deposit; a table without a deposit is
+   confirmed at once. A held food order is invisible to the kitchen; payment moves it to `PLACED`
+   and stamps `placed_at`, so the kitchen queue orders it by payment time. The kitchen cannot set
+   or leave the checkout states.
 2. `POST /checkout/{ref}/pay` locks the order, refuses a hold that ended (409), and opens one
    `PENDING` charge through the port (`startCharge`). Paying again with the same method resumes
    that charge; another method marks it `FAILED` and opens a new one. A partial unique index allows
@@ -165,7 +169,9 @@ or SSLCommerz integration) is a separate, reviewed change. Every payment-creatin
    `order.paid`). Approval after the hold ended marks the charge `FAILED` and answers 409: nothing
    is taken. Decline marks it `FAILED` and keeps the hold, so the tourist can pay again.
 4. A job sweeps every minute: each due hold moves to `EXPIRED` by a conditional update, releases
-   its beds and room nights, fails any open charge, and records `order.expired`.
+   its beds, room nights or table-hours, fails any open charge, and records `order.expired`,
+   `reservation.expired` or `food_order.expired`. Each engine implements the same small interface
+   (`checkout-engines.ts`): find, lock, confirm, due holds, expire.
 
 The sandbox gateway screen is the web checkout's gateway step; its Approve and Decline call
 `/payments/sandbox/{externalRef}/approve|decline`, which answer 404 under any other adapter.

@@ -30,17 +30,21 @@ export const VENUE_KIND_LABELS: Record<DiningVenueKind, string> = {
 };
 
 export const RESERVATION_STATUS_LABELS: Record<ReservationStatus, string> = {
+  PENDING_PAYMENT: 'Awaiting deposit',
   CONFIRMED: 'Confirmed',
   CHECKED_IN: 'Checked in',
   CANCELLED: 'Cancelled',
+  EXPIRED: 'Expired unpaid',
 };
 
 export const FOOD_ORDER_STATUS_LABELS: Record<FoodOrderStatus, string> = {
+  PENDING_PAYMENT: 'Awaiting payment',
   PLACED: 'Placed',
   PREPARING: 'Preparing',
   READY: 'Ready',
   DELIVERED: 'Delivered',
   CANCELLED: 'Cancelled',
+  EXPIRED: 'Expired unpaid',
 };
 
 /** Verb shown on the kitchen's "advance" button for each target status. */

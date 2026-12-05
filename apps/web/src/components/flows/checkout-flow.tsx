@@ -19,10 +19,8 @@ import {
   answerSandbox,
   clearDraft,
   holdDraft,
-  isHeldKind,
   loadDraft,
   payHeld,
-  placeDraft,
   placedFromCheckout,
   type CheckoutDraft,
   type PaymentMethodId,
@@ -95,20 +93,27 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
   const stepIndex =
     phase === 'review' ? 0 : phase === 'contact' ? 1 : phase === 'done' ? steps.length - 1 : 2;
 
-  const heldFlow = draft ? isHeldKind(draft.request.kind) : false;
-
   function finish(result: PlacedBooking) {
     if (draft) clearDraft(draft.id);
     setPlaced(result);
     setPhase('done');
   }
 
+  /** Nothing to pay (a table without a deposit): the hold confirms at once. */
   async function submit() {
     if (!draft) return;
     setSubmitting(true);
     setError(null);
     try {
-      finish(await placeDraft(draft));
+      const checkout = await holdDraft(draft);
+      setHeld(checkout);
+      if (checkout.status === 'CONFIRMED') {
+        finish(placedFromCheckout(checkout));
+      } else {
+        // The server asks for a payment after all (a deposit was added).
+        setPriceChanged(true);
+        setPhase('pay');
+      }
     } catch (caught) {
       setError(errorText(caught));
       setPhase(free ? 'contact' : 'pay');
@@ -117,7 +122,7 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
     }
   }
 
-  /** Sunbeds and stays: hold once, then open the charge on the gateway. */
+  /** Hold once, then open the charge on the gateway. */
   async function startHeldPayment() {
     if (!draft) return;
     setSubmitting(true);
@@ -253,7 +258,7 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
     />
   );
   const canBook = user?.role === 'TOURIST';
-  const step = heldFlow ? (held?.gateway ?? null) : null;
+  const step = held?.gateway ?? null;
   const methodLabel =
     PAYMENT_METHODS.find((item) => item.id === (step?.method ?? method))?.label ?? method;
   const payMinor = held?.totalMinor ?? draft.totalMinor;
@@ -291,14 +296,8 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
         loading={submitting}
         disabled={!canBook || !online}
         onClick={() => {
-          if (heldFlow) {
-            setPriceChanged(false);
-            void startHeldPayment();
-            return;
-          }
-          setError(null);
-          setDeclined(false);
-          setPhase('gateway');
+          setPriceChanged(false);
+          void startHeldPayment();
         }}
       >
         Pay {formatMoney(payMinor, payCurrency)}
@@ -309,22 +308,11 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
           size="lg"
           variant="secondary"
           disabled={submitting}
-          onClick={() => {
-            if (heldFlow) {
-              void answerGateway('decline');
-              return;
-            }
-            setDeclined(true);
-            setPhase('pay');
-          }}
+          onClick={() => void answerGateway('decline')}
         >
           Decline
         </Button>
-        <Button
-          size="lg"
-          loading={submitting}
-          onClick={() => void (heldFlow ? answerGateway('approve') : submit())}
-        >
+        <Button size="lg" loading={submitting} onClick={() => void answerGateway('approve')}>
           Approve
         </Button>
       </div>

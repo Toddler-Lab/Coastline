@@ -54,12 +54,26 @@ export function isVenueOpen(
 const DELIVERABLE_ITEM_STATUSES = ['RESERVED', 'CHECKED_IN'] as const;
 
 const STATUS_LABELS: Record<FoodOrderStatus, string> = {
+  PENDING_PAYMENT: 'awaiting payment',
   PLACED: 'placed',
   PREPARING: 'being prepared',
   READY: 'ready',
   DELIVERED: 'delivered',
   CANCELLED: 'cancelled',
+  EXPIRED: 'expired unpaid',
 };
+
+/**
+ * Food orders that were actually placed. Checkout holds (PENDING_PAYMENT) and
+ * holds that ran out (EXPIRED) never reach the kitchen or any list.
+ */
+export const PLACED_FOOD_ORDER_STATUSES = [
+  'PLACED',
+  'PREPARING',
+  'READY',
+  'DELIVERED',
+  'CANCELLED',
+] as const;
 
 @Injectable()
 export class FoodOrdersService {
@@ -94,10 +108,15 @@ export class FoodOrdersService {
     return items.map(serializeDeliverableBed);
   }
 
+  /**
+   * Places a food order. With `hold`, it is held PENDING_PAYMENT until
+   * `hold.expiresAt`, unseen by the kitchen, and checkout charges it.
+   */
   async createFoodOrder(
     actor: Actor,
     dto: CreateFoodOrderDto,
     requestId?: string,
+    hold?: { expiresAt: Date },
   ): Promise<FoodOrderDto> {
     this.assertTourist(actor);
     this.validateLines(dto.lines);
@@ -202,7 +221,8 @@ export class FoodOrdersService {
           sunbedCode: bed.sunbedCode,
           beachPointCode: bed.beachPointCode,
           beachPointName: bed.beachPointName,
-          status: 'PLACED',
+          status: hold ? 'PENDING_PAYMENT' : 'PLACED',
+          holdExpiresAt: hold?.expiresAt ?? null,
           subtotalMinor,
           totalMinor,
           currency,
@@ -214,19 +234,21 @@ export class FoodOrdersService {
       });
 
       // A declined charge throws PAYMENT_FAILED and rolls the order back.
-      const charge = await this.payments.charge(tx, {
-        target: { foodOrderId: order.id },
-        amountMinor: totalMinor,
-        currency,
-        method: resolvePaymentMethod(dto.paymentMethod),
-        reference: publicRef,
-      });
-      order.payments.push(charge);
+      if (!hold) {
+        const charge = await this.payments.charge(tx, {
+          target: { foodOrderId: order.id },
+          amountMinor: totalMinor,
+          currency,
+          method: resolvePaymentMethod(dto.paymentMethod),
+          reference: publicRef,
+        });
+        order.payments.push(charge);
+      }
 
       await this.audit.record(
         {
           actorUserId: actor.id,
-          action: AuditActions.FOOD_ORDER_PLACED,
+          action: hold ? AuditActions.FOOD_ORDER_HELD : AuditActions.FOOD_ORDER_PLACED,
           entityType: 'food_order',
           entityId: order.id,
           details: {
@@ -251,7 +273,7 @@ export class FoodOrdersService {
   async listMine(actor: Actor): Promise<FoodOrderListDto> {
     this.assertTourist(actor);
     const orders = await this.prisma.foodOrder.findMany({
-      where: { touristId: actor.id },
+      where: { touristId: actor.id, status: { in: [...PLACED_FOOD_ORDER_STATUSES] } },
       orderBy: { placedAt: 'desc' },
       take: 100,
       include: FOOD_ORDER_INCLUDE,
@@ -299,7 +321,7 @@ export class FoodOrdersService {
   /* Kitchen (ADMIN) -------------------------------------------------------- */
 
   async listForKitchen(query: AdminFoodOrderQueryDto): Promise<AdminFoodOrderDto[]> {
-    const where: Prisma.FoodOrderWhereInput = {};
+    const where: Prisma.FoodOrderWhereInput = { status: { in: [...PLACED_FOOD_ORDER_STATUSES] } };
     if (query.venueCode?.trim()) {
       where.venueCode = query.venueCode.trim().toUpperCase();
     }

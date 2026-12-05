@@ -15,7 +15,11 @@ import { AuditActions } from '../audit/audit.actions';
 import { AuditService } from '../audit/audit.service';
 import { OrdersService, PLACED_ORDER_STATUSES } from '../bookings/orders.service';
 import { TicketService } from '../bookings/ticket.service';
-import { FoodOrdersService } from '../dining/delivery/food-orders.service';
+import {
+  FoodOrdersService,
+  PLACED_FOOD_ORDER_STATUSES,
+} from '../dining/delivery/food-orders.service';
+import { PLACED_RESERVATION_STATUSES } from '../dining/reservations/reservations.service';
 import { ReservationsService } from '../dining/reservations/reservations.service';
 import { PaymentsService } from '../payments/payments.service';
 import type { PortalBookingsQueryDto } from './dto/portals.dto';
@@ -389,6 +393,7 @@ export class PortalBookingsService {
     if (wantEngine('TABLE')) {
       const reservations = await this.prisma.tableReservation.findMany({
         where: {
+          status: { in: [...PLACED_RESERVATION_STATUSES] },
           ...(dayRange ? { startAt: { gte: dayRange.start, lt: dayRange.end } } : {}),
           ...(deskScope !== null ? { venue: { destinationId: { in: deskScope } } } : {}),
           ...(providerScope !== null ? { venue: { providerId: { in: providerScope } } } : {}),
@@ -443,6 +448,7 @@ export class PortalBookingsService {
     if (wantEngine('FOOD') && mode !== 'desk') {
       const food = await this.prisma.foodOrder.findMany({
         where: {
+          status: { in: [...PLACED_FOOD_ORDER_STATUSES] },
           ...(dayRange ? { placedAt: { gte: dayRange.start, lt: dayRange.end } } : {}),
           ...(providerScope !== null ? { venue: { providerId: { in: providerScope } } } : {}),
         },
