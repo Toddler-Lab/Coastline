@@ -234,9 +234,7 @@ export class FinanceService {
         ...(query.type ? { type: query.type } : {}),
         ...(query.method ? { method: query.method } : {}),
         ...(query.from || query.to ? { createdAt } : {}),
-        ...(query.providerId
-          ? { allocations: { some: { providerId: query.providerId } } }
-          : {}),
+        ...(query.providerId ? { allocations: { some: { providerId: query.providerId } } } : {}),
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: take + 1,
@@ -341,10 +339,7 @@ export class FinanceService {
 
     const ledgerLines = await this.prisma.ledgerLine.groupBy({
       by: ['account', 'currency'],
-      where:
-        query.from || query.to
-          ? { entry: { postedAt: createdAt } }
-          : undefined,
+      where: query.from || query.to ? { entry: { postedAt: createdAt } } : undefined,
       _sum: { debitMinor: true, creditMinor: true },
     });
 
@@ -804,8 +799,7 @@ export class FinanceService {
       where: { providerId, account: 'PROVIDER_PAYABLE', currency: 'BDT' },
       _sum: { debitMinor: true, creditMinor: true },
     });
-    const payableMinor =
-      (payableSum._sum.creditMinor ?? 0) - (payableSum._sum.debitMinor ?? 0);
+    const payableMinor = (payableSum._sum.creditMinor ?? 0) - (payableSum._sum.debitMinor ?? 0);
 
     const paidSum = await this.prisma.payout.aggregate({
       where: { providerId, status: 'PAID', currency: 'BDT' },
@@ -831,9 +825,7 @@ export class FinanceService {
     return this.listPayouts({ providerId, status: query.status });
   }
 
-  private async computeRefundableByChargeId(
-    payments: Payment[],
-  ): Promise<Map<string, number>> {
+  private async computeRefundableByChargeId(payments: Payment[]): Promise<Map<string, number>> {
     const charges = payments.filter((p) => p.type === 'CHARGE' && p.status === 'SUCCEEDED');
     const result = new Map<string, number>();
     if (charges.length === 0) return result;
