@@ -7,6 +7,7 @@ import type {
   FinanceSummaryDto,
   LedgerBalanceDto,
   LedgerPageDto,
+  PayoutDto,
 } from '@coastline/api-contracts';
 import { type Payment, Prisma } from '@coastline/db';
 import type { Actor } from '../../common/auth/actor';
@@ -14,14 +15,18 @@ import { conflict, notFound, unprocessable } from '../../common/errors/api-error
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditActions } from '../audit/audit.actions';
 import { AuditService } from '../audit/audit.service';
+import { payoutLines } from '../payments/money-rules';
 import { PaymentsService, targetOf } from '../payments/payments.service';
 import type {
   AdminPaymentsQueryDto,
   AdminRefundPaymentDto,
   CommissionRuleQueryDto,
   CreateCommissionRuleDto,
+  CreatePayoutDto,
   FinanceDateRangeQueryDto,
   LedgerQueryDto,
+  MarkPayoutPaidDto,
+  PayoutsQueryDto,
 } from './dto/finance.dto';
 
 const PROVIDER_REF = { select: { id: true, publicId: true, name: true } } as const;
@@ -440,6 +445,257 @@ export class FinanceService {
       );
     }
     return lines.join('\r\n');
+  }
+
+  async listPayouts(query: PayoutsQueryDto): Promise<PayoutDto[]> {
+    const rows = await this.prisma.payout.findMany({
+      where: {
+        ...(query.providerId ? { providerId: query.providerId } : {}),
+        ...(query.status ? { status: query.status } : {}),
+      },
+      orderBy: [{ createdAt: 'desc' }],
+      include: {
+        provider: PROVIDER_REF,
+        _count: { select: { items: true } },
+      },
+    });
+    return rows.map((row) => this.serializePayout(row));
+  }
+
+  async createPayoutDraft(
+    actor: Actor,
+    dto: CreatePayoutDto,
+    requestId?: string,
+  ): Promise<PayoutDto> {
+    const periodStart = new Date(dto.periodStart);
+    const periodEnd = new Date(dto.periodEnd);
+    if (periodEnd <= periodStart) {
+      throw unprocessable('Payout period end must be after period start.');
+    }
+    const currency = (dto.currency ?? 'BDT').trim().toUpperCase();
+
+    try {
+      const id = await this.prisma.$transaction(async (tx) => {
+        const provider = await tx.provider.findUnique({
+          where: { id: dto.providerId },
+          select: { id: true, payoutMethodLabel: true },
+        });
+        if (!provider) throw notFound('Provider not found.');
+
+        // Lock eligible allocations for this provider to serialize concurrent drafts.
+        const allocations = await tx.paymentAllocation.findMany({
+          where: {
+            providerId: dto.providerId,
+            currency,
+            payoutItem: null,
+            payment: {
+              status: 'SUCCEEDED',
+              createdAt: { gte: periodStart, lt: periodEnd },
+            },
+          },
+          include: {
+            payment: { select: { id: true, type: true, method: true } },
+          },
+        });
+        if (allocations.length === 0) {
+          throw conflict('No payable payments found for this provider and period.');
+        }
+
+        const items = allocations.map((a) => {
+          let amountMinor: number;
+          if (a.payment.type === 'CHARGE' && a.payment.method === 'PAY_AT_VENUE') {
+            amountMinor = -a.commissionMinor;
+          } else if (a.payment.type === 'CHARGE') {
+            amountMinor = a.providerNetMinor;
+          } else {
+            amountMinor = -a.providerNetMinor;
+          }
+          return {
+            paymentId: a.paymentId,
+            paymentAllocationId: a.id,
+            amountMinor,
+          };
+        });
+        const totalMinor = items.reduce((sum, item) => sum + item.amountMinor, 0);
+        if (totalMinor <= 0) {
+          throw conflict('Net payable amount for this period is not positive.');
+        }
+
+        const publicRef = `PO-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+        const payout = await tx.payout.create({
+          data: {
+            publicRef,
+            providerId: dto.providerId,
+            periodStart,
+            periodEnd,
+            amountMinor: totalMinor,
+            currency,
+            status: 'DRAFT',
+            methodLabel: dto.methodLabel ?? provider.payoutMethodLabel ?? null,
+            createdById: actor.id,
+            items: { create: items },
+          },
+        });
+
+        await this.audit.record(
+          {
+            actorUserId: actor.id,
+            action: AuditActions.PAYOUT_DRAFTED,
+            entityType: 'payout',
+            entityId: payout.id,
+            details: {
+              publicRef: payout.publicRef,
+              providerId: dto.providerId,
+              amountMinor: totalMinor,
+              currency,
+              itemCount: items.length,
+            },
+            requestId,
+          },
+          tx,
+        );
+        return payout.id;
+      });
+
+      const created = await this.prisma.payout.findUniqueOrThrow({
+        where: { id },
+        include: {
+          provider: PROVIDER_REF,
+          _count: { select: { items: true } },
+        },
+      });
+      return this.serializePayout(created);
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw conflict('Some payments are already included in another payout.');
+      }
+      throw error;
+    }
+  }
+
+  async approvePayout(actor: Actor, id: string, requestId?: string): Promise<PayoutDto> {
+    await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.payout.updateMany({
+        where: { id, status: 'DRAFT' },
+        data: { status: 'APPROVED', approvedById: actor.id, approvedAt: new Date() },
+      });
+      if (updated.count === 0) {
+        const existing = await tx.payout.findUnique({ where: { id }, select: { status: true } });
+        if (!existing) throw notFound('Payout not found.');
+        throw conflict(`Only DRAFT payouts can be approved (current status: ${existing.status}).`);
+      }
+      await this.audit.record(
+        {
+          actorUserId: actor.id,
+          action: AuditActions.PAYOUT_APPROVED,
+          entityType: 'payout',
+          entityId: id,
+          details: {},
+          requestId,
+        },
+        tx,
+      );
+    });
+
+    const row = await this.prisma.payout.findUniqueOrThrow({
+      where: { id },
+      include: { provider: PROVIDER_REF, _count: { select: { items: true } } },
+    });
+    return this.serializePayout(row);
+  }
+
+  async markPayoutPaid(
+    actor: Actor,
+    id: string,
+    dto: MarkPayoutPaidDto,
+    requestId?: string,
+  ): Promise<PayoutDto> {
+    const reference = dto.reference.trim();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM payouts WHERE id = ${id}::uuid FOR UPDATE`;
+      const payout = await tx.payout.findUnique({ where: { id } });
+      if (!payout) throw notFound('Payout not found.');
+      if (payout.status !== 'APPROVED') {
+        throw conflict(
+          `Only APPROVED payouts can be marked paid (current status: ${payout.status}).`,
+        );
+      }
+
+      const paidAt = new Date();
+      await tx.payout.update({
+        where: { id },
+        data: { status: 'PAID', reference, paidAt, paidById: actor.id },
+      });
+
+      const currency = payout.currency.trim();
+      const lines = payoutLines(payout.amountMinor).map((line) => ({
+        ...line,
+        providerId: line.account === 'PROVIDER_PAYABLE' ? payout.providerId : null,
+        currency,
+      }));
+      if (lines.length > 0) {
+        await tx.ledgerEntry.create({
+          data: {
+            sourceType: 'PAYOUT_PAID',
+            sourceId: payout.id,
+            memo: `Payout ${payout.publicRef} (${reference})`,
+            lines: { create: lines },
+          },
+        });
+      }
+
+      await this.audit.record(
+        {
+          actorUserId: actor.id,
+          action: AuditActions.PAYOUT_MARKED_PAID,
+          entityType: 'payout',
+          entityId: id,
+          details: { publicRef: payout.publicRef, reference, amountMinor: payout.amountMinor },
+          requestId,
+        },
+        tx,
+      );
+    });
+
+    const row = await this.prisma.payout.findUniqueOrThrow({
+      where: { id },
+      include: { provider: PROVIDER_REF, _count: { select: { items: true } } },
+    });
+    return this.serializePayout(row);
+  }
+
+  private serializePayout(row: {
+    id: string;
+    publicRef: string;
+    periodStart: Date;
+    periodEnd: Date;
+    amountMinor: number;
+    currency: string;
+    status: PayoutDto['status'];
+    methodLabel: string | null;
+    reference: string | null;
+    paidAt: Date | null;
+    approvedAt: Date | null;
+    createdAt: Date;
+    provider: { id: string; publicId: string; name: string };
+    _count: { items: number };
+  }): PayoutDto {
+    return {
+      id: row.id,
+      publicRef: row.publicRef,
+      provider: { id: row.provider.id, publicId: row.provider.publicId, name: row.provider.name },
+      periodStart: row.periodStart.toISOString(),
+      periodEnd: row.periodEnd.toISOString(),
+      amountMinor: row.amountMinor,
+      currency: row.currency.trim(),
+      status: row.status,
+      methodLabel: row.methodLabel,
+      reference: row.reference,
+      paidAt: row.paidAt?.toISOString() ?? null,
+      approvedAt: row.approvedAt?.toISOString() ?? null,
+      createdAt: row.createdAt.toISOString(),
+      itemCount: row._count.items,
+    };
   }
 
   private async computeRefundableByChargeId(
