@@ -1,3 +1,4 @@
+import type { Language } from '../i18n';
 import type {
   DiningVenueDetail,
   FoodOrderDto,
@@ -20,18 +21,22 @@ export function isTerminalFoodStatus(status: FoodOrderStatus): boolean {
   return status === 'DELIVERED' || status === 'CANCELLED';
 }
 
-export function foodStatusPresentation(status: FoodOrderStatus): { label: string; tone: Tone } {
+export function foodStatusPresentation(
+  status: FoodOrderStatus,
+  lang: Language = 'en',
+): { label: string; tone: Tone } {
+  const bn = lang === 'bn';
   switch (status) {
     case 'PLACED':
-      return { label: 'Placed', tone: 'info' };
+      return { label: bn ? 'অর্ডার হয়েছে' : 'Placed', tone: 'info' };
     case 'PREPARING':
-      return { label: 'Preparing', tone: 'warn' };
+      return { label: bn ? 'রান্না হচ্ছে' : 'Preparing', tone: 'warn' };
     case 'READY':
-      return { label: 'Ready · on its way', tone: 'warn' };
+      return { label: bn ? 'প্রস্তুত · আসছে' : 'Ready · on its way', tone: 'warn' };
     case 'DELIVERED':
-      return { label: 'Delivered', tone: 'success' };
+      return { label: bn ? 'পৌঁছে গেছে' : 'Delivered', tone: 'success' };
     default:
-      return { label: 'Cancelled', tone: 'danger' };
+      return { label: bn ? 'বাতিল' : 'Cancelled', tone: 'danger' };
   }
 }
 

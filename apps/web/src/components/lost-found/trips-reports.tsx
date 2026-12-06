@@ -3,8 +3,9 @@ import { ChevronRight, Flag, PackageOpen, PackageSearch } from '@/components/ui/
 import { StatusBadge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/display';
 import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
-import { formatDateTime } from '@/lib/format';
-import { CLAIM_STATUS, ITEM_STATUS } from '@/lib/lost-found';
+import { formatDateTime, localizeDigits } from '@/lib/format';
+import { claimStatus, itemStatus } from '@/lib/lost-found';
+import { getI18n } from '@/lib/i18n-server';
 import { loadMyLostFound } from '@/lib/lost-found-server';
 import { loadMyComplaints } from '@/lib/complaints-server';
 import { ComplaintList } from '@/components/complaints/complaint-list';
@@ -40,20 +41,30 @@ function Row({
 
 /** Trips, Reports: the visitor's complaints, lost and found reports and claims with their status. */
 export async function TripsReports({ userId }: { userId: string }) {
+  const { lang, m, t } = await getI18n();
   let mine;
   let complaints;
   try {
     [mine, complaints] = await Promise.all([loadMyLostFound(userId), loadMyComplaints(userId)]);
   } catch (error) {
-    return <ErrorState message={apiErrorMessage(error)} retryHref="/trips?tab=reports" />;
+    return (
+      <ErrorState
+        message={apiErrorMessage(error)}
+        retryHref="/trips?tab=reports"
+        retryLabel={m('common.retry')}
+      />
+    );
   }
   if (mine.items.length === 0 && mine.claims.length === 0 && complaints.length === 0) {
     return (
       <EmptyState
         icon={Flag}
-        title="No reports"
-        body="Complaints, lost-item reports, found items you hand in and your claims appear here with their status."
-        action={{ label: 'Lost and found', href: '/help/lost-found' }}
+        title={t('No reports', 'কোনো রিপোর্ট নেই')}
+        body={t(
+          'Complaints, lost-item reports, found items you hand in and your claims appear here with their status.',
+          'অভিযোগ, হারানো জিনিসের রিপোর্ট, জমা দেওয়া পাওয়া জিনিস ও আপনার দাবি অবস্থাসহ এখানে দেখা যাবে।',
+        )}
+        action={{ label: m('help.lostFound'), href: '/help/lost-found' }}
       />
     );
   }
@@ -62,15 +73,15 @@ export async function TripsReports({ userId }: { userId: string }) {
       {complaints.length > 0 ? (
         <section aria-labelledby="complaints-title" className="space-y-2">
           <h2 id="complaints-title" className="text-title-sm">
-            Complaints
+            {m('complaints.title')}
           </h2>
-          <ComplaintList rows={complaints} compact />
+          <ComplaintList rows={complaints} compact lang={lang} />
         </section>
       ) : null}
       {mine.claims.length > 0 ? (
         <section aria-labelledby="claims-title" className="space-y-2">
           <h2 id="claims-title" className="text-title-sm">
-            Claims
+            {t('Claims', 'দাবি')}
           </h2>
           <ul className="space-y-2">
             {mine.claims.map((claim) => (
@@ -79,8 +90,8 @@ export async function TripsReports({ userId }: { userId: string }) {
                 href={`/help/lost-found/${claim.foundItemRef}`}
                 icon={PackageOpen}
                 title={claim.foundItemTitle}
-                meta={`${claim.ref} · collect ${formatDateTime(claim.pickupAt)}`}
-                badge={CLAIM_STATUS[claim.status]}
+                meta={`${claim.ref} · ${t('collect', 'সংগ্রহ')} ${formatDateTime(claim.pickupAt, lang)}`}
+                badge={claimStatus(claim.status, lang)}
               />
             ))}
           </ul>
@@ -89,7 +100,7 @@ export async function TripsReports({ userId }: { userId: string }) {
       {mine.items.length > 0 ? (
         <section aria-labelledby="lf-reports-title" className="space-y-2">
           <h2 id="lf-reports-title" className="text-title-sm">
-            Lost and found reports
+            {t('Lost and found reports', 'হারানো ও প্রাপ্তির রিপোর্ট')}
           </h2>
           <ul className="space-y-2">
             {mine.items.map((item) => {
@@ -102,12 +113,15 @@ export async function TripsReports({ userId }: { userId: string }) {
                   href={`/help/lost-found/${item.ref}`}
                   icon={item.kind === 'LOST' ? PackageSearch : PackageOpen}
                   title={item.title}
-                  meta={`${item.kind === 'LOST' ? 'Lost' : 'Found'} · ${item.ref}${
+                  meta={`${item.kind === 'LOST' ? t('Lost', 'হারানো') : t('Found', 'পাওয়া')} · ${item.ref}${
                     suggestions > 0
-                      ? ` · ${suggestions} possible ${suggestions === 1 ? 'match' : 'matches'}`
+                      ? ` · ${t(
+                          `${suggestions} possible ${suggestions === 1 ? 'match' : 'matches'}`,
+                          `${localizeDigits(suggestions, lang)}টি সম্ভাব্য মিল`,
+                        )}`
                       : ''
                   }`}
-                  badge={ITEM_STATUS[item.status]}
+                  badge={itemStatus(item.status, lang)}
                 />
               );
             })}

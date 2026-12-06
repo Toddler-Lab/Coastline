@@ -14,6 +14,9 @@ import {
 } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { useUnreadCount } from '@/lib/messaging';
+import { MESSAGES } from '@/lib/i18n';
+import { localizeDigits } from '@/lib/format';
+import { useLanguage } from './language';
 
 export const VISITOR_NAV: Array<{
   href: string;
@@ -25,7 +28,7 @@ export const VISITOR_NAV: Array<{
   {
     href: '/',
     label: 'Explore',
-    labelBn: 'অন্বেষণ',
+    labelBn: MESSAGES['nav.explore'].bn,
     icon: Compass,
     match: (path) =>
       path === '/' ||
@@ -45,28 +48,28 @@ export const VISITOR_NAV: Array<{
   {
     href: '/saved',
     label: 'Saved',
-    labelBn: 'সংরক্ষিত',
+    labelBn: MESSAGES['nav.saved'].bn,
     icon: Heart,
     match: (path) => path.startsWith('/saved'),
   },
   {
     href: '/trips',
     label: 'Trips',
-    labelBn: 'ট্রিপ',
+    labelBn: MESSAGES['nav.trips'].bn,
     icon: CalendarDays,
     match: (path) => path.startsWith('/trips'),
   },
   {
     href: '/inbox',
     label: 'Inbox',
-    labelBn: 'ইনবক্স',
+    labelBn: MESSAGES['nav.inbox'].bn,
     icon: Inbox,
     match: (path) => path.startsWith('/inbox'),
   },
   {
     href: '/profile',
     label: 'Profile',
-    labelBn: 'প্রোফাইল',
+    labelBn: MESSAGES['nav.profile'].bn,
     icon: UserRound,
     match: (path) => path.startsWith('/profile'),
   },
@@ -86,11 +89,12 @@ export function hidesBottomBar(pathname: string): boolean {
 export function BottomBar() {
   const pathname = usePathname();
   const unreadCount = useUnreadCount();
+  const { lang, m } = useLanguage();
   if (hidesBottomBar(pathname)) return null;
 
   return (
     <nav
-      aria-label="Main"
+      aria-label={m('nav.main')}
       className="no-print fixed inset-x-0 bottom-0 z-50 border-t border-[var(--glass-edge)] bg-[var(--glass-chrome-scrolled)] backdrop-blur-2xl backdrop-saturate-180 pb-[env(safe-area-inset-bottom)] shadow-[inset_0_1px_0_var(--glass-rim),0_-8px_28px_rgba(6,20,19,0.12)] lg:hidden"
     >
       <ul className="mx-auto grid h-[var(--bottombar-h)] max-w-xl grid-cols-5">
@@ -116,14 +120,16 @@ export function BottomBar() {
                   <item.icon aria-hidden className="size-5" strokeWidth={active ? 2.2 : 1.75} />
                   {showBadge ? (
                     <span
-                      aria-label={`${unreadCount} unread`}
+                      aria-label={m('nav.unread', { count: unreadCount })}
                       className="absolute right-2 top-0.5 min-w-4 rounded-full bg-action-bg px-1 text-center text-[10px] font-bold leading-4 text-action-fg tabular"
                     >
-                      {unreadCount > 99 ? '99+' : unreadCount}
+                      {localizeDigits(unreadCount > 99 ? '99+' : unreadCount, lang)}
                     </span>
                   ) : null}
                 </span>
-                <span className="text-[11px] leading-tight">{item.label}</span>
+                <span className="text-[11px] leading-tight">
+                  {lang === 'bn' ? item.labelBn : item.label}
+                </span>
               </Link>
             </li>
           );
@@ -135,6 +141,7 @@ export function BottomBar() {
 
 /** Bar at the top while offline; tickets keep working, booking is disabled. */
 export function OfflineBar() {
+  const { m } = useLanguage();
   const [offline, setOffline] = useState(false);
   useEffect(() => {
     const sync = () => setOffline(!navigator.onLine);
@@ -153,7 +160,7 @@ export function OfflineBar() {
       className="sticky top-0 z-[60] flex items-center justify-center gap-2 bg-fg px-4 py-2 text-body-sm text-bg"
     >
       <WifiOff aria-hidden className="size-4" />
-      You are offline. Saved tickets still open; booking needs a connection.
+      {m('nav.offline')}
     </div>
   );
 }
