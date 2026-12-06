@@ -38,6 +38,7 @@ Eighteen applied migrations (as of 2026-12-05). Tables by the migration that cre
 | `20261206110000_dining_checkout_states` | `PENDING_PAYMENT`/`EXPIRED` for reservations and food orders; `hold_expires_at` on both |
 | `20261206110100_dining_checkout_constraints` | Hold checks on reservations and food orders |
 | `20261206120000_complaints` | `complaints`, `complaint_events`, `complaint_media`, `ComplaintCategory`, `ComplaintStatus`, `ComplaintAction`; reopen-once and status/timestamp checks; append-only trigger on `complaint_events` |
+| `20261206130000_inbox_messaging_notifications` | `conversations`, `messages`, `notifications`, `ConversationSubjectType`; partial unique indexes per subject/pair and 2000-char message check |
 
 Notes on what these mean today:
 
@@ -73,8 +74,7 @@ Notes on what these mean today:
 - **Complaints (WP-22):** `complaints`, append-only `complaint_events` and private
   `complaint_media`. See section 7.
 
-Not yet on `dev`: payouts (WP-19); payment `purpose`; conversations, notifications and reviews
-(WP-24/25).
+Not yet on `dev`: payment `purpose`; reviews (WP-25).
 
 ## 2. Places
 

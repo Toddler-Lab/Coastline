@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module';
+import { MessagingModule } from '../messaging/messaging.module';
 import { WorkspacesModule } from '../workspaces/workspaces.module';
 import { ComplaintsCloseJob } from './complaints-close.job';
 import {
@@ -19,7 +20,7 @@ import { LostFoundService } from './lost-found.service';
 
 /** Help: lost and found (WP-21) and complaints (WP-22, desk queue WP-23). */
 @Module({
-  imports: [AuditModule, WorkspacesModule],
+  imports: [AuditModule, WorkspacesModule, MessagingModule],
   controllers: [
     LostFoundController,
     DeskLostFoundController,

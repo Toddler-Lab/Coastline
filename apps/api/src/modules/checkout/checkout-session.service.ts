@@ -10,6 +10,7 @@ import type { Actor } from '../../common/auth/actor';
 import { conflict, forbidden, notFound, validation } from '../../common/errors/api-errors';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { NotificationsService } from '../messaging/notifications.service';
 import { CreateOrderDto } from '../bookings/dto/create-order.dto';
 import { serializePayment } from '../bookings/orders.serializer';
 import { OrdersService } from '../bookings/orders.service';
@@ -55,6 +56,7 @@ export class CheckoutSessionService {
     private readonly food: FoodOrdersService,
     private readonly payments: PaymentsService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /**
@@ -119,7 +121,17 @@ export class CheckoutSessionService {
         ).publicRef;
         break;
     }
-    return this.get(actor, ref);
+    const result = await this.get(actor, ref);
+    if (result.status === 'CONFIRMED') {
+      await this.notifications.notify({
+        userId: actor.id,
+        kind: 'BOOKING_CONFIRMED',
+        title: `Booking confirmed (${ref})`,
+        body: 'Your table reservation is confirmed and ready in Trips.',
+        link: `/trips/${encodeURIComponent(ref)}`,
+      });
+    }
+    return result;
   }
 
   async get(actor: Actor, ref: string): Promise<CheckoutDto> {
@@ -152,7 +164,17 @@ export class CheckoutSessionService {
         reference: `${held.ref}-P${attempt}`,
       });
     });
-    return this.get(actor, ref);
+    const result = await this.get(actor, ref);
+    if (result.status === 'CONFIRMED') {
+      await this.notifications.notify({
+        userId: actor.id,
+        kind: 'BOOKING_CONFIRMED',
+        title: `Booking confirmed (${ref})`,
+        body: 'Your table reservation is confirmed and ready in Trips.',
+        link: `/trips/${encodeURIComponent(ref)}`,
+      });
+    }
+    return result;
   }
 
   /**
@@ -223,13 +245,33 @@ export class CheckoutSessionService {
         },
         tx,
       );
+      await this.notifications.notify(
+        {
+          userId: actor.id,
+          kind: 'BOOKING_CONFIRMED',
+          title: `Booking confirmed (${ref})`,
+          body: 'Your payment succeeded and your ticket is ready in Trips.',
+          link: `/trips/${encodeURIComponent(ref)}`,
+        },
+        tx,
+      );
       return false;
     });
 
     if (holdLost) {
       throw conflict('Your hold ended before the payment was approved. Nothing was charged.');
     }
-    return this.get(actor, ref);
+    const result = await this.get(actor, ref);
+    if (result.status === 'CONFIRMED') {
+      await this.notifications.notify({
+        userId: actor.id,
+        kind: 'BOOKING_CONFIRMED',
+        title: `Booking confirmed (${ref})`,
+        body: 'Your table reservation is confirmed and ready in Trips.',
+        link: `/trips/${encodeURIComponent(ref)}`,
+      });
+    }
+    return result;
   }
 
   /**
