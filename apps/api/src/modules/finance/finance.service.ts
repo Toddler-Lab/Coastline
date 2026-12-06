@@ -1,19 +1,26 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  AdminPaymentDto,
+  AdminPaymentsPageDto,
   CommissionRuleDto,
   FinanceProviderRefDto,
+  FinanceSummaryDto,
   LedgerBalanceDto,
   LedgerPageDto,
 } from '@coastline/api-contracts';
-import { Prisma } from '@coastline/db';
+import { type Payment, Prisma } from '@coastline/db';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, notFound, unprocessable } from '../../common/errors/api-errors';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditActions } from '../audit/audit.actions';
 import { AuditService } from '../audit/audit.service';
+import { PaymentsService, targetOf } from '../payments/payments.service';
 import type {
+  AdminPaymentsQueryDto,
+  AdminRefundPaymentDto,
   CommissionRuleQueryDto,
   CreateCommissionRuleDto,
+  FinanceDateRangeQueryDto,
   LedgerQueryDto,
 } from './dto/finance.dto';
 
@@ -24,12 +31,13 @@ const providerRef = (
 ): FinanceProviderRefDto | null =>
   provider ? { id: provider.id, publicId: provider.publicId, name: provider.name } : null;
 
-/** Admin finance views (WP-10). Payouts and the summary report follow in WP-19. */
+/** Admin finance views and payouts (WP-10 / WP-19). */
 @Injectable()
 export class FinanceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly payments: PaymentsService,
   ) {}
 
   async listCommissionRules(query: CommissionRuleQueryDto): Promise<CommissionRuleDto[]> {
@@ -203,4 +211,336 @@ export class FinanceService {
       balanceMinor: (row._sum.debitMinor ?? 0) - (row._sum.creditMinor ?? 0),
     }));
   }
+
+  async listPayments(query: AdminPaymentsQueryDto): Promise<AdminPaymentsPageDto> {
+    const take = query.limit ?? 25;
+    const createdAt: Prisma.DateTimeFilter = {
+      ...(query.from ? { gte: new Date(query.from) } : {}),
+      ...(query.to ? { lt: new Date(query.to) } : {}),
+    };
+    const rows = await this.prisma.payment.findMany({
+      where: {
+        ...(query.status ? { status: query.status } : {}),
+        ...(query.type ? { type: query.type } : {}),
+        ...(query.method ? { method: query.method } : {}),
+        ...(query.from || query.to ? { createdAt } : {}),
+        ...(query.providerId
+          ? { allocations: { some: { providerId: query.providerId } } }
+          : {}),
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: take + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      include: {
+        allocations: {
+          include: { provider: PROVIDER_REF },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    });
+    const page = rows.slice(0, take);
+    const refundableMap = await this.computeRefundableByChargeId(page);
+    return {
+      items: page.map((payment) =>
+        this.serializeAdminPayment(payment, refundableMap.get(payment.id) ?? 0),
+      ),
+      nextCursor: rows.length > take ? page[page.length - 1]!.id : null,
+    };
+  }
+
+  async refundPayment(
+    actor: Actor,
+    paymentId: string,
+    dto: AdminRefundPaymentDto,
+    requestId?: string,
+  ): Promise<AdminPaymentDto> {
+    const refundId = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM payments WHERE id = ${paymentId}::uuid FOR UPDATE`;
+      const charge = await tx.payment.findUnique({ where: { id: paymentId } });
+      if (!charge) throw notFound('Payment not found.');
+      if (charge.type !== 'CHARGE' || charge.status !== 'SUCCEEDED') {
+        throw conflict('Only succeeded charges can be refunded.');
+      }
+      const target = targetOf(charge);
+      const existingRefunds = await tx.payment.aggregate({
+        where: { ...target, type: 'REFUND', status: 'SUCCEEDED' },
+        _sum: { amountMinor: true },
+      });
+      const existingCharges = await tx.payment.aggregate({
+        where: { ...target, type: 'CHARGE', status: 'SUCCEEDED' },
+        _sum: { amountMinor: true },
+      });
+      const totalRemaining =
+        (existingCharges._sum.amountMinor ?? 0) - (existingRefunds._sum.amountMinor ?? 0);
+      const refundable = Math.min(charge.amountMinor, Math.max(0, totalRemaining));
+      const amountMinor = dto.amountMinor ?? refundable;
+      if (amountMinor <= 0) {
+        throw conflict('This payment has already been fully refunded.');
+      }
+      if (amountMinor > refundable) {
+        throw conflict('The refund is larger than what is left to refund on this payment.');
+      }
+
+      const refund = await this.payments.refund(tx, {
+        target,
+        amountMinor,
+        currency: charge.currency.trim(),
+        reference: `admin-refund-${paymentId}-${Date.now()}`,
+      });
+      await this.audit.record(
+        {
+          actorUserId: actor.id,
+          action: AuditActions.PAYMENT_REFUNDED,
+          entityType: 'payment',
+          entityId: refund.id,
+          details: {
+            chargePaymentId: charge.id,
+            amountMinor,
+            currency: charge.currency.trim(),
+            reason: dto.reason,
+            provider: refund.provider,
+          },
+          requestId,
+        },
+        tx,
+      );
+      return refund.id;
+    });
+
+    const created = await this.prisma.payment.findUniqueOrThrow({
+      where: { id: refundId },
+      include: { allocations: { include: { provider: PROVIDER_REF } } },
+    });
+    return this.serializeAdminPayment(created, 0);
+  }
+
+  async financeSummary(query: FinanceDateRangeQueryDto): Promise<FinanceSummaryDto[]> {
+    const createdAt: Prisma.DateTimeFilter = {
+      ...(query.from ? { gte: new Date(query.from) } : {}),
+      ...(query.to ? { lt: new Date(query.to) } : {}),
+    };
+    const paymentWhere: Prisma.PaymentWhereInput = {
+      status: 'SUCCEEDED',
+      ...(query.from || query.to ? { createdAt } : {}),
+    };
+    const paymentAgg = await this.prisma.payment.groupBy({
+      by: ['type', 'currency'],
+      where: paymentWhere,
+      _sum: { amountMinor: true, commissionMinor: true },
+    });
+
+    const ledgerLines = await this.prisma.ledgerLine.groupBy({
+      by: ['account', 'currency'],
+      where:
+        query.from || query.to
+          ? { entry: { postedAt: createdAt } }
+          : undefined,
+      _sum: { debitMinor: true, creditMinor: true },
+    });
+
+    const byCurrency = new Map<string, FinanceSummaryDto>();
+    const ensure = (rawCurrency: string): FinanceSummaryDto => {
+      const currency = rawCurrency.trim();
+      const existing = byCurrency.get(currency);
+      if (existing) return existing;
+      const fresh: FinanceSummaryDto = {
+        currency,
+        grossChargedMinor: 0,
+        refundedMinor: 0,
+        netCollectedMinor: 0,
+        commissionEarnedMinor: 0,
+        providerPayableMinor: 0,
+        paidOutMinor: 0,
+      };
+      byCurrency.set(currency, fresh);
+      return fresh;
+    };
+
+    for (const row of paymentAgg) {
+      const item = ensure(row.currency);
+      const amount = row._sum.amountMinor ?? 0;
+      if (row.type === 'CHARGE') {
+        item.grossChargedMinor += amount;
+      } else {
+        item.refundedMinor += amount;
+      }
+      item.netCollectedMinor = item.grossChargedMinor - item.refundedMinor;
+    }
+
+    for (const line of ledgerLines) {
+      const item = ensure(line.currency);
+      const creditMinusDebit = (line._sum.creditMinor ?? 0) - (line._sum.debitMinor ?? 0);
+      if (line.account === 'COMMISSION_REVENUE') {
+        item.commissionEarnedMinor += creditMinusDebit;
+      } else if (line.account === 'PROVIDER_PAYABLE') {
+        item.providerPayableMinor += creditMinusDebit;
+      } else if (line.account === 'PAYOUTS_CLEARING') {
+        item.paidOutMinor += creditMinusDebit;
+      }
+    }
+
+    return [...byCurrency.values()].sort((a, b) => a.currency.localeCompare(b.currency));
+  }
+
+  async exportCsv(query: FinanceDateRangeQueryDto): Promise<string> {
+    const createdAt: Prisma.DateTimeFilter = {
+      ...(query.from ? { gte: new Date(query.from) } : {}),
+      ...(query.to ? { lt: new Date(query.to) } : {}),
+    };
+    const payments = await this.prisma.payment.findMany({
+      where: query.from || query.to ? { createdAt } : undefined,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 5000,
+      include: {
+        allocations: {
+          include: { provider: PROVIDER_REF },
+        },
+      },
+    });
+
+    const header = [
+      'payment_id',
+      'created_at',
+      'type',
+      'status',
+      'payment_provider',
+      'method',
+      'external_ref',
+      'currency',
+      'gross_minor',
+      'commission_minor',
+      'provider_net_minor',
+      'provider_name',
+    ].join(',');
+
+    const lines = [header];
+    for (const payment of payments) {
+      const providerNames = [
+        ...new Set(
+          payment.allocations
+            .map((a) => a.provider?.name)
+            .filter((name): name is string => Boolean(name)),
+        ),
+      ].join('; ');
+      lines.push(
+        [
+          csvCell(payment.id),
+          csvCell(payment.createdAt.toISOString()),
+          csvCell(payment.type),
+          csvCell(payment.status),
+          csvCell(payment.provider),
+          csvCell(payment.method ?? ''),
+          csvCell(payment.externalRef ?? ''),
+          csvCell(payment.currency.trim()),
+          csvCell(String(payment.amountMinor)),
+          csvCell(payment.commissionMinor == null ? '' : String(payment.commissionMinor)),
+          csvCell(payment.providerNetMinor == null ? '' : String(payment.providerNetMinor)),
+          csvCell(providerNames),
+        ].join(','),
+      );
+    }
+    return lines.join('\r\n');
+  }
+
+  private async computeRefundableByChargeId(
+    payments: Payment[],
+  ): Promise<Map<string, number>> {
+    const charges = payments.filter((p) => p.type === 'CHARGE' && p.status === 'SUCCEEDED');
+    const result = new Map<string, number>();
+    if (charges.length === 0) return result;
+
+    // Group by parent key to query sibling charges & refunds in one batch per parent type.
+    const parentOr: Prisma.PaymentWhereInput[] = [];
+    for (const c of charges) {
+      parentOr.push(targetOf(c));
+    }
+    const siblings = await this.prisma.payment.findMany({
+      where: { status: 'SUCCEEDED', OR: parentOr },
+      select: {
+        id: true,
+        type: true,
+        amountMinor: true,
+        orderId: true,
+        reservationId: true,
+        foodOrderId: true,
+        photoJobId: true,
+        rideJobId: true,
+        bookingId: true,
+      },
+    });
+    const netByParent = new Map<string, number>();
+    for (const s of siblings) {
+      const key = parentKey(s);
+      const delta = s.type === 'CHARGE' ? s.amountMinor : -s.amountMinor;
+      netByParent.set(key, (netByParent.get(key) ?? 0) + delta);
+    }
+    for (const c of charges) {
+      const remaining = Math.max(0, netByParent.get(parentKey(c)) ?? 0);
+      result.set(c.id, Math.min(c.amountMinor, remaining));
+    }
+    return result;
+  }
+
+  private serializeAdminPayment(
+    payment: Payment & {
+      allocations: Array<{
+        id: string;
+        listingType: CommissionRuleDto['listingType'];
+        rateBps: number;
+        grossMinor: number;
+        commissionMinor: number;
+        providerNetMinor: number;
+        currency: string;
+        provider: { id: string; publicId: string; name: string } | null;
+      }>;
+    },
+    refundableMinor: number,
+  ): AdminPaymentDto {
+    return {
+      id: payment.id,
+      type: payment.type,
+      provider: payment.provider,
+      method: payment.method,
+      status: payment.status,
+      amountMinor: payment.amountMinor,
+      commissionMinor: payment.commissionMinor,
+      providerNetMinor: payment.providerNetMinor,
+      refundableMinor,
+      currency: payment.currency.trim(),
+      externalRef: payment.externalRef,
+      createdAt: payment.createdAt.toISOString(),
+      allocations: payment.allocations.map((a) => ({
+        id: a.id,
+        provider: providerRef(a.provider),
+        listingType: a.listingType,
+        rateBps: a.rateBps,
+        grossMinor: a.grossMinor,
+        commissionMinor: a.commissionMinor,
+        providerNetMinor: a.providerNetMinor,
+        currency: a.currency.trim(),
+      })),
+    };
+  }
+}
+
+function parentKey(p: {
+  orderId: string | null;
+  reservationId: string | null;
+  foodOrderId: string | null;
+  photoJobId: string | null;
+  rideJobId: string | null;
+  bookingId: string | null;
+}): string {
+  if (p.orderId) return `order:${p.orderId}`;
+  if (p.reservationId) return `res:${p.reservationId}`;
+  if (p.foodOrderId) return `food:${p.foodOrderId}`;
+  if (p.photoJobId) return `photo:${p.photoJobId}`;
+  if (p.rideJobId) return `ride:${p.rideJobId}`;
+  if (p.bookingId) return `booking:${p.bookingId}`;
+  return 'none';
+}
+
+function csvCell(raw: string): string {
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
 }
