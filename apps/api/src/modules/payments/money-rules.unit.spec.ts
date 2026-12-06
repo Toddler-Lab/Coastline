@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   chargeLines,
   type LedgerLine,
+  payAtVenueLines,
+  payoutLines,
   refundCommissionShare,
   refundLines,
   splitByWeights,
@@ -59,6 +61,21 @@ describe('ledger lines', () => {
     expect(totals(chargeLines(1005, 101))).toEqual({ debit: 1005, credit: 1005 });
     expect(totals(refundLines(500, 50))).toEqual({ debit: 500, credit: 500 });
     expect(chargeLines(1000, 0)).toHaveLength(2);
+  });
+
+  it('builds balanced payout and pay-at-venue lines and rejects negatives', () => {
+    expect(payoutLines(45000)).toEqual([
+      { account: 'PROVIDER_PAYABLE', debitMinor: 45000, creditMinor: 0 },
+      { account: 'PAYOUTS_CLEARING', debitMinor: 0, creditMinor: 45000 },
+    ]);
+    expect(payAtVenueLines(5000)).toEqual([
+      { account: 'PROVIDER_PAYABLE', debitMinor: 5000, creditMinor: 0 },
+      { account: 'COMMISSION_REVENUE', debitMinor: 0, creditMinor: 5000 },
+    ]);
+    expect(payoutLines(0)).toEqual([]);
+    expect(payAtVenueLines(0)).toEqual([]);
+    expect(() => payoutLines(-1)).toThrow(RangeError);
+    expect(() => payAtVenueLines(-1)).toThrow(RangeError);
   });
 });
 

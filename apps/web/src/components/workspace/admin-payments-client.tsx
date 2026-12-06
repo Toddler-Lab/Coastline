@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   LISTING_TYPES,
+  type AdminPaymentDto,
+  type AdminPaymentsPageDto,
   type CommissionRuleDto,
   type FinanceProviderRefDto,
   type LedgerBalanceDto,
@@ -35,6 +37,7 @@ export interface AdminPaymentsProps {
   balances: LedgerBalanceDto[];
   ledger: LedgerPageDto;
   rules: CommissionRuleDto[];
+  payments: AdminPaymentsPageDto;
   providers: FinanceProviderRefDto[];
   /** The `default_commission_bps` setting, when set. */
   defaultBps: number | null;
@@ -44,16 +47,25 @@ export function AdminPaymentsClient({
   balances,
   ledger,
   rules,
+  payments,
   providers,
   defaultBps,
 }: AdminPaymentsProps) {
   const { totals, owed } = summarizeBalances(balances);
   return (
     <div className="space-y-8">
-      <Notice tone="info" icon={Info} title="Sandbox payments">
-        Every charge, refund and commission below is recorded through the SANDBOX payment provider.
-        No money has moved. Each payment shows the provider that recorded it.
-      </Notice>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Notice tone="info" icon={Info} title="Sandbox payments" className="flex-1">
+          Every charge, refund and commission below is recorded through the SANDBOX payment
+          provider. No money has moved. Each payment shows the provider that recorded it.
+        </Notice>
+        <a
+          href="/api/admin/finance-export"
+          className="inline-flex h-10 items-center justify-center rounded-md border border-line bg-surface px-4 text-label font-medium text-ink transition hover:bg-surface-alt"
+        >
+          Export CSV
+        </a>
+      </div>
 
       <section aria-labelledby="balances-title" className="space-y-3">
         <h2 id="balances-title" className="text-title-sm">
@@ -99,6 +111,8 @@ export function AdminPaymentsClient({
       </section>
 
       <CommissionRules rules={rules} providers={providers} defaultBps={defaultBps} />
+
+      <PaymentsSection initial={payments} />
 
       <Ledger initial={ledger} providers={providers} />
     </div>
@@ -401,5 +415,148 @@ function LedgerEntryCard({ entry }: { entry: LedgerEntryDto }) {
         </table>
       </div>
     </Card>
+  );
+}
+
+function PaymentsSection({ initial }: { initial: AdminPaymentsPageDto }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [items, setItems] = useState<AdminPaymentDto[]>(initial.items);
+  const [refundingId, setRefundingId] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  const [amountBdt, setAmountBdt] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submitRefund(payment: AdminPaymentDto) {
+    if (!reason.trim()) {
+      toast.push('Enter a refund reason.', 'danger');
+      return;
+    }
+    const parsedMinor = amountBdt.trim() ? Math.round(Number(amountBdt.trim()) * 100) : undefined;
+    if (
+      parsedMinor !== undefined &&
+      (!Number.isInteger(parsedMinor) || parsedMinor <= 0 || parsedMinor > payment.refundableMinor)
+    ) {
+      toast.push('Enter a valid amount up to the refundable balance.', 'danger');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await clientApi<AdminPaymentDto>(`/admin/payments/${payment.id}/refund`, {
+        method: 'POST',
+        headers: { 'Idempotency-Key': `admin-refund-${payment.id}-${Date.now()}` },
+        body: JSON.stringify({
+          reason: reason.trim(),
+          ...(parsedMinor !== undefined ? { amountMinor: parsedMinor } : {}),
+        }),
+      });
+      toast.push('Refund recorded.', 'success');
+      setRefundingId(null);
+      setReason('');
+      setAmountBdt('');
+      const refreshed = await clientApi<AdminPaymentsPageDto>('/admin/payments?limit=25');
+      setItems(refreshed.items);
+      router.refresh();
+    } catch (caught) {
+      toast.push(caught instanceof ApiError ? caught.message : 'Refund failed.', 'danger');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="payments-list-title" className="space-y-3">
+      <div>
+        <h2 id="payments-list-title" className="text-title-sm">
+          Payments
+        </h2>
+        <p className="text-body-sm text-muted">
+          Recent charges and refunds across all engines, with their gateway provider.
+        </p>
+      </div>
+      {items.length === 0 ? (
+        <EmptyState title="No payments yet" body="Charges appear after a checkout is paid." />
+      ) : (
+        <Card as="div" className="divide-y divide-line">
+          {items.map((payment) => (
+            <div key={payment.id} className="space-y-3 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge
+                    tone={
+                      payment.type === 'REFUND'
+                        ? 'warn'
+                        : payment.status === 'SUCCEEDED'
+                          ? 'success'
+                          : 'neutral'
+                    }
+                    label={`${payment.type} · ${payment.status}`}
+                  />
+                  <Badge tone="neutral" className="font-mono">
+                    {payment.provider}
+                  </Badge>
+                  {payment.method ? (
+                    <span className="text-caption text-muted">{payment.method}</span>
+                  ) : null}
+                  {payment.externalRef ? (
+                    <span className="font-mono text-caption text-muted">{payment.externalRef}</span>
+                  ) : null}
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="tabular text-body-sm font-semibold">
+                    {formatMoney(payment.amountMinor, payment.currency)}
+                  </span>
+                  {payment.refundableMinor > 0 ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        setRefundingId(refundingId === payment.id ? null : payment.id);
+                        setReason('');
+                        setAmountBdt(String(payment.refundableMinor / 100));
+                      }}
+                    >
+                      Refund
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+              {refundingId === payment.id ? (
+                <div className="grid gap-3 rounded-md border border-line bg-surface-alt p-3 sm:grid-cols-3">
+                  <Field label="Amount (BDT)" htmlFor={`refund-amount-${payment.id}`}>
+                    <Input
+                      id={`refund-amount-${payment.id}`}
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      max={payment.refundableMinor / 100}
+                      value={amountBdt}
+                      onChange={(e) => setAmountBdt(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Reason" htmlFor={`refund-reason-${payment.id}`}>
+                    <Input
+                      id={`refund-reason-${payment.id}`}
+                      placeholder="Customer requested cancellation"
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                    />
+                  </Field>
+                  <div className="flex items-end gap-2">
+                    <Button size="sm" loading={busy} onClick={() => void submitRefund(payment)}>
+                      Confirm refund
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setRefundingId(null)}>
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </Card>
+      )}
+    </section>
   );
 }

@@ -151,9 +151,13 @@ export interface OrderItemDto {
 /* Payments                                                                   */
 /* -------------------------------------------------------------------------- */
 
-/** Methods checkout may offer. `GET /payments/methods` returns them with labels. */
-export const PAYMENT_METHODS = ['BKASH', 'NAGAD', 'CARD'] as const;
+/** All payment methods stored in the database, including pay-at-venue. */
+export const PAYMENT_METHODS = ['BKASH', 'NAGAD', 'CARD', 'PAY_AT_VENUE'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+/** Methods checkout may offer. `GET /payments/methods` returns them with labels. */
+export const CHECKOUT_PAYMENT_METHODS = ['BKASH', 'NAGAD', 'CARD'] as const;
+export type CheckoutPaymentMethod = (typeof CHECKOUT_PAYMENT_METHODS)[number];
 
 /**
  * Value accepted on create requests. `'MOCK'` and an absent method are the
