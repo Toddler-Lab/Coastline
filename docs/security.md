@@ -55,8 +55,9 @@ Rules:
   lost-and-found item or complaint.
 - Validate by content, not by extension; re-encode with `sharp`; strip EXIF including location;
   generate sizes; store under random keys.
-- Private media (`LOST_FOUND` private, `PROVIDER_DOC`, `JOB_PREVIEW` before settlement) is served
-  only through an authorised endpoint; job previews are watermarked.
+- Private media (`LOST_FOUND` private, `COMPLAINT`, `PROVIDER_DOC`, `JOB_PREVIEW` before settlement) is
+  served only through an authorised endpoint (complaint photos: the uploader, desk staff of the
+  complaint's destination and admin); job previews are watermarked.
 - Rate-limit uploads per user.
 
 ## 5. Payments

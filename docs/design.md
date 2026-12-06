@@ -271,7 +271,8 @@ Public routes are stable deep links.
 | `/help/lost-found` | Lost and found board and actions | List | Placeholder (`coming soon`) |
 | `/help/lost-found/report?kind=lost\|found` | Report an item | Flow | Planned (WP-21) |
 | `/help/lost-found/[ref]` | A report or a found item, with claim | Detail | Planned (WP-21) |
-| `/help/report` | Report a problem (complaint) | Flow | Placeholder (`coming soon`) |
+| `/help/report` | Old "Report a problem" link | Redirect | Redirects to `/help/complaints/new` (keeps `?ref=`) |
+| `/help/complaints`, `/help/complaints/new`, `/help/complaints/[ref]` | Complaints list, report form, detail with updates and reopen | List, Flow, Detail | Implemented (WP-22); also listed in Trips, Reports |
 | `/profile` | Profile and settings | Hub | Implemented |
 | `/about`, `/terms`, `/privacy` | Information pages | Detail | Implemented |
 
@@ -293,7 +294,7 @@ Public routes are stable deep links.
 | `/desk` | Scan a ticket or enter a reference | Implemented |
 | `/desk/arrivals` | Arrivals by day | Implemented |
 | `/desk/lost-found`, `/desk/lost-found/[ref]` | Log found items, verify claims, hand over | `Soon` placeholder (`/desk/lost-found`) |
-| `/desk/reports` | Complaint intake for the desk's destination | `Soon` placeholder |
+| `/desk/complaints`, `/desk/complaints/[ref]` | Complaints queue for the desk's destinations: acknowledge, internal or visitor notes, escalate, resolve (`/desk/reports` redirects here) | Implemented (WP-23) |
 | `/desk/alerts` | Spot alerts for the desk's destination | Implemented |
 | `/admin` | Overview | Implemented |
 | `/admin/destinations`, `/admin/destinations/[slug]` | Destinations, spots and emergency contacts editor | Implemented |
@@ -302,7 +303,7 @@ Public routes are stable deep links.
 | `/admin/bookings` | All bookings | Implemented |
 | `/admin/payments`, `/admin/payouts` | Payment records, commission, payouts | `Soon` placeholder |
 | `/admin/alerts` | Spot alerts | Implemented |
-| `/admin/lost-found`, `/admin/complaints` | Help operations | `Soon` placeholder (lost and found in review on `feat/lost-and-found`) |
+| `/admin/lost-found`, `/admin/complaints`, `/admin/complaints/[ref]` | Help operations: lost-and-found oversight; complaints with filters, assign, note, resolve | Implemented (WP-21, WP-22) |
 | `/admin/users`, `/admin/settings`, `/admin/audit` | Users, roles and desk assignments; platform settings; audit log | Implemented |
 
 ### 6.3 Routes from the current build
