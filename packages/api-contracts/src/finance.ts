@@ -102,3 +102,150 @@ export interface LedgerBalanceDto {
   currency: string;
   balanceMinor: number;
 }
+
+export const PAYOUT_STATUSES = ['DRAFT', 'APPROVED', 'PAID'] as const;
+export type PayoutStatus = (typeof PAYOUT_STATUSES)[number];
+
+export interface AdminPaymentAllocationDto {
+  id: string;
+  provider: FinanceProviderRefDto | null;
+  listingType: ListingType;
+  rateBps: number;
+  grossMinor: number;
+  commissionMinor: number;
+  providerNetMinor: number;
+  currency: string;
+}
+
+export interface AdminPaymentDto {
+  id: string;
+  type: 'CHARGE' | 'REFUND';
+  /** Adapter that recorded it, e.g. `SANDBOX` (no money moved). */
+  provider: string;
+  method: PaymentMethod | null;
+  status: 'PENDING' | 'SUCCEEDED' | 'FAILED';
+  amountMinor: number;
+  commissionMinor: number | null;
+  providerNetMinor: number | null;
+  /** Remaining refundable amount for succeeded CHARGE rows; 0 otherwise. */
+  refundableMinor: number;
+  currency: string;
+  externalRef: string | null;
+  createdAt: string;
+  allocations: AdminPaymentAllocationDto[];
+}
+
+export interface AdminPaymentsQuery {
+  providerId?: string;
+  status?: 'PENDING' | 'SUCCEEDED' | 'FAILED';
+  type?: 'CHARGE' | 'REFUND';
+  method?: PaymentMethod;
+  from?: string;
+  to?: string;
+  cursor?: string;
+  limit?: number;
+}
+
+export interface AdminPaymentsPageDto {
+  items: AdminPaymentDto[];
+  nextCursor: string | null;
+}
+
+export interface AdminRefundPaymentRequest {
+  /** Omit to refund the full remaining refundable amount. */
+  amountMinor?: number;
+  reason: string;
+}
+
+export interface FinanceSummaryDto {
+  currency: string;
+  grossChargedMinor: number;
+  refundedMinor: number;
+  netCollectedMinor: number;
+  commissionEarnedMinor: number;
+  providerPayableMinor: number;
+  paidOutMinor: number;
+}
+
+export interface PayoutItemDto {
+  id: string;
+  paymentId: string;
+  paymentAllocationId: string;
+  paymentProvider: string;
+  paymentMethod: PaymentMethod | null;
+  paymentType: 'CHARGE' | 'REFUND';
+  externalRef: string | null;
+  amountMinor: number;
+  createdAt: string;
+}
+
+export interface PayoutDto {
+  id: string;
+  publicRef: string;
+  provider: FinanceProviderRefDto;
+  periodStart: string;
+  periodEnd: string;
+  amountMinor: number;
+  currency: string;
+  status: PayoutStatus;
+  methodLabel: string | null;
+  reference: string | null;
+  paidAt: string | null;
+  approvedAt: string | null;
+  createdAt: string;
+  itemCount: number;
+  items?: PayoutItemDto[];
+}
+
+export interface CreatePayoutRequest {
+  providerId: string;
+  periodStart: string;
+  periodEnd: string;
+  currency?: string;
+  methodLabel?: string;
+}
+
+export interface MarkPayoutPaidRequest {
+  reference: string;
+}
+
+export interface PayoutsQuery {
+  providerId?: string;
+  status?: PayoutStatus;
+}
+
+export interface ProviderEarningsQuery {
+  providerId?: string;
+  from?: string;
+  to?: string;
+}
+
+export interface ProviderEarningsLineDto {
+  allocationId: string;
+  paymentId: string;
+  paymentType: 'CHARGE' | 'REFUND';
+  /** Adapter that recorded the payment, e.g. `SANDBOX` (no money moved). */
+  paymentProvider: string;
+  paymentMethod: PaymentMethod | null;
+  externalRef: string | null;
+  listingType: ListingType;
+  rateBps: number;
+  grossMinor: number;
+  commissionMinor: number;
+  providerNetMinor: number;
+  currency: string;
+  payoutRef: string | null;
+  createdAt: string;
+}
+
+export interface ProviderEarningsDto {
+  provider: FinanceProviderRefDto;
+  currency: string;
+  grossMinor: number;
+  commissionMinor: number;
+  refundedMinor: number;
+  netEarnedMinor: number;
+  paidOutMinor: number;
+  payableMinor: number;
+  items: ProviderEarningsLineDto[];
+}
