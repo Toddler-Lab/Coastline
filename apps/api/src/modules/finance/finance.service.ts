@@ -8,6 +8,8 @@ import type {
   LedgerBalanceDto,
   LedgerPageDto,
   PayoutDto,
+  ProviderEarningsDto,
+  ProviderEarningsLineDto,
 } from '@coastline/api-contracts';
 import { type Payment, Prisma } from '@coastline/db';
 import type { Actor } from '../../common/auth/actor';
@@ -17,6 +19,7 @@ import { AuditActions } from '../audit/audit.actions';
 import { AuditService } from '../audit/audit.service';
 import { payoutLines } from '../payments/money-rules';
 import { PaymentsService, targetOf } from '../payments/payments.service';
+import { WorkspaceScopeService } from '../workspaces/workspace-scope.service';
 import type {
   AdminPaymentsQueryDto,
   AdminRefundPaymentDto,
@@ -27,6 +30,7 @@ import type {
   LedgerQueryDto,
   MarkPayoutPaidDto,
   PayoutsQueryDto,
+  ProviderEarningsQueryDto,
 } from './dto/finance.dto';
 
 const PROVIDER_REF = { select: { id: true, publicId: true, name: true } } as const;
@@ -43,6 +47,7 @@ export class FinanceService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly payments: PaymentsService,
+    private readonly scope: WorkspaceScopeService,
   ) {}
 
   async listCommissionRules(query: CommissionRuleQueryDto): Promise<CommissionRuleDto[]> {
@@ -696,6 +701,134 @@ export class FinanceService {
       createdAt: row.createdAt.toISOString(),
       itemCount: row._count.items,
     };
+  }
+
+  private async resolveScopedProviderId(actor: Actor, requestedId?: string): Promise<string> {
+    const allowed = await this.scope.providerScope(actor);
+    if (allowed === null) {
+      if (requestedId) {
+        const exists = await this.prisma.provider.findUnique({
+          where: { id: requestedId },
+          ...PROVIDER_REF,
+        });
+        if (!exists) throw notFound('Provider not found.');
+        return exists.id;
+      }
+      const first = await this.prisma.provider.findFirst({ orderBy: { createdAt: 'asc' } });
+      if (!first) throw notFound('Provider not found.');
+      return first.id;
+    }
+
+    if (requestedId) {
+      if (!allowed.includes(requestedId)) {
+        throw notFound('Provider not found.');
+      }
+      return requestedId;
+    }
+    if (allowed.length === 0) {
+      throw notFound('No approved provider workspace found for this account.');
+    }
+    return allowed[0]!;
+  }
+
+  async providerEarnings(
+    actor: Actor,
+    query: ProviderEarningsQueryDto,
+  ): Promise<ProviderEarningsDto> {
+    const providerId = await this.resolveScopedProviderId(actor, query.providerId);
+    const provider = await this.prisma.provider.findUniqueOrThrow({
+      where: { id: providerId },
+      ...PROVIDER_REF,
+    });
+
+    const createdAt: Prisma.DateTimeFilter = {
+      ...(query.from ? { gte: new Date(query.from) } : {}),
+      ...(query.to ? { lt: new Date(query.to) } : {}),
+    };
+    const allocations = await this.prisma.paymentAllocation.findMany({
+      where: {
+        providerId,
+        payment: {
+          status: 'SUCCEEDED',
+          ...(query.from || query.to ? { createdAt } : {}),
+        },
+      },
+      orderBy: [{ createdAt: 'desc' }],
+      include: {
+        payment: {
+          select: { id: true, type: true, provider: true, method: true, externalRef: true },
+        },
+        payoutItem: {
+          select: { payout: { select: { publicRef: true } } },
+        },
+      },
+    });
+
+    let grossMinor = 0;
+    let commissionMinor = 0;
+    let refundedMinor = 0;
+    let netEarnedMinor = 0;
+    const items: ProviderEarningsLineDto[] = allocations.map((a) => {
+      if (a.payment.type === 'CHARGE') {
+        grossMinor += a.grossMinor;
+        commissionMinor += a.commissionMinor;
+        if (a.payment.method === 'PAY_AT_VENUE') {
+          netEarnedMinor -= a.commissionMinor;
+        } else {
+          netEarnedMinor += a.providerNetMinor;
+        }
+      } else {
+        refundedMinor += a.grossMinor;
+        commissionMinor -= a.commissionMinor;
+        netEarnedMinor -= a.providerNetMinor;
+      }
+      return {
+        allocationId: a.id,
+        paymentId: a.payment.id,
+        paymentType: a.payment.type,
+        paymentProvider: a.payment.provider,
+        paymentMethod: a.payment.method,
+        externalRef: a.payment.externalRef,
+        listingType: a.listingType,
+        rateBps: a.rateBps,
+        grossMinor: a.grossMinor,
+        commissionMinor: a.commissionMinor,
+        providerNetMinor: a.providerNetMinor,
+        currency: a.currency.trim(),
+        payoutRef: a.payoutItem?.payout.publicRef ?? null,
+        createdAt: a.createdAt.toISOString(),
+      };
+    });
+
+    const payableSum = await this.prisma.ledgerLine.aggregate({
+      where: { providerId, account: 'PROVIDER_PAYABLE', currency: 'BDT' },
+      _sum: { debitMinor: true, creditMinor: true },
+    });
+    const payableMinor =
+      (payableSum._sum.creditMinor ?? 0) - (payableSum._sum.debitMinor ?? 0);
+
+    const paidSum = await this.prisma.payout.aggregate({
+      where: { providerId, status: 'PAID', currency: 'BDT' },
+      _sum: { amountMinor: true },
+    });
+    const paidOutMinor = paidSum._sum.amountMinor ?? 0;
+
+    return {
+      provider: { id: provider.id, publicId: provider.publicId, name: provider.name },
+      currency: 'BDT',
+      grossMinor,
+      commissionMinor,
+      refundedMinor,
+      netEarnedMinor,
+      paidOutMinor,
+      payableMinor,
+      items,
+    };
+  }
+
+  async providerPayouts(actor: Actor, query: PayoutsQueryDto): Promise<PayoutDto[]> {
+    const providerId = await this.resolveScopedProviderId(actor, query.providerId);
+    return this.listPayouts({ providerId, status: query.status });
   }
 
   private async computeRefundableByChargeId(

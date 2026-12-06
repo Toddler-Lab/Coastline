@@ -8,6 +8,7 @@ import type {
   FinanceSummaryDto,
   LedgerBalanceDto,
   PayoutDto,
+  ProviderEarningsDto,
 } from '@coastline/api-contracts';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import {
@@ -317,6 +318,76 @@ describeDb('admin finance: payments, refunds, summary, csv (WP-19)', () => {
           .expect(201)
       ).body.data as PayoutDto;
       expect(payoutB.itemCount).toBe(1);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'scopes provider earnings and payouts by membership and blocks cross-provider access',
+    async () => {
+      const providerUser = '74000000-0000-4000-8000-000000000099';
+      await prisma.user.create({
+        data: {
+          id: providerUser,
+          name: 'Finance Provider User',
+          email: 'fin.prov@test.example',
+          role: 'PROVIDER',
+        },
+      });
+      await prisma.providerMember.create({
+        data: { providerId: PROVIDER, userId: providerUser, role: 'OWNER' },
+      });
+      await prisma.provider.create({
+        data: {
+          id: PROVIDER_B,
+          publicId: 'PRV-PAY19B',
+          name: 'Other Provider',
+          destinationId: TEST_DESTINATION,
+        },
+      });
+
+      const startsAt = dhakaHourToUtc(dhakaDateKey(new Date(Date.now() + 86_400_000)), 12);
+      await bookThroughCheckout(
+        app,
+        TEST_USERS.tourist,
+        'sunbed',
+        { items: [{ sunbedId: TEST_BEDS.kol001, startsAt: startsAt.toISOString(), hours: 1 }] },
+        { method: 'BKASH' },
+      ).expect(201);
+
+      // Tourist gets 403
+      await http().get(`${API}/provider/earnings`).set(auth(TEST_USERS.tourist)).expect(403);
+      await http().get(`${API}/provider/payouts`).set(auth(TEST_USERS.tourist)).expect(403);
+
+      // Provider sees own earnings
+      const earnings = (
+        await http().get(`${API}/provider/earnings`).set(auth(providerUser)).expect(200)
+      ).body.data as ProviderEarningsDto;
+      expect(earnings.provider.id).toBe(PROVIDER);
+      expect(earnings.items).toHaveLength(1);
+      expect(earnings.items[0]!.paymentProvider).toBe('SANDBOX');
+      expect(earnings.payableMinor).toBe(earnings.netEarnedMinor);
+
+      // Provider requesting another providerId gets 404
+      await http()
+        .get(`${API}/provider/earnings?providerId=${PROVIDER_B}`)
+        .set(auth(providerUser))
+        .expect(404);
+      await http()
+        .get(`${API}/provider/payouts?providerId=${PROVIDER_B}`)
+        .set(auth(providerUser))
+        .expect(404);
+
+      // Admin can inspect any providerId
+      const adminEarnings = (
+        await asAdmin('get', `/provider/earnings?providerId=${PROVIDER}`).expect(200)
+      ).body.data as ProviderEarningsDto;
+      expect(adminEarnings.provider.id).toBe(PROVIDER);
+
+      const payouts = (
+        await http().get(`${API}/provider/payouts`).set(auth(providerUser)).expect(200)
+      ).body.data as PayoutDto[];
+      expect(payouts).toEqual([]);
     },
     TIMEOUT,
   );
