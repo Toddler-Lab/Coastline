@@ -1,0 +1,90 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { LanguageProvider } from '@/components/patterns/language';
+import { VirtualGuideChat } from './virtual-guide-chat';
+
+const mockGetStatus = vi.fn();
+const mockSendMessage = vi.fn();
+
+vi.mock('@/lib/virtual-guide-api', () => ({
+  getVirtualGuideStatus: (...args: unknown[]) => mockGetStatus(...args),
+  sendVirtualGuideMessage: (...args: unknown[]) => mockSendMessage(...args),
+}));
+
+describe('VirtualGuideChat', () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+    Element.prototype.scrollIntoView = vi.fn();
+    mockGetStatus.mockResolvedValue({
+      available: true,
+      mode: 'FALLBACK',
+      model: null,
+      starterPrompts: [
+        {
+          id: 'coxs-bazar-day',
+          labelEn: "1-day Cox's Bazar plan",
+          labelBn: 'কক্সবাজার ১ দিনের পরিকল্পনা',
+          promptEn: "Plan a 1-day Cox's Bazar trip.",
+          promptBn: 'কক্সবাজারে ১ দিনের ভ্রমণ পরিকল্পনা দিন।',
+        },
+      ],
+    });
+    mockSendMessage.mockReset();
+  });
+
+  it('sends a starter prompt and renders assistant reply with verified Coastline links', async () => {
+    mockSendMessage.mockResolvedValueOnce({
+      reply: "Start at Laboni Beach and try seafood along Cox's Bazar.",
+      mode: 'FALLBACK',
+      model: null,
+      suggestedLinks: [
+        {
+          title: "Cox's Bazar",
+          titleBn: 'কক্সবাজার',
+          href: '/d/coxs-bazar',
+          kind: 'DESTINATION',
+        },
+      ],
+      disclaimer: 'Suggestions are informational only.',
+      notice: 'Catalog fallback active.',
+    });
+
+    render(
+      <LanguageProvider initial="en">
+        <VirtualGuideChat />
+      </LanguageProvider>,
+    );
+
+    const starterBtn = await screen.findByRole('button', { name: "1-day Cox's Bazar plan" });
+    fireEvent.click(starterBtn);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Start at Laboni Beach and try seafood along Cox's Bazar."),
+      ).toBeTruthy();
+      expect(screen.getByText('Catalog fallback active.')).toBeTruthy();
+      expect(screen.getByRole('link', { name: /Cox's Bazar/i }).getAttribute('href')).toBe(
+        '/d/coxs-bazar',
+      );
+    });
+  });
+
+  it('shows error alert with retry button when request fails and supports Bangla', async () => {
+    mockSendMessage.mockRejectedValueOnce(new Error('Rate limit hit'));
+
+    render(
+      <LanguageProvider initial="bn">
+        <VirtualGuideChat />
+      </LanguageProvider>,
+    );
+
+    const input = screen.getByLabelText('ভার্চুয়াল গাইডকে প্রশ্ন করুন');
+    fireEvent.change(input, { target: { value: 'সিলেট সম্পর্কে বলুন' } });
+    fireEvent.click(screen.getByRole('button', { name: 'পাঠান' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toContain('Rate limit hit');
+      expect(screen.getByRole('button', { name: 'আবার চেষ্টা করুন' })).toBeTruthy();
+    });
+  });
+});

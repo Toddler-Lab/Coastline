@@ -132,6 +132,44 @@ class EnvironmentVariables {
   @IsOptional()
   @IsUrl({ require_tld: false, require_protocol: true, protocols: ['http', 'https'] })
   TOUR_PLANNER_NOMINATIM_URL?: string;
+
+  /** Server-only Google AI Studio (Gemini Developer API) key for /guide virtual guide. */
+  @IsOptional()
+  @IsString()
+  GEMINI_API_KEY?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  VIRTUAL_GUIDE_MODEL?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(2000)
+  @Max(30000)
+  VIRTUAL_GUIDE_TIMEOUT_MS?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(128)
+  @Max(1024)
+  VIRTUAL_GUIDE_MAX_OUTPUT_TOKENS?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(120)
+  VIRTUAL_GUIDE_RATE_LIMIT_PER_MIN?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(10000)
+  VIRTUAL_GUIDE_DAILY_AI_BUDGET?: number;
 }
 
 export function validateEnvironment(config: Record<string, unknown>): Record<string, unknown> {
@@ -185,5 +223,10 @@ export function validateEnvironment(config: Record<string, unknown>): Record<str
       validated.TOUR_PLANNER_OVERPASS_URL ?? 'https://overpass-api.de/api/interpreter',
     TOUR_PLANNER_NOMINATIM_URL:
       validated.TOUR_PLANNER_NOMINATIM_URL ?? 'https://nominatim.openstreetmap.org',
+    VIRTUAL_GUIDE_MODEL: validated.VIRTUAL_GUIDE_MODEL ?? 'gemini-flash-lite-latest',
+    VIRTUAL_GUIDE_TIMEOUT_MS: validated.VIRTUAL_GUIDE_TIMEOUT_MS ?? 12000,
+    VIRTUAL_GUIDE_MAX_OUTPUT_TOKENS: validated.VIRTUAL_GUIDE_MAX_OUTPUT_TOKENS ?? 600,
+    VIRTUAL_GUIDE_RATE_LIMIT_PER_MIN: validated.VIRTUAL_GUIDE_RATE_LIMIT_PER_MIN ?? 12,
+    VIRTUAL_GUIDE_DAILY_AI_BUDGET: validated.VIRTUAL_GUIDE_DAILY_AI_BUDGET ?? 250,
   };
 }

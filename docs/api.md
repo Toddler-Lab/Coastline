@@ -41,6 +41,7 @@ where they differ, this table is what runs today.
 | Photographers | `GET /photographers`, `GET /photographers/{publicId}`, `POST /photographers/{publicId}/book`, `POST /quote-requests`, `GET /quote-requests/me`, `GET /quote-requests/{ref}`, `POST /quote-requests/{ref}/cancel`, `POST /bids/{id}/counter`, `POST /bids/{id}/accept`, `GET /photo-jobs/me`, `GET /photo-jobs/{ref}`, `POST /photo-jobs/{ref}/selection\|dispute\|review\|messages` |
 | Rides | `POST /rides/requests`, `GET /rides/requests/me`, `POST /rides/requests/{ref}/cancel`, `POST /rides/bids/{bidId}/counter`, `POST /rides/bids/{bidId}/accept`, `POST /rides/offers`, `GET /rides/offers/me`, `GET /rides/jobs/me`, `POST /rides/jobs/{ref}/attach-route`, `POST /rides/jobs/{ref}/settle` (see [rides.md](rides.md)) |
 | Tour planner | `GET /tour-planner/catalog?destination=`, `GET /tour-planner/presets`, `GET /tour-planner/geocode?q=`, `POST /tour-planner/route`, `POST /tour-planner/routes`, `GET /tour-planner/routes/{shareCode}` (section 4.1) |
+| Virtual guide | `GET /virtual-guide/status`, `POST /virtual-guide/chat` (section 4.2) |
 | Checkout & Payments | `POST /checkout/quote`, `GET /payments/methods`; held checkout for sunbeds, stays, tables (deposit), food orders and offerings: `POST /checkout` (`{ kind: sunbed|stay|table|food|activity, request }`, holds 10 minutes; a table without a deposit is confirmed at once, `Idempotency-Key`), `GET /checkout/{ref}`, `POST /checkout/{ref}/pay` (`{ method }`, `Idempotency-Key`; returns the gateway step), `POST /payments/sandbox/{externalRef}/approve|decline` (sandbox adapter only) |
 | Lost and found | `GET /lost-found?destination=`, `GET /lost-found/me`, `POST /lost-found`, `GET /lost-found/{ref}`, `POST /lost-found/{ref}/claims\|close\|renew`, `POST /lost-found/claims/{ref}/cancel`; desk: `GET/POST /desk/lost-found`, `GET /desk/lost-found/{ref}`, `POST /desk/lost-found/{ref}/receive\|dispose`, `POST /desk/matches/{id}/confirm\|dismiss`, `GET /desk/claims`, `POST /desk/claims/{ref}/verify\|reject\|handover`; provider: `GET/POST /provider/lost-found`; admin: `GET /admin/lost-found`, `GET /admin/lost-found/{ref}` |
 | Complaints | `POST /complaints` (`Idempotency-Key`), `GET /complaints/me`, `GET /complaints/{ref}`, `POST /complaints/{ref}/reopen`; desk: `GET /desk/complaints?status=&q=` (`status` may be `ACTIVE`), `GET /desk/complaints/{ref}`, `POST /desk/complaints/{ref}/acknowledge\|note\|escalate\|resolve`; admin: `GET /admin/complaints?status=&destination=&category=&q=&assigned=me\|unassigned`, `GET /admin/complaints/{ref}`, `POST /admin/complaints/{ref}/assign\|note\|resolve` |
@@ -162,6 +163,23 @@ Known gaps against the original specification, tracked in [security.md](security
 no per-IP rate limit on the planner endpoints; shared-route geometry, distance and duration are
 client-supplied and stored as sent; no AI or template guide; external providers are on by default
 outside tests (`TOUR_PLANNER_PROVIDER_MODE=hybrid`).
+
+### 4.2 Virtual guide chatbot (`/guide`)
+
+A standalone conversational travel assistant separate from the `/planner` route builder. Both
+endpoints are `@AllowAnonymous`.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /virtual-guide/status` | Returns whether Gemini AI is configured (`AI` vs `FALLBACK`), active model name, and bilingual starter prompts |
+| `POST /virtual-guide/chat` | Accepts `{ message, history?, destinationSlug?, locale? }`, grounds answers in active Coastline destinations, spots, listings and alerts, and returns `{ reply, mode, model, suggestedLinks, disclaimer, notice? }` |
+
+When `GEMINI_API_KEY` is configured (outside `NODE_ENV=test`), `GeminiChatProvider` calls the
+Google AI Studio Gemini Developer API (`VIRTUAL_GUIDE_MODEL`, default `gemini-flash-lite-latest`). If the
+key is unset, the daily server-wide AI budget (`VIRTUAL_GUIDE_DAILY_AI_BUDGET`) is exhausted, or
+Gemini returns `429`/times out, `VirtualGuideService` falls back cleanly to a deterministic
+Coastline catalog-grounded response (`mode: 'FALLBACK'`). `POST /virtual-guide/chat` is rate-limited
+per IP (`VIRTUAL_GUIDE_RATE_LIMIT_PER_MIN`, default `12`/min, returning `429 RATE_LIMITED`).
 
 ## 5. Provider (`/provider`, scoped by membership)
 
