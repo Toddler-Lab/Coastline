@@ -693,7 +693,8 @@ Every component supports Bangla text, keyboard use and a loading state.
 ## 10. Content and copy
 
 - Plain words, sentence case, active voice. Buttons are verbs ("Book sunbed", "Accept bid").
-- Money: "Tk 1,250" in English and "১,২৫০ টাকা" in Bangla; always with the unit ("/ night",
+- Money: "Tk 1,250" in English and "৳১,২৫০" in Bangla (Bangla digits, South Asian grouping such as
+  "৳১,২৩,৪৫৬"); always with the unit ("/ night",
   "/ hour", "/ photo", "/ person").
 - Dates and times in Asia/Dhaka, 12-hour clock in English.
 - Prices are set by providers; nothing calls them official or government tariffs. Reviews come only

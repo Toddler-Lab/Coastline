@@ -1,7 +1,7 @@
 # Implementation Plan: v2 Redesign
 
 **Audience:** engineers and coding agents · **Working branch:** `dev` (absorbed `redesign/v2` and
-`design/drone-landing`) · **Last revised:** 2026-12-05
+`design/drone-landing`) · **Last revised:** 2026-12-06
 
 This plan turns [design.md](design.md), [data-model.md](data-model.md), [workflows.md](workflows.md)
 and [api.md](api.md) into ordered work packages (WPs). Each WP is one reviewable change that leaves
@@ -400,7 +400,9 @@ delivered and what remains open:
 | WP-16/17/18/23 portals | `/become-a-provider` with document upload; admin provider decisions, service types and members; provider portal isolated by `ProviderServiceType` with Today, bookings, check-in/cancel/no-show, ticket validation, listing editor with revisions, slot calendar, kitchen, rides board and photo studio; desk lookup, arrivals, check-in and alerts; admin overview, destinations/spots/emergency-contacts editor, listing/revision approvals with diff, bookings, users/roles/desk assignments, settings, audit log | Finance/payouts (WP-19) |
 | Rides (outside the WP list) | `RidesModule`: requests, sealed bids, one counter, acceptance with 20 % sandbox deposit, start/complete/settle, fare offers on listed vehicles, tour-route attachment | See [rides.md](rides.md) known gaps (client-trusted offer fields, static vehicle packages, no expiry/auto-settle job) |
 | WP-32–34 planner | See Phase J status note | AI guide, ranking/scheduling, rate limits, Playwright journey, security.md section 10.2 items |
-| WP-25/26–28/29 | `SavedModule` + `/saved`; `PhotographersModule` + `PhotographerProfile`/`QuoteRequest`/`Bid`/`BidCounter`/`PhotoJob` models + wired `/photographers` UI (`WP-26`–`28`); cookie-backed EN/BN switch on Hub/nav | Reviews (`WP-25`), full-site Bangla copy & formatters (`WP-29`) |
+| WP-25/26–28 | `SavedModule` + `/saved`; `PhotographersModule` + `PhotographerProfile`/`QuoteRequest`/`Bid`/`BidCounter`/`PhotoJob` models + wired `/photographers` UI (`WP-26`–`28`) | Reviews (`WP-25`) |
+| WP-29 Bangla and English | EN/BN message catalogue (`MESSAGES`, `translate`, `localizedName`) in `apps/web/src/lib/i18n.ts`; `getI18n()` for server components (`lib/i18n-server.ts`) and `useLanguage().m` for client components; the switch writes the `coastline_lang` cookie, sets `<html lang>` and refreshes server components; locale-aware `format.ts` (Bangla digits, South Asian grouping, `৳১,২০০`, Bangla weekdays, months and parts of day in Asia/Dhaka); nav, bottom bar, help drawer, Explore, `/destinations`, `/d/[destination]`, spot hub, `/search`, `/trips`, `/help` and `/help/emergency` follow the language and show `nameBn`/`titleBn`/`labelBn` | Catalogue keys exist but pages still render English for listing detail, checkout, `/saved`, `/nearby`, lost-and-found and complaints flows; operator content (alerts, rules, tips, `best`/`getThere`) has no Bangla field and shows as entered; dining reservation and food-order status labels in Trips stay English |
+| WP-20 Know and emergency | Desk and admin alert management (WP-18/23); `/help/emergency` shows operator numbers with 999 fallback, active destination alerts, call guidance and the no-dispatch note; spot Know shows operator rules and tips plus general safety, transport and tide/weather guidance with a "not an official notice" source line; destination Know/Help sections; all in EN and BN | Hospitals, first aid and lifeguard posts from Nearby on the emergency page |
 
 Status key: `☑` Done · `◐` Partial · `☐` Open
 
@@ -425,7 +427,7 @@ Status key: `☑` Done · `◐` Partial · `☐` Open
 | 17 | Provider workspace | ☑ |
 | 18 | Admin console | ☑ |
 | 19 | Earnings, payouts and finance | ☑ |
-| 20 | Alerts, emergency, Know content | ◐ |
+| 20 | Alerts, emergency, Know content | ☑ |
 | 21 | Lost and found | ☑ |
 | 22 | Complaints | ☑ |
 | 23 | Desk workspace | ☑ |
@@ -434,7 +436,7 @@ Status key: `☑` Done · `◐` Partial · `☐` Open
 | 26 | Photographer profiles and packages | ☑ |
 | 27 | Requests, bids and counters | ☑ |
 | 28 | Jobs, delivery and settlement | ☑ |
-| 29 | Bangla and English | ◐ |
+| 29 | Bangla and English | ☑ |
 | 30 | Accessibility, responsive, e2e, performance | ☐ |
 | 31 | Clean-up | ☐ |
 | 32 | Route catalogue and place discovery adapters | ◐ |

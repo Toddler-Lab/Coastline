@@ -4,9 +4,10 @@ import type { TripItem } from '@/lib/trips';
 import { SERVICES } from '@/lib/services';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
+import type { Language } from '@/lib/i18n';
 import { StatusBadge } from '@/components/ui/badge';
 
-export function TripCard({ trip }: { trip: TripItem }) {
+export function TripCard({ trip, lang = 'en' }: { trip: TripItem; lang?: Language }) {
   const Icon = SERVICES[trip.service].icon;
   return (
     <Link
@@ -27,7 +28,7 @@ export function TripCard({ trip }: { trip: TripItem }) {
           {trip.live ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-bold text-success">
               <span className="size-1.5 rounded-full bg-success animate-pulse" />
-              LIVE
+              {lang === 'bn' ? 'চলমান' : 'LIVE'}
             </span>
           ) : null}
         </span>
@@ -39,7 +40,7 @@ export function TripCard({ trip }: { trip: TripItem }) {
       </span>
       <span className="hidden flex-none text-right md:block">
         <span className="tabular block text-sm font-bold text-fg">
-          {trip.amountMinor > 0 ? formatMoney(trip.amountMinor, trip.currency) : '—'}
+          {trip.amountMinor > 0 ? formatMoney(trip.amountMinor, trip.currency, lang) : '—'}
         </span>
         <span className="block font-mono text-xs text-muted">{trip.ref}</span>
       </span>

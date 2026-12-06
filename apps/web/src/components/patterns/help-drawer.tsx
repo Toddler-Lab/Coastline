@@ -14,42 +14,45 @@ import {
 } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { Sheet } from '@/components/ui/sheet';
+import type { MessageKey } from '@/lib/i18n';
+import { useLanguage } from './language';
 
 const HELP_ITEMS: Array<{
   href: string;
   icon: LucideIcon;
-  title: string;
-  body: string;
+  title: MessageKey;
+  body: MessageKey;
   danger?: boolean;
 }> = [
   {
     href: '/help/emergency',
     icon: Siren,
-    title: 'Emergency',
-    body: 'Call 999, nearest hospital',
+    title: 'help.emergency',
+    body: 'help.emergencyMenuBody',
     danger: true,
   },
   {
     href: '/help/lost-found',
     icon: PackageSearch,
-    title: 'Lost something or found something',
-    body: 'Report an item or check the board',
+    title: 'help.lostFoundMenu',
+    body: 'help.lostFoundMenuBody',
   },
   {
     href: '/help/report',
     icon: Flag,
-    title: 'Report a problem',
-    body: 'Overcharging, safety, a listing',
+    title: 'help.report',
+    body: 'help.reportBody',
   },
   {
     href: '/help',
     icon: CircleHelp,
-    title: 'Help centre',
-    body: 'Bookings, payments, cancellations',
+    title: 'help.centre',
+    body: 'help.centreBody',
   },
 ];
 
 export function HelpMenu({ onNavigate }: { onNavigate?: () => void }) {
+  const { m } = useLanguage();
   return (
     <ul className="-mx-2 space-y-1">
       {HELP_ITEMS.map((item) => (
@@ -68,8 +71,8 @@ export function HelpMenu({ onNavigate }: { onNavigate?: () => void }) {
               <item.icon aria-hidden className="size-6" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-title-sm">{item.title}</span>
-              <span className="block text-body-sm text-muted">{item.body}</span>
+              <span className="block text-title-sm">{m(item.title)}</span>
+              <span className="block text-body-sm text-muted">{m(item.body)}</span>
             </span>
             <ChevronRight aria-hidden className="size-5 text-muted" />
           </Link>
@@ -88,8 +91,9 @@ export function HelpButton() {
 }
 
 export function HelpSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { m } = useLanguage();
   return (
-    <Sheet open={open} onClose={onClose} title="How can we help?">
+    <Sheet open={open} onClose={onClose} title={m('help.sheetTitle')}>
       <HelpMenu onNavigate={onClose} />
     </Sheet>
   );
@@ -104,14 +108,15 @@ export function HelpTopButton({
   compactOnMobile?: boolean;
 } = {}) {
   const [open, setOpen] = useState(false);
+  const { m } = useLanguage();
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        aria-label="Help"
-        title="Help"
+        aria-label={m('nav.help')}
+        title={m('nav.help')}
         className={cn(
           'inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line text-label transition-colors hover:bg-surface-alt',
           compactOnMobile ? 'w-11 px-0 sm:w-auto sm:px-4' : 'px-4',
@@ -119,7 +124,7 @@ export function HelpTopButton({
         )}
       >
         <LifeBuoy aria-hidden className="size-5 text-danger" />
-        <span className={compactOnMobile ? 'hidden sm:inline' : undefined}>Help</span>
+        <span className={compactOnMobile ? 'hidden sm:inline' : undefined}>{m('nav.help')}</span>
       </button>
       <HelpSheet open={open} onClose={() => setOpen(false)} />
     </>

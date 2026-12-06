@@ -56,6 +56,25 @@ export const SPOT_KIND_LABELS: Record<SpotKind, string> = {
   OTHER: 'Place',
 };
 
+export const SPOT_KIND_LABELS_BN: Record<SpotKind, string> = {
+  BEACH: 'সৈকত',
+  HILL: 'পাহাড়',
+  LAKE: 'হ্রদ',
+  RIVER: 'নদী',
+  WATERFALL: 'ঝরনা',
+  FOREST: 'বন',
+  TEA_GARDEN: 'চা বাগান',
+  ISLAND: 'দ্বীপ',
+  HERITAGE: 'ঐতিহ্যবাহী স্থান',
+  PARK: 'পার্ক',
+  MARKET: 'বাজার',
+  OTHER: 'স্থান',
+};
+
+export function spotKindLabel(kind: SpotKind, lang: 'en' | 'bn' = 'en'): string {
+  return (lang === 'bn' ? SPOT_KIND_LABELS_BN : SPOT_KIND_LABELS)[kind];
+}
+
 /* Listings --------------------------------------------------------------- */
 
 export type ListingRef =
