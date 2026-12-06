@@ -30,6 +30,7 @@ import {
   type PaymentStatus,
   type PayoutStatus,
   type PayoutsQuery,
+  type ProviderEarningsQuery,
 } from '@coastline/api-contracts';
 
 export class CreateCommissionRuleDto implements CreateCommissionRuleRequest {
@@ -183,4 +184,18 @@ export class PayoutsQueryDto implements PayoutsQuery {
   @IsOptional()
   @IsIn(PAYOUT_STATUSES)
   status?: PayoutStatus;
+}
+
+export class ProviderEarningsQueryDto implements ProviderEarningsQuery {
+  @IsOptional()
+  @IsUUID()
+  providerId?: string;
+
+  @IsOptional()
+  @IsDateString({ strict: true })
+  from?: string;
+
+  @IsOptional()
+  @IsDateString({ strict: true })
+  to?: string;
 }
