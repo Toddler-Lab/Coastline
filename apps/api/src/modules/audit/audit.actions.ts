@@ -78,4 +78,8 @@ export const AuditActions = {
   DESK_ASSIGNMENT_REMOVED: 'user.desk_assignment.removed',
   SETTINGS_UPDATED: 'platform.settings.updated',
   COMMISSION_RULE_CREATED: 'finance.commission_rule.created',
+  PAYMENT_REFUNDED: 'finance.payment.refunded',
+  PAYOUT_DRAFTED: 'finance.payout.drafted',
+  PAYOUT_APPROVED: 'finance.payout.approved',
+  PAYOUT_MARKED_PAID: 'finance.payout.marked_paid',
 } as const;
