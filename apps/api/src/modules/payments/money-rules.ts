@@ -101,10 +101,7 @@ export function refundLines(refundMinor: number, commissionShareMinor: number): 
 
 export function payoutLines(amountMinor: number): LedgerLine[] {
   assertMinor(amountMinor, 'amountMinor');
-  return nonZero([
-    debit('PROVIDER_PAYABLE', amountMinor),
-    credit('PAYOUTS_CLEARING', amountMinor),
-  ]);
+  return nonZero([debit('PROVIDER_PAYABLE', amountMinor), credit('PAYOUTS_CLEARING', amountMinor)]);
 }
 
 export function payAtVenueLines(commissionMinor: number): LedgerLine[] {

@@ -191,9 +191,8 @@ describeDb('admin finance: payments, refunds, summary, csv (WP-19)', () => {
         .send({ reference: 'TXN-EARLY' })
         .expect(409);
 
-      const approved = (
-        await asAdmin('post', `/admin/payouts/${draft.id}/approve`).expect(201)
-      ).body.data as PayoutDto;
+      const approved = (await asAdmin('post', `/admin/payouts/${draft.id}/approve`).expect(201))
+        .body.data as PayoutDto;
       expect(approved.status).toBe('APPROVED');
 
       const paid = (
