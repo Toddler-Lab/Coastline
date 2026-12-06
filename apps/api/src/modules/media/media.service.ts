@@ -184,6 +184,20 @@ export class MediaService {
     return assignment !== null;
   }
 
+  /** Complaint photos: desk staff of the complaint's destination (WP-22). */
+  private async deskCoversComplaintMedia(userId: string, mediaId: string): Promise<boolean> {
+    const link = await this.prisma.complaintMedia.findUnique({
+      where: { mediaId },
+      select: { complaint: { select: { destinationId: true } } },
+    });
+    if (!link) return false;
+    const assignment = await this.prisma.deskAssignment.findFirst({
+      where: { userId, destinationId: link.complaint.destinationId },
+      select: { id: true },
+    });
+    return assignment !== null;
+  }
+
   async getMediaBytes(
     id: string,
     sizeRaw: string | undefined,
@@ -208,7 +222,11 @@ export class MediaService {
         media.purpose === 'LOST_FOUND' &&
         actor.role === 'DESK' &&
         (await this.deskCoversLostFoundMedia(actor.id, media.id));
-      if (!isOwner && !isAdmin && !isDeskForLostFound) {
+      const isDeskForComplaint =
+        media.purpose === 'COMPLAINT' &&
+        actor.role === 'DESK' &&
+        (await this.deskCoversComplaintMedia(actor.id, media.id));
+      if (!isOwner && !isAdmin && !isDeskForLostFound && !isDeskForComplaint) {
         throw forbidden('You do not have access to this media.');
       }
     }

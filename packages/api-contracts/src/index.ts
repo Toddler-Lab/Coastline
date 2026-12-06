@@ -1031,3 +1031,5 @@ export * from './lost-found';
 export * from './finance';
 
 export * from './checkout';
+
+export * from './complaints';

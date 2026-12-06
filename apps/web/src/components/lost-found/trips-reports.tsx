@@ -6,6 +6,8 @@ import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 import { formatDateTime } from '@/lib/format';
 import { CLAIM_STATUS, ITEM_STATUS } from '@/lib/lost-found';
 import { loadMyLostFound } from '@/lib/lost-found-server';
+import { loadMyComplaints } from '@/lib/complaints-server';
+import { ComplaintList } from '@/components/complaints/complaint-list';
 import { apiErrorMessage } from '@/lib/places-server';
 
 function Row({
@@ -36,26 +38,35 @@ function Row({
   );
 }
 
-/** Trips, Reports: the visitor's lost and found reports and claims with their status. */
+/** Trips, Reports: the visitor's complaints, lost and found reports and claims with their status. */
 export async function TripsReports({ userId }: { userId: string }) {
   let mine;
+  let complaints;
   try {
-    mine = await loadMyLostFound(userId);
+    [mine, complaints] = await Promise.all([loadMyLostFound(userId), loadMyComplaints(userId)]);
   } catch (error) {
     return <ErrorState message={apiErrorMessage(error)} retryHref="/trips?tab=reports" />;
   }
-  if (mine.items.length === 0 && mine.claims.length === 0) {
+  if (mine.items.length === 0 && mine.claims.length === 0 && complaints.length === 0) {
     return (
       <EmptyState
         icon={Flag}
         title="No reports"
-        body="Lost-item reports, found items you hand in and your claims appear here with their status."
+        body="Complaints, lost-item reports, found items you hand in and your claims appear here with their status."
         action={{ label: 'Lost and found', href: '/help/lost-found' }}
       />
     );
   }
   return (
     <div className="space-y-6">
+      {complaints.length > 0 ? (
+        <section aria-labelledby="complaints-title" className="space-y-2">
+          <h2 id="complaints-title" className="text-title-sm">
+            Complaints
+          </h2>
+          <ComplaintList rows={complaints} compact />
+        </section>
+      ) : null}
       {mine.claims.length > 0 ? (
         <section aria-labelledby="claims-title" className="space-y-2">
           <h2 id="claims-title" className="text-title-sm">
