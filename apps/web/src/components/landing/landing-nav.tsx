@@ -47,7 +47,10 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
   }, [hasFullHero]);
 
   return (
-    <header className={`dl-nav ${isSolid ? 'solid' : ''} ${isHub ? 'dl-nav-hub' : ''}`} id="nav">
+    <header
+      className={`dl-nav ${isHome ? 'dl-nav-home' : ''} ${isSolid ? 'solid' : ''} ${isHub ? 'dl-nav-hub' : ''}`}
+      id="nav"
+    >
       <Link className="dl-logo" href="/" aria-label="Coastline home">
         <LogoMark />
         <span
@@ -57,10 +60,10 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
         </span>
       </Link>
 
-      {/* Core 5 visitor destinations shared with BottomBar */}
+      {/* The home hero provides discovery; other pages keep visitor navigation. */}
       {isHub ? (
         <div ref={hubNavigation?.setTarget} className="dl-hub-navigation min-w-0 flex-1" />
-      ) : (
+      ) : !isHome ? (
         <nav className="dl-nav-links" aria-label="Main">
           {VISITOR_NAV.map((item) => {
             const active = item.match(pathname);
@@ -97,17 +100,19 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
             </span>
           </Link>
         </nav>
-      )}
+      ) : null}
 
       <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
-        {/* Mobile Search Button (< lg; desktop has Search in nav) */}
-        <Link
-          href="/search"
-          aria-label={lang === 'bn' ? 'অনুসন্ধান' : 'Search'}
-          className="dl-nav-icon grid size-11 shrink-0 place-items-center rounded-full transition-colors lg:hidden"
-        >
-          <Search className="size-4" aria-hidden />
-        </Link>
+        {/* Home has search in the hero; other pages retain the mobile shortcut. */}
+        {!isHome ? (
+          <Link
+            href="/search"
+            aria-label={lang === 'bn' ? 'অনুসন্ধান' : 'Search'}
+            className="dl-nav-icon grid size-11 shrink-0 place-items-center rounded-full transition-colors lg:hidden"
+          >
+            <Search className="size-4" aria-hidden />
+          </Link>
+        ) : null}
 
         {/* Trips shortcut on hub pages (where global VISITOR_NAV is replaced) and mobile dock pages */}
         {isHub || hidesBottomBar(pathname) ? (

@@ -265,6 +265,16 @@
     0 14px 40px -10px rgba(0, 0, 0, 0.55);
 }
 
+
+/* Only the homepage navbar stays transparent, including after scrolling. */
+.dl-nav.dl-nav-home {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
 .dl-nav.solid .dl-btn-light,
 .dl-nav.solid .dl-nav-cta {
   background: var(--action-bg) !important;

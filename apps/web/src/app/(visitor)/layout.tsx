@@ -6,7 +6,7 @@ import { VisitorMainShell } from '@/components/patterns/visitor-main-shell';
 import { HubNavigationProvider } from '@/components/patterns/hub-navigation';
 
 /**
- * Visitor shell: 2026 floating glass navigation across all pages,
+ * Visitor shell: floating navigation with a transparent homepage and glass on other pages,
  * unified typography, responsive footer, and bottom bar on mobile.
  */
 export default function VisitorLayout({ children }: { children: React.ReactNode }) {

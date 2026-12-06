@@ -10,7 +10,6 @@ import { DroneStage } from './scenic-hero';
 import { FixedVideoBackdrop } from './fixed-video-backdrop';
 import { DestinationsSection } from './destinations-section';
 import { ExploreServicesSection } from './explore-services-section';
-import { SpotsRailSection } from './spots-rail';
 import { FlyTransitionListener } from './fly-transition';
 import { ScrollReveal } from './scroll-reveal';
 
@@ -94,17 +93,10 @@ export function DroneLandingView({
             </div>
           </ScrollReveal>
 
-          {/* 3. Shared service discovery (live services + badged previews) */}
+          {/* 3. Detailed service showcase */}
           <ScrollReveal lite={liteMode}>
             <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
               <ExploreServicesSection lang={lang} />
-            </div>
-          </ScrollReveal>
-
-          {/* 4. Featured spots rail: filterable by region */}
-          <ScrollReveal lite={liteMode}>
-            <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
-              <SpotsRailSection lang={lang} destinations={destinations} />
             </div>
           </ScrollReveal>
         </div>
