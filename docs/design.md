@@ -290,7 +290,7 @@ Public routes are stable deep links.
 | `/provider/rides` | Ride requests, sealed bids, offers and trip jobs | Implemented (`RIDE` only) |
 | `/provider/inbox` | Conversations | `Soon` placeholder |
 | `/provider/earnings` | Gross, commission, net, payouts | `Soon` placeholder |
-| `/provider/reviews` | Reviews and replies | `Soon` placeholder |
+| `/provider/reviews` | Reviews of the provider's listings; one public reply each | Implemented (WP-25) |
 | `/desk` | Scan a ticket or enter a reference | Implemented |
 | `/desk/arrivals` | Arrivals by day | Implemented |
 | `/desk/lost-found`, `/desk/lost-found/[ref]` | Log found items, verify claims, hand over | `Soon` placeholder (`/desk/lost-found`) |
@@ -304,6 +304,7 @@ Public routes are stable deep links.
 | `/admin/payments`, `/admin/payouts` | Payment records, commission, payouts | `Soon` placeholder |
 | `/admin/alerts` | Spot alerts | Implemented |
 | `/admin/lost-found`, `/admin/complaints`, `/admin/complaints/[ref]` | Help operations: lost-and-found oversight; complaints with filters, assign, note, resolve | Implemented (WP-21, WP-22) |
+| `/admin/reviews` | Review moderation: filter by status, hide or restore with a reason (audited, ratings recalculated) | Implemented (WP-25) |
 | `/admin/users`, `/admin/settings`, `/admin/audit` | Users, roles and desk assignments; platform settings; audit log | Implemented |
 
 ### 6.3 Routes from the current build

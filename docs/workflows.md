@@ -298,9 +298,13 @@ and shows the booking reference only.
 
 ## 9. Reviews
 
-Allowed for 14 days after a booking completes; one per booking; rating 1-5 and text. Providers reply
-once. The operator can hide a review with a reason. Listing and provider ratings are recalculated
-in the same transaction.
+Allowed for 14 days after a booking completes (check-in, delivery, activity completion, photo-job
+settlement or ride completion); one per booking; rating 1-5 with optional text. Bookings with a
+listing rate the listing and its provider; photo jobs and rides rate the provider. Providers reply
+once. The operator can hide a review with a reason and restore it (for example after an appeal);
+both are audited and the review is never deleted. Listing, provider and photographer-profile
+ratings are recalculated from published reviews in the same transaction; with no reviews a rating
+is 0 and shown as "New".
 
 ## 10. Audit
 

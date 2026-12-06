@@ -90,6 +90,16 @@ export function Rating({
   count?: number;
   className?: string;
 }) {
+  // No ratings yet: say so instead of showing a misleading 0.0.
+  if (count === 0) {
+    return (
+      <span className={cn('inline-flex items-center gap-1 text-body-sm text-muted', className)}>
+        <Star aria-hidden className="size-4 text-line" />
+        <span className="font-semibold">New</span>
+        <span className="sr-only">, no ratings yet</span>
+      </span>
+    );
+  }
   return (
     <span className={cn('inline-flex items-center gap-1 text-body-sm', className)}>
       <Star aria-hidden className="size-4 fill-current text-warn" />

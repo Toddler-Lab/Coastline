@@ -45,6 +45,9 @@ export interface ProviderPublicProfileDto {
   destinationSlug: string;
   destinationName: string;
   verifiedAt: string | null;
+  /** From published reviews of every booking type (WP-25); 0 when none. */
+  ratingAvg: number;
+  ratingCount: number;
   serviceTypes: ListingType[];
   listings: ListingSummaryDto[];
 }

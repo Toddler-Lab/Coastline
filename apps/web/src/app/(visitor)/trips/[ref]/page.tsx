@@ -9,7 +9,9 @@ import type {
   OrderDto,
   PaymentDto,
   PhotoJobDto,
+  ReviewEligibilityDto,
   ReservationDto,
+  RideJobDto,
   TicketDto,
 } from '@coastline/api-contracts';
 import { CANCEL_CUTOFF_MINUTES, RESERVATION_CANCEL_CUTOFF_MINUTES } from '@coastline/api-contracts';
@@ -22,6 +24,7 @@ import {
   orderToTrip,
   photoJobToTrip,
   reservationToTrip,
+  rideJobToTrip,
   tripRefKind,
   type TripItem,
 } from '@/lib/trips';
@@ -49,6 +52,7 @@ import {
   ProgressSteps,
   TicketQr,
 } from '@/components/trips/trip-sections';
+import { TripReview } from '@/components/reviews/trip-review';
 
 type Params = { ref: string };
 
@@ -57,7 +61,8 @@ type Loaded =
   | { kind: 'reservation'; reservation: ReservationDto; trip: TripItem }
   | { kind: 'food'; food: FoodOrderDto; trip: TripItem }
   | { kind: 'photo'; job: PhotoJobDto; trip: TripItem }
-  | { kind: 'activity'; booking: OfferingBookingDto; trip: TripItem };
+  | { kind: 'activity'; booking: OfferingBookingDto; trip: TripItem }
+  | { kind: 'ride'; ride: RideJobDto; trip: TripItem };
 
 async function load(ref: string): Promise<Loaded | { error: string } | null> {
   const kind = tripRefKind(ref);
@@ -92,12 +97,28 @@ async function load(ref: string): Promise<Loaded | { error: string } | null> {
       const booking = await serverApi<OfferingBookingDto>(`/bookings/${path}`, viewer.userId);
       return { kind, booking, trip: offeringBookingToTrip(booking) };
     }
+    if (kind === 'ride') {
+      // Rides list the caller's own jobs only; there is no single-job read.
+      const rides = await serverApi<RideJobDto[]>('/rides/jobs/me', viewer.userId);
+      const ride = rides.find((item) => item.publicRef.toUpperCase() === ref.toUpperCase());
+      return ride ? { kind, ride, trip: rideJobToTrip(ride) } : null;
+    }
     const food = await serverApi<FoodOrderDto>(`/dining/food-orders/${path}`, viewer.userId);
     return { kind, food, trip: foodOrderToTrip(food) };
   } catch (error) {
     if (isNotFound(error)) return null;
     return { error: apiErrorMessage(error) };
   }
+}
+
+/** Review eligibility: every booking type is reviewed through the shared review system. */
+async function loadReview(ref: string): Promise<ReviewEligibilityDto | null> {
+  if (!tripRefKind(ref)) return null;
+  const viewer = await getViewer();
+  return serverApi<ReviewEligibilityDto>(
+    `/reviews/bookings/${encodeURIComponent(ref.toUpperCase())}`,
+    viewer.userId,
+  ).catch(() => null);
 }
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
@@ -136,7 +157,7 @@ function Receipt({ payments }: { payments: PaymentDto[] }) {
 
 export default async function TripPage({ params }: { params: Promise<Params> }) {
   const ref = decodeURIComponent((await params).ref).toUpperCase();
-  const data = await load(ref);
+  const [data, review] = await Promise.all([load(ref), loadReview(ref)]);
   if (!data) notFound();
   if ('error' in data) {
     return (
@@ -295,6 +316,20 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
         />
       );
     }
+  } else if (data.kind === 'ride') {
+    const { ride } = data;
+    rows = [
+      { label: 'Driver', value: ride.providerName },
+      { label: 'Vehicle', value: ride.vehicleLabel },
+      { label: 'Route', value: `${ride.pickupPoint} → ${ride.dropoffPoint}` },
+      { label: 'When', value: trip.timeLabel },
+      { label: 'Deposit paid', value: formatMoney(ride.depositPaidMinor, ride.currency) },
+      {
+        label: ride.finalTotalMinor !== null ? 'Final fare' : 'Estimated fare',
+        value: formatMoney(ride.finalTotalMinor ?? ride.estimatedTotalMinor, ride.currency),
+      },
+    ];
+    placeHref = '/rides';
   } else {
     const { food } = data;
     payments = food.payments;
@@ -440,6 +475,12 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
             <Receipt payments={payments} />
           </div>
         </Card>
+
+        {review ? (
+          <div className="no-print">
+            <TripReview eligibility={review} />
+          </div>
+        ) : null}
 
         {cancel ? <div className="no-print">{cancel}</div> : null}
       </div>
