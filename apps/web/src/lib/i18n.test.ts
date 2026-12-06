@@ -114,3 +114,15 @@ describe('localizedName', () => {
     expect(localizedName({ title: 'Kayak tour', titleBn: '   ' }, 'bn')).toBe('Kayak tour');
   });
 });
+
+describe('listingTypeLabel', () => {
+  it('names every listing type in both languages', async () => {
+    const { LISTING_TYPES } = await import('@coastline/api-contracts');
+    const { listingTypeLabel } = await import('./i18n');
+    for (const type of LISTING_TYPES) {
+      expect(listingTypeLabel(type, 'en')).toMatch(/^[A-Z][a-z]+$/);
+      expect(listingTypeLabel(type, 'bn')).toMatch(/[ঀ-৿]/);
+    }
+    expect(listingTypeLabel('BOAT', 'bn')).toBe('নৌকা');
+  });
+});

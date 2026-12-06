@@ -10,6 +10,7 @@ import { spotInventory } from '@/lib/places';
 import { SERVICES, isServiceKey } from '@/lib/services';
 import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 import { ServiceListView, type ListParams } from '@/components/patterns/service-list';
+import { getLanguage } from '@/lib/i18n-server';
 import SpotPageContent from '@/components/landing/spot-page-content';
 import { ActivitiesMarketplace } from '@/components/activities/marketplace';
 import { RidesDirectory } from '@/components/rides/rides-directory';
@@ -150,6 +151,7 @@ export default async function SpotServicePage({
   const inventory = await loadInventory(viewer.userId, destination.slug);
   return (
     <ServiceListView
+      lang={await getLanguage()}
       destination={destination}
       spot={spot}
       service={service}

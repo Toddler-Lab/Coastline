@@ -11,8 +11,9 @@ import type { MediaDto } from '@coastline/api-contracts';
 import { ImagePlus, Lock, Plus, Trash2 } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
-import { dhakaDateKey } from '@/lib/format';
-import { CATEGORY_LABEL, errorMessage, uploadLostFoundPhoto } from '@/lib/lost-found';
+import { dhakaDateKey, localizeDigits } from '@/lib/format';
+import { categoryLabel, errorMessage, uploadLostFoundPhoto } from '@/lib/lost-found';
+import { useLanguage } from '@/components/patterns/language';
 import type { PlaceOption } from '@/lib/lost-found-server';
 
 export function PlaceFields({
@@ -30,9 +31,10 @@ export function PlaceFields({
 }) {
   const id = useId();
   const spots = places.find((place) => place.slug === destination)?.spots ?? [];
+  const { t } = useLanguage();
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field label="Destination" htmlFor={`${id}-dest`}>
+      <Field label={t('Destination', 'গন্তব্য')} htmlFor={`${id}-dest`}>
         <Select
           id={`${id}-dest`}
           value={destination}
@@ -49,9 +51,9 @@ export function PlaceFields({
           ))}
         </Select>
       </Field>
-      <Field label="Spot" htmlFor={`${id}-spot`} optional>
+      <Field label={t('Spot', 'স্পট')} htmlFor={`${id}-spot`} optional>
         <Select id={`${id}-spot`} value={spot} onChange={(event) => onSpot(event.target.value)}>
-          <option value="">Not sure</option>
+          <option value="">{t('Not sure', 'নিশ্চিত নই')}</option>
           {spots.map((option) => (
             <option key={option.slug} value={option.slug}>
               {option.name}
@@ -71,8 +73,9 @@ export function CategoryField({
   onChange: (value: LostFoundCategory) => void;
 }) {
   const id = useId();
+  const { lang, t } = useLanguage();
   return (
-    <Field label="What is it?" htmlFor={id}>
+    <Field label={t('What is it?', 'জিনিসটি কী?')} htmlFor={id}>
       <Select
         id={id}
         value={value}
@@ -80,7 +83,7 @@ export function CategoryField({
       >
         {LOST_FOUND_CATEGORIES.map((category) => (
           <option key={category} value={category}>
-            {CATEGORY_LABEL[category]}
+            {categoryLabel(category, lang)}
           </option>
         ))}
       </Select>
@@ -121,11 +124,12 @@ export function WindowFields({
   onChange: (value: WindowValue) => void;
 }) {
   const id = useId();
+  const { t } = useLanguage();
   return (
     <fieldset className="space-y-2">
       <legend className="text-label">{label}</legend>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Field label="Date" htmlFor={`${id}-date`}>
+        <Field label={t('Date', 'তারিখ')} htmlFor={`${id}-date`}>
           <Input
             id={`${id}-date`}
             type="date"
@@ -135,7 +139,7 @@ export function WindowFields({
             onChange={(event) => onChange({ ...value, date: event.target.value })}
           />
         </Field>
-        <Field label="From" htmlFor={`${id}-from`}>
+        <Field label={t('From', 'থেকে')} htmlFor={`${id}-from`}>
           <Input
             id={`${id}-from`}
             type="time"
@@ -144,7 +148,7 @@ export function WindowFields({
             onChange={(event) => onChange({ ...value, from: event.target.value })}
           />
         </Field>
-        <Field label="To" htmlFor={`${id}-to`}>
+        <Field label={t('To', 'পর্যন্ত')} htmlFor={`${id}-to`}>
           <Input
             id={`${id}-to`}
             type="time"
@@ -154,7 +158,9 @@ export function WindowFields({
           />
         </Field>
       </div>
-      <p className="text-caption text-muted">Bangladesh time. A rough window is fine.</p>
+      <p className="text-caption text-muted">
+        {t('Bangladesh time. A rough window is fine.', 'বাংলাদেশ সময়। আনুমানিক সময় দিলেই চলবে।')}
+      </p>
     </fieldset>
   );
 }
@@ -177,32 +183,37 @@ export function QuestionsEditor({
   onChange: (value: LostFoundQuestionInput[]) => void;
 }) {
   const id = useId();
+  const { lang, t } = useLanguage();
   const update = (index: number, patch: Partial<LostFoundQuestionInput>) =>
     onChange(value.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   return (
     <fieldset className="space-y-3">
-      <legend className="text-label">Verification questions</legend>
+      <legend className="text-label">{t('Verification questions', 'যাচাইয়ের প্রশ্ন')}</legend>
       <p className="text-body-sm text-muted">
-        Ask about details that are not in the public description, like a wallpaper, a sticker or
-        what is inside. Two correct answers are needed to claim. Answers are stored scrambled and
-        never shown again.
+        {t(
+          'Ask about details that are not in the public description, like a wallpaper, a sticker or what is inside. Two correct answers are needed to claim. Answers are stored scrambled and never shown again.',
+          'এমন তথ্য জিজ্ঞেস করুন যা প্রকাশ্য বিবরণে নেই, যেমন ওয়ালপেপার, স্টিকার বা ভেতরে কী আছে। দাবি করতে দুটি সঠিক উত্তর লাগবে। উত্তরগুলো সাংকেতিকভাবে সংরক্ষিত হয় এবং আর কখনো দেখানো হয় না।',
+        )}
       </p>
       {value.map((row, index) => (
         <div
           key={index}
           className="grid gap-2 rounded-md border border-line p-3 sm:grid-cols-[1fr_12rem_auto]"
         >
-          <Field label={`Question ${index + 1}`} htmlFor={`${id}-q${index}`}>
+          <Field
+            label={t(`Question ${index + 1}`, `প্রশ্ন ${localizeDigits(index + 1, lang)}`)}
+            htmlFor={`${id}-q${index}`}
+          >
             <Input
               id={`${id}-q${index}`}
               required
               maxLength={LOST_FOUND_LIMITS.questionMax}
-              placeholder="What colour is the case?"
+              placeholder={t('What colour is the case?', 'কভারের রং কী?')}
               value={row.question}
               onChange={(event) => update(index, { question: event.target.value })}
             />
           </Field>
-          <Field label="Answer" htmlFor={`${id}-a${index}`}>
+          <Field label={t('Answer', 'উত্তর')} htmlFor={`${id}-a${index}`}>
             <Input
               id={`${id}-a${index}`}
               required
@@ -217,7 +228,10 @@ export function QuestionsEditor({
               variant="ghost"
               size="sm"
               className="self-end"
-              aria-label={`Remove question ${index + 1}`}
+              aria-label={t(
+                `Remove question ${index + 1}`,
+                `প্রশ্ন ${localizeDigits(index + 1, lang)} সরান`,
+              )}
               onClick={() => onChange(value.filter((_, i) => i !== index))}
             >
               <Trash2 aria-hidden className="size-5" />
@@ -232,7 +246,7 @@ export function QuestionsEditor({
           onClick={() => onChange([...value, { question: '', answer: '' }])}
         >
           <Plus aria-hidden className="size-5" />
-          Add a question
+          {t('Add a question', 'প্রশ্ন যোগ করুন')}
         </Button>
       ) : null}
     </fieldset>
@@ -259,6 +273,7 @@ export function PhotoPicker({
   const id = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { lang, t } = useLanguage();
 
   async function onFiles(files: FileList | null) {
     if (!files?.length) return;
@@ -282,11 +297,17 @@ export function PhotoPicker({
 
   return (
     <Field
-      label="Photos"
+      label={t('Photos', 'ছবি')}
       htmlFor={id}
       optional
       error={error}
-      hint={hint ?? `Up to ${max} images. Private: only desk staff see them.`}
+      hint={
+        hint ??
+        t(
+          `Up to ${max} images. Private: only desk staff see them.`,
+          `সর্বোচ্চ ${localizeDigits(max, lang)}টি ছবি। গোপন: শুধু ডেস্কের কর্মীরা দেখেন।`,
+        )
+      }
     >
       <div className="space-y-2">
         {value.length > 0 ? (
@@ -300,7 +321,7 @@ export function PhotoPicker({
                 <span className="max-w-40 truncate">{photo.name}</span>
                 <button
                   type="button"
-                  aria-label={`Remove ${photo.name}`}
+                  aria-label={t(`Remove ${photo.name}`, `${photo.name} সরান`)}
                   className="grid size-7 place-items-center rounded-full hover:bg-surface"
                   onClick={() => onChange(value.filter((row) => row.id !== photo.id))}
                 >
@@ -316,7 +337,7 @@ export function PhotoPicker({
             className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-sm border border-dashed border-line px-3 text-label hover:bg-surface-alt"
           >
             <ImagePlus aria-hidden className="size-5 text-primary" />
-            {busy ? 'Uploading…' : 'Add photos'}
+            {busy ? t('Uploading…', 'আপলোড হচ্ছে…') : t('Add photos', 'ছবি যোগ করুন')}
             <input
               id={id}
               type="file"

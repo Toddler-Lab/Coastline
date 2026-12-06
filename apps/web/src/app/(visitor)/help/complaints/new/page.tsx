@@ -8,14 +8,20 @@ import { ComplaintForm } from '@/components/complaints/complaint-form';
 import { getViewer } from '@/lib/session';
 import { currentDestinationSlug, loadDestinations } from '@/lib/places-server';
 import { loadPlaceOptions } from '@/lib/lost-found-server';
+import { getI18n } from '@/lib/i18n-server';
+import { translate } from '@/lib/i18n';
 
-export const metadata: Metadata = { title: 'Report a problem' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { lang } = await getI18n();
+  return { title: translate(lang, 'complaints.new') };
+}
 
 type Query = Record<string, string | string[] | undefined>;
 
 export default async function NewComplaintPage({ searchParams }: { searchParams: Promise<Query> }) {
   const query = await searchParams;
   const viewer = await getViewer();
+  const { m, t } = await getI18n();
   const [{ destinations }, places] = await Promise.all([
     loadDestinations(viewer.userId),
     loadPlaceOptions(viewer.userId),
@@ -31,22 +37,29 @@ export default async function NewComplaintPage({ searchParams }: { searchParams:
   return (
     <div className="page max-w-2xl pb-24">
       <PageHeader
-        title="Report a problem"
+        title={m('complaints.new')}
         backHref={bookingRef ? `/trips/${encodeURIComponent(bookingRef)}` : '/help/complaints'}
-        backLabel="Back"
+        backLabel={m('common.back')}
         className="lg:pt-6"
       />
       <div className="space-y-6">
-        <Notice tone="warn" icon={Siren} title="In danger right now?">
-          Call 999. Coastline does not dispatch police or rescue.{' '}
+        <Notice tone="warn" icon={Siren} title={t('In danger right now?', 'এখনই বিপদে আছেন?')}>
+          {t(
+            'Call 999. Coastline does not dispatch police or rescue.',
+            '৯৯৯-এ কল করুন। কোস্টলাইন পুলিশ বা উদ্ধারকারী পাঠায় না।',
+          )}{' '}
           <Link href="/help/emergency" className="font-semibold text-fg underline">
-            Emergency information
+            {t('Emergency information', 'জরুরি তথ্য')}
           </Link>
         </Notice>
         {places.length === 0 ? (
           <ErrorState
-            message="Coastline could not load destinations. Check your connection and try again."
+            message={t(
+              'Coastline could not load destinations. Check your connection and try again.',
+              'কোস্টলাইন গন্তব্য লোড করতে পারেনি। সংযোগ দেখে আবার চেষ্টা করুন।',
+            )}
             retryHref="/help/complaints/new"
+            retryLabel={m('common.retry')}
           />
         ) : (
           <ComplaintForm

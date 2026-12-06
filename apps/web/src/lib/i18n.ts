@@ -1,3 +1,4 @@
+import type { ListingType } from '@coastline/api-contracts';
 import { localizeDigits } from './format';
 
 export const LANG_COOKIE = 'coastline_lang';
@@ -467,4 +468,24 @@ export function localizedName(item: Localizable, lang: Language): string {
   if (lang !== 'bn') return english;
   const bangla = record[`${base}Bn`]?.trim();
   return bangla ? bangla : english;
+}
+
+const LISTING_TYPE_NAMES: Record<ListingType, Entry> = {
+  STAY: { en: 'Stay', bn: 'থাকার জায়গা' },
+  DINING: { en: 'Dining', bn: 'খাবার' },
+  SUNBED: { en: 'Sunbed', bn: 'সানবেড' },
+  RIDE: { en: 'Ride', bn: 'রাইড' },
+  BOAT: { en: 'Boat', bn: 'নৌকা' },
+  TOUR: { en: 'Tour', bn: 'ট্যুর' },
+  ACTIVITY: { en: 'Activity', bn: 'অ্যাক্টিভিটি' },
+  TICKET: { en: 'Ticket', bn: 'টিকিট' },
+  PHOTOGRAPHER: { en: 'Photographer', bn: 'ফটোগ্রাফার' },
+  GUIDE: { en: 'Guide', bn: 'গাইড' },
+  SHOPPING: { en: 'Shopping', bn: 'কেনাকাটা' },
+  FACILITY: { en: 'Facility', bn: 'সুবিধা' },
+};
+
+/** Singular name of a listing type ("Boat" · "নৌকা"). */
+export function listingTypeLabel(type: ListingType, lang: Language): string {
+  return LISTING_TYPE_NAMES[type]?.[lang] ?? type;
 }

@@ -149,7 +149,7 @@ export function DestinationListings({
             <CardRow label="Popular stays">
               {filteredHotels.slice(0, 6).map((hotel) => (
                 <CardRowItem key={hotel.id}>
-                  <HotelCard hotel={hotel} spotName={spotName(hotel.spotSlug)} />
+                  <HotelCard hotel={hotel} spotName={spotName(hotel.spotSlug)} lang={lang} />
                 </CardRowItem>
               ))}
             </CardRow>
@@ -193,7 +193,7 @@ export function DestinationListings({
             <CardRow label="Places to eat">
               {filteredVenues.slice(0, 6).map((venue) => (
                 <CardRowItem key={venue.id}>
-                  <VenueCard venue={venue} />
+                  <VenueCard venue={venue} lang={lang} />
                 </CardRowItem>
               ))}
             </CardRow>

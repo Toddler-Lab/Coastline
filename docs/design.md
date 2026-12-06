@@ -703,6 +703,11 @@ Every component supports Bangla text, keyboard use and a loading state.
   show each payment's provider field (for example `SANDBOX`), so recorded payments are never read as
   settled money.
 - Emergency and safety content states its source and that Coastline does not dispatch help.
+- Bangla and English: shared visitor copy lives in the `MESSAGES` catalogue (`apps/web/src/lib/i18n.ts`);
+  one-off strings use the inline `t(en, bn)` helper from `getI18n()` or `useLanguage()`. Names show
+  `nameBn`, `titleBn` or `labelBn` in Bangla and fall back to English. Numbers, money, dates and times
+  go through `format.ts` with the active language so Bangla digits are used. Operator-entered text is
+  shown as entered. Text on `--danger-deep` uses light text in both themes.
 - Lost and found never mentions police verification.
 
 ## 11. Accessibility

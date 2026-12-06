@@ -40,7 +40,7 @@ export default async function HelpPage() {
             </span>
             <div className="min-w-0">
               <h3 className="text-sm font-bold text-danger">{m('help.hotlines')}</h3>
-              <p className="text-xs text-muted">{m('help.hotlinesBody')}</p>
+              <p className="text-xs text-white/80">{m('help.hotlinesBody')}</p>
             </div>
           </div>
           <a

@@ -159,7 +159,7 @@ export function reservationToTrip(reservation: ReservationDto, lang: Language = 
   const status =
     reservation.status === 'CONFIRMED'
       ? phaseStatus(reservation.phase, lang)
-      : reservationStatusPresentation(reservation.status);
+      : reservationStatusPresentation(reservation.status, lang);
   return {
     ref: reservation.publicRef,
     service: 'food',
@@ -199,7 +199,7 @@ export function foodOrderToTrip(order: FoodOrderDto, lang: Language = 'en'): Tri
       ? `অর্ডার ${formatIsoTime(order.placedAt, lang)}`
       : `Ordered ${formatIsoTime(order.placedAt)}`,
     phase,
-    status: foodStatusPresentation(order.status),
+    status: foodStatusPresentation(order.status, lang),
     amountMinor: order.totalMinor,
     currency: order.currency,
     live: open,
