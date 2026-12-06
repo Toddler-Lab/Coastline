@@ -73,10 +73,13 @@ export function ErrorState({
   onRetry,
   reference,
   className,
+  retryLabel = 'Try again',
 }: {
   title?: string;
   message: string;
   retryHref?: string;
+  /** Localised label for the retry action. */
+  retryLabel?: string;
   onRetry?: () => void;
   reference?: string;
   className?: string;
@@ -102,11 +105,11 @@ export function ErrorState({
               onClick={onRetry}
               className={buttonClass('secondary', 'md', 'mt-4')}
             >
-              Try again
+              {retryLabel}
             </button>
           ) : retryHref ? (
             <a href={retryHref} className={buttonClass('secondary', 'md', 'mt-4')}>
-              Try again
+              {retryLabel}
             </a>
           ) : null}
         </div>

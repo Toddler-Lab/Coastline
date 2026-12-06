@@ -9,6 +9,7 @@ import { addDays, dhakaDateKey, isDateKey } from '@/lib/format';
 import { SERVICES, isServiceKey } from '@/lib/services';
 import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 import { ServiceListView, type ListParams } from '@/components/patterns/service-list';
+import { getLanguage } from '@/lib/i18n-server';
 import { DestinationDroneView } from '@/components/landing/destination-scenic-view';
 import { PhotographerMarketplace } from '@/components/photographers/marketplace';
 import { ActivitiesMarketplace } from '@/components/activities/marketplace';
@@ -151,6 +152,7 @@ export default async function DestinationServicePage({
   if (!isServiceKey(service)) notFound();
   return (
     <ServiceListView
+      lang={await getLanguage()}
       destination={destination}
       spot={null}
       service={service}

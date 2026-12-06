@@ -11,6 +11,7 @@ import type {
 } from '@coastline/api-contracts';
 import { clientApi } from './api';
 import type { Tone } from './tone';
+import type { Language } from './i18n';
 
 /* -------------------------------------------------------------------------- */
 /* Labels and tones                                                           */
@@ -56,6 +57,53 @@ export const COMPLAINT_ACTION_LABEL: Record<ComplaintAction, string> = {
   REOPENED: 'Reopened',
   CLOSED: 'Closed',
 };
+
+const COMPLAINT_CATEGORY_LABEL_BN: Record<ComplaintCategory, string> = {
+  OVERCHARGING: 'অতিরিক্ত দাম',
+  SAFETY: 'নিরাপত্তা',
+  CLEANLINESS: 'পরিচ্ছন্নতা',
+  LISTING_WRONG: 'লিস্টিংয়ে ভুল তথ্য',
+  PROVIDER_CONDUCT: 'সেবাদাতার খারাপ আচরণ',
+  PAYMENT: 'পেমেন্ট বা রিফান্ড',
+  OTHER: 'অন্য কিছু',
+};
+
+const COMPLAINT_STATUS_BN: Record<ComplaintStatus, string> = {
+  OPEN: 'গৃহীত',
+  ACKNOWLEDGED: 'স্বীকৃত',
+  IN_PROGRESS: 'কাজ চলছে',
+  ESCALATED: 'কোস্টলাইন অপারেশনসের কাছে',
+  RESOLVED: 'সমাধান হয়েছে',
+  CLOSED: 'বন্ধ',
+};
+
+const COMPLAINT_ACTION_LABEL_BN: Record<ComplaintAction, string> = {
+  CREATED: 'অভিযোগ জমা হয়েছে',
+  ACKNOWLEDGED: 'স্বীকৃত',
+  NOTE: 'নোট',
+  ESCALATED: 'কোস্টলাইন অপারেশনসে পাঠানো হয়েছে',
+  ASSIGNED: 'দায়িত্ব দেওয়া হয়েছে',
+  RESOLVED: 'সমাধান হয়েছে',
+  REOPENED: 'আবার খোলা হয়েছে',
+  CLOSED: 'বন্ধ',
+};
+
+export function complaintCategoryLabel(category: ComplaintCategory, lang: Language = 'en'): string {
+  return (lang === 'bn' ? COMPLAINT_CATEGORY_LABEL_BN : COMPLAINT_CATEGORY_LABEL)[category];
+}
+
+/** Visitor-facing status in the active language. */
+export function complaintStatus(
+  status: ComplaintStatus,
+  lang: Language = 'en',
+): { label: string; tone: Tone } {
+  const base = COMPLAINT_STATUS[status];
+  return lang === 'bn' ? { ...base, label: COMPLAINT_STATUS_BN[status] } : base;
+}
+
+export function complaintActionLabel(action: ComplaintAction, lang: Language = 'en'): string {
+  return (lang === 'bn' ? COMPLAINT_ACTION_LABEL_BN : COMPLAINT_ACTION_LABEL)[action];
+}
 
 /** Private photos go through the authorised proxy that forwards the session. */
 export function complaintPhotoSrc(id: string, size: 'thumb' | 'medium' | 'full' = 'thumb') {

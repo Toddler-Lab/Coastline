@@ -4,6 +4,8 @@ import { getViewer } from '@/lib/session';
 import { apiErrorMessage, loadDestination, loadInventory } from '@/lib/places-server';
 import { ErrorState } from '@/components/ui/feedback-states';
 import { DestinationDroneView } from '@/components/landing/destination-scenic-view';
+import { getI18n } from '@/lib/i18n-server';
+import { localizedName } from '@/lib/i18n';
 
 type Params = { destination: string };
 
@@ -14,8 +16,9 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   if (!destination && rawSlug === 'coxs') {
     destination = await loadDestination('coxs-bazar', viewer.userId).catch(() => null);
   }
+  const { lang } = await getI18n();
   return destination
-    ? { title: destination.name, description: destination.tagline }
+    ? { title: localizedName(destination, lang), description: destination.tagline }
     : { title: 'Destination' };
 }
 
@@ -30,10 +33,12 @@ export default async function DestinationPage({ params }: { params: Promise<Para
       destination = await loadDestination('coxs-bazar', viewer.userId);
     }
   } catch (error) {
+    const { m } = await getI18n();
     return (
       <div className="page py-10">
         <ErrorState
-          title="This destination could not be loaded"
+          title={m('destinations.loadError')}
+          retryLabel={m('common.retry')}
           message={apiErrorMessage(error)}
           retryHref={`/d/${rawSlug}`}
         />

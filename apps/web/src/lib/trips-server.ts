@@ -6,6 +6,7 @@ import type {
   ReservationDto,
 } from '@coastline/api-contracts';
 import { serverApi } from './api';
+import type { Language } from './i18n';
 import {
   foodOrderToTrip,
   offeringBookingToTrip,
@@ -21,7 +22,7 @@ export interface TripsResult {
 }
 
 /** Aggregates every engine's bookings for the signed-in visitor. */
-export async function loadTrips(userId: string): Promise<TripsResult> {
+export async function loadTrips(userId: string, lang: Language = 'en'): Promise<TripsResult> {
   const [orders, reservations, food, photoJobs, offerings] = await Promise.allSettled([
     serverApi<OrderDto[] | { orders: OrderDto[] }>('/orders/me', userId),
     serverApi<ReservationDto[] | { reservations: ReservationDto[] }>(
@@ -35,23 +36,23 @@ export async function loadTrips(userId: string): Promise<TripsResult> {
   const trips: TripItem[] = [];
   if (orders.status === 'fulfilled') {
     const list = Array.isArray(orders.value) ? orders.value : orders.value.orders;
-    trips.push(...list.map(orderToTrip));
+    trips.push(...list.map((item) => orderToTrip(item, lang)));
   }
   if (reservations.status === 'fulfilled') {
     const list = Array.isArray(reservations.value)
       ? reservations.value
       : reservations.value.reservations;
-    trips.push(...list.map(reservationToTrip));
+    trips.push(...list.map((item) => reservationToTrip(item, lang)));
   }
   if (food.status === 'fulfilled') {
     const list = Array.isArray(food.value) ? food.value : food.value.orders;
-    trips.push(...list.map(foodOrderToTrip));
+    trips.push(...list.map((item) => foodOrderToTrip(item, lang)));
   }
   if (photoJobs.status === 'fulfilled') {
-    trips.push(...photoJobs.value.map(photoJobToTrip));
+    trips.push(...photoJobs.value.map((item) => photoJobToTrip(item, lang)));
   }
   if (offerings.status === 'fulfilled') {
-    trips.push(...offerings.value.map(offeringBookingToTrip));
+    trips.push(...offerings.value.map((item) => offeringBookingToTrip(item, lang)));
   }
   return {
     trips,
