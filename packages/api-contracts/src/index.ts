@@ -1038,3 +1038,5 @@ export * from './complaints';
 export * from './messaging';
 
 export * from './virtual-guide';
+
+export * from './reviews';

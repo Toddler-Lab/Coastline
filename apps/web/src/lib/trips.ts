@@ -5,6 +5,7 @@ import type {
   OrderPhase,
   PhotoJobDto,
   ReservationDto,
+  RideJobDto,
 } from '@coastline/api-contracts';
 import type { ServiceKey } from './services';
 import type { Tone } from './tone';
@@ -40,7 +41,7 @@ export interface TripItem {
   live: boolean;
 }
 
-export type TripRefKind = 'order' | 'reservation' | 'food' | 'photo' | 'activity';
+export type TripRefKind = 'order' | 'reservation' | 'food' | 'photo' | 'activity' | 'ride';
 
 export function tripRefKind(ref: string): TripRefKind | null {
   if (/^(BK|HTL)-/i.test(ref)) return 'order';
@@ -48,6 +49,7 @@ export function tripRefKind(ref: string): TripRefKind | null {
   if (/^FO-/i.test(ref)) return 'food';
   if (/^PJOB-/i.test(ref)) return 'photo';
   if (/^ACT-/i.test(ref)) return 'activity';
+  if (/^RIDE-/i.test(ref)) return 'ride';
   return null;
 }
 
@@ -245,5 +247,40 @@ export function photoJobToTrip(job: PhotoJobDto, lang: Language = 'en'): TripIte
     amountMinor: job.finalTotalMinor ?? job.estimatedTotalMinor,
     currency: job.currency,
     live: job.status === 'IN_PROGRESS' || job.status === 'DELIVERED',
+  };
+}
+
+export function rideJobToTrip(job: RideJobDto, lang: Language = 'en'): TripItem {
+  const bn = lang === 'bn';
+  const phase: OrderPhase =
+    job.status === 'CANCELLED'
+      ? 'CANCELLED'
+      : job.status === 'COMPLETED' || job.status === 'SETTLED'
+        ? 'PAST'
+        : job.status === 'IN_PROGRESS'
+          ? 'ACTIVE'
+          : 'UPCOMING';
+  const statusMap: Record<RideJobDto['status'], { label: string; tone: Tone }> = {
+    PENDING_DEPOSIT: { label: bn ? 'জমা বাকি' : 'Deposit pending', tone: 'warn' },
+    CONFIRMED: { label: bn ? 'নিশ্চিত' : 'Confirmed', tone: 'info' },
+    IN_PROGRESS: { label: bn ? 'চলছে' : 'On the way', tone: 'success' },
+    COMPLETED: { label: bn ? 'সম্পন্ন' : 'Completed', tone: 'success' },
+    SETTLED: { label: bn ? 'নিষ্পত্তি হয়েছে' : 'Settled', tone: 'neutral' },
+    CANCELLED: { label: bn ? 'বাতিল' : 'Cancelled', tone: 'danger' },
+    DISPUTED: { label: bn ? 'বিরোধপূর্ণ' : 'Disputed', tone: 'danger' },
+  };
+  return {
+    ref: job.publicRef,
+    service: 'rides',
+    title: `${job.vehicleLabel} · ${job.providerName}`,
+    subtitle: `${job.pickupPoint} → ${job.dropoffPoint}`,
+    dateKey: job.rideDate,
+    startAt: job.createdAt,
+    timeLabel: `${formatDateKey(job.rideDate, lang)} · ${job.timeWindow}`,
+    phase,
+    status: statusMap[job.status],
+    amountMinor: job.finalTotalMinor ?? job.estimatedTotalMinor,
+    currency: job.currency,
+    live: job.status === 'IN_PROGRESS',
   };
 }

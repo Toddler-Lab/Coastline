@@ -30,6 +30,7 @@ import { FinanceModule } from './modules/finance/finance.module';
 import { HelpModule } from './modules/help/help.module';
 import { MessagingModule } from './modules/messaging/messaging.module';
 import { VirtualGuideModule } from './modules/virtual-guide/virtual-guide.module';
+import { ReviewsModule } from './modules/reviews/reviews.module';
 
 @Module({
   imports: [
@@ -64,6 +65,7 @@ import { VirtualGuideModule } from './modules/virtual-guide/virtual-guide.module
     FinanceModule,
     MessagingModule,
     VirtualGuideModule,
+    ReviewsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: DemoAuthGuard },

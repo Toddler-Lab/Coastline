@@ -85,4 +85,9 @@ export const AuditActions = {
   PAYOUT_DRAFTED: 'finance.payout.drafted',
   PAYOUT_APPROVED: 'finance.payout.approved',
   PAYOUT_MARKED_PAID: 'finance.payout.marked_paid',
+  // Reviews (WP-25)
+  REVIEW_CREATED: 'review.created',
+  REVIEW_REPLIED: 'review.replied',
+  REVIEW_HIDDEN: 'review.hidden',
+  REVIEW_RESTORED: 'review.restored',
 } as const;
