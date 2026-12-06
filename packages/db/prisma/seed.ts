@@ -10,6 +10,7 @@ import { PrismaClient, type PaymentMethod } from '../src/index';
 import { beachPointImageFor } from './beach-point-images';
 import { HOTELS } from './seed-hotels';
 import { seedDining } from './seed-dining';
+import { seedComplaints } from './seed-complaints';
 import { seedLostFound } from './seed-lost-found';
 import { seedOfferings } from './seed-offerings';
 import { seedPhotographers } from './seed-photographers';
@@ -432,11 +433,19 @@ async function main(): Promise<void> {
   await seedWorkspaces(prisma);
   await seedPhotographers(prisma);
 
-  // Demo bookings are disposable; catalogue rows above are preserved.
-  // Food orders reference sunbed bookings (RESTRICT), so they go first.
-  await prisma.foodOrder.deleteMany();
-  await prisma.tableReservation.deleteMany();
-  await prisma.order.deleteMany();
+  // Demo bookings are created once by reference and then left alone. Nothing
+  // is deleted: bookings made in the app carry payments, allocations and
+  // ledger entries, which are append-only and never deleted (AGENTS.md).
+  // Run `pnpm db:reset` for demo bookings dated today.
+  const demoRefs = [...ORDERS.map((order) => order.ref), 'HOTEL-001'];
+  const existingDemoRefs = new Set(
+    (
+      await prisma.order.findMany({
+        where: { publicRef: { in: demoRefs } },
+        select: { publicRef: true },
+      })
+    ).map((row) => row.publicRef),
+  );
 
   const beds = await prisma.sunbed.findMany({
     select: { id: true, code: true, hourlyPriceMinor: true },
@@ -445,6 +454,7 @@ async function main(): Promise<void> {
   const today = dhakaDateKey();
 
   for (const order of ORDERS) {
+    if (existingDemoRefs.has(order.ref)) continue;
     const orderDate = new Date(Date.parse(`${today}T00:00:00.000Z`) + order.dayOffset * 86_400_000)
       .toISOString()
       .slice(0, 10);
@@ -537,7 +547,12 @@ async function main(): Promise<void> {
     },
   });
 
-  if (sayeman && sayeman.roomTypes[0] && sayeman.roomTypes[0].rooms[0]) {
+  if (
+    !existingDemoRefs.has('HOTEL-001') &&
+    sayeman &&
+    sayeman.roomTypes[0] &&
+    sayeman.roomTypes[0].rooms[0]
+  ) {
     const rt = sayeman.roomTypes[0];
     const room = rt.rooms[0];
     const checkIn = today;
@@ -603,6 +618,7 @@ async function main(): Promise<void> {
   await seedOfferings(prisma);
   await syncEngineListingsAndProviders(prisma);
   await seedLostFound(prisma);
+  await seedComplaints(prisma);
 
   const counts = {
     users: await prisma.user.count(),

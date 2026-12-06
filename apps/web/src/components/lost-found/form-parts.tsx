@@ -7,6 +7,7 @@ import {
   type LostFoundCategory,
   type LostFoundQuestionInput,
 } from '@coastline/api-contracts';
+import type { MediaDto } from '@coastline/api-contracts';
 import { ImagePlus, Lock, Plus, Trash2 } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
@@ -238,13 +239,22 @@ export function QuestionsEditor({
   );
 }
 
-/** Private photos: uploaded as LOST_FOUND media, visible to desk staff and admin only. */
+/**
+ * Private photos, visible to desk staff and admin only. Uploads LOST_FOUND
+ * media by default; complaints pass their own uploader and limit.
+ */
 export function PhotoPicker({
   value,
   onChange,
+  upload = uploadLostFoundPhoto,
+  max = LOST_FOUND_LIMITS.maxPhotos,
+  hint,
 }: {
   value: Array<{ id: string; name: string }>;
   onChange: (value: Array<{ id: string; name: string }>) => void;
+  upload?: (file: File) => Promise<MediaDto>;
+  max?: number;
+  hint?: string;
 }) {
   const id = useId();
   const [busy, setBusy] = useState(false);
@@ -255,11 +265,11 @@ export function PhotoPicker({
     setError(null);
     setBusy(true);
     try {
-      const room = LOST_FOUND_LIMITS.maxPhotos - value.length;
+      const room = max - value.length;
       const picked = [...files].slice(0, room);
       const uploaded = [];
       for (const file of picked) {
-        const media = await uploadLostFoundPhoto(file);
+        const media = await upload(file);
         uploaded.push({ id: media.id, name: file.name });
       }
       onChange([...value, ...uploaded]);
@@ -276,7 +286,7 @@ export function PhotoPicker({
       htmlFor={id}
       optional
       error={error}
-      hint={`Up to ${LOST_FOUND_LIMITS.maxPhotos} images. Private: only desk staff see them.`}
+      hint={hint ?? `Up to ${max} images. Private: only desk staff see them.`}
     >
       <div className="space-y-2">
         {value.length > 0 ? (
@@ -300,7 +310,7 @@ export function PhotoPicker({
             ))}
           </ul>
         ) : null}
-        {value.length < LOST_FOUND_LIMITS.maxPhotos ? (
+        {value.length < max ? (
           <label
             htmlFor={id}
             className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-sm border border-dashed border-line px-3 text-label hover:bg-surface-alt"

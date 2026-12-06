@@ -187,6 +187,7 @@ model Destination {
   listings          Listing[]
   offeringBookings  OfferingBooking[]
   lostFoundItems    LostFoundItem[]
+  complaints        Complaint[]
 
   @@index([isActive, sortOrder])
   @@map("destinations")
@@ -224,6 +225,7 @@ model Spot {
   listings          Listing[]
   offeringBookings  OfferingBooking[]
   lostFoundItems    LostFoundItem[]
+  complaints        Complaint[]
 
   @@unique([destinationId, slug])
   @@index([destinationId, isActive, sortOrder])
@@ -322,6 +324,7 @@ model Provider {
   listings            Listing[]
   offeringBookings    OfferingBooking[]
   lostFoundItems      LostFoundItem[]
+  complaints          Complaint[]
   commissionRules     CommissionRule[]
   paymentAllocations  PaymentAllocation[]
   ledgerLines         LedgerLine[]
@@ -456,6 +459,9 @@ model User {
   createdPayouts         Payout[]         @relation("PayoutCreatedBy")
   approvedPayouts        Payout[]         @relation("PayoutApprovedBy")
   paidPayouts            Payout[]         @relation("PayoutPaidBy")
+  complaints             Complaint[]      @relation("ComplaintTourist")
+  complaintsAssigned     Complaint[]      @relation("ComplaintAssignee")
+  complaintEvents        ComplaintEvent[] @relation("ComplaintEventActor")
 
   @@map("users")
 }
@@ -1483,6 +1489,7 @@ model Media {
   owner          User            @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
   listingMedia   ListingMedia[]
   lostFoundMedia LostFoundMedia?
+  complaintMedia ComplaintMedia?
 
   @@index([ownerUserId, purpose])
   @@map("media")
@@ -2167,4 +2174,113 @@ model PayoutItem {
   @@index([payoutId])
   @@index([paymentId])
   @@map("payout_items")
+}
+
+// ---------------------------------------------------------------------------
+// Complaints (WP-22, data-model.md section 7, workflows.md section 8).
+// `complaint_events` is append-only (trigger in the migration); internal notes
+// carry `visible_to_tourist = false` and are never sent to the tourist.
+// ---------------------------------------------------------------------------
+
+enum ComplaintCategory {
+  OVERCHARGING
+  SAFETY
+  CLEANLINESS
+  LISTING_WRONG
+  PROVIDER_CONDUCT
+  PAYMENT
+  OTHER
+}
+
+enum ComplaintStatus {
+  OPEN
+  ACKNOWLEDGED
+  IN_PROGRESS
+  ESCALATED
+  RESOLVED
+  CLOSED
+}
+
+enum ComplaintAction {
+  CREATED
+  ACKNOWLEDGED
+  NOTE
+  ESCALATED
+  ASSIGNED
+  RESOLVED
+  REOPENED
+  CLOSED
+}
+
+model Complaint {
+  id               String            @id @default(uuid()) @db.Uuid
+  publicRef        String            @unique @map("public_ref")
+  touristId        String            @map("tourist_id") @db.Uuid
+  destinationId    String            @map("destination_id") @db.Uuid
+  spotId           String?           @map("spot_id") @db.Uuid
+  /// Reference of one of the tourist's own bookings, checked on create.
+  bookingRef       String?           @map("booking_ref")
+  /// Derived from the linked booking, never from request input.
+  providerId       String?           @map("provider_id") @db.Uuid
+  category         ComplaintCategory
+  description      String
+  status           ComplaintStatus   @default(OPEN)
+  assignedToId     String?           @map("assigned_to") @db.Uuid
+  /// Service target for desk acknowledgement (setting `complaint_ack_hours`).
+  acknowledgeDueAt DateTime          @map("acknowledge_due_at") @db.Timestamptz(6)
+  acknowledgedAt   DateTime?         @map("acknowledged_at") @db.Timestamptz(6)
+  escalatedAt      DateTime?         @map("escalated_at") @db.Timestamptz(6)
+  resolvedAt       DateTime?         @map("resolved_at") @db.Timestamptz(6)
+  closedAt         DateTime?         @map("closed_at") @db.Timestamptz(6)
+  /// The tourist may reopen a resolved complaint once.
+  reopenCount      Int               @default(0) @map("reopen_count")
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tourist     User             @relation("ComplaintTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  destination Destination      @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  spot        Spot?            @relation(fields: [spotId], references: [id], onDelete: SetNull)
+  provider    Provider?        @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  assignedTo  User?            @relation("ComplaintAssignee", fields: [assignedToId], references: [id], onDelete: Restrict)
+  events      ComplaintEvent[]
+  media       ComplaintMedia[]
+
+  @@index([destinationId, status, createdAt])
+  @@index([touristId, createdAt])
+  @@index([status, resolvedAt])
+  @@index([assignedToId, status])
+  @@map("complaints")
+}
+
+/// Append-only history. `actor_id` is null for system transitions (auto-close).
+model ComplaintEvent {
+  id               String           @id @default(uuid()) @db.Uuid
+  complaintId      String           @map("complaint_id") @db.Uuid
+  actorId          String?          @map("actor_id") @db.Uuid
+  action           ComplaintAction
+  note             String?
+  visibleToTourist Boolean          @map("visible_to_tourist")
+  fromStatus       ComplaintStatus? @map("from_status")
+  toStatus         ComplaintStatus? @map("to_status")
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  actor     User?     @relation("ComplaintEventActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([complaintId, createdAt])
+  @@map("complaint_events")
+}
+
+/// Private complaint photos, served only through the authorised media endpoint.
+model ComplaintMedia {
+  id          String @id @default(uuid()) @db.Uuid
+  complaintId String @map("complaint_id") @db.Uuid
+  mediaId     String @unique @map("media_id") @db.Uuid
+  sortOrder   Int    @default(0) @map("sort_order")
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  media     Media     @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@index([complaintId, sortOrder])
+  @@map("complaint_media")
 }

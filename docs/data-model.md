@@ -37,6 +37,7 @@ Eighteen applied migrations (as of 2026-12-05). Tables by the migration that cre
 | `20261206100100_checkout_pending_constraints` | Hold and pending-commission checks; one pending charge per booking |
 | `20261206110000_dining_checkout_states` | `PENDING_PAYMENT`/`EXPIRED` for reservations and food orders; `hold_expires_at` on both |
 | `20261206110100_dining_checkout_constraints` | Hold checks on reservations and food orders |
+| `20261206120000_complaints` | `complaints`, `complaint_events`, `complaint_media`, `ComplaintCategory`, `ComplaintStatus`, `ComplaintAction`; reopen-once and status/timestamp checks; append-only trigger on `complaint_events` |
 
 Notes on what these mean today:
 
@@ -69,8 +70,11 @@ Notes on what these mean today:
   `table_reservations.status` and `food_orders.status` gain `PENDING_PAYMENT` and `EXPIRED` with
   their own `hold_expires_at`.
 
-Not yet on `dev`: payouts (WP-19); payment `purpose`;
-complaints tables (WP-22); conversations, notifications and reviews (WP-24/25).
+- **Complaints (WP-22):** `complaints`, append-only `complaint_events` and private
+  `complaint_media`. See section 7.
+
+Not yet on `dev`: payouts (WP-19); payment `purpose`; conversations, notifications and reviews
+(WP-24/25).
 
 ## 2. Places
 
@@ -163,8 +167,9 @@ Posting rules are in [workflows.md](workflows.md) section 6.
 | `verification_questions` | `item_id`, `question`, `answer_hash` | Answers are normalised and hashed |
 | `lost_found_matches` | `lost_item_id`, `found_item_id`, `score`, `status` (`SUGGESTED`, `CONFIRMED`, `DISMISSED`) | Unique pair |
 | `claims` | `public_ref`, `found_item_id`, `claimant_id`, `answers_passed`, `pickup_at`, `status` (`SUBMITTED`, `VERIFIED`, `REJECTED`, `HANDED_OVER`, `CANCELLED`), `handed_over_by`, `handover_note` | One open claim per claimant per item |
-| `complaints` | `public_ref`, `tourist_id`, `destination_id`, `spot_id`, `booking_ref` nullable, `provider_id` nullable, `category` (`OVERCHARGING`, `SAFETY`, `CLEANLINESS`, `LISTING_WRONG`, `PROVIDER_CONDUCT`, `PAYMENT`, `OTHER`), `description`, `status` (`OPEN`, `ACKNOWLEDGED`, `IN_PROGRESS`, `ESCALATED`, `RESOLVED`, `CLOSED`), `assigned_to` | |
-| `complaint_events` | `complaint_id`, `actor_id`, `action`, `note`, `visible_to_tourist` | Append-only history |
+| `complaints` | `public_ref` (`CMP-…`), `tourist_id`, `destination_id`, `spot_id`, `booking_ref` nullable, `provider_id` nullable, `category` (`OVERCHARGING`, `SAFETY`, `CLEANLINESS`, `LISTING_WRONG`, `PROVIDER_CONDUCT`, `PAYMENT`, `OTHER`), `description`, `status` (`OPEN`, `ACKNOWLEDGED`, `IN_PROGRESS`, `ESCALATED`, `RESOLVED`, `CLOSED`), `assigned_to`, `acknowledge_due_at`, `acknowledged_at`, `escalated_at`, `resolved_at`, `closed_at`, `reopen_count` | `booking_ref` must be one of the tourist's own bookings; `provider_id` is derived from that booking, never from input; `reopen_count` 0 or 1; `resolved_at` set when `RESOLVED`/`CLOSED`; `closed_at` set exactly when `CLOSED` |
+| `complaint_events` | `complaint_id`, `actor_id` (null for system), `action` (`CREATED`, `ACKNOWLEDGED`, `NOTE`, `ESCALATED`, `ASSIGNED`, `RESOLVED`, `REOPENED`, `CLOSED`), `note`, `visible_to_tourist`, `from_status`, `to_status` | Append-only (trigger); events with `visible_to_tourist = false` never reach the tourist |
+| `complaint_media` | `complaint_id`, `media_id` unique, `sort_order` | Private `COMPLAINT` media; at most 4 per complaint |
 | `desk_assignments` | `user_id`, `destination_id` | Desk staff act only inside their destinations |
 
 ## 8. Communication and engagement

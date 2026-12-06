@@ -272,6 +272,30 @@ hours during desk hours). Notes may be internal or visible to the tourist. A com
 booking may lead to a refund through the normal refund command. The tourist can reopen a resolved
 complaint once within 7 days.
 
+As built (WP-22/23):
+
+1. **File.** Tourists only: destination, optional spot, category, description, optional own
+   booking reference (any engine) and up to four private photos. `acknowledge_due_at` is set from
+   the `complaint_ack_hours` setting (desk hours are not modelled yet). Five per tourist per hour.
+2. **Acknowledge.** Desk staff of the destination (or admin): `OPEN -> ACKNOWLEDGED`.
+3. **Note.** Internal or visible to the tourist. The first note after acknowledgement moves the
+   complaint to `IN_PROGRESS`. Notes are allowed until `CLOSED`.
+4. **Escalate.** From `OPEN`, `ACKNOWLEDGED` or `IN_PROGRESS`, with an internal reason. The tourist
+   sees only that it was escalated. An escalated complaint is resolved by admin, not the desk.
+5. **Assign (admin).** To an admin or to desk staff of the destination; internal.
+   `ESCALATED -> IN_PROGRESS`, `OPEN -> ACKNOWLEDGED`.
+6. **Resolve.** Desk from `ACKNOWLEDGED`/`IN_PROGRESS`; admin from any open state. The
+   resolution is shown to the tourist.
+7. **Reopen.** The tourist, once, within 7 days of resolution: `RESOLVED -> OPEN` with a new
+   acknowledgement target.
+8. **Close.** A 15-minute sweep closes `RESOLVED` complaints once the reopen window has passed.
+
+The tourist view never includes internal notes, the assignee or staff names (staff appear as
+"Coastline desk" or "Coastline operations"). Every transition appends a `complaint_events` row
+and an audit event (`complaint.created|acknowledged|noted|escalated|assigned|resolved|reopened|closed`)
+whose details never include note text. Refunds stay with the payments flow; a complaint stores
+and shows the booking reference only.
+
 ## 9. Reviews
 
 Allowed for 14 days after a booking completes; one per booking; rating 1-5 and text. Providers reply
