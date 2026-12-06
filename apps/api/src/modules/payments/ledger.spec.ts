@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -183,10 +185,17 @@ describeDb('commission and ledger (WP-10)', () => {
         prisma.$transaction((tx) => accounting.resolveRateBps(tx, PROVIDERS.kolatoli, 'SUNBED'));
 
       expect(await rate()).toBe(1000);
-      await prisma.commissionRule.create({ data: { listingType: 'SUNBED', rateBps: 1200 } });
+      await prisma.commissionRule.create({
+        data: { listingType: 'SUNBED', rateBps: 1200, effectiveFrom: new Date(Date.now() - 1000) },
+      });
       expect(await rate()).toBe(1200);
       await prisma.commissionRule.create({
-        data: { listingType: 'SUNBED', providerId: PROVIDERS.kolatoli, rateBps: 800 },
+        data: {
+          listingType: 'SUNBED',
+          providerId: PROVIDERS.kolatoli,
+          rateBps: 800,
+          effectiveFrom: new Date(Date.now() - 1000),
+        },
       });
       expect(await rate()).toBe(800);
       await prisma.provider.update({
@@ -291,6 +300,156 @@ describeDb('commission and ledger (WP-10)', () => {
       expect(await prisma.payment.count()).toBe(1);
       expect(await prisma.ledgerEntry.count()).toBe(1);
       expect(await prisma.paymentAllocation.count()).toBe(1);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'posts an admin refund of a legacy charge once without inventing commission',
+    async () => {
+      const order = await prisma.order.create({
+        data: {
+          publicRef: 'BK-LEGACY-REFUND',
+          touristId: TEST_USERS.tourist,
+          status: 'CONFIRMED',
+          subtotalMinor: 20000,
+          totalMinor: 20000,
+        },
+      });
+      const charge = await prisma.payment.create({
+        data: {
+          orderId: order.id,
+          type: 'CHARGE',
+          amountMinor: 20000,
+          method: 'BKASH',
+          externalRef: 'SBX-LEGACY-CHARGE',
+        },
+      });
+      const refund = () =>
+        request(app.getHttpServer())
+          .post(`${API}/admin/payments/${charge.id}/refund`)
+          .set(auth(TEST_USERS.admin))
+          .set('Idempotency-Key', 'legacy-admin-refund')
+          .send({ amountMinor: 10000, reason: 'Visitor requested partial refund' });
+      const first = await refund().expect(201);
+      const again = await refund().expect(201);
+      expect(again.body.data.id).toBe(first.body.data.id);
+      expect(first.body.data).toMatchObject({
+        type: 'REFUND',
+        commissionMinor: null,
+        providerNetMinor: null,
+        allocations: [],
+      });
+      const entries = await prisma.ledgerEntry.findMany({
+        where: { sourceId: first.body.data.id },
+        include: { lines: true },
+      });
+      expect(entries).toHaveLength(1);
+      expect(entries[0]!.lines).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            account: 'GATEWAY_CLEARING',
+            debitMinor: 0,
+            creditMinor: 10000,
+            currency: 'BDT',
+            providerId: null,
+          }),
+          expect.objectContaining({
+            account: 'LEGACY_CLEARING',
+            debitMinor: 10000,
+            creditMinor: 0,
+            currency: 'BDT',
+            providerId: null,
+          }),
+        ]),
+      );
+      expect(entries[0]!.lines.reduce((n, line) => n + line.debitMinor - line.creditMinor, 0)).toBe(
+        0,
+      );
+      const ledger = await request(app.getHttpServer())
+        .get(`${API}/admin/ledger`)
+        .set(auth(TEST_USERS.admin))
+        .expect(200);
+      expect(ledger.body.data.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            sourceId: first.body.data.id,
+            payment: expect.objectContaining({ provider: 'SANDBOX', type: 'REFUND' }),
+          }),
+        ]),
+      );
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'backfills missing historical charges and refunds once, preserving posted accounting',
+    async () => {
+      await book([TEST_BEDS.kol001]).expect(201);
+      const existing = await prisma.ledgerEntry.findMany({ include: { lines: true } });
+      const order = await prisma.order.create({
+        data: {
+          publicRef: 'BK-LEGACY-BACKFILL',
+          touristId: TEST_USERS.tourist,
+          status: 'CONFIRMED',
+          subtotalMinor: 25000,
+          totalMinor: 25000,
+          currency: 'USD',
+        },
+      });
+      const charge = await prisma.payment.create({
+        data: {
+          orderId: order.id,
+          type: 'CHARGE',
+          amountMinor: 25000,
+          currency: 'USD',
+          externalRef: 'SBX-LEGACY-BACKFILL',
+        },
+      });
+      const refund = await prisma.payment.create({
+        data: {
+          orderId: order.id,
+          type: 'REFUND',
+          amountMinor: 5000,
+          currency: 'USD',
+          externalRef: 'SBX-REFUND-LEGACY-BACKFILL',
+        },
+      });
+      const sql = readFileSync(
+        resolve(
+          __dirname,
+          '../../../../../packages/db/prisma/migrations/20261206170300_backfill_legacy_ledger/migration.sql',
+        ),
+        'utf8',
+      );
+      await prisma.$executeRawUnsafe(sql);
+      await prisma.$executeRawUnsafe(sql);
+      const entries = await prisma.ledgerEntry.findMany({
+        where: { sourceId: { in: [charge.id, refund.id] } },
+        include: { lines: true },
+      });
+      expect(entries).toHaveLength(2);
+      for (const entry of entries) {
+        expect(entry.lines).toHaveLength(2);
+        expect(
+          entry.lines.every((line) => line.currency.trim() === 'USD' && line.providerId === null),
+        ).toBe(true);
+        expect(entry.lines.reduce((n, line) => n + line.debitMinor - line.creditMinor, 0)).toBe(0);
+      }
+      expect(
+        await prisma.ledgerEntry.findMany({
+          where: { id: { in: existing.map((e) => e.id) } },
+          include: { lines: true },
+        }),
+      ).toEqual(existing);
+      expect(
+        (await prisma.payment.findUniqueOrThrow({ where: { id: charge.id } })).commissionMinor,
+      ).toBeNull();
+      expect(
+        await prisma.paymentAllocation.count({
+          where: { paymentId: { in: [charge.id, refund.id] } },
+        }),
+      ).toBe(0);
     },
     TIMEOUT,
   );

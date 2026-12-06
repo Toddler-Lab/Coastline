@@ -171,6 +171,7 @@ export class FinanceService {
           select: {
             id: true,
             type: true,
+            purpose: true,
             provider: true,
             method: true,
             externalRef: true,
@@ -291,6 +292,7 @@ export class FinanceService {
 
       const refund = await this.payments.refund(tx, {
         target,
+        purpose: charge.purpose,
         amountMinor,
         currency: charge.currency.trim(),
         reference: `admin-refund-${paymentId}-${Date.now()}`,
@@ -408,6 +410,7 @@ export class FinanceService {
       'created_at',
       'type',
       'status',
+      'purpose',
       'payment_provider',
       'method',
       'external_ref',
@@ -433,6 +436,7 @@ export class FinanceService {
           csvCell(payment.createdAt.toISOString()),
           csvCell(payment.type),
           csvCell(payment.status),
+          csvCell(payment.purpose),
           csvCell(payment.provider),
           csvCell(payment.method ?? ''),
           csvCell(payment.externalRef ?? ''),
@@ -880,6 +884,7 @@ export class FinanceService {
     return {
       id: payment.id,
       type: payment.type,
+      purpose: payment.purpose,
       provider: payment.provider,
       method: payment.method,
       status: payment.status,

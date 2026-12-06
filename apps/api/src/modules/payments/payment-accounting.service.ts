@@ -205,7 +205,35 @@ export class PaymentAccountingService {
 
   /** Writes allocations and one balanced ledger entry for a recorded payment. */
   async post(tx: Tx, payment: Payment, plan: AccountingPlan): Promise<void> {
-    if (!plan.allocations) return;
+    if (!plan.allocations) {
+      // Historical charges have no rate snapshot. Record the gross reversal without
+      // inventing commission or assigning an unknown liability to a provider.
+      const refund = payment.type === 'REFUND';
+      await tx.ledgerEntry.create({
+        data: {
+          sourceType: refund ? 'PAYMENT_REFUND' : 'PAYMENT_CHARGE',
+          sourceId: payment.id,
+          memo: `Legacy ${refund ? 'refund' : 'charge'} ${payment.externalRef ?? payment.id} via ${payment.provider}; commission and provider allocation unknown`,
+          lines: {
+            create: [
+              {
+                account: 'GATEWAY_CLEARING',
+                debitMinor: refund ? 0 : payment.amountMinor,
+                creditMinor: refund ? payment.amountMinor : 0,
+                currency: payment.currency.trim(),
+              },
+              {
+                account: 'LEGACY_CLEARING',
+                debitMinor: refund ? payment.amountMinor : 0,
+                creditMinor: refund ? 0 : payment.amountMinor,
+                currency: payment.currency.trim(),
+              },
+            ],
+          },
+        },
+      });
+      return;
+    }
     const currency = payment.currency.trim();
     await tx.paymentAllocation.createMany({
       data: plan.allocations.map((allocation) => ({

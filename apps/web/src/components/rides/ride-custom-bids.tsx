@@ -1,5 +1,7 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+import { saveJobDraft } from '@/lib/checkout';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   CheckCircle2,
@@ -64,6 +66,7 @@ export function RideCustomBids({
   initialDestination?: 'coxs-bazar' | 'sylhet' | 'rangamati';
   initialRouteCode?: string;
 }) {
+  const checkoutRouter = useRouter();
   const [requests, setRequests] = useState<RideQuoteRequest[]>(INITIAL_RIDE_REQUESTS);
   const [jobs, setJobs] = useState<RideJob[]>(INITIAL_RIDE_JOBS);
   const [attachedRoute, setAttachedRoute] = useState<SharedTourRouteDto | null>(null);
@@ -346,6 +349,9 @@ export function RideCustomBids({
   const handleAcceptBid = async (req: RideQuoteRequest, bid: RideBid) => {
     try {
       const apiJob = await acceptRideBid(bid.id);
+      checkoutRouter.push(
+        `/checkout/${saveJobDraft('ride', apiJob.publicRef, apiJob.vehicleLabel, apiJob.depositMinor, `${apiJob.rideDate} · ${apiJob.timeWindow}`)}`,
+      );
       setJobs((prev) => [
         {
           id: apiJob.id,
@@ -370,7 +376,7 @@ export function RideCustomBids({
           actualHours: apiJob.actualHours,
           finalTotalMinor: apiJob.finalTotalMinor,
           balanceMinor: apiJob.balanceMinor,
-          status: 'CONFIRMED',
+          status: 'PENDING_DEPOSIT',
         },
         ...prev,
       ]);
@@ -390,7 +396,10 @@ export function RideCustomBids({
       );
       return;
     } catch {
-      // Fallback to local state
+      if (/^[0-9a-f]{8}-/i.test(bid.id)) {
+        setFormNotice('The ride could not be booked. Nothing was charged. Try again.');
+        return;
+      }
     }
     const depositMinor = computeRideDepositMinor(bid.estimatedTotalMinor, 20);
     const token = Math.random().toString(16).slice(2, 8).toUpperCase();
@@ -441,9 +450,16 @@ export function RideCustomBids({
     const target = jobs.find((j) => j.id === jobId);
     if (target) {
       try {
-        await settleRideJob(target.publicRef);
+        const job = await settleRideJob(target.publicRef);
+        checkoutRouter.push(
+          `/checkout/${saveJobDraft('ride', job.publicRef, 'Ride balance', job.balanceMinor ?? 0, `${job.rideDate} · ${job.timeWindow}`)}`,
+        );
+        return;
       } catch {
-        // Fallback to local state
+        if (/^[0-9a-f]{8}-/i.test(target.id)) {
+          setFormNotice('Checkout could not be opened. Nothing was charged. Try again.');
+          return;
+        }
       }
     }
     setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, status: 'SETTLED' } : j)));

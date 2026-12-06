@@ -1,3 +1,4 @@
+import { OfflineTickets } from '@/components/trips/offline-tickets';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CalendarDays, Camera } from '@/components/ui/icons';
@@ -46,7 +47,7 @@ export default async function TripsPage({
   const tab: TabId = TABS.some((item) => item.id === query.tab) ? (query.tab as TabId) : 'upcoming';
   const viewer = await getViewer();
   const { lang, m } = await getI18n();
-  const { trips, failed } = await loadTrips(viewer.userId, lang);
+  const { trips, tickets, failed } = await loadTrips(viewer.userId, lang);
   const today = dhakaDateKey();
 
   const upcoming = trips
@@ -101,65 +102,67 @@ export default async function TripsPage({
         </ul>
       </nav>
 
-      {failed ? (
-        <Notice tone="warn" className="mt-4" title={m('trips.failed')}>
-          {m('trips.failedBody')}
-        </Notice>
-      ) : null}
+      <OfflineTickets tickets={tickets} failed={failed}>
+        {failed ? (
+          <Notice tone="warn" className="mt-4" title={m('trips.failed')}>
+            {m('trips.failedBody')}
+          </Notice>
+        ) : null}
 
-      <div className="mt-6">
-        {tab === 'upcoming' ? (
-          upcomingGroups.length === 0 ? (
+        <div className="mt-6">
+          {tab === 'upcoming' ? (
+            upcomingGroups.length === 0 ? (
+              <EmptyState
+                icon={CalendarDays}
+                title={m('trips.empty')}
+                body={m('trips.emptyBody')}
+                action={{ label: m('trips.emptyAction'), href: '/' }}
+              />
+            ) : (
+              <div className="space-y-8">
+                {upcomingGroups.map((group) => (
+                  <section key={group.dateKey} aria-labelledby={`day-${group.dateKey}`}>
+                    <h2 id={`day-${group.dateKey}`} className="mb-3 text-title-sm">
+                      {relativeDateLabel(group.dateKey, today, lang)}
+                    </h2>
+                    <ul className="space-y-3">
+                      {group.trips.map((trip) => (
+                        <li key={trip.ref}>
+                          <TripCard trip={trip} lang={lang} />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            )
+          ) : tab === 'past' ? (
+            past.length === 0 ? (
+              <EmptyState
+                icon={CalendarDays}
+                title={m('trips.pastEmpty')}
+                body={m('trips.pastEmptyBody')}
+              />
+            ) : (
+              <ul className="space-y-3">
+                {past.map((trip) => (
+                  <li key={trip.ref}>
+                    <TripCard trip={trip} lang={lang} />
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : tab === 'requests' ? (
             <EmptyState
-              icon={CalendarDays}
-              title={m('trips.empty')}
-              body={m('trips.emptyBody')}
-              action={{ label: m('trips.emptyAction'), href: '/' }}
+              icon={Camera}
+              title={m('trips.requestsEmpty')}
+              body={m('trips.requestsEmptyBody')}
             />
           ) : (
-            <div className="space-y-8">
-              {upcomingGroups.map((group) => (
-                <section key={group.dateKey} aria-labelledby={`day-${group.dateKey}`}>
-                  <h2 id={`day-${group.dateKey}`} className="mb-3 text-title-sm">
-                    {relativeDateLabel(group.dateKey, today, lang)}
-                  </h2>
-                  <ul className="space-y-3">
-                    {group.trips.map((trip) => (
-                      <li key={trip.ref}>
-                        <TripCard trip={trip} lang={lang} />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
-          )
-        ) : tab === 'past' ? (
-          past.length === 0 ? (
-            <EmptyState
-              icon={CalendarDays}
-              title={m('trips.pastEmpty')}
-              body={m('trips.pastEmptyBody')}
-            />
-          ) : (
-            <ul className="space-y-3">
-              {past.map((trip) => (
-                <li key={trip.ref}>
-                  <TripCard trip={trip} lang={lang} />
-                </li>
-              ))}
-            </ul>
-          )
-        ) : tab === 'requests' ? (
-          <EmptyState
-            icon={Camera}
-            title={m('trips.requestsEmpty')}
-            body={m('trips.requestsEmptyBody')}
-          />
-        ) : (
-          <TripsReports userId={viewer.userId} />
-        )}
-      </div>
+            <TripsReports userId={viewer.userId} />
+          )}
+        </div>
+      </OfflineTickets>
     </div>
   );
 }

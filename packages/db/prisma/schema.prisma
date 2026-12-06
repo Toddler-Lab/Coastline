@@ -612,6 +612,12 @@ model BookingSlot {
   @@map("booking_slots")
 }
 
+enum PaymentPurpose {
+  FULL
+  DEPOSIT
+  BALANCE
+}
+
 model Payment {
   id               String         @id @default(uuid()) @db.Uuid
   // Exactly one parent is set (CHECK payments_single_parent_check in SQL).
@@ -621,6 +627,7 @@ model Payment {
   photoJobId       String?        @map("photo_job_id") @db.Uuid
   rideJobId        String?        @map("ride_job_id") @db.Uuid
   bookingId        String?        @map("booking_id") @db.Uuid
+  purpose          PaymentPurpose @default(FULL)
   type             PaymentType
   // Chosen by the server (PAYMENT_PROVIDER), never by the client.
   provider         String         @default("SANDBOX")
@@ -631,7 +638,7 @@ model Payment {
   currency         String         @default("BDT") @db.Char(3)
   externalRef      String?        @unique @map("external_ref")
   // Gross = commission + provider net. Null on rows recorded before the ledger
-  // (WP-10), which have no allocations and no ledger entry.
+  // (WP-10), which have no allocations; their gross uses LEGACY_CLEARING.
   commissionMinor  Int?           @map("commission_minor")
   providerNetMinor Int?           @map("provider_net_minor")
   createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -1249,6 +1256,8 @@ model BidCounter {
 }
 
 model PhotoJob {
+  holdExpiresAt DateTime? @map("hold_expires_at") @db.Timestamptz(6)
+  checkoutPurpose PaymentPurpose? @map("checkout_purpose")
   id                  String         @id @default(uuid()) @db.Uuid
   publicRef           String         @unique @map("public_ref")
   touristId           String         @map("tourist_id") @db.Uuid
@@ -1770,6 +1779,8 @@ model RideVehicleOffer {
 }
 
 model RideJob {
+  holdExpiresAt DateTime? @map("hold_expires_at") @db.Timestamptz(6)
+  checkoutPurpose PaymentPurpose? @map("checkout_purpose")
   id                  String        @id @default(uuid()) @db.Uuid
   publicRef           String        @unique @map("public_ref")
   touristId           String        @map("tourist_id") @db.Uuid
@@ -2059,6 +2070,7 @@ model ClaimAttempt {
 // ---------------------------------------------------------------------------
 
 enum LedgerAccount {
+  LEGACY_CLEARING
   GATEWAY_CLEARING
   PROVIDER_PAYABLE
   COMMISSION_REVENUE

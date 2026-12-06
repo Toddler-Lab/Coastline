@@ -200,6 +200,7 @@ export interface JobMessageDto {
 }
 
 export interface JobPaymentDto {
+  purpose: import('./index').PaymentPurpose;
   id: string;
   type: 'CHARGE' | 'REFUND';
   provider: string;
@@ -212,6 +213,7 @@ export interface JobPaymentDto {
 }
 
 export interface PhotoJobDto {
+  ticket?: import('./index').TicketDto | null;
   id: string;
   publicRef: string;
   status: PhotoJobStatus;

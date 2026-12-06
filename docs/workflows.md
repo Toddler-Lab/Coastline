@@ -200,8 +200,10 @@ As built (WP-10):
   round_half_up(C x refunded_before / G)`), so several partial refunds never drift and a full
   refund reverses the commission exactly. A refund larger than what is left is refused (409)
   before the gateway is asked.
-- Payments recorded before the ledger existed have no allocations, null commission columns and no
-  ledger entry; refunds against them are recorded the same way.
+- Historical payments without rate snapshots retain null commission/provider-net columns and no
+  allocations. Their gross charges and refunds are posted against `LEGACY_CLEARING`, separately
+  from provider payables and commission revenue. Missing historical postings are backfilled by
+  forward-only migrations; financial history is never rewritten.
 - A rule is never edited: adding one closes the open rule for the same service type and provider
   at the new rule's start (`POST /admin/commission-rules`, audited).
 
@@ -342,3 +344,20 @@ Store actor, action, entity, entity ID, time, reason, request ID and a safe befo
 Not built: the AI or template "virtual guide", time-budget scheduling and interest-based ranking
 from the original design. Open security and privacy items are listed in
 [security.md](security.md) section 10.2.
+
+### WP-10/11 shared job checkout (2026-12-06)
+
+Photographer package/bid acceptance and ride bid acceptance now create ten-minute unpaid deposit
+holds. Their web flows hand off a draft to `/checkout/[draft]`; `POST /checkout` takes the owned
+job reference (`kind: photo|ride`). Shared pay, sandbox approve/decline and expiry apply to both.
+A deposit approval schedules the shoot (or awaits request-only provider approval) or confirms the
+ride. Photo selection and ride completion price balances on the server; balance approval settles
+the job. Decline retains the hold, deposit expiry cancels the unpaid job, and balance expiry
+preserves the delivered/completed job for another checkout. No background or admin operation
+silently charges a positive photo balance: resolution/sweeps prepare the amount for visitor approval.
+Zero balances settle without a charge; excess deposits reverse through the payment port.
+
+Payments carry explicit purpose and the sandbox provider. Booking and payment locks, conditional
+updates, allocation snapshots and ledger constraints apply to both installments. Ticket summaries,
+QRs and receipts are saved locally for the active account and refreshed on online visits; cancelled
+or expired tickets and previous-account data are removed. Offline tickets say `Saved offline`.

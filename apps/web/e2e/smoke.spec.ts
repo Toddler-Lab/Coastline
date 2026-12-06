@@ -15,7 +15,9 @@ test.describe('Coastline smoke suite (seeded DB)', () => {
     page,
     request,
   }) => {
-    const healthRes = await request.get('http://127.0.0.1:3001/health/ready');
+    const apiOrigin = new URL(process.env.PLAYWRIGHT_API_URL ?? 'http://127.0.0.1:3001/api/v1')
+      .origin;
+    const healthRes = await request.get(`${apiOrigin}/health/ready`);
     expect(healthRes.ok()).toBe(true);
 
     const destRes = await page.goto('/d/coxs-bazar');

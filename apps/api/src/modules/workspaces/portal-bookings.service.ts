@@ -1102,6 +1102,7 @@ export class PortalBookingsService {
           payments: job.payments.map((p) => ({
             id: p.id,
             type: p.type,
+            purpose: p.purpose,
             provider: p.provider,
             method: (p.method as PaymentMethod | null) ?? null,
             status: p.status,

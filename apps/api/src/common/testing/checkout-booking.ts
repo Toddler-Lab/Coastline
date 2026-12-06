@@ -6,6 +6,8 @@ import { auth } from './integration-fixture';
 const API = '/api/v1';
 
 const DETAIL_PATH: Record<CheckoutKind, (ref: string) => string> = {
+  photo: (ref) => `/photo-jobs/${ref}`,
+  ride: () => '/rides/jobs/me',
   sunbed: (ref) => `/orders/${ref}`,
   stay: (ref) => `/orders/${ref}`,
   table: (ref) => `/dining/reservations/${ref}`,

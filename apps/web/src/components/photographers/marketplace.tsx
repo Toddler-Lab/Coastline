@@ -1,5 +1,7 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+import { saveJobDraft } from '@/lib/checkout';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { PhotoJobDto, QuoteRequestDto } from '@coastline/api-contracts';
 import {
@@ -130,6 +132,7 @@ function toUiPackage(p: {
 export function PhotographerMarketplace({
   destination,
 }: { destination?: { slug: string; name: string } } = {}) {
+  const checkoutRouter = useRouter();
   const [view, setView] = useState<View>('discover');
   const [livePhotographers, setLivePhotographers] = useState<Photographer[]>([...photographers]);
   const [livePackagesByPublicId, setLivePackagesByPublicId] = useState<Record<string, Package[]>>(
@@ -339,22 +342,24 @@ export function PhotographerMarketplace({
     setSettled(false);
     setReviewed(false);
     setSelectedPhotos(Array.from({ length: 20 }, (_, i) => i));
-    setNotice('Demo deposit recorded. No money moved. Your shoot is ready to preview.');
+    setNotice('Continue to checkout to confirm your deposit.');
 
     void (async () => {
       try {
         let createdJob: PhotoJobDto | null = null;
         if (isFromBid && bidIdToAccept) {
-          createdJob = await apiAcceptBid(bidIdToAccept, { paymentMethod: 'BKASH' });
+          createdJob = await apiAcceptBid(bidIdToAccept, {});
         } else if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(bookedPack.id)) {
           createdJob = await apiDirectBook(bookedProfile.id, {
             packageId: bookedPack.id,
             shootDate: bookedDate,
             timeSlot: bookedTime,
-            paymentMethod: 'BKASH',
           });
         }
         if (createdJob) {
+          checkoutRouter.push(
+            `/checkout/${saveJobDraft('photo', createdJob.publicRef, `Photography with ${createdJob.photographerName}`, createdJob.depositMinor, `${createdJob.shootDate} · ${createdJob.timeSlot}`)}`,
+          );
           setActiveJob(createdJob);
           setBooking({
             photographer: bookedProfile,
@@ -365,10 +370,10 @@ export function PhotographerMarketplace({
             deposit: createdJob.depositMinor,
             awaitingApproval: createdJob.status === 'AWAITING_APPROVAL',
           });
-          setNotice(`Booking ${createdJob.publicRef} created with SANDBOX deposit.`);
+          setNotice(`Booking ${createdJob.publicRef} awaits deposit payment.`);
         }
       } catch {
-        // Keep preview fallback if API is unreachable
+        setNotice('The booking could not be created. Check your connection and try again.');
       }
     })();
   }
@@ -1180,8 +1185,17 @@ export function PhotographerMarketplace({
                                       rating: ratingVal,
                                     });
                                     setActiveJob(updated);
+                                    if (updated.status !== 'SETTLED') {
+                                      checkoutRouter.push(
+                                        `/checkout/${saveJobDraft('photo', updated.publicRef, 'Photography balance', Math.max(0, (updated.finalTotalMinor ?? updated.estimatedTotalMinor) - updated.depositMinor), updated.shootDate)}`,
+                                      );
+                                      return;
+                                    }
                                   } catch {
-                                    // ignore in preview
+                                    setNotice(
+                                      'Your selection could not be saved. Nothing was charged. Try again.',
+                                    );
+                                    return;
                                   }
                                 }
                                 setReviewed(true);
@@ -1213,15 +1227,38 @@ export function PhotographerMarketplace({
                             className="mt-4 w-full"
                             disabled={!selectedCount}
                             onClick={async () => {
+                              if (activeJob?.status === 'PENDING_PAYMENT') {
+                                checkoutRouter.push(
+                                  `/checkout/${saveJobDraft('photo', activeJob.publicRef, 'Photography deposit', activeJob.depositMinor, activeJob.shootDate)}`,
+                                );
+                                return;
+                              }
+                              if (
+                                activeJob &&
+                                !['DELIVERED', 'SETTLED'].includes(activeJob.status)
+                              ) {
+                                setNotice(
+                                  'Your shoot must be delivered before selection and balance payment.',
+                                );
+                                return;
+                              }
                               if (activeJob && activeJob.status === 'DELIVERED') {
                                 try {
                                   const updated = await apiSelectJobPhotos(activeJob.publicRef, {
                                     selectedCount,
-                                    paymentMethod: 'BKASH',
                                   });
                                   setActiveJob(updated);
+                                  if (updated.status !== 'SETTLED') {
+                                    checkoutRouter.push(
+                                      `/checkout/${saveJobDraft('photo', updated.publicRef, 'Photography balance', Math.max(0, (updated.finalTotalMinor ?? updated.estimatedTotalMinor) - updated.depositMinor), updated.shootDate)}`,
+                                    );
+                                    return;
+                                  }
                                 } catch {
-                                  // ignore in preview
+                                  setNotice(
+                                    'Your selection could not be saved. Nothing was charged. Try again.',
+                                  );
+                                  return;
                                 }
                               }
                               setSettled(true);

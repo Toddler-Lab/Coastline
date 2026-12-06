@@ -40,6 +40,7 @@ const PAYMENT_FIELDS = [
   'id',
   'method',
   'provider',
+  'purpose',
   'status',
   'type',
 ].sort();
@@ -99,7 +100,13 @@ describeDb('payments (sandbox adapter)', () => {
       expect(Object.keys(payment).sort()).toEqual(PAYMENT_FIELDS);
 
       const row = await prisma.payment.findFirstOrThrow({ where: { orderId: order.id } });
-      expect(row).toMatchObject({ provider: 'SANDBOX', method, status: 'SUCCEEDED' });
+      expect(row).toMatchObject({
+        provider: 'SANDBOX',
+        method,
+        status: 'SUCCEEDED',
+        purpose: 'FULL',
+      });
+      expect(payment.purpose).toBe('FULL');
     },
   );
 

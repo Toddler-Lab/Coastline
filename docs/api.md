@@ -42,7 +42,7 @@ where they differ, this table is what runs today.
 | Rides | `POST /rides/requests`, `GET /rides/requests/me`, `POST /rides/requests/{ref}/cancel`, `POST /rides/bids/{bidId}/counter`, `POST /rides/bids/{bidId}/accept`, `POST /rides/offers`, `GET /rides/offers/me`, `GET /rides/jobs/me`, `POST /rides/jobs/{ref}/attach-route`, `POST /rides/jobs/{ref}/settle` (see [rides.md](rides.md)) |
 | Tour planner | `GET /tour-planner/catalog?destination=`, `GET /tour-planner/presets`, `GET /tour-planner/geocode?q=`, `POST /tour-planner/route`, `POST /tour-planner/routes`, `GET /tour-planner/routes/{shareCode}` (section 4.1) |
 | Virtual guide | `GET /virtual-guide/status`, `POST /virtual-guide/chat` (section 4.2) |
-| Checkout & Payments | `POST /checkout/quote`, `GET /payments/methods`; held checkout for sunbeds, stays, tables (deposit), food orders and offerings: `POST /checkout` (`{ kind: sunbed|stay|table|food|activity, request }`, holds 10 minutes; a table without a deposit is confirmed at once, `Idempotency-Key`), `GET /checkout/{ref}`, `POST /checkout/{ref}/pay` (`{ method }`, `Idempotency-Key`; returns the gateway step), `POST /payments/sandbox/{externalRef}/approve|decline` (sandbox adapter only) |
+| Checkout & Payments | `POST /checkout/quote`, `GET /payments/methods`; held checkout for sunbeds, stays, tables (deposit), food orders and offerings: `POST /checkout` (`{ kind: sunbed|stay|table|food|activity|photo|ride, request }`, holds 10 minutes; a table without a deposit is confirmed at once, `Idempotency-Key`), `GET /checkout/{ref}`, `POST /checkout/{ref}/pay` (`{ method }`, `Idempotency-Key`; returns the gateway step), `POST /payments/sandbox/{externalRef}/approve|decline` (sandbox adapter only) |
 | Lost and found | `GET /lost-found?destination=`, `GET /lost-found/me`, `POST /lost-found`, `GET /lost-found/{ref}`, `POST /lost-found/{ref}/claims\|close\|renew`, `POST /lost-found/claims/{ref}/cancel`; desk: `GET/POST /desk/lost-found`, `GET /desk/lost-found/{ref}`, `POST /desk/lost-found/{ref}/receive\|dispose`, `POST /desk/matches/{id}/confirm\|dismiss`, `GET /desk/claims`, `POST /desk/claims/{ref}/verify\|reject\|handover`; provider: `GET/POST /provider/lost-found`; admin: `GET /admin/lost-found`, `GET /admin/lost-found/{ref}` |
 | Complaints | `POST /complaints` (`Idempotency-Key`), `GET /complaints/me`, `GET /complaints/{ref}`, `POST /complaints/{ref}/reopen`; desk: `GET /desk/complaints?status=&q=` (`status` may be `ACTIVE`), `GET /desk/complaints/{ref}`, `POST /desk/complaints/{ref}/acknowledge\|note\|escalate\|resolve`; admin: `GET /admin/complaints?status=&destination=&category=&q=&assigned=me\|unassigned`, `GET /admin/complaints/{ref}`, `POST /admin/complaints/{ref}/assign\|note\|resolve` |
 | Inbox & Notifications | `POST /conversations`, `GET /inbox`, `GET /inbox/{conversationId}`, `POST /inbox/{conversationId}/messages`, `POST /notifications/read` |
@@ -52,7 +52,7 @@ where they differ, this table is what runs today.
 | Admin (operational console) | `GET /admin/platform-overview`; places: `GET/POST /admin/destinations`, `GET /admin/destinations/{idOrSlug}`, `PATCH /admin/destinations/{id}`, `POST /admin/destinations/{id}/spots`, `POST /admin/destinations/{id}/spots/reorder`, `PATCH /admin/spots/{id}`, `POST /admin/destinations/{id}/emergency-contacts`, `PATCH/DELETE /admin/emergency-contacts/{id}`, `GET/POST /admin/alerts`, `POST /admin/alerts/{id}/end`; providers: `GET /admin/providers`, `GET /admin/providers/{id}`, `POST /admin/providers/{id}/decision\|service-types\|members`, `DELETE /admin/providers/{id}/members/{userId}`; listings: `GET /admin/listings`, `GET /admin/listings/{id}`, `POST /admin/listings/{id}/decision`, `GET /admin/revisions`, `POST /admin/revisions/{id}/decision`; bookings: `GET /admin/bookings`, `POST /admin/bookings/{engine}/{ref}/check-in\|cancel`, `POST /admin/jobs/{ref}/resolve-dispute`, `POST /admin/photographers/sweep-timeouts`; platform: `GET /admin/users`, `PATCH /admin/users/{id}/role\|status`, `POST /admin/desk-assignments`, `DELETE /admin/desk-assignments/{id}`, `GET/PATCH /admin/settings`, `GET /admin/audit-events`; finance: `GET/POST /admin/commission-rules` (`?listingType=&providerId=&includeClosed=`), `GET /admin/ledger?providerId=&sourceId=&cursor=&limit=`, `GET /admin/ledger/balances`; legacy: `GET /admin/overview`, `GET /admin/beach-points`, `GET /admin/orders`, `POST /admin/orders/{ref}/cancel\|check-in`, `POST /admin/tickets/validate`, `/admin/dining/*` |
 | Health | `GET /health/live`, `GET /health/ready` |
 
-Checkout (WP-10): sunbeds, stays, tables and food orders are booked only through `POST /checkout`
+Checkout (WP-10): sunbeds, stays, tables, food orders and offerings are booked only through `POST /checkout`
 (hold) and paid through `POST /checkout/{ref}/pay` and the gateway result. `POST /checkout` takes
 the engine's create request rather than `{ kind, ref }` of an existing booking, so a hold and its
 booking are one step; the request carries no `paymentMethod` (400), which is chosen at pay. The
@@ -87,8 +87,8 @@ Old `/admin/dining/*` routes stay until the web app no longer uses them.
 | `GET /trips?tab=upcoming\|past\|requests\|reports` | One timeline across all engines |
 | `GET /trips/{ref}` | Ticket or order detail for any engine |
 | `POST /bookings/{ref}/cancel` | Cancel with the snapshotted policy |
-| `POST /checkout` | Create a checkout for a pending booking of any engine (`{ kind, ref }`); returns totals, fee lines and allowed methods |
-| `POST /checkout/{id}/pay` | `{ method }` with `Idempotency-Key`; returns the gateway step |
+| `POST /checkout` | Create a checkout for a pending booking (`{ kind, request }`; job requests carry `{ ref }`); returns totals, fee lines and allowed methods |
+| `POST /checkout/{ref}/pay` | `{ method }` with `Idempotency-Key`; returns the gateway step |
 | `POST /payments/sandbox/{externalRef}/approve` and `/decline` | Sandbox gateway result (sandbox adapter only) |
 | `GET /payments/{id}/receipt` | Receipt |
 | `POST /quote-requests` | Post a photographer, guide or charter request |
@@ -245,3 +245,25 @@ development.
   `providerNet`, `externalRef`, `createdAt`. Tourist responses omit `commission` and `providerNet`.
 - **Found item (public):** `ref`, `category`, `title`, `publicDescription`, `spot`, `foundOn`,
   `desk`. Never private details, private photos or questions' answers.
+
+### WP-10/11 job checkout completion (2026-12-06)
+
+- Photographer direct booking and bid acceptance create an unpaid `PENDING_PAYMENT` job;
+  ride bid acceptance creates `PENDING_DEPOSIT` with `depositPaidMinor: 0`. These calls do not charge.
+- `POST /checkout` accepts `{ kind: "photo" | "ride", request: { ref } }` for an owned job.
+  It resumes the initial deposit hold or opens a ten-minute balance checkout after photo selection
+  or ride completion. Amount, purpose, provider and commission come from the server.
+- Photo selection saves the priced selection; a positive balance awaits checkout approval.
+  A zero balance settles immediately and excess deposit is refunded. Admin resolution and the
+  48-hour photo sweep prepare a positive balance for visitor approval rather than silently charging.
+  `POST /rides/jobs/{ref}/settle` validates and returns the job for checkout handoff without charging.
+- Both job kinds use the existing pay and sandbox approve/decline endpoints. Approval and retries
+  post payment allocations, balanced ledger entries and paid audit events exactly once. Expired
+  deposits cancel the unpaid job; balance expiry preserves the delivered/completed job for retry.
+- Payments in receipts, admin payments, ledger and payment CSV include `purpose` (`FULL`, `DEPOSIT`,
+  `BALANCE`) alongside the actual gateway `provider`. Refunds retain the reversed charge purpose
+  (parent-level refunds use the latest succeeded charge unless explicitly specified by the server).
+- Confirmed photo/ride job DTOs include signed tickets; ride DTOs also include payment receipts.
+  Browser ticket summaries are account-scoped, refreshed on Trips/detail/checkout completion and
+  removed on cancellation or account switch. A public service-worker shell opens saved QR tickets
+  on full offline reload; it caches no authenticated HTML or API responses.

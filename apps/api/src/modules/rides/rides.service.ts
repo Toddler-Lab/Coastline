@@ -1,3 +1,6 @@
+import { TicketService } from '../bookings/ticket.service';
+import { serializePayment } from '../bookings/orders.serializer';
+import type { Payment } from '@coastline/db';
 import {
   BadRequestException,
   ConflictException,
@@ -16,7 +19,7 @@ import type { TourRoute } from '@coastline/db';
 import type { Actor } from '../../common/auth/actor';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { PaymentsService, resolvePaymentMethod } from '../payments/payments.service';
+import { PaymentsService } from '../payments/payments.service';
 import { mapTourRouteSummary } from '../tour-planner/tour-planner.service';
 import type {
   AttachRideRouteDto,
@@ -188,6 +191,7 @@ export class RidesService {
   }
 
   private serializeJob(job: {
+    payments?: Payment[];
     id: string;
     publicRef: string;
     touristId: string;
@@ -224,6 +228,13 @@ export class RidesService {
     tourRoute?: TourRoute | null;
   }): RideJobDto {
     return {
+      payments: job.payments?.map(serializePayment) ?? [],
+      ticket: new TicketService().ticketFor(
+        job.publicRef,
+        ['PENDING_DEPOSIT', 'CANCELLED', 'DISPUTED'].includes(job.status)
+          ? job.status
+          : 'CONFIRMED',
+      ),
       id: job.id,
       publicRef: job.publicRef,
       touristId: job.touristId,
@@ -322,6 +333,7 @@ export class RidesService {
   };
 
   private readonly jobInclude = {
+    payments: true,
     provider: { select: { name: true } },
     tourRoute: true,
   };
@@ -463,7 +475,6 @@ export class RidesService {
     }
 
     const depositMinor = computeRideDepositMinor(bid.estimatedTotalMinor);
-    const method = resolvePaymentMethod(dto.paymentMethod);
     const jobRef = generateRidePublicRef('RIDE');
 
     const createdJob = await this.prisma.$transaction(async (tx) => {
@@ -490,23 +501,16 @@ export class RidesService {
           extraHourPriceMinor: bid.extraHourPriceMinor,
           estimatedTotalMinor: bid.estimatedTotalMinor,
           depositMinor,
-          depositPaidMinor: depositMinor,
+          depositPaidMinor: 0,
+          checkoutPurpose: 'DEPOSIT',
+          holdExpiresAt: new Date(Date.now() + 10 * 60_000),
           currency: bid.currency,
-          status: 'CONFIRMED',
+          status: 'PENDING_DEPOSIT',
         },
       });
 
-      const payment = await this.payments.charge(tx, {
-        target: { rideJobId: job.id },
-        amountMinor: depositMinor,
-        currency: bid.currency,
-        method,
-        reference: `${jobRef}-DEP`,
-      });
-
-      const updatedJob = await tx.rideJob.update({
+      const updatedJob = await tx.rideJob.findUniqueOrThrow({
         where: { id: job.id },
-        data: { depositPaymentId: payment.id },
         include: this.jobInclude,
       });
 
@@ -669,48 +673,7 @@ export class RidesService {
       throw new ConflictException(`Cannot settle ride job in status ${job.status}.`);
     }
 
-    const balanceMinor = job.balanceMinor ?? 0;
-    const method = resolvePaymentMethod(dto.paymentMethod);
-
-    const settled = await this.prisma.$transaction(async (tx) => {
-      let balancePaymentId = job.balancePaymentId;
-      if (balanceMinor > 0) {
-        const payment = await this.payments.charge(tx, {
-          target: { rideJobId: job.id },
-          amountMinor: balanceMinor,
-          currency: job.currency,
-          method,
-          reference: `${job.publicRef}-BAL`,
-        });
-        balancePaymentId = payment.id;
-      }
-
-      const updated = await tx.rideJob.update({
-        where: { id: job.id },
-        data: {
-          balancePaidMinor: balanceMinor,
-          balancePaymentId,
-          status: 'SETTLED',
-          settledAt: new Date(),
-        },
-        include: { provider: { select: { name: true } } },
-      });
-
-      await this.audit.record(
-        {
-          actorUserId: actor.id,
-          action: 'ride.job.settled',
-          entityType: 'ride_job',
-          entityId: job.id,
-          details: { publicRef: job.publicRef, balanceMinor },
-        },
-        tx,
-      );
-
-      return updated;
-    });
-
-    return this.serializeJob(settled);
+    return this.serializeJob(job);
   }
 
   // -------------------------------------------------------------------------

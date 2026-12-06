@@ -28,13 +28,13 @@ Listed vehicle ─► Fare offer ─► Provider accepts / counters / declines
   optionally a shared tour route. Bidding closes after 24 hours. Only providers approved for `RIDE`
   can bid; one active sealed bid per provider per request; bids can be withdrawn while active.
 - **Counter-offer:** one round per bid; the provider accepts or declines it.
-- **Acceptance:** creates a ride job in one transaction and charges a 20 % deposit (minimum Tk 1)
-  through the `SANDBOX` payment port; audited.
-- **Job lifecycle:** jobs start `CONFIRMED` because the deposit is charged at acceptance →
+- **Acceptance:** creates an unpaid `PENDING_DEPOSIT` job with a 20 % deposit (minimum Tk 1);
+  shared checkout and the SANDBOX Approve/Decline gateway confirm payment; audited.
+- **Job lifecycle:** `PENDING_DEPOSIT` → `CONFIRMED` on checkout approval →
   `IN_PROGRESS` (provider starts) → `COMPLETED` (provider records actual hours; final total and
   balance are computed server-side and `autoSettleAt` is set 48 h ahead) → `SETTLED` (tourist pays
-  the balance through the sandbox port; audited). `PENDING_DEPOSIT`, `CANCELLED` and `DISPUTED`
-  exist in the enum, but no endpoint moves a job into them yet.
+  the balance through shared checkout and sandbox approval; audited). Unpaid deposit holds expire
+  to `CANCELLED`; balance expiry retains `COMPLETED` for retry. `DISPUTED` remains a future flow.
 - **Fare offers:** a tourist offers a fare on a listed vehicle package; the provider accepts,
   counters (with a counter fare) or declines.
 - **Tour routes:** a shared route from the planner can be attached to a request or to an active job
@@ -52,8 +52,8 @@ Listed vehicle ─► Fare offer ─► Provider accepts / counters / declines
    [AGENTS.md](../AGENTS.md)).
 3. An accepted fare offer does not create a ride job or take a deposit.
 4. No background job yet closes requests after `bidsCloseAt` or auto-settles at `autoSettleAt`.
-5. No commission or ledger entries (WP-10/19), cancellation tiers, disputes UI, reviews or
-   messaging.
+5. Cancellation tiers, disputes UI and messaging remain separate work. WP-10/19 now posts
+   commissions, allocations and balanced ledger entries for deposits and balance charges.
 
 The sections below describe the full target design. Where they differ from the list above, the
 list above is what runs today.

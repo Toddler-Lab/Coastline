@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LedgerEntryDto, LedgerPageDto } from '@coastline/api-contracts';
+import type { AdminPaymentDto, LedgerEntryDto, LedgerPageDto } from '@coastline/api-contracts';
 import { AdminPaymentsClient, type AdminPaymentsProps } from './admin-payments-client';
 
 const refreshMock = vi.fn();
@@ -28,6 +28,7 @@ function entry(id: string, ref: string): LedgerEntryDto {
     payment: {
       id: `pay-${id}`,
       type: 'CHARGE',
+      purpose: 'FULL',
       provider: 'SANDBOX',
       method: 'BKASH',
       externalRef: ref,
@@ -158,6 +159,69 @@ describe('AdminPaymentsClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add rule' }));
     expect(screen.getByText(/Enter a rate from 0 to 100/)).toBeTruthy();
     expect(calls).toHaveLength(0);
+  });
+
+  it('shows the new refund ledger entry and balances after the route refresh', async () => {
+    const charge: AdminPaymentDto = {
+      id: 'charge-1',
+      type: 'CHARGE',
+      purpose: 'FULL',
+      provider: 'SANDBOX',
+      method: 'BKASH',
+      status: 'SUCCEEDED',
+      amountMinor: 24000,
+      commissionMinor: 2400,
+      providerNetMinor: 21600,
+      refundableMinor: 24000,
+      currency: 'BDT',
+      externalRef: 'SBX-CHARGE-FOR-REFUND',
+      createdAt: '2099-01-01T04:00:00Z',
+      allocations: [],
+    };
+    const refund: AdminPaymentDto = {
+      ...charge,
+      id: 'refund-1',
+      type: 'REFUND',
+      refundableMinor: 0,
+      externalRef: 'SBX-REFUND-NEW',
+    };
+    respond = (url) => ({
+      body: {
+        data: url.endsWith('/refund')
+          ? refund
+          : { items: [refund, { ...charge, refundableMinor: 0 }], nextCursor: null },
+      },
+    });
+    const props = { ...PROPS, payments: { items: [charge], nextCursor: null } };
+    const view = render(<AdminPaymentsClient {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Refund$/ }));
+    fireEvent.change(screen.getByLabelText('Reason'), {
+      target: { value: 'Visitor requested refund' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm refund' }));
+    await waitFor(() => expect(refreshMock).toHaveBeenCalledOnce());
+    const refundEntry: LedgerEntryDto = {
+      ...entry('refund-entry', 'SBX-REFUND-LEDGER'),
+      sourceType: 'PAYMENT_REFUND',
+      sourceId: refund.id,
+      payment: { ...entry('refund-entry', 'SBX-REFUND-LEDGER').payment!, type: 'REFUND' },
+    };
+    view.rerender(
+      <AdminPaymentsClient
+        {...props}
+        balances={PROPS.balances.map((b) => ({ ...b, balanceMinor: 0 }))}
+        ledger={{ items: [refundEntry, ...PROPS.ledger.items], nextCursor: null }}
+        payments={{ items: [refund, { ...charge, refundableMinor: 0 }], nextCursor: null }}
+      />,
+    );
+    expect(await screen.findByText('SBX-REFUND-LEDGER')).toBeTruthy();
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+    const balances = screen.getByRole('region', { name: 'Balances' });
+    expect(within(balances).getByText('Commission earned').parentElement!.textContent).toContain(
+      'Tk 0',
+    );
+    expect(screen.queryByRole('button', { name: /^Refund$/ })).toBeNull();
   });
 
   it('loads older entries and filters by provider', async () => {

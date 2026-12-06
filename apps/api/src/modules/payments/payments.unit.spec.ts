@@ -112,6 +112,7 @@ describe('PaymentsService', () => {
         commissionMinor: 2000,
         providerNetMinor: 18000,
         type: 'CHARGE',
+        purpose: 'FULL',
         provider: 'SANDBOX',
         method: 'CARD',
         status: 'SUCCEEDED',
