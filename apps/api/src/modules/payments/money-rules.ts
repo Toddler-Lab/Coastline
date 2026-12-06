@@ -99,6 +99,22 @@ export function refundLines(refundMinor: number, commissionShareMinor: number): 
   ]);
 }
 
+export function payoutLines(amountMinor: number): LedgerLine[] {
+  assertMinor(amountMinor, 'amountMinor');
+  return nonZero([
+    debit('PROVIDER_PAYABLE', amountMinor),
+    credit('PAYOUTS_CLEARING', amountMinor),
+  ]);
+}
+
+export function payAtVenueLines(commissionMinor: number): LedgerLine[] {
+  assertMinor(commissionMinor, 'commissionMinor');
+  return nonZero([
+    debit('PROVIDER_PAYABLE', commissionMinor),
+    credit('COMMISSION_REVENUE', commissionMinor),
+  ]);
+}
+
 /**
  * Splits `totalMinor` in proportion to `weights` (largest remainder, ties to the
  * earlier index), so the parts are integers that always sum to the total.
