@@ -3,9 +3,9 @@ import { cookies } from 'next/headers';
 import { Hind_Siliguri, Instrument_Serif, Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { SessionProvider } from '@/components/patterns/session';
-import { LanguageProvider } from '@/components/patterns/language';
+import { LanguageProvider, LanguageRefresh } from '@/components/patterns/language';
 import { ToastProvider } from '@/components/ui/toast';
-import { LANG_COOKIE, parseLanguage } from '@/lib/i18n';
+import { LANG_COOKIE, parseLanguage, translate } from '@/lib/i18n';
 import { getDemoUsers, getViewer } from '@/lib/session';
 
 const inter = Inter({
@@ -69,9 +69,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           href="#main"
           className="fixed left-4 top-4 z-[400] -translate-y-24 rounded-md bg-primary px-4 py-3 text-label text-on-primary focus:translate-y-0"
         >
-          Skip to content
+          {translate(lang, 'nav.skip')}
         </a>
         <LanguageProvider initial={lang}>
+          <LanguageRefresh />
           <SessionProvider value={{ user: viewer.user, userId: viewer.userId, accounts }}>
             <ToastProvider>{children}</ToastProvider>
           </SessionProvider>

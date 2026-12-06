@@ -11,11 +11,18 @@ import {
 } from '@/lib/places-server';
 import { buildSearchIndex } from '@/lib/search';
 import { formatMoney } from '@/lib/format';
+import { getI18n } from '@/lib/i18n-server';
+import { localizedName, translate } from '@/lib/i18n';
+import { spotKindLabel } from '@/lib/places';
+import type { SpotKind } from '@coastline/api-contracts';
 import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 import { SearchField } from '@/components/patterns/search-field';
 
-export const metadata: Metadata = { title: 'Search' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { lang } = await getI18n();
+  return { title: translate(lang, 'search.title') };
+}
 
 export default async function SearchPage({
   searchParams,
@@ -25,6 +32,7 @@ export default async function SearchPage({
   const query = await searchParams;
   const q = typeof query.q === 'string' ? query.q.trim() : '';
   const viewer = await getViewer();
+  const { lang, m } = await getI18n();
 
   const { destinations, offline: destOffline } = await loadDestinations(viewer.userId);
   const slug = await currentDestinationSlug(destinations);
@@ -46,24 +54,31 @@ export default async function SearchPage({
 
   return (
     <div className="page max-w-3xl">
-      <PageHeader title="Search" backHref="/" backLabel="Back to Explore" className="lg:pt-6" />
-      <SearchField index={index} defaultValue={q} />
+      <PageHeader
+        title={m('search.title')}
+        backHref="/"
+        backLabel={m('common.backToExplore')}
+        className="lg:pt-6"
+      />
+      <SearchField index={index} defaultValue={q} placeholder={m('search.placeholder')} />
       <div className="mt-6">
         {offline ? (
           <ErrorState
-            message="Search could not reach Coastline's booking service. Try again in a moment."
+            title={m('common.errorTitle')}
+            message={m('search.offline')}
+            retryLabel={m('common.retry')}
             retryHref={`/search?q=${encodeURIComponent(q)}`}
           />
         ) : !q ? (
           <div className="space-y-6">
             <EmptyState
               icon={Search}
-              title="Discover destinations, stays & experiences"
-              body="Search across Bangladesh — find hotels, dining venues, sunbeds, boats, tours, and scenic spots."
+              title={m('search.discover')}
+              body={m('search.discoverBody')}
             />
             <div className="glass-card rounded-2xl p-5">
               <p className="text-xs font-bold uppercase tracking-wider text-muted">
-                Popular Searches
+                {m('search.popular')}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {[
@@ -90,15 +105,16 @@ export default async function SearchPage({
         ) : totalMatches === 0 || !data ? (
           <EmptyState
             icon={Search}
-            title={`No results for "${q}"`}
-            body="Check the spelling or try a destination, spot, or service such as stay, food, or boat."
-            action={{ label: 'Explore instead', href: '/' }}
+            title={m('search.noResultsFor', { query: q })}
+            body={m('search.noResultsHint')}
+            action={{ label: m('search.exploreInstead'), href: '/' }}
           />
         ) : (
           <div className="space-y-8">
             <p className="text-xs font-medium text-muted" role="status">
-              Found <span className="font-bold text-fg">{totalMatches}</span>{' '}
-              {totalMatches === 1 ? 'match' : 'matches'} for &ldquo;{q}&rdquo;
+              {totalMatches === 1
+                ? m('search.foundOne', { query: q })
+                : m('search.found', { count: totalMatches, query: q })}
             </p>
 
             {data.destinations.length > 0 ? (
@@ -107,7 +123,7 @@ export default async function SearchPage({
                   id="group-destinations"
                   className="text-xs font-bold uppercase tracking-wider text-muted"
                 >
-                  Destinations
+                  {m('search.destinations')}
                 </h2>
                 <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                   {data.destinations.map((dest) => (
@@ -121,7 +137,7 @@ export default async function SearchPage({
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-bold text-fg group-hover:text-primary">
-                            {dest.name}
+                            {localizedName(dest, lang)}
                           </span>
                           <span className="block truncate text-xs text-muted">{dest.tagline}</span>
                         </span>
@@ -139,7 +155,7 @@ export default async function SearchPage({
                   id="group-spots"
                   className="text-xs font-bold uppercase tracking-wider text-muted"
                 >
-                  Spots
+                  {m('search.spots')}
                 </h2>
                 <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                   {data.spots.map((spot) => (
@@ -153,10 +169,11 @@ export default async function SearchPage({
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-bold text-fg group-hover:text-primary">
-                            {spot.name}
+                            {localizedName(spot, lang)}
                           </span>
                           <span className="block truncate text-xs text-muted">
-                            {spot.kind} · {spot.destinationName}
+                            {spotKindLabel(spot.kind as SpotKind, lang) ?? spot.kind} ·{' '}
+                            {spot.destinationName}
                           </span>
                         </span>
                         <ChevronRight className="size-4 flex-none text-muted" aria-hidden />
@@ -173,7 +190,7 @@ export default async function SearchPage({
                   id="group-listings"
                   className="text-xs font-bold uppercase tracking-wider text-muted"
                 >
-                  Listings & Services
+                  {m('search.listings')}
                 </h2>
                 <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                   {data.listings.map((item) => (
@@ -187,12 +204,12 @@ export default async function SearchPage({
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-bold text-fg group-hover:text-primary">
-                            {item.title}
+                            {localizedName(item, lang)}
                           </span>
                           <span className="block truncate text-xs text-muted">
                             {item.type} · {item.destinationName}
                             {item.fromPriceMinor > 0
-                              ? ` · From ${formatMoney(item.fromPriceMinor, item.currency)}`
+                              ? ` · ${m('listing.from', { price: formatMoney(item.fromPriceMinor, item.currency, lang) })}`
                               : ''}
                           </span>
                         </span>
@@ -210,7 +227,7 @@ export default async function SearchPage({
                   id="group-providers"
                   className="text-xs font-bold uppercase tracking-wider text-muted"
                 >
-                  Providers
+                  {m('search.providers')}
                 </h2>
                 <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                   {data.providers.map((prv) => (
@@ -224,10 +241,10 @@ export default async function SearchPage({
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-bold text-fg group-hover:text-primary">
-                            {prv.name}
+                            {localizedName(prv, lang)}
                           </span>
                           <span className="block truncate text-xs text-muted">
-                            {prv.kindSummary ?? 'Provider'} · {prv.destinationName}
+                            {prv.kindSummary ?? m('search.provider')} · {prv.destinationName}
                           </span>
                         </span>
                         <ChevronRight className="size-4 flex-none text-muted" aria-hidden />

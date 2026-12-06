@@ -28,8 +28,10 @@ import {
 } from '@coastline/api-contracts';
 import { getViewer } from '@/lib/session';
 import { apiErrorMessage, loadInventory, loadSpot } from '@/lib/places-server';
-import { SPOT_KIND_LABELS, servicesPresent, spotInventory } from '@/lib/places';
-import { formatMoney, hoursRange, slotLabel } from '@/lib/format';
+import { servicesPresent, spotInventory, spotKindLabel } from '@/lib/places';
+import { formatMoney, hoursRange, localizeDigits } from '@/lib/format';
+import { getI18n } from '@/lib/i18n-server';
+import { localizedName, translate } from '@/lib/i18n';
 import { findDroneDestination, findDroneSpot } from '@/lib/scenic-places-data';
 import { SpotHero, type SpotHeroSpot } from '@/components/landing/spot-hero';
 import { FixedVideoBackdrop } from '@/components/landing/fixed-video-backdrop';
@@ -61,8 +63,11 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { destination, spot } = await params;
   const viewer = await getViewer();
   const found = await loadSpot(destination, spot, viewer.userId).catch(() => null);
+  const { lang } = await getI18n();
   return {
-    title: found ? `${found.name} — ${found.destination.name} | Coastline` : 'Spot | Coastline',
+    title: found
+      ? `${localizedName(found, lang)} — ${found.destination.name} | Coastline`
+      : `${translate(lang, 'common.spot')} | Coastline`,
     description: found?.description ?? undefined,
   };
 }
@@ -76,6 +81,7 @@ export default async function SpotPageContent({
 }) {
   const { destination: destinationSlug, spot: spotSlug } = await params;
   const viewer = await getViewer();
+  const { lang, m } = await getI18n();
   let spot;
   try {
     spot = await loadSpot(destinationSlug, spotSlug, viewer.userId);
@@ -83,7 +89,8 @@ export default async function SpotPageContent({
     return (
       <div className="page py-10">
         <ErrorState
-          title="This spot could not be loaded"
+          title={m('spot.loadError')}
+          retryLabel={m('common.retry')}
           message={apiErrorMessage(error)}
           retryHref={`/d/${destinationSlug}/s/${spotSlug}`}
         />
@@ -102,7 +109,17 @@ export default async function SpotPageContent({
     spotActivities.length > 0 ? [...baseServices, 'activities' as const] : baseServices;
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${spot.latitude},${spot.longitude}`;
   const firstNumber = spot.emergencyContacts[0] ?? NATIONAL_EMERGENCY;
-  const hours = spot.openHours ? hoursRange(spot.openHours.open, spot.openHours.close) : null;
+  const hours = spot.openHours ? hoursRange(spot.openHours.open, spot.openHours.close, lang) : null;
+  const spotName =
+    lang === 'bn'
+      ? spot.nameBn?.trim() || findDroneSpot(destination.slug, spot.slug)?.bn || spot.name
+      : spot.name;
+  const destinationName =
+    lang === 'bn' && droneDestinationBn(destination.slug)
+      ? (droneDestinationBn(destination.slug) as string)
+      : destination.name;
+  const kindLabel = spotKindLabel(spot.kind, lang);
+  const phone = (value: string) => localizeDigits(value, lang);
 
   // Drone media metadata lookup — every spot becomes a nested hero background.
   const droneSpot = findDroneSpot(destination.slug, spot.slug);
@@ -142,7 +159,7 @@ export default async function SpotPageContent({
           spots={heroSpots}
           currentSlug={spot.slug}
           nameBn={spot.nameBn ?? droneSpot?.bn}
-          kindLabel={SPOT_KIND_LABELS[spot.kind]}
+          kindLabel={kindLabel}
           description={spot.description}
           coords={`${spot.latitude.toFixed(2)}°N, ${spot.longitude.toFixed(2)}°E`}
           alt={droneDest?.alt ?? '120'}
@@ -170,10 +187,13 @@ export default async function SpotPageContent({
                     <Umbrella className="size-4 sm:size-5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[11px] sm:text-xs font-medium text-muted">Sunbeds</p>
+                    <p className="text-[11px] sm:text-xs font-medium text-muted">
+                      {m('service.sunbeds')}
+                    </p>
                     <p className="text-xs sm:text-sm font-semibold leading-snug text-fg">
-                      {point.freeBeds} free ·{' '}
-                      {formatMoney(point.defaultHourlyPriceMinor, point.currency)}/hr
+                      {m('spot.sunbedsFree', { count: point.freeBeds })} ·{' '}
+                      {formatMoney(point.defaultHourlyPriceMinor, point.currency, lang)}
+                      {m('common.perHour')}
                     </p>
                   </div>
                 </Link>
@@ -183,9 +203,9 @@ export default async function SpotPageContent({
                     <Clock className="size-4 sm:size-5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[11px] sm:text-xs font-medium">Opening Hours</p>
+                    <p className="text-[11px] sm:text-xs font-medium">{m('spot.openingHours')}</p>
                     <p className="text-xs sm:text-sm font-semibold leading-snug">
-                      {hours ?? 'Open Daily'}
+                      {hours ?? m('common.openDaily')}
                     </p>
                   </div>
                 </div>
@@ -196,9 +216,11 @@ export default async function SpotPageContent({
                   <Ticket className="size-4 sm:size-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[11px] sm:text-xs font-medium text-muted">Entry Fee</p>
+                  <p className="text-[11px] sm:text-xs font-medium text-muted">
+                    {m('spot.entryFee')}
+                  </p>
                   <p className="text-xs sm:text-sm font-semibold leading-snug text-fg">
-                    {spot.entryInfo ?? 'Free Entry'}
+                    {spot.entryInfo ?? m('spot.freeEntry')}
                   </p>
                 </div>
               </div>
@@ -213,9 +235,11 @@ export default async function SpotPageContent({
                   <Navigation className="size-4 sm:size-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[11px] sm:text-xs font-medium text-muted">Directions</p>
+                  <p className="text-[11px] sm:text-xs font-medium text-muted">
+                    {m('common.directions')}
+                  </p>
                   <p className="text-xs sm:text-sm font-semibold leading-snug text-fg group-hover:text-primary flex items-center gap-1">
-                    Open in Maps <ExternalLink className="size-3 flex-none" />
+                    {m('common.openInMaps')} <ExternalLink className="size-3 flex-none" />
                   </p>
                 </div>
               </a>
@@ -229,10 +253,10 @@ export default async function SpotPageContent({
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] sm:text-xs font-medium text-danger">
-                    Emergency Hotline
+                    {m('spot.emergencyHotline')}
                   </p>
                   <p className="text-xs sm:text-sm font-semibold leading-snug text-danger">
-                    {firstNumber.phone}
+                    {phone(firstNumber.phone)}
                   </p>
                 </div>
               </a>
@@ -240,7 +264,7 @@ export default async function SpotPageContent({
           </div>
 
           <div className="mx-auto max-w-[1280px]">
-            <AlertList alerts={spot.alerts} />
+            <AlertList alerts={spot.alerts} lang={lang} />
 
             <div className="mt-6 lg:grid lg:grid-cols-12 lg:gap-8">
               <div className="space-y-6 lg:col-span-8">
@@ -248,7 +272,7 @@ export default async function SpotPageContent({
                   <>
                     {/* Section: Book & Services */}
                     <div className="dl-glass-panel rounded-3xl p-6 md:p-8">
-                      <Section id="book" title="Explore & Book">
+                      <Section id="book" title={m('spot.exploreBook')}>
                         {services.length > 0 ? (
                           <div className="space-y-8">
                             <ServiceTileGrid>
@@ -264,7 +288,8 @@ export default async function SpotPageContent({
                                         ? spotActivities.length
                                         : spot.services[service]
                                   }
-                                  countLabel={service === 'sunbeds' ? 'free now' : undefined}
+                                  countLabel={service === 'sunbeds' ? m('spot.freeNow') : undefined}
+                                  lang={lang}
                                 />
                               ))}
                             </ServiceTileGrid>
@@ -272,15 +297,17 @@ export default async function SpotPageContent({
                             {spotActivities.length > 0 ? (
                               <div>
                                 <div className="mb-3 flex items-center justify-between">
-                                  <h3 className="text-lg font-bold">Activities at {spot.name}</h3>
+                                  <h3 className="text-lg font-bold">
+                                    {m('spot.activitiesAt', { name: spotName })}
+                                  </h3>
                                   <Link
                                     href={`/d/${destination.slug}/s/${spot.slug}/activities`}
                                     className="text-xs font-semibold text-primary hover:underline"
                                   >
-                                    See all activities ({spotActivities.length}) →
+                                    {m('spot.seeAllActivities', { count: spotActivities.length })}
                                   </Link>
                                 </div>
-                                <CardRow label={`Activities at ${spot.name}`}>
+                                <CardRow label={m('spot.activitiesAt', { name: spotName })}>
                                   {spotActivities.map((activity, idx) => (
                                     <CardRowItem key={activity.slug}>
                                       <ActivityCard activity={activity} index={idx} />
@@ -293,15 +320,17 @@ export default async function SpotPageContent({
                             {here.venues.length > 0 ? (
                               <div>
                                 <div className="mb-3 flex items-center justify-between">
-                                  <h3 className="text-lg font-bold">Dining at {spot.name}</h3>
+                                  <h3 className="text-lg font-bold">
+                                    {m('spot.diningAt', { name: spotName })}
+                                  </h3>
                                   <Link
                                     href={`/d/${destination.slug}/s/${spot.slug}/food`}
                                     className="text-xs font-semibold text-primary hover:underline"
                                   >
-                                    See all food ({here.venues.length}) →
+                                    {m('spot.seeAllFood', { count: here.venues.length })}
                                   </Link>
                                 </div>
-                                <CardRow label={`Food at ${spot.name}`}>
+                                <CardRow label={m('spot.diningAt', { name: spotName })}>
                                   {here.venues.map((venue) => (
                                     <CardRowItem key={venue.id}>
                                       <VenueCard venue={venue} />
@@ -314,15 +343,17 @@ export default async function SpotPageContent({
                             {here.hotels.length > 0 ? (
                               <div>
                                 <div className="mb-3 flex items-center justify-between">
-                                  <h3 className="text-lg font-bold">Stays near {spot.name}</h3>
+                                  <h3 className="text-lg font-bold">
+                                    {m('spot.staysNear', { name: spotName })}
+                                  </h3>
                                   <Link
                                     href={`/d/${destination.slug}/s/${spot.slug}/stay`}
                                     className="text-xs font-semibold text-primary hover:underline"
                                   >
-                                    See all stays ({here.hotels.length}) →
+                                    {m('spot.seeAllStays', { count: here.hotels.length })}
                                   </Link>
                                 </div>
-                                <CardRow label={`Stays near ${spot.name}`}>
+                                <CardRow label={m('spot.staysNear', { name: spotName })}>
                                   {here.hotels.map((hotel) => (
                                     <CardRowItem key={hotel.id}>
                                       <HotelCard hotel={hotel} spotName={spot.name} />
@@ -334,10 +365,10 @@ export default async function SpotPageContent({
                           </div>
                         ) : (
                           <EmptyState
-                            title="Nothing to book at this spot yet"
-                            body={`See everything on offer across ${destination.name}.`}
+                            title={m('spot.nothingToBook')}
+                            body={m('spot.seeAcross', { name: destinationName })}
                             action={{
-                              label: `Explore ${destination.name}`,
+                              label: m('spot.exploreDestination', { name: destinationName }),
                               href: `/d/${destination.slug}`,
                             }}
                           />
@@ -350,70 +381,68 @@ export default async function SpotPageContent({
                   <>
                     {/* Section: Know Before You Go */}
                     <div className="dl-glass-panel rounded-3xl p-6 md:p-8">
-                      <Section id="know" title="Know Before You Go">
+                      <Section id="know" title={m('know.title')}>
                         <div className="space-y-4">
-                          {/* Drone spot tips */}
+                          {/* Local tips (scenic guide copy, English only for now) */}
                           {droneSpot && droneSpot.know.length > 0 ? (
-                            <div className="glass-tile rounded-2xl p-5">
-                              <div className="flex items-center gap-2 mb-3">
-                                <Sparkles className="size-5 text-accent" />
-                                <h3 className="text-base font-semibold">Local Tips & Insights</h3>
-                              </div>
-                              <ul className="grid gap-2.5 sm:grid-cols-2 text-sm text-muted">
+                            <KnowCard icon={Sparkles} title={m('know.localTips')}>
+                              <ul
+                                lang="en"
+                                className="grid gap-2.5 sm:grid-cols-2 text-sm text-muted"
+                              >
                                 {droneSpot.know.map((tip) => (
                                   <li
                                     key={tip}
                                     className="flex items-start gap-2 rounded-xl bg-white/[0.04] border border-white/[0.08] p-3"
                                   >
                                     <span className="size-1.5 rounded-full bg-accent mt-2 flex-none" />
-                                    <span>{tip}</span>
+                                    <span className="min-w-0 break-words">{tip}</span>
                                   </li>
                                 ))}
                               </ul>
-                            </div>
+                            </KnowCard>
                           ) : null}
 
+                          {/* Operator-written rules and tips, shown as entered */}
                           {spot.content.rules.length > 0 ? (
-                            <div className="glass-tile rounded-2xl p-5">
-                              <div className="flex items-center gap-2 mb-3">
-                                <ScrollText className="size-5 text-primary" />
-                                <h3 className="text-base font-semibold">
-                                  Guidelines & Regulations
-                                </h3>
-                              </div>
-                              <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted">
-                                {spot.content.rules.map((rule) => (
-                                  <li key={rule}>{rule}</li>
-                                ))}
-                              </ul>
-                            </div>
+                            <KnowCard icon={ScrollText} title={m('know.rules')}>
+                              <BulletList items={spot.content.rules} />
+                            </KnowCard>
                           ) : null}
+                          {spot.content.tips.length > 0 ? (
+                            <KnowCard icon={Lightbulb} title={m('know.operatorTips')}>
+                              <BulletList items={spot.content.tips} />
+                            </KnowCard>
+                          ) : null}
+
+                          {/* General visitor guidance from the catalogue, in both languages */}
+                          <KnowCard icon={ShieldAlert} title={m('know.safety')}>
+                            <BulletList
+                              items={[m('know.safety.1'), m('know.safety.2'), m('know.safety.3')]}
+                            />
+                          </KnowCard>
+                          <KnowCard icon={MapPinned} title={m('know.transport')}>
+                            <BulletList items={[m('know.transport.1'), m('know.transport.2')]} />
+                          </KnowCard>
+                          <KnowCard icon={Info} title={m('know.conditions')}>
+                            <BulletList items={[m('know.conditions.1'), m('know.conditions.2')]} />
+                          </KnowCard>
 
                           {point ? (
-                            <div className="glass-tile rounded-2xl p-5">
-                              <div className="flex items-center gap-2 mb-3">
-                                <Umbrella className="size-5 text-primary" />
-                                <h3 className="text-base font-semibold">Sunbed Booking Policies</h3>
-                              </div>
-                              <ul className="space-y-2 text-sm text-muted">
-                                <li className="flex items-center gap-2">
-                                  <span className="size-1.5 rounded-full bg-primary" />
-                                  Reserve up to {MAX_ADVANCE_DAYS} days in advance, 1 to{' '}
-                                  {MAX_HOURS_PER_ITEM} hours per order.
-                                </li>
-                                <li className="flex items-center gap-2">
-                                  <span className="size-1.5 rounded-full bg-primary" />
-                                  Cancel free up to {CANCEL_CUTOFF_MINUTES} minutes before your
-                                  start time.
-                                </li>
-                                <li className="flex items-center gap-2">
-                                  <span className="size-1.5 rounded-full bg-primary" />
-                                  Digital QR pass generated instantly in Trips tab for attendant
-                                  check-in.
-                                </li>
-                              </ul>
-                            </div>
+                            <KnowCard icon={Umbrella} title={m('know.sunbedPolicy')}>
+                              <BulletList
+                                items={[
+                                  m('know.sunbedPolicy.advance', {
+                                    days: MAX_ADVANCE_DAYS,
+                                    hours: MAX_HOURS_PER_ITEM,
+                                  }),
+                                  m('know.sunbedPolicy.cancel', { minutes: CANCEL_CUTOFF_MINUTES }),
+                                  m('know.sunbedPolicy.ticket'),
+                                ]}
+                              />
+                            </KnowCard>
                           ) : null}
+                          <p className="text-caption text-muted">{m('know.source')}</p>
                         </div>
                       </Section>
                     </div>
@@ -423,11 +452,11 @@ export default async function SpotPageContent({
                   <>
                     {/* Section: Help & Safety */}
                     <div className="dl-glass-panel rounded-3xl p-6 md:p-8">
-                      <Section id="help" title="Help & Safety">
+                      <Section id="help" title={m('help.helpSafety')}>
                         <div className="space-y-4">
-                          <EmergencyContacts contacts={spot.emergencyContacts} />
-                          <HelpShortcuts />
-                          <NoDispatchNote />
+                          <EmergencyContacts contacts={spot.emergencyContacts} lang={lang} />
+                          <HelpShortcuts lang={lang} />
+                          <NoDispatchNote lang={lang} />
                         </div>
                       </Section>
                     </div>
@@ -439,38 +468,40 @@ export default async function SpotPageContent({
               <div className="mt-6 lg:col-span-4 lg:mt-0">
                 <div className="sticky top-24 space-y-4">
                   <div className="dl-glass-panel rounded-3xl p-6">
-                    <h2 className="text-base font-bold">Spot Highlights</h2>
+                    <h2 className="text-base font-bold">{m('spot.highlights')}</h2>
                     <dl className="mt-4 space-y-3 text-sm">
                       <div className="flex items-center justify-between pb-2 border-b border-[var(--glass-edge)]">
-                        <dt className="text-muted">Destination</dt>
-                        <dd className="font-semibold text-fg">{destination.name}</dd>
+                        <dt className="text-muted">{m('common.destination')}</dt>
+                        <dd className="min-w-0 text-end font-semibold text-fg">
+                          {destinationName}
+                        </dd>
                       </div>
                       <div className="flex items-center justify-between pb-2 border-b border-[var(--glass-edge)]">
-                        <dt className="text-muted">Territory</dt>
-                        <dd className="font-semibold text-fg">{SPOT_KIND_LABELS[spot.kind]}</dd>
+                        <dt className="text-muted">{m('spot.kind')}</dt>
+                        <dd className="font-semibold text-fg">{kindLabel}</dd>
                       </div>
                       {hours ? (
                         <div className="flex items-center justify-between pb-2 border-b border-[var(--glass-edge)]">
-                          <dt className="text-muted">Hours</dt>
-                          <dd className="font-semibold text-fg">{hours}</dd>
+                          <dt className="text-muted">{m('spot.hours')}</dt>
+                          <dd className="min-w-0 text-end font-semibold text-fg">{hours}</dd>
                         </div>
                       ) : null}
                       {point && point.totalBeds > 0 ? (
                         <div className="flex items-center justify-between pb-2 border-b border-[var(--glass-edge)]">
-                          <dt className="text-muted">Beach Sunbeds</dt>
+                          <dt className="text-muted">{m('spot.beachSunbeds')}</dt>
                           <dd className="font-semibold text-primary">
-                            {point.freeBeds} of {point.totalBeds} free
+                            {m('spot.bedsFreeOf', { free: point.freeBeds, total: point.totalBeds })}
                           </dd>
                         </div>
                       ) : null}
                       <div className="flex items-center justify-between">
-                        <dt className="text-muted">Emergency</dt>
+                        <dt className="text-muted">{m('help.emergency')}</dt>
                         <dd>
                           <a
                             href={`tel:${firstNumber.phone}`}
                             className="font-bold text-danger hover:underline"
                           >
-                            {firstNumber.phone}
+                            {phone(firstNumber.phone)}
                           </a>
                         </dd>
                       </div>
@@ -486,7 +517,7 @@ export default async function SpotPageContent({
                             'w-full justify-center shadow-md',
                           )}
                         >
-                          <Umbrella className="size-4 mr-2" /> Book Sunbeds Now
+                          <Umbrella className="size-4 mr-2" /> {m('spot.bookSunbeds')}
                         </Link>
                       ) : null}
                       <a
@@ -495,7 +526,7 @@ export default async function SpotPageContent({
                         rel="noreferrer"
                         className={buttonClass('secondary', 'md', 'w-full justify-center')}
                       >
-                        <Navigation className="size-4 mr-2" /> Open Directions
+                        <Navigation className="size-4 mr-2" /> {m('spot.openDirections')}
                       </a>
                       <Link
                         href="/help/lost-found"
@@ -505,7 +536,7 @@ export default async function SpotPageContent({
                           'w-full justify-center text-muted hover:text-fg',
                         )}
                       >
-                        <PackageSearch className="size-4 mr-1.5" /> Report lost item at this spot
+                        <PackageSearch className="size-4 mr-1.5" /> {m('spot.reportLost')}
                       </Link>
                     </div>
                   </div>
@@ -530,13 +561,13 @@ export default async function SpotPageContent({
                 <div className="absolute inset-0 bg-gradient-to-r from-[#071316]/94 via-[#071316]/72 to-[#071316]/25" />
                 <div className="absolute inset-y-0 left-0 flex flex-col justify-center p-6 text-white md:p-10">
                   <span className="text-xs font-bold uppercase tracking-widest text-sun">
-                    Next spot
+                    {m('spot.nextSpot')}
                   </span>
                   <span className="mt-2 text-2xl font-extrabold md:text-4xl">
-                    {nextSpotHero.name}
+                    {lang === 'bn' && nextSpotHero.nameBn ? nextSpotHero.nameBn : nextSpotHero.name}
                   </span>
                   <span className="mt-2 flex items-center gap-1 text-sm font-semibold text-white/90">
-                    {destination.name}{' '}
+                    {destinationName}{' '}
                     <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                   </span>
                 </div>
@@ -546,5 +577,41 @@ export default async function SpotPageContent({
         </div>
       </div>
     </div>
+  );
+}
+
+function droneDestinationBn(slug: string): string | null {
+  return findDroneDestination(slug)?.bn ?? null;
+}
+
+function KnowCard({
+  icon: Icon,
+  title,
+  children,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="glass-tile rounded-2xl p-5">
+      <div className="mb-3 flex items-center gap-2">
+        <Icon className="size-5 flex-none text-primary" />
+        <h3 className="text-base font-semibold">{title}</h3>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function BulletList({ items }: { items: string[] }) {
+  return (
+    <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted">
+      {items.map((item) => (
+        <li key={item} className="break-words">
+          {item}
+        </li>
+      ))}
+    </ul>
   );
 }

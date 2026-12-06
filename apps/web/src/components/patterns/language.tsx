@@ -1,19 +1,37 @@
 'use client';
 
-import { createContext, useCallback, useContext, useState } from 'react';
-import { applyLanguage, type Language } from '@/lib/i18n';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  applyLanguage,
+  translate,
+  type Language,
+  type MessageKey,
+  type MessageVars,
+} from '@/lib/i18n';
 
 export interface LanguageValue {
   lang: Language;
   setLang: (lang: Language) => void;
   /** Pick the copy for the active language. */
   t: (en: string, bn: string) => string;
+  /** Look up a catalogue message for the active language. */
+  m: (key: MessageKey, vars?: MessageVars) => string;
 }
 
 const LanguageContext = createContext<LanguageValue>({
   lang: 'en',
   setLang: () => {},
   t: (en) => en,
+  m: (key, vars) => translate('en', key, vars),
 });
 
 export function LanguageProvider({
@@ -28,20 +46,42 @@ export function LanguageProvider({
     setState(next);
     applyLanguage(next);
   }, []);
-  const t = useCallback((en: string, bn: string) => (lang === 'bn' ? bn : en), [lang]);
-
-  return (
-    <LanguageContext.Provider value={{ lang, setLang, t }}>{children}</LanguageContext.Provider>
+  const value = useMemo<LanguageValue>(
+    () => ({
+      lang,
+      setLang,
+      t: (en, bn) => (lang === 'bn' ? bn : en),
+      m: (key, vars) => translate(lang, key, vars),
+    }),
+    [lang, setLang],
   );
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
 export function useLanguage(): LanguageValue {
   return useContext(LanguageContext);
 }
 
+/**
+ * Re-renders server components after the visitor switches language, so server-rendered copy
+ * follows the cookie that `applyLanguage` just wrote. Mounted once in the root layout.
+ */
+export function LanguageRefresh() {
+  const { lang } = useLanguage();
+  const router = useRouter();
+  const first = useRef(lang);
+  useEffect(() => {
+    if (first.current === lang) return;
+    first.current = lang;
+    router.refresh();
+  }, [lang, router]);
+  return null;
+}
+
 /** Compact EN / BN toggle for the top bar. */
 export function LanguageSwitch({ overMedia = false }: { overMedia?: boolean }) {
-  const { lang, setLang } = useLanguage();
+  const { lang, setLang, m } = useLanguage();
 
   return (
     <div
@@ -51,12 +91,13 @@ export function LanguageSwitch({ overMedia = false }: { overMedia?: boolean }) {
           : 'inline-flex items-center rounded-full border border-line bg-surface-alt p-0.5'
       }
       role="group"
-      aria-label="Language"
+      aria-label={m('nav.language')}
     >
       {(['en', 'bn'] as const).map((code) => (
         <button
           key={code}
           type="button"
+          lang={code}
           onClick={() => setLang(code)}
           aria-pressed={lang === code}
           className={
