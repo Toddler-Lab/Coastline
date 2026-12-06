@@ -20,6 +20,7 @@ import { AuditActions } from '../audit/audit.actions';
 import { AuditService } from '../audit/audit.service';
 import { PaymentsService, resolvePaymentMethod } from '../payments/payments.service';
 import { WorkspaceScopeService } from '../workspaces/workspace-scope.service';
+import { ReviewsService } from '../reviews/reviews.service';
 import type {
   AcceptBidDto,
   CounterBidDto,
@@ -89,6 +90,7 @@ export class PhotographersService {
     private readonly payments: PaymentsService,
     private readonly audit: AuditService,
     private readonly scope: WorkspaceScopeService,
+    private readonly reviews: ReviewsService,
   ) {}
 
   /* ------------------------------------------------------------------------ */
@@ -1192,29 +1194,12 @@ export class PhotographersService {
       throw conflict('You have already reviewed this shoot.');
     }
 
-    await this.prisma.$transaction(async (tx) => {
-      await tx.photoJob.update({
-        where: { id: job.id },
-        data: {
-          rating: dto.rating,
-          reviewComment: dto.comment?.trim() ?? null,
-          reviewedAt: new Date(),
-        },
-      });
-
-      const currentCount = job.photographer.reviewCount;
-      const currentRating = job.photographer.rating;
-      const nextCount = currentCount + 1;
-      const nextRating =
-        Math.round(((currentRating * currentCount + dto.rating) / nextCount) * 10) / 10;
-
-      await tx.photographerProfile.update({
-        where: { id: job.photographerId },
-        data: {
-          reviewCount: nextCount,
-          rating: nextRating,
-        },
-      });
+    // One review system (WP-25): the shared service writes the review, mirrors it onto the
+    // job and recalculates the provider and photographer ratings from published reviews.
+    await this.reviews.create(actor, {
+      bookingRef: job.publicRef,
+      rating: dto.rating,
+      body: dto.comment,
     });
 
     return this.loadJobOrThrow(job.id);

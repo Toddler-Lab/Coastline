@@ -29,7 +29,7 @@ export function reviewWindowEnd(completedAt: Date): Date {
 
 export function reviewEligibility(
   progress: BookingProgress,
-  options: { hasListing: boolean; alreadyReviewed: boolean; now: Date },
+  options: { hasSubject: boolean; alreadyReviewed: boolean; now: Date },
 ): Eligibility {
   const until = progress.state === 'COMPLETED' ? reviewWindowEnd(progress.completedAt) : null;
   const no = (reason: ReviewIneligibleReason): Eligibility => ({
@@ -38,7 +38,7 @@ export function reviewEligibility(
     reviewableUntil: until,
   });
   if (options.alreadyReviewed) return no('ALREADY_REVIEWED');
-  if (!options.hasListing) return no('NO_LISTING');
+  if (!options.hasSubject) return no('NO_LISTING');
   if (progress.state === 'VOID') return no('NOT_REVIEWABLE');
   if (progress.state === 'PENDING') return no('NOT_COMPLETED');
   if (options.now.getTime() > until!.getTime()) return no('WINDOW_CLOSED');
@@ -116,4 +116,25 @@ export function ratingSummary(
 export function firstName(name: string | null | undefined): string {
   const first = (name ?? '').trim().split(/\s+/)[0];
   return first && first.length > 0 ? first : 'Guest';
+}
+
+/** Photo jobs: settled shoots only; a dispute waits for its outcome. */
+export function photoJobProgress(status: string, settledAt: Date | null): BookingProgress {
+  if (status === 'SETTLED' && settledAt) return { state: 'COMPLETED', completedAt: settledAt };
+  if (status === 'CANCELLED') return { state: 'VOID' };
+  return { state: 'PENDING' };
+}
+
+/** Rides: completed or settled trips; a dispute waits for its outcome. */
+export function rideJobProgress(
+  status: string,
+  completedAt: Date | null,
+  settledAt: Date | null,
+): BookingProgress {
+  if (status === 'COMPLETED' || status === 'SETTLED') {
+    const at = completedAt ?? settledAt;
+    if (at) return { state: 'COMPLETED', completedAt: at };
+  }
+  if (status === 'CANCELLED') return { state: 'VOID' };
+  return { state: 'PENDING' };
 }

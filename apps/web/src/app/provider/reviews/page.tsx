@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import type { ProviderReviewDto } from '@coastline/api-contracts';
+import type { ProviderReviewsDto } from '@coastline/api-contracts';
 import { serverApi } from '@/lib/api';
 import { apiErrorMessage } from '@/lib/places-server';
 import { getViewer } from '@/lib/session';
@@ -11,9 +11,9 @@ export const metadata: Metadata = { title: 'Reviews' };
 
 export default async function ProviderReviewsPage() {
   const viewer = await getViewer();
-  let reviews: ProviderReviewDto[];
+  let reviews: ProviderReviewsDto;
   try {
-    reviews = await serverApi<ProviderReviewDto[]>('/provider/reviews', viewer.userId);
+    reviews = await serverApi<ProviderReviewsDto>('/provider/reviews', viewer.userId);
   } catch (error) {
     return (
       <StaffPage title="Reviews">

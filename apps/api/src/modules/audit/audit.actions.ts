@@ -86,4 +86,5 @@ export const AuditActions = {
   REVIEW_CREATED: 'review.created',
   REVIEW_REPLIED: 'review.replied',
   REVIEW_HIDDEN: 'review.hidden',
+  REVIEW_RESTORED: 'review.restored',
 } as const;

@@ -19,13 +19,18 @@ import { formatDateTime } from '@/lib/format';
 import { errorMessage } from '@/lib/lost-found';
 import { REVIEW_STATUS, reviewsApi } from '@/lib/reviews';
 
-function HideForm({
+/** Hide a published review, or restore a hidden one after an appeal. Both need a reason. */
+function ModerateForm({
   review,
-  onHidden,
+  mode,
+  onDone,
 }: {
   review: AdminReviewDto;
-  onHidden: (next: AdminReviewDto) => void;
+  mode: 'hide' | 'restore';
+  onDone: (next: AdminReviewDto) => void;
 }) {
+  const hide = mode === 'hide';
+  const action = hide ? 'Hide review' : 'Restore review';
   const id = useId();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -36,7 +41,7 @@ function HideForm({
   if (!open) {
     return (
       <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
-        <Archive aria-hidden className="size-4" /> Hide review
+        {hide ? <Archive aria-hidden className="size-4" /> : null} {action}
       </Button>
     );
   }
@@ -47,8 +52,13 @@ function HideForm({
         event.preventDefault();
         setBusy(true);
         try {
-          onHidden(await reviewsApi.hide(review.id, trimmed));
-          toast.push('Review hidden. The listing rating was recalculated.', 'success');
+          onDone(await (hide ? reviewsApi.hide : reviewsApi.restore)(review.id, trimmed));
+          toast.push(
+            hide
+              ? 'Review hidden. Ratings were recalculated.'
+              : 'Review restored. Ratings were recalculated.',
+            'success',
+          );
         } catch (error) {
           toast.push(errorMessage(error), 'danger');
         } finally {
@@ -57,9 +67,13 @@ function HideForm({
       }}
     >
       <Field
-        label="Reason for hiding"
+        label={hide ? 'Reason for hiding' : 'Reason for restoring'}
         htmlFor={`${id}-reason`}
-        hint="Recorded in the audit log. The review is hidden, never deleted."
+        hint={
+          hide
+            ? 'Recorded in the audit log. The review is hidden, never deleted.'
+            : 'Recorded in the audit log, e.g. the outcome of an appeal.'
+        }
       >
         <Input
           id={`${id}-reason`}
@@ -73,12 +87,12 @@ function HideForm({
       <div className="flex gap-2">
         <Button
           type="submit"
-          variant="danger"
+          variant={hide ? 'danger' : 'primary'}
           size="sm"
           loading={busy}
           disabled={trimmed.length < REVIEW_LIMITS.hideReasonMin}
         >
-          Hide review
+          {action}
         </Button>
         <Button type="button" variant="text" size="sm" onClick={() => setOpen(false)}>
           Cancel
@@ -88,7 +102,7 @@ function HideForm({
   );
 }
 
-/** Operator review moderation (WP-25): hide with a reason, never delete. */
+/** Operator review moderation (WP-25): hide or restore with a reason, never delete. */
 export function AdminReviewsClient({ initial }: { initial: AdminReviewDto[] }) {
   const id = useId();
   const [reviews, setReviews] = useState(initial);
@@ -124,7 +138,7 @@ export function AdminReviewsClient({ initial }: { initial: AdminReviewDto[] }) {
                   <Stars value={review.rating} />
                   <span className="text-label">{review.authorName}</span>
                   <span className="text-caption text-muted">
-                    {review.listing.title} · {review.provider.name} ·{' '}
+                    {review.listing?.title ?? 'Photo shoot or ride'} · {review.provider.name} ·{' '}
                     <span className="font-mono">{review.bookingRef}</span>
                   </span>
                 </div>
@@ -138,7 +152,11 @@ export function AdminReviewsClient({ initial }: { initial: AdminReviewDto[] }) {
                   />
                 </div>
               </div>
-              <p className="mt-2 whitespace-pre-line break-words text-body-sm">{review.body}</p>
+              {review.body ? (
+                <p className="mt-2 whitespace-pre-line break-words text-body-sm">{review.body}</p>
+              ) : (
+                <p className="mt-2 text-body-sm text-muted">Rating only, no written review.</p>
+              )}
               {review.reply ? (
                 <div className="mt-3 rounded-sm border-l-2 border-primary bg-surface-alt px-3 py-2">
                   <p className="text-caption text-muted">Provider reply</p>
@@ -148,15 +166,27 @@ export function AdminReviewsClient({ initial }: { initial: AdminReviewDto[] }) {
                 </div>
               ) : null}
               {review.status === 'HIDDEN' ? (
-                <p className="mt-3 text-body-sm text-muted">
-                  Hidden{review.hiddenAt ? ` ${formatDateTime(review.hiddenAt)}` : ''}:{' '}
-                  {review.hiddenReason}
-                </p>
+                <div className="mt-3 space-y-2">
+                  <p className="text-body-sm text-muted">
+                    Hidden{review.hiddenAt ? ` ${formatDateTime(review.hiddenAt)}` : ''}:{' '}
+                    {review.hiddenReason}
+                  </p>
+                  <ModerateForm
+                    review={review}
+                    mode="restore"
+                    onDone={(next) =>
+                      setReviews((current) =>
+                        current.map((item) => (item.id === next.id ? next : item)),
+                      )
+                    }
+                  />
+                </div>
               ) : (
                 <div className="mt-3">
-                  <HideForm
+                  <ModerateForm
                     review={review}
-                    onHidden={(next) =>
+                    mode="hide"
+                    onDone={(next) =>
                       setReviews((current) =>
                         current.map((item) => (item.id === next.id ? next : item)),
                       )
