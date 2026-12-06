@@ -330,6 +330,7 @@ model Provider {
   ledgerLines         LedgerLine[]
   payouts             Payout[]
   conversations       Conversation[]
+  reviews             Review[]
 
   @@index([destinationId, status])
   @@map("providers")
@@ -466,6 +467,7 @@ model User {
   conversations          Conversation[]   @relation("ConversationTourist")
   sentMessages           Message[]        @relation("MessageSender")
   notifications          Notification[]   @relation("UserNotifications")
+  reviews                Review[]         @relation("ReviewTourist")
 
   @@map("users")
 }
@@ -1421,6 +1423,7 @@ model Listing {
   revisions   ListingRevision[]
   offerings   Offering[]
   bookings    OfferingBooking[]
+  reviews     Review[]
 
   @@index([destinationId, type, status])
   @@index([spotId, status])
@@ -2352,4 +2355,42 @@ model Notification {
   @@index([userId, createdAt])
   @@index([userId, readAt])
   @@map("notifications")
+}
+
+// ---------------------------------------------------------------------------
+// Reviews (WP-25, workflows.md section 9). One per completed booking; the
+// provider replies once; the operator hides, never deletes. Rating 1-5 and
+// text lengths are also enforced by CHECK constraints in the migration.
+// ---------------------------------------------------------------------------
+
+enum ReviewStatus {
+  PUBLISHED
+  HIDDEN
+}
+
+model Review {
+  id           String       @id @default(uuid()) @db.Uuid
+  bookingRef   String       @unique @map("booking_ref")
+  listingId    String       @map("listing_id") @db.Uuid
+  providerId   String       @map("provider_id") @db.Uuid
+  touristId    String       @map("tourist_id") @db.Uuid
+  rating       Int
+  body         String       @db.VarChar(2000)
+  reply        String?      @db.VarChar(1000)
+  repliedAt    DateTime?    @map("replied_at") @db.Timestamptz(6)
+  status       ReviewStatus @default(PUBLISHED)
+  hiddenReason String?      @map("hidden_reason") @db.VarChar(500)
+  hiddenAt     DateTime?    @map("hidden_at") @db.Timestamptz(6)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing  Listing  @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  tourist  User     @relation("ReviewTourist", fields: [touristId], references: [id], onDelete: Restrict)
+
+  @@index([listingId, status, createdAt])
+  @@index([providerId, createdAt])
+  @@index([touristId, createdAt])
+  @@index([status, createdAt])
+  @@map("reviews")
 }

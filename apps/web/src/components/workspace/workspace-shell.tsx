@@ -86,7 +86,7 @@ export const WORKSPACE_NAV: Record<StaffWorkspace, NavItem[]> = {
     { href: '/provider/lost-found', label: 'Lost & found', icon: PackageSearch },
     { href: '/provider/inbox', label: 'Inbox', icon: Inbox },
     { href: '/provider/earnings', label: 'Earnings', icon: Wallet, soon: true },
-    { href: '/provider/reviews', label: 'Reviews', icon: Star, soon: true },
+    { href: '/provider/reviews', label: 'Reviews', icon: Star },
   ],
   desk: [
     { href: '/desk', label: 'Scan', icon: ScanLine, primary: true },
@@ -109,6 +109,7 @@ export const WORKSPACE_NAV: Record<StaffWorkspace, NavItem[]> = {
     { href: '/admin/payouts', label: 'Payouts', icon: Wallet, soon: true },
     { href: '/admin/lost-found', label: 'Lost & found', icon: PackageSearch },
     { href: '/admin/complaints', label: 'Complaints', icon: Flag },
+    { href: '/admin/reviews', label: 'Reviews', icon: Star },
   ],
 };
 

@@ -38,6 +38,8 @@ import { Card, PriceUnit, Section } from '@/components/ui/display';
 import { Badge } from '@/components/ui/badge';
 import { ErrorState } from '@/components/ui/feedback-states';
 import { DetailLayout, FactChips, Gallery } from '@/components/patterns/listing-detail-sections';
+import { ListingReviewsSection } from '@/components/reviews/listing-reviews-section';
+import { reviewListingKey } from '@/lib/reviews';
 
 type Params = { listing: string };
 
@@ -277,6 +279,8 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
           </Card>
         </Section>
 
+        <ListingReviewsSection listingKey={reviewListingKey(id, liveListing?.publicId)} />
+
         <div id="activity-book-panel" className="lg:hidden">
           <Section title={t('Book this activity', 'এই অ্যাক্টিভিটি বুক করুন')}>
             <Card className="p-4">
@@ -473,6 +477,8 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
             </Card>
           </div>
         </Section>
+
+        <ListingReviewsSection listingKey={reviewListingKey(id)} />
       </DetailLayout>
     );
   }
@@ -701,6 +707,8 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
           ) : null}
         </div>
       </Section>
+
+      <ListingReviewsSection listingKey={reviewListingKey(id)} />
     </DetailLayout>
   );
 }
