@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type {
+  AdminPaymentsPageDto,
   AdminProviderSummaryDto,
   CommissionRuleDto,
   LedgerBalanceDto,
@@ -25,6 +26,7 @@ export default async function AdminPaymentsPage() {
     CommissionRuleDto[],
     AdminProviderSummaryDto[],
     PlatformSettingDto[],
+    AdminPaymentsPageDto,
   ];
   try {
     data = await Promise.all([
@@ -33,6 +35,7 @@ export default async function AdminPaymentsPage() {
       get<CommissionRuleDto[]>('/admin/commission-rules'),
       get<AdminProviderSummaryDto[]>('/admin/providers'),
       get<PlatformSettingDto[]>('/admin/settings'),
+      get<AdminPaymentsPageDto>('/admin/payments?limit=25'),
     ]);
   } catch (error) {
     return (
@@ -41,7 +44,7 @@ export default async function AdminPaymentsPage() {
       </StaffPage>
     );
   }
-  const [balances, ledger, rules, providers, settings] = data;
+  const [balances, ledger, rules, providers, settings, payments] = data;
   const defaultSetting = Number(settings.find((s) => s.key === 'default_commission_bps')?.value);
 
   return (
@@ -53,6 +56,7 @@ export default async function AdminPaymentsPage() {
         balances={balances}
         ledger={ledger}
         rules={rules}
+        payments={payments}
         providers={providers
           .map((provider) => ({
             id: provider.id,
