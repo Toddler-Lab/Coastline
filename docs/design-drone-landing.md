@@ -29,6 +29,12 @@ Prototype views are hash routes; the real routes are in brackets.
 
 ### 2.1 Explore, `#home` (`/`)
 
+**Current homepage:** the drone hero is followed by destination discovery and a detailed,
+non-navigating service showcase. Each service card explains its capabilities in English and
+Bangla, photographers retain their Preview badge, and the tour planner has an informational
+card. There are no service-page, Search all or Open Planner links in this section. The Spots by
+Destination rail is removed. The table below records the original prototype composition.
+
 | # | Section | Content | Screen |
 |---|---|---|---|
 | 1 | **Drone stage hero** | Six slides: Bangladesh (drone video), Cox's Bazar, Sylhet, Rangamati (drone video), Bandarban, Sundarbans. Kicker, title "Bangladesh, *from above.*", current place name (EN + BN) with an "Explore {place}" link, subtitle, search (where / when / guests), place rail with progress bars, Pause/Play, drone HUD | `01`, `02` |

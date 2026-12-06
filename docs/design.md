@@ -196,13 +196,21 @@ Emergency, Lost and found, Report a problem, Help centre.
 The top bar on expanded screens holds: logo, destination switcher, search field, the five
 destinations, Help.
 
+On the home landing page, omit Explore, Saved, Trips, Inbox, Profile and Search from the top
+navbar. Keep the logo, guide, Help, language controls and account menu; discovery and search
+remain in the hero, and the mobile bottom bar remains available.
+Only the homepage top navbar has a transparent background, without backdrop blur, a visible
+container border or shadow, both initially and after scrolling. Destination, spot and other
+visitor pages retain the glass navbar background. Individual controls and menus retain their
+own surfaces.
+
 ### 5.2 Inside a destination and a spot
 
 A **section tab row** replaces the global links inside the top Coastline navbar on destination
 and spot pages. Each link opens a separate scoped route rather than scrolling to a section:
 destinations use `/d/[destination]/spots`, `/stay`, `/food`, `/sunbeds`, `/rides`, `/activities`, `/photographers`, `/know`, and `/help`;
 the photographer marketplace is destination-scoped and linked from destination and spot navigation,
-rather than the home service-preview row. The standalone `/photographers` directory remains available.
+rather than linked from the home service showcase. The standalone `/photographers` directory remains available.
 Sunbeds render the unified interactive shoreline workspace directly on `/d/[destination]/sunbeds`
 (synced via `?point=` and `?date=`) and `/d/[destination]/s/[spot]/sunbeds` so visitors stay inside
 the destination/spot navbar without redirecting to standalone `/sunbeds`; `/sunbeds` and
@@ -325,10 +333,12 @@ Every old route answers with a permanent redirect.
 ### 7.1 Explore (`/`)
 
 > **Immersive Hub (ADR-003).** The 21:9 hero and destination chips described below are replaced by a
-> full-viewport drone stage with a place rail and search inside the hero, followed by the fly-the-map
-> section, spots rail, services band, photographers and help. See `docs/design-drone-landing.md`
-> section 2.1. Destination chips stay on phones. The text and rules below still apply to the search,
-> service tiles and alerts in those sections.
+> full-viewport drone stage with a place rail and search inside the hero, followed by destination
+> discovery and a detailed service showcase. The homepage omits the Spots by Destination rail.
+> Service cards explain features inline in English and Bangla without links or booking actions;
+> the tour planner is also presented as an informational card. Preview services retain a badge.
+> See `docs/design-drone-landing.md` section 2.1. Search and destination discovery remain the
+> entry points for exploring bookable listings.
 
 ```text
 +-----------------------------------------+

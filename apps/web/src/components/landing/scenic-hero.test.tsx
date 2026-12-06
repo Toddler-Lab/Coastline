@@ -89,7 +89,7 @@ describe('DroneLandingView', () => {
     expect(screen.getByRole('button', { name: /Switch to High-Res mode/i })).toBeTruthy();
   });
 
-  it('shows Coming soon for unseeded destinations instead of broken links', () => {
+  it('omits links to unseeded destinations', () => {
     const { container } = render(
       <LanguageProvider initial="en">
         <DroneLandingView
@@ -101,7 +101,6 @@ describe('DroneLandingView', () => {
       </LanguageProvider>,
     );
 
-    expect(screen.getAllByText('Coming soon').length).toBeGreaterThan(0);
     expect(container.querySelector('a[href="/d/bandarban"]')).toBeNull();
     expect(container.querySelector('a[href="/d/sundarbans"]')).toBeNull();
     expect(container.querySelector('a[href="/d/coxs-bazar"]')).not.toBeNull();
@@ -119,10 +118,13 @@ describe('DroneLandingView', () => {
       </LanguageProvider>,
     );
 
-    expect(container.querySelectorAll('.dl-glass-panel').length).toBe(3);
+    expect(container.querySelectorAll('.dl-glass-panel').length).toBe(2);
     expect(container.querySelectorAll('.glass-card').length).toBeGreaterThan(0);
     expect(container.querySelector('section#services')?.className).not.toContain('bg-surface/30');
-    expect(container.querySelector('a[href="/activities"]')).not.toBeNull();
-    expect(container.querySelector('a[href="/planner"]')).not.toBeNull();
+    const services = container.querySelector('section#services');
+    expect(services?.querySelector('a')).toBeNull();
+    expect(services?.textContent).toContain('Compare properties and room types');
+    expect(services?.textContent).toContain('Interactive Tour Planner');
+    expect(screen.queryByText('Spots by Destination')).toBeNull();
   });
 });
