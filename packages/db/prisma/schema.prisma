@@ -306,6 +306,9 @@ model Provider {
   payoutMethodLabel     String?        @map("payout_method_label")
   verifiedAt            DateTime?      @map("verified_at") @db.Timestamptz(6)
   commissionOverrideBps Int?           @map("commission_override_bps")
+  /// Recalculated from published reviews of every booking type (WP-25).
+  ratingAvg             Float          @default(0) @map("rating_avg")
+  ratingCount           Int            @default(0) @map("rating_count")
   createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -1123,7 +1126,8 @@ model PhotographerProfile {
   styles          String[]                @default([])
   bookingMode     PhotographerBookingMode @default(INSTANT_BOOK) @map("booking_mode")
   responseMinutes Int                     @default(15) @map("response_minutes")
-  rating          Float                   @default(5.0)
+  /// Mirrors the provider rating from published reviews (WP-25); 0 until the first review.
+  rating          Float                   @default(0)
   reviewCount     Int                     @default(0) @map("review_count")
   coverImage      String                  @map("cover_image")
   secondaryImage  String?                 @map("secondary_image")
@@ -1407,7 +1411,8 @@ model Listing {
   cancellationPolicy Json          @default("{}") @map("cancellation_policy") @db.JsonB
   fromPriceMinor     Int           @map("from_price_minor")
   currency           String        @default("BDT") @db.Char(3)
-  ratingAvg          Float         @default(4.8) @map("rating_avg")
+  /// From published reviews only (WP-25); 0 until the first review.
+  ratingAvg          Float         @default(0) @map("rating_avg")
   ratingCount        Int           @default(0) @map("rating_count")
   publishedAt        DateTime?     @map("published_at") @db.Timestamptz(6)
   createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -2371,11 +2376,13 @@ enum ReviewStatus {
 model Review {
   id           String       @id @default(uuid()) @db.Uuid
   bookingRef   String       @unique @map("booking_ref")
-  listingId    String       @map("listing_id") @db.Uuid
+  /// Null for bookings without a listing (photo jobs, rides): the review rates the provider.
+  listingId    String?      @map("listing_id") @db.Uuid
   providerId   String       @map("provider_id") @db.Uuid
   touristId    String       @map("tourist_id") @db.Uuid
   rating       Int
-  body         String       @db.VarChar(2000)
+  /// Optional text: a rating alone counts toward the averages.
+  body         String?      @db.VarChar(2000)
   reply        String?      @db.VarChar(1000)
   repliedAt    DateTime?    @map("replied_at") @db.Timestamptz(6)
   status       ReviewStatus @default(PUBLISHED)
@@ -2384,7 +2391,7 @@ model Review {
   createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  listing  Listing  @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  listing  Listing? @relation(fields: [listingId], references: [id], onDelete: Restrict)
   provider Provider @relation(fields: [providerId], references: [id], onDelete: Restrict)
   tourist  User     @relation("ReviewTourist", fields: [touristId], references: [id], onDelete: Restrict)
 

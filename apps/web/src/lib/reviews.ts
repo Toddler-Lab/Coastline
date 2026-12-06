@@ -4,6 +4,7 @@ import type {
   ListingReviewsPageDto,
   OwnReviewDto,
   ProviderReviewDto,
+  ProviderReviewsPageDto,
   ReviewIneligibleReason,
   ReviewStatus,
 } from '@coastline/api-contracts';
@@ -28,6 +29,15 @@ export const reviewsApi = {
       method: 'POST',
       body: JSON.stringify({ reason }),
     }),
+  restore: (id: string, reason: string) =>
+    clientApi<AdminReviewDto>(`/admin/reviews/${encodeURIComponent(id)}/restore`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+  providerPage: (providerKey: string, cursor: string) =>
+    clientApi<ProviderReviewsPageDto>(
+      `/providers/${encodeURIComponent(providerKey)}/reviews?cursor=${encodeURIComponent(cursor)}`,
+    ),
 };
 
 export const REVIEW_STATUS: Record<ReviewStatus, { label: string; tone: Tone }> = {
@@ -49,7 +59,7 @@ export const REVIEW_INELIGIBLE_COPY: Record<ReviewIneligibleReason, [string, str
     'The review window for this booking has closed.',
     'এই বুকিংয়ের রিভিউ দেওয়ার সময় শেষ হয়ে গেছে।',
   ],
-  // Rides and photo jobs: nothing to show on the trip page.
+  // Nothing to rate (e.g. a venue not yet linked to a listing): show nothing.
   NO_LISTING: null,
   ALREADY_REVIEWED: null,
 };

@@ -71,7 +71,8 @@ Old `/admin/dining/*` routes stay until the web app no longer uses them.
 | `GET /listings/{publicId}` | Listing detail with media, offerings, policy, rating, provider card |
 | `GET /listings/{publicId}/availability?date=&offering=` | Slots or departures with remaining capacity |
 | `GET /listings/{publicId}/reviews?cursor=&limit=` | Published reviews, newest first, with the listing rating; `nextCursor` pages. Also accepts the listing slug and the visitor ids `hotel-<slug>` / `dining-<code>` |
-| `GET /providers/{publicId}` | Public provider profile (photographer portfolio and packages) |
+| `GET /providers/{publicId}` | Public provider profile (photographer portfolio and packages) with `ratingAvg`/`ratingCount` |
+| `GET /providers/{publicId}/reviews?cursor=&limit=` | Published reviews of the provider across every booking type, with its rating |
 | `GET /search?q=&destination=&type=` | Grouped results: destinations, spots, listings, providers |
 | `GET /nearby?lat=&lng=&type=&radius=` | Facilities and listings by distance |
 | `GET /lost-found?destination=&category=&spot=&cursor=` | Public board of found items (public fields only) |
@@ -98,7 +99,7 @@ Old `/admin/dining/*` routes stay until the web app no longer uses them.
 | `POST /jobs/{id}/dispute` | Open a dispute |
 | `GET /inbox`, `GET /inbox/{conversationId}`, `POST /inbox/{conversationId}/messages`, `POST /conversations` | Messages and notifications |
 | `POST /notifications/read` | Mark read |
-| `POST /reviews` | Review a completed booking: `{ bookingRef, rating, body }`; listing and provider come from the booking. `422` (with `details.reason`) when not completed, void or past 14 days; `409` when already reviewed |
+| `POST /reviews` | Review any completed booking (stays, dining, sunbeds, activities, settled photo jobs, completed rides): `{ bookingRef, rating, body? }` (text optional, 10-2,000 characters when given); listing and provider come from the booking. `422` (with `details.reason`) when not completed, void or past 14 days; `409` when already reviewed |
 | `GET /reviews/bookings/{ref}` | Whether the caller can review this booking now, the deadline and any existing own review |
 | `GET/POST/DELETE /saved` | Saved items |
 | `POST /lost-found` | Report a lost item or a found item |
@@ -180,7 +181,7 @@ outside tests (`TOUR_PLANNER_PROVIDER_MODE=hybrid`).
 | `GET /provider/requests`, `POST /provider/requests/{ref}/bids`, `PATCH /provider/bids/{id}`, `POST /provider/bids/{id}/withdraw`, `POST /provider/counters/{id}/accept\|decline` | Bidding |
 | `GET /provider/jobs`, `POST /provider/jobs/{id}/deliver` | Photographer jobs |
 | `GET /provider/earnings?from=&to=`, `GET /provider/payouts` | Money |
-| `GET /provider/reviews?status=`, `POST /provider/reviews/{id}/reply` | Reviews of the caller's providers; one reply per review (`409` on a second); other providers' reviews `404` |
+| `GET /provider/reviews?status=`, `POST /provider/reviews/{id}/reply` | The caller's providers with their ratings, and their reviews (photo jobs and rides included); one reply per review (`409` on a second); other providers' reviews `404` |
 | `POST /provider/lost-found` | Log a found item at the business |
 
 ## 6. Desk (`/desk`, scoped by destination assignment)
@@ -204,7 +205,7 @@ outside tests (`TOUR_PLANNER_PROVIDER_MODE=hybrid`).
 | Bookings | `GET /admin/bookings?engine=&destination=&status=&q=`, `POST /admin/bookings/{ref}/cancel`, `POST /admin/jobs/{id}/resolve-dispute` |
 | Money | `GET /admin/payments`, `POST /admin/payments/{id}/refund`, `GET /admin/ledger`, `GET /admin/finance/summary`, `GET/POST /admin/commission-rules`, `GET/POST /admin/payouts`, `POST /admin/payouts/{id}/approve\|mark-paid`, `GET /admin/reports/export.csv` |
 | Help | `GET /admin/lost-found`, `GET /admin/complaints`, `GET /admin/complaints/{ref}`, `POST /admin/complaints/{ref}/assign\|note\|resolve`, `GET/POST /admin/desk-assignments` |
-| Platform | `GET /admin/users`, `PATCH /admin/users/{id}/role`, `GET/PATCH /admin/settings`, `GET /admin/audit-events`, `GET /admin/reviews?status=`, `POST /admin/reviews/{id}/hide` (`{ reason }`; audited; recalculates the listing rating) |
+| Platform | `GET /admin/users`, `PATCH /admin/users/{id}/role`, `GET/PATCH /admin/settings`, `GET /admin/audit-events`, `GET /admin/reviews?status=`, `POST /admin/reviews/{id}/hide` and `POST /admin/reviews/{id}/restore` (`{ reason }`; audited; recalculate listing and provider ratings) |
 
 ## 8. Sign-in (last phase)
 

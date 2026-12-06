@@ -40,6 +40,8 @@ Eighteen applied migrations (as of 2026-12-05). Tables by the migration that cre
 | `20261206120000_complaints` | `complaints`, `complaint_events`, `complaint_media`, `ComplaintCategory`, `ComplaintStatus`, `ComplaintAction`; reopen-once and status/timestamp checks; append-only trigger on `complaint_events` |
 | `20261206130000_inbox_messaging_notifications` | `conversations`, `messages`, `notifications`, `ConversationSubjectType`; partial unique indexes per subject/pair and 2000-char message check |
 | `20261206140000_reviews` | `reviews`, `ReviewStatus`; one review per `booking_ref`; checks on rating 1-5, body and reply length, reply/`replied_at` pair and hidden reason/`hidden_at` pair |
+| `20261206150000_review_subjects_and_provider_ratings` | `providers.rating_avg`/`rating_count`; `reviews.listing_id` and `reviews.body` nullable (photo jobs and rides rate the provider; rating-only reviews); backfills earlier photo-job reviews and provider ratings |
+| `20261206160000_ratings_from_reviews` | Listing and photographer-profile rating defaults 0; recomputes existing ratings from published reviews |
 
 Notes on what these mean today:
 
@@ -75,10 +77,12 @@ Notes on what these mean today:
 - **Complaints (WP-22):** `complaints`, append-only `complaint_events` and private
   `complaint_media`. See section 7.
 
-- **Reviews (WP-25):** `reviews` with listing, provider and tourist derived from the booking;
-  `hidden_reason`/`hidden_at` record operator hides. Publishing or hiding recalculates
-  `listings.rating_avg`/`rating_count` from published reviews in the same transaction (zero when
-  none), replacing seeded placeholder ratings on the first real review.
+- **Reviews (WP-25):** one `reviews` table for every booking type, with listing (when the booking
+  has one), provider and tourist derived from the booking; `hidden_reason`/`hidden_at` record
+  operator hides. Publishing, hiding or restoring recalculates `listings.rating_avg`/`rating_count`,
+  `providers.rating_avg`/`rating_count` and the photographer profile's `rating`/`review_count` from
+  published reviews in the same transaction (zero when none). Photo jobs keep `rating`,
+  `review_comment` and `reviewed_at` mirrored for the photographer screens.
 
 Not yet on `dev`: payment `purpose`.
 
@@ -185,7 +189,7 @@ Posting rules are in [workflows.md](workflows.md) section 6.
 | `conversations` | `subject_type` (`BOOKING`, `REQUEST`, `COMPLAINT`, `CLAIM`), `subject_id`, `tourist_id`, `provider_id` nullable | One conversation per subject and pair |
 | `messages` | `conversation_id`, `sender_id`, `body` (max 2,000 characters), `created_at`, `read_at` | Text only |
 | `notifications` | `user_id`, `kind`, `title`, `body`, `link`, `read_at` | In-app inbox items |
-| `reviews` | `booking_ref` unique, `listing_id`, `provider_id`, `tourist_id`, `rating` 1-5 (check), `body` (max 2,000), `reply` (max 1,000, once), `replied_at`, `status` (`PUBLISHED`, `HIDDEN`), `hidden_reason`, `hidden_at` | Only for the tourist's own booking, within 14 days of check-in, delivery or completion; hidden, never deleted |
+| `reviews` | `booking_ref` unique, `listing_id`, `provider_id`, `tourist_id`, `rating` 1-5 (check), `body` (optional, max 2,000), `listing_id` null for photo jobs and rides, `reply` (max 1,000, once), `replied_at`, `status` (`PUBLISHED`, `HIDDEN`), `hidden_reason`, `hidden_at` | Only for the tourist's own booking, within 14 days of check-in, delivery or completion; hidden, never deleted |
 | `saved_items` | `user_id`, `item_type` (`HOTEL`, `VENUE`, `SPOT` today; target `LISTING`, `SPOT`, `PROVIDER` in WP-06/25), `item_key` (target `item_id`) | Unique triple |
 
 ## 9. Platform

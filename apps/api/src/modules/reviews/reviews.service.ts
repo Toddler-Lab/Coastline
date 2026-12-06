@@ -2,9 +2,12 @@ import { Injectable } from '@nestjs/common';
 import {
   REVIEW_LIMITS,
   type AdminReviewDto,
+  type CreateReviewRequest,
   type ListingReviewsPageDto,
   type OwnReviewDto,
   type ProviderReviewDto,
+  type ProviderReviewsDto,
+  type ProviderReviewsPageDto,
   type PublicReviewDto,
   type ReviewEligibilityDto,
   type ReviewListingRefDto,
@@ -18,15 +21,16 @@ import { AuditActions } from '../audit/audit.actions';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../messaging/notifications.service';
 import { WorkspaceScopeService } from '../workspaces/workspace-scope.service';
-import type { CreateReviewDto, HideReviewDto, ReplyReviewDto } from './dto/reviews.dto';
 import {
   firstName,
   foodOrderProgress,
   offeringProgress,
   orderProgress,
+  photoJobProgress,
   ratingSummary,
   reservationProgress,
   reviewEligibility,
+  rideJobProgress,
   type BookingProgress,
 } from './reviews.rules';
 
@@ -43,22 +47,42 @@ const REVIEW_INCLUDE = {
 
 type ReviewRow = Prisma.ReviewGetPayload<{ include: typeof REVIEW_INCLUDE }>;
 
+type BookingKind = 'order' | 'reservation' | 'food' | 'offering' | 'photo' | 'ride';
+
 /** A tourist's booking from any engine, reduced to what reviewing needs. */
 interface ResolvedBooking {
   ref: string;
+  kind: BookingKind;
   progress: BookingProgress;
-  /** `null` when the engine has no listing to review (rides, photo jobs, unlinked venues). */
+  /** Set for engines that book a listing (stays, dining, sunbeds, activities). */
   listingId: string | null;
+  /** Set for engines without a listing (photo jobs, rides). */
+  providerId: string | null;
 }
+
+/** What a review rates: the listing (if any) and always its provider. */
+interface Subject {
+  listing: { id: string; title: string; ref: ReviewListingRefDto } | null;
+  provider: { id: string; publicId: string; name: string };
+}
+
+const MESSAGES: Record<string, string> = {
+  ALREADY_REVIEWED: 'This booking has already been reviewed.',
+  NO_LISTING: 'This booking cannot be reviewed.',
+  NOT_REVIEWABLE: 'Cancelled, expired and no-show bookings cannot be reviewed.',
+  NOT_COMPLETED: 'You can review a booking once it is completed.',
+  WINDOW_CLOSED: `Reviews close ${REVIEW_LIMITS.windowDays} days after the booking completes.`,
+};
 
 /**
  * Reviews (WP-25, workflows.md section 9, api.md).
  *
- * Only the booking's tourist reviews it, once, within 14 days of completion.
- * Listing and provider always come from the database, never from the client.
- * Every write that changes what is published recalculates the listing rating
- * in the same transaction, after locking the listing row so concurrent writes
- * on one listing cannot leave a stale aggregate.
+ * One review system for every booking type. Only the booking's tourist
+ * reviews it, once, within 14 days of completion. Listing and provider always
+ * come from the database, never from the client. Every write that changes
+ * what is published recalculates the listing and provider ratings in the same
+ * transaction, after locking those rows (listing first, then provider) so
+ * concurrent writes cannot leave a stale aggregate.
  */
 @Injectable()
 export class ReviewsService {
@@ -77,12 +101,48 @@ export class ReviewsService {
   ): Promise<ListingReviewsPageDto> {
     const listing = await this.findPublicListing(key);
     if (!listing) throw notFound('Listing not found.');
+    const page = await this.publishedPage({ listingId: listing.id }, query);
+    return {
+      listing: listingRef(listing),
+      ratingAvg: listing.ratingAvg,
+      ratingCount: listing.ratingCount,
+      ...page,
+    };
+  }
+
+  async providerReviews(
+    key: string,
+    query: { cursor?: string; limit?: number },
+  ): Promise<ProviderReviewsPageDto> {
+    const trimmed = key.trim();
+    const provider = await this.prisma.provider.findFirst({
+      where: {
+        status: 'APPROVED',
+        destination: { isActive: true },
+        OR: [{ publicId: trimmed }, ...(UUID_RE.test(trimmed) ? [{ id: trimmed }] : [])],
+      },
+      select: { id: true, publicId: true, name: true, ratingAvg: true, ratingCount: true },
+    });
+    if (!provider) throw notFound('Provider not found.');
+    const page = await this.publishedPage({ providerId: provider.id }, query);
+    return {
+      provider: { publicId: provider.publicId, name: provider.name },
+      ratingAvg: provider.ratingAvg,
+      ratingCount: provider.ratingCount,
+      ...page,
+    };
+  }
+
+  private async publishedPage(
+    where: Prisma.ReviewWhereInput,
+    query: { cursor?: string; limit?: number },
+  ): Promise<{ reviews: PublicReviewDto[]; nextCursor: string | null }> {
     if (query.cursor !== undefined && !UUID_RE.test(query.cursor)) {
       throw validation('Invalid cursor.');
     }
     const take = query.limit ?? REVIEW_LIMITS.pageSize;
     const rows = await this.prisma.review.findMany({
-      where: { listingId: listing.id, status: 'PUBLISHED' },
+      where: { ...where, status: 'PUBLISHED' },
       include: REVIEW_INCLUDE,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: take + 1,
@@ -90,9 +150,6 @@ export class ReviewsService {
     });
     const page = rows.slice(0, take);
     return {
-      listing: listingRef(listing),
-      ratingAvg: listing.ratingAvg,
-      ratingCount: listing.ratingCount,
       reviews: page.map(toPublic),
       nextCursor: rows.length > take ? (page[page.length - 1]?.id ?? null) : null,
     };
@@ -151,17 +208,15 @@ export class ReviewsService {
   async eligibility(actor: Actor, ref: string): Promise<ReviewEligibilityDto> {
     const booking = await this.resolveBooking(actor.id, ref);
     if (!booking) throw notFound('Booking not found.');
-    const [existing, listing] = await Promise.all([
+    const [existing, subject] = await Promise.all([
       this.prisma.review.findUnique({
         where: { bookingRef: booking.ref },
         include: REVIEW_INCLUDE,
       }),
-      booking.listingId
-        ? this.prisma.listing.findUnique({ where: { id: booking.listingId }, ...LISTING_REF })
-        : null,
+      this.subject(booking),
     ]);
     const result = reviewEligibility(booking.progress, {
-      hasListing: listing !== null,
+      hasSubject: subject !== null,
       alreadyReviewed: existing !== null,
       now: new Date(),
     });
@@ -170,75 +225,82 @@ export class ReviewsService {
       eligible: result.eligible,
       reason: result.reason,
       reviewableUntil: result.reviewableUntil?.toISOString() ?? null,
-      listing: listing ? listingRef(listing) : null,
+      listing: subject?.listing?.ref ?? null,
+      provider: subject
+        ? { publicId: subject.provider.publicId, name: subject.provider.name }
+        : null,
       review: existing ? toOwn(existing) : null,
     };
   }
 
-  async create(actor: Actor, dto: CreateReviewDto): Promise<OwnReviewDto> {
-    const booking = await this.resolveBooking(actor.id, dto.bookingRef);
+  /**
+   * Creates the review. Also used by the photo-job review endpoint, which
+   * passes its optional comment through unchanged.
+   */
+  async create(actor: Actor, input: CreateReviewRequest): Promise<OwnReviewDto> {
+    const booking = await this.resolveBooking(actor.id, input.bookingRef);
     // Someone else's booking answers exactly like a missing one.
     if (!booking) throw validation('Review one of your own bookings by its reference.');
-    const listing = booking.listingId
-      ? await this.prisma.listing.findUnique({
-          where: { id: booking.listingId },
-          select: { id: true, providerId: true, title: true },
-        })
-      : null;
-    const existing = await this.prisma.review.findUnique({
-      where: { bookingRef: booking.ref },
-      select: { id: true },
-    });
+    const [subject, existing] = await Promise.all([
+      this.subject(booking),
+      this.prisma.review.findUnique({ where: { bookingRef: booking.ref }, select: { id: true } }),
+    ]);
     const result = reviewEligibility(booking.progress, {
-      hasListing: listing !== null,
+      hasSubject: subject !== null,
       alreadyReviewed: existing !== null,
       now: new Date(),
     });
-    if (!result.eligible) {
-      const messages: Record<string, string> = {
-        ALREADY_REVIEWED: 'This booking has already been reviewed.',
-        NO_LISTING: 'This booking cannot be reviewed here.',
-        NOT_REVIEWABLE: 'Cancelled, expired and no-show bookings cannot be reviewed.',
-        NOT_COMPLETED: 'You can review a booking once it is completed.',
-        WINDOW_CLOSED: `Reviews close ${REVIEW_LIMITS.windowDays} days after the booking completes.`,
-      };
-      const message = messages[result.reason ?? 'NOT_COMPLETED']!;
+    if (!result.eligible || !subject) {
+      const message = MESSAGES[result.reason ?? 'NO_LISTING']!;
       if (result.reason === 'ALREADY_REVIEWED') throw conflict(message);
       throw unprocessable(message, { reason: result.reason });
     }
+    const body = input.body?.trim() ? input.body.trim() : null;
+    const listingId = subject.listing?.id ?? null;
+    const providerId = subject.provider.id;
+    const about = subject.listing?.title ?? subject.provider.name;
 
     let reviewId: string;
     try {
       reviewId = await this.prisma.$transaction(async (tx) => {
-        await lockListing(tx, listing!.id);
+        await lockSubject(tx, listingId, providerId);
+        const now = new Date();
         const review = await tx.review.create({
           data: {
             bookingRef: booking.ref,
-            listingId: listing!.id,
-            providerId: listing!.providerId,
+            listingId,
+            providerId,
             touristId: actor.id,
-            rating: dto.rating,
-            body: dto.body,
+            rating: input.rating,
+            body,
+            createdAt: now,
           },
           select: { id: true },
         });
-        await recalculateListingRating(tx, listing!.id);
+        if (booking.kind === 'photo') {
+          // Keep the job's own review fields in step for the photographer screens.
+          await tx.photoJob.updateMany({
+            where: { publicRef: booking.ref, reviewedAt: null },
+            data: { rating: input.rating, reviewComment: body, reviewedAt: now },
+          });
+        }
+        await recalculateRatings(tx, listingId, providerId);
         await this.audit.record(
           {
             actorUserId: actor.id,
             action: AuditActions.REVIEW_CREATED,
             entityType: 'review',
             entityId: review.id,
-            details: { bookingRef: booking.ref, listingId: listing!.id, rating: dto.rating },
+            details: { bookingRef: booking.ref, listingId, providerId, rating: input.rating },
           },
           tx,
         );
         await this.notifications.notifyProviderMembers(
-          listing!.providerId,
+          providerId,
           {
             kind: 'SYSTEM',
             title: 'New review',
-            body: `${dto.rating}★ review on ${listing!.title}.`,
+            body: `${input.rating}★ review on ${about}.`,
             link: '/provider/reviews',
           },
           undefined,
@@ -248,7 +310,7 @@ export class ReviewsService {
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw conflict('This booking has already been reviewed.');
+        throw conflict(MESSAGES.ALREADY_REVIEWED!);
       }
       throw error;
     }
@@ -259,9 +321,38 @@ export class ReviewsService {
     return toOwn(row);
   }
 
+  private async subject(booking: ResolvedBooking): Promise<Subject | null> {
+    if (booking.listingId) {
+      const listing = await this.prisma.listing.findUnique({
+        where: { id: booking.listingId },
+        select: {
+          id: true,
+          publicId: true,
+          slug: true,
+          title: true,
+          titleBn: true,
+          provider: { select: { id: true, publicId: true, name: true } },
+        },
+      });
+      if (!listing) return null;
+      return {
+        listing: { id: listing.id, title: listing.title, ref: listingRef(listing) },
+        provider: listing.provider,
+      };
+    }
+    if (booking.providerId) {
+      const provider = await this.prisma.provider.findUnique({
+        where: { id: booking.providerId },
+        select: { id: true, publicId: true, name: true },
+      });
+      return provider ? { listing: null, provider } : null;
+    }
+    return null;
+  }
+
   /**
-   * Finds the caller's booking by reference in every engine that books a
-   * listing. Another tourist's booking is indistinguishable from a missing one.
+   * Finds the caller's booking by reference in every engine. Another
+   * tourist's booking is indistinguishable from a missing one.
    */
   private async resolveBooking(touristId: string, rawRef: string): Promise<ResolvedBooking | null> {
     const ref = rawRef.trim();
@@ -312,70 +403,117 @@ export class ReviewsService {
           listingId: true,
         },
       }),
-      this.prisma.photoJob.findFirst({ where, select: { publicRef: true } }),
-      this.prisma.rideJob.findFirst({ where, select: { publicRef: true } }),
+      this.prisma.photoJob.findFirst({
+        where,
+        select: { publicRef: true, status: true, settledAt: true, providerId: true },
+      }),
+      this.prisma.rideJob.findFirst({
+        where,
+        select: {
+          publicRef: true,
+          status: true,
+          completedAt: true,
+          settledAt: true,
+          providerId: true,
+        },
+      }),
     ]);
+
+    const listed = (
+      kind: BookingKind,
+      publicRef: string,
+      progress: BookingProgress,
+      listingId: string | null,
+    ): ResolvedBooking => ({ ref: publicRef, kind, progress, listingId, providerId: null });
 
     if (order) {
       const hotel = order.hotelBookings[0];
-      if (hotel) {
-        return {
-          ref: order.publicRef,
-          progress: orderProgress(order.status, order.hotelBookings),
-          listingId: hotel.hotel.listingId,
-        };
-      }
-      return {
-        ref: order.publicRef,
-        progress: orderProgress(order.status, order.items),
-        listingId: order.items[0]?.sunbed.beachPoint.listingId ?? null,
-      };
+      return hotel
+        ? listed(
+            'order',
+            order.publicRef,
+            orderProgress(order.status, order.hotelBookings),
+            hotel.hotel.listingId,
+          )
+        : listed(
+            'order',
+            order.publicRef,
+            orderProgress(order.status, order.items),
+            order.items[0]?.sunbed.beachPoint.listingId ?? null,
+          );
     }
     if (reservation) {
-      return {
-        ref: reservation.publicRef,
-        progress: reservationProgress(reservation.status, reservation.checkedInAt),
-        listingId: reservation.venue.listingId,
-      };
+      return listed(
+        'reservation',
+        reservation.publicRef,
+        reservationProgress(reservation.status, reservation.checkedInAt),
+        reservation.venue.listingId,
+      );
     }
     if (foodOrder) {
-      return {
-        ref: foodOrder.publicRef,
-        progress: foodOrderProgress(foodOrder.status, foodOrder.deliveredAt),
-        listingId: foodOrder.venue.listingId,
-      };
+      return listed(
+        'food',
+        foodOrder.publicRef,
+        foodOrderProgress(foodOrder.status, foodOrder.deliveredAt),
+        foodOrder.venue.listingId,
+      );
     }
     if (offering) {
+      return listed(
+        'offering',
+        offering.publicRef,
+        offeringProgress(offering.status, offering.checkedInAt, offering.updatedAt),
+        offering.listingId,
+      );
+    }
+    if (photoJob) {
       return {
-        ref: offering.publicRef,
-        progress: offeringProgress(offering.status, offering.checkedInAt, offering.updatedAt),
-        listingId: offering.listingId,
+        ref: photoJob.publicRef,
+        kind: 'photo',
+        progress: photoJobProgress(photoJob.status, photoJob.settledAt),
+        listingId: null,
+        providerId: photoJob.providerId,
       };
     }
-    // Photo jobs keep their own review on the job; rides have no listing yet.
-    const other = photoJob ?? rideJob;
-    if (other) return { ref: other.publicRef, progress: { state: 'PENDING' }, listingId: null };
+    if (rideJob) {
+      return {
+        ref: rideJob.publicRef,
+        kind: 'ride',
+        progress: rideJobProgress(rideJob.status, rideJob.completedAt, rideJob.settledAt),
+        listingId: null,
+        providerId: rideJob.providerId,
+      };
+    }
     return null;
   }
 
   // -------------------------------------------------------------- provider
 
-  async providerList(actor: Actor, status?: ReviewStatus): Promise<ProviderReviewDto[]> {
+  async providerList(actor: Actor, status?: ReviewStatus): Promise<ProviderReviewsDto> {
     const scope = await this.scope.providerScope(actor);
-    if (scope !== null && scope.length === 0) return [];
-    const rows = await this.prisma.review.findMany({
-      where: {
-        ...(scope === null ? {} : { providerId: { in: scope } }),
-        ...(status ? { status } : {}),
-      },
-      include: REVIEW_INCLUDE,
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: STAFF_PAGE,
-    });
-    return rows.map(toProvider);
+    if (scope !== null && scope.length === 0) return { providers: [], reviews: [] };
+    const inScope = scope === null ? {} : { id: { in: scope } };
+    const [providers, rows] = await Promise.all([
+      this.prisma.provider.findMany({
+        where: inScope,
+        select: { publicId: true, name: true, ratingAvg: true, ratingCount: true },
+        orderBy: { name: 'asc' },
+        take: STAFF_PAGE,
+      }),
+      this.prisma.review.findMany({
+        where: {
+          ...(scope === null ? {} : { providerId: { in: scope } }),
+          ...(status ? { status } : {}),
+        },
+        include: REVIEW_INCLUDE,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: STAFF_PAGE,
+      }),
+    ]);
+    return { providers, reviews: rows.map(toProvider) };
   }
 
-  async reply(actor: Actor, id: string, dto: ReplyReviewDto): Promise<ProviderReviewDto> {
+  async reply(actor: Actor, id: string, reply: string): Promise<ProviderReviewDto> {
     const scope = await this.scope.providerScope(actor);
     if (!UUID_RE.test(id)) throw notFound('Review not found.');
     const review = await this.prisma.review.findFirst({
@@ -387,6 +525,7 @@ export class ReviewsService {
         touristId: true,
         bookingRef: true,
         listing: { select: { title: true } },
+        provider: { select: { name: true } },
       },
     });
     // Another provider's review answers 404, like a missing one.
@@ -398,7 +537,7 @@ export class ReviewsService {
       // Conditional write: two replies racing leave exactly one.
       const updated = await tx.review.updateMany({
         where: { id, reply: null, status: 'PUBLISHED' },
-        data: { reply: dto.reply, repliedAt: new Date() },
+        data: { reply, repliedAt: new Date() },
       });
       if (updated.count !== 1) throw conflict('This review already has a reply.');
       await this.audit.record(
@@ -416,7 +555,7 @@ export class ReviewsService {
           userId: review.touristId,
           kind: 'SYSTEM',
           title: 'Your review has a reply',
-          body: `${review.listing.title} replied to your review.`,
+          body: `${review.listing?.title ?? review.provider.name} replied to your review.`,
           link: `/trips/${encodeURIComponent(review.bookingRef)}`,
         },
         tx,
@@ -441,33 +580,59 @@ export class ReviewsService {
     return rows.map(toAdmin);
   }
 
-  async hide(actor: Actor, id: string, dto: HideReviewDto): Promise<AdminReviewDto> {
+  async hide(actor: Actor, id: string, reason: string): Promise<AdminReviewDto> {
+    return this.moderate(actor, id, reason, 'HIDDEN');
+  }
+
+  /** Puts a hidden review back, e.g. after an appeal. The hide stays in the audit log. */
+  async restore(actor: Actor, id: string, reason: string): Promise<AdminReviewDto> {
+    return this.moderate(actor, id, reason, 'PUBLISHED');
+  }
+
+  private async moderate(
+    actor: Actor,
+    id: string,
+    reason: string,
+    to: ReviewStatus,
+  ): Promise<AdminReviewDto> {
     if (!UUID_RE.test(id)) throw notFound('Review not found.');
+    const from: ReviewStatus = to === 'HIDDEN' ? 'PUBLISHED' : 'HIDDEN';
+    const already = to === 'HIDDEN' ? 'This review is already hidden.' : 'This review is visible.';
     const review = await this.prisma.review.findUnique({
       where: { id },
-      select: { id: true, listingId: true, touristId: true, bookingRef: true, status: true },
+      select: {
+        listingId: true,
+        providerId: true,
+        touristId: true,
+        bookingRef: true,
+        status: true,
+      },
     });
     if (!review) throw notFound('Review not found.');
-    if (review.status === 'HIDDEN') throw conflict('This review is already hidden.');
+    if (review.status !== from) throw conflict(already);
 
     await this.prisma.$transaction(async (tx) => {
-      await lockListing(tx, review.listingId);
+      await lockSubject(tx, review.listingId, review.providerId);
       const updated = await tx.review.updateMany({
-        where: { id, status: 'PUBLISHED' },
-        data: { status: 'HIDDEN', hiddenReason: dto.reason, hiddenAt: new Date() },
+        where: { id, status: from },
+        data:
+          to === 'HIDDEN'
+            ? { status: 'HIDDEN', hiddenReason: reason, hiddenAt: new Date() }
+            : { status: 'PUBLISHED', hiddenReason: null, hiddenAt: null },
       });
-      if (updated.count !== 1) throw conflict('This review is already hidden.');
-      await recalculateListingRating(tx, review.listingId);
+      if (updated.count !== 1) throw conflict(already);
+      await recalculateRatings(tx, review.listingId, review.providerId);
       await this.audit.record(
         {
           actorUserId: actor.id,
-          action: AuditActions.REVIEW_HIDDEN,
+          action: to === 'HIDDEN' ? AuditActions.REVIEW_HIDDEN : AuditActions.REVIEW_RESTORED,
           entityType: 'review',
           entityId: id,
           details: {
             bookingRef: review.bookingRef,
             listingId: review.listingId,
-            reason: dto.reason,
+            providerId: review.providerId,
+            reason,
           },
         },
         tx,
@@ -476,8 +641,11 @@ export class ReviewsService {
         {
           userId: review.touristId,
           kind: 'SYSTEM',
-          title: 'Your review was hidden',
-          body: 'The Coastline team hid your review because it did not meet the review guidelines.',
+          title: to === 'HIDDEN' ? 'Your review was hidden' : 'Your review is visible again',
+          body:
+            to === 'HIDDEN'
+              ? 'The Coastline team hid your review because it did not meet the review guidelines.'
+              : 'The Coastline team reviewed your review again and published it.',
           link: `/trips/${encodeURIComponent(review.bookingRef)}`,
         },
         tx,
@@ -493,23 +661,49 @@ export class ReviewsService {
 
 // ------------------------------------------------------------------ helpers
 
-async function lockListing(tx: Prisma.TransactionClient, listingId: string): Promise<void> {
-  await tx.$queryRaw`SELECT id FROM listings WHERE id = ${listingId}::uuid FOR UPDATE`;
+/** Always listing first, then provider, so concurrent writers never deadlock. */
+async function lockSubject(
+  tx: Prisma.TransactionClient,
+  listingId: string | null,
+  providerId: string,
+): Promise<void> {
+  if (listingId) {
+    await tx.$queryRaw`SELECT id FROM listings WHERE id = ${listingId}::uuid FOR UPDATE`;
+  }
+  await tx.$queryRaw`SELECT id FROM providers WHERE id = ${providerId}::uuid FOR UPDATE`;
 }
 
-/** Recomputes `rating_avg` / `rating_count` from published reviews. Call with the listing locked. */
-async function recalculateListingRating(
+/**
+ * Recomputes listing and provider ratings from published reviews (rating-only
+ * reviews included) and mirrors the provider rating onto its photographer
+ * profile. Call with the rows locked.
+ */
+async function recalculateRatings(
   tx: Prisma.TransactionClient,
-  listingId: string,
+  listingId: string | null,
+  providerId: string,
 ): Promise<void> {
+  if (listingId) {
+    const agg = await tx.review.aggregate({
+      where: { listingId, status: 'PUBLISHED' },
+      _sum: { rating: true },
+      _count: { _all: true },
+    });
+    await tx.listing.update({
+      where: { id: listingId },
+      data: ratingSummary(agg._sum.rating ?? 0, agg._count._all),
+    });
+  }
   const agg = await tx.review.aggregate({
-    where: { listingId, status: 'PUBLISHED' },
+    where: { providerId, status: 'PUBLISHED' },
     _sum: { rating: true },
     _count: { _all: true },
   });
-  await tx.listing.update({
-    where: { id: listingId },
-    data: ratingSummary(agg._sum.rating ?? 0, agg._count._all),
+  const summary = ratingSummary(agg._sum.rating ?? 0, agg._count._all);
+  await tx.provider.update({ where: { id: providerId }, data: summary });
+  await tx.photographerProfile.updateMany({
+    where: { providerId },
+    data: { rating: summary.ratingAvg, reviewCount: summary.ratingCount },
   });
 }
 
@@ -544,7 +738,8 @@ function toOwn(row: ReviewRow): OwnReviewDto {
     ...toPublic(row),
     bookingRef: row.bookingRef,
     status: row.status,
-    listing: listingRef(row.listing),
+    listing: row.listing ? listingRef(row.listing) : null,
+    provider: { publicId: row.provider.publicId, name: row.provider.name },
   };
 }
 
@@ -559,7 +754,7 @@ function toProvider(row: ReviewRow): ProviderReviewDto {
     repliedAt: row.repliedAt?.toISOString() ?? null,
     status: row.status,
     createdAt: row.createdAt.toISOString(),
-    listing: listingRef(row.listing),
+    listing: row.listing ? listingRef(row.listing) : null,
     canReply: row.reply === null && row.status === 'PUBLISHED',
   };
 }

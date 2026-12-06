@@ -5,11 +5,13 @@ import { Flag, MapPin, Navigation } from '@/components/ui/icons';
 import type {
   BeachPointSummary,
   FoodOrderDto,
+  OfferingBookingDto,
   OrderDto,
   PaymentDto,
   PhotoJobDto,
   ReviewEligibilityDto,
   ReservationDto,
+  RideJobDto,
   TicketDto,
 } from '@coastline/api-contracts';
 import { CANCEL_CUTOFF_MINUTES, RESERVATION_CANCEL_CUTOFF_MINUTES } from '@coastline/api-contracts';
@@ -18,15 +20,18 @@ import { getViewer } from '@/lib/session';
 import { apiErrorMessage, isNotFound } from '@/lib/places-server';
 import {
   foodOrderToTrip,
+  offeringBookingToTrip,
   orderToTrip,
   photoJobToTrip,
   reservationToTrip,
+  rideJobToTrip,
   tripRefKind,
   type TripItem,
 } from '@/lib/trips';
 import { foodOrderTimeline } from '@/lib/dining/delivery';
 import { paymentTypeLabel } from '@/lib/booking';
 import {
+  activityListingId,
   hotelListingId,
   listingHref,
   spotHref,
@@ -55,7 +60,9 @@ type Loaded =
   | { kind: 'order'; order: OrderDto; trip: TripItem; place?: BeachPointSummary }
   | { kind: 'reservation'; reservation: ReservationDto; trip: TripItem }
   | { kind: 'food'; food: FoodOrderDto; trip: TripItem }
-  | { kind: 'photo'; job: PhotoJobDto; trip: TripItem };
+  | { kind: 'photo'; job: PhotoJobDto; trip: TripItem }
+  | { kind: 'activity'; booking: OfferingBookingDto; trip: TripItem }
+  | { kind: 'ride'; ride: RideJobDto; trip: TripItem };
 
 async function load(ref: string): Promise<Loaded | { error: string } | null> {
   const kind = tripRefKind(ref);
@@ -87,7 +94,14 @@ async function load(ref: string): Promise<Loaded | { error: string } | null> {
       return { kind, job, trip: photoJobToTrip(job) };
     }
     if (kind === 'activity') {
-      return null;
+      const booking = await serverApi<OfferingBookingDto>(`/bookings/${path}`, viewer.userId);
+      return { kind, booking, trip: offeringBookingToTrip(booking) };
+    }
+    if (kind === 'ride') {
+      // Rides list the caller's own jobs only; there is no single-job read.
+      const rides = await serverApi<RideJobDto[]>('/rides/jobs/me', viewer.userId);
+      const ride = rides.find((item) => item.publicRef.toUpperCase() === ref.toUpperCase());
+      return ride ? { kind, ride, trip: rideJobToTrip(ride) } : null;
     }
     const food = await serverApi<FoodOrderDto>(`/dining/food-orders/${path}`, viewer.userId);
     return { kind, food, trip: foodOrderToTrip(food) };
@@ -97,10 +111,9 @@ async function load(ref: string): Promise<Loaded | { error: string } | null> {
   }
 }
 
-/** Review eligibility for engines that book a listing; photo jobs keep their own review. */
+/** Review eligibility: every booking type is reviewed through the shared review system. */
 async function loadReview(ref: string): Promise<ReviewEligibilityDto | null> {
-  const kind = tripRefKind(ref);
-  if (kind !== 'order' && kind !== 'reservation' && kind !== 'food') return null;
+  if (!tripRefKind(ref)) return null;
   const viewer = await getViewer();
   return serverApi<ReviewEligibilityDto>(
     `/reviews/bookings/${encodeURIComponent(ref.toUpperCase())}`,
@@ -274,6 +287,36 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
         />
       );
     }
+  } else if (data.kind === 'activity') {
+    const { booking } = data;
+    ticket = booking.ticket;
+    rows = [
+      { label: 'Provider', value: booking.providerName },
+      { label: 'When', value: trip.timeLabel },
+      ...booking.lines.map((line) => ({
+        label: `${line.quantity} × ${line.nameSnapshot}`,
+        value: formatMoney(line.lineTotalMinor, booking.currency),
+      })),
+      { label: 'Total', value: formatMoney(booking.totalMinor, booking.currency) },
+      ...(booking.checkedInAt
+        ? [{ label: 'Checked in', value: formatDateTime(booking.checkedInAt) }]
+        : []),
+    ];
+    placeHref = listingHref(activityListingId(booking.listingSlug));
+  } else if (data.kind === 'ride') {
+    const { ride } = data;
+    rows = [
+      { label: 'Driver', value: ride.providerName },
+      { label: 'Vehicle', value: ride.vehicleLabel },
+      { label: 'Route', value: `${ride.pickupPoint} → ${ride.dropoffPoint}` },
+      { label: 'When', value: trip.timeLabel },
+      { label: 'Deposit paid', value: formatMoney(ride.depositPaidMinor, ride.currency) },
+      {
+        label: ride.finalTotalMinor !== null ? 'Final fare' : 'Estimated fare',
+        value: formatMoney(ride.finalTotalMinor ?? ride.estimatedTotalMinor, ride.currency),
+      },
+    ];
+    placeHref = '/rides';
   } else {
     const { food } = data;
     payments = food.payments;

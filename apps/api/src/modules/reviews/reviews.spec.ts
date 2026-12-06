@@ -7,6 +7,8 @@ import type {
   ListingReviewsPageDto,
   OwnReviewDto,
   ProviderReviewDto,
+  ProviderReviewsDto,
+  ProviderReviewsPageDto,
   ReviewEligibilityDto,
 } from '@coastline/api-contracts';
 import { PrismaService } from '../../common/prisma/prisma.service';
@@ -34,6 +36,7 @@ const PROVIDER_A = '50000000-0000-4000-8000-0000000000f1';
 const PROVIDER_B = '50000000-0000-4000-8000-0000000000f2';
 const LISTING_A = '60000000-0000-4000-8000-0000000000f1';
 const LISTING_B = '60000000-0000-4000-8000-0000000000f2';
+const PHOTOGRAPHER_B = '70000000-0000-4000-8000-0000000000f2';
 
 describeDb('reviews (WP-25)', () => {
   let app: INestApplication;
@@ -185,6 +188,63 @@ describeDb('reviews (WP-25)', () => {
     });
     await prisma.order.create({ data: sunbedOrder('BK-REVDONE1', true) });
     await prisma.order.create({ data: sunbedOrder('BK-REVPEND1', false) });
+
+    // Provider B also photographs and drives: bookings without a listing rate the provider.
+    await prisma.photographerProfile.create({
+      data: {
+        id: PHOTOGRAPHER_B,
+        publicId: 'rev-photo-b',
+        providerId: PROVIDER_B,
+        specialty: 'Sunsets',
+        bio: 'Bio',
+        coverImage: 'coxs_laboni',
+        rating: 4.9,
+        reviewCount: 10,
+      },
+    });
+    const photoJob = (publicRef: string, status: 'SETTLED' | 'DELIVERED') => ({
+      publicRef,
+      touristId: TEST_USERS.tourist,
+      providerId: PROVIDER_B,
+      photographerId: PHOTOGRAPHER_B,
+      shootDate: '2026-12-01',
+      timeSlot: '17:00',
+      priceUnit: 'PER_PACKAGE' as const,
+      unitPriceMinor: 10000,
+      includedCount: 20,
+      depositMinor: 2000,
+      estimatedTotalMinor: 10000,
+      status,
+      settledAt: status === 'SETTLED' ? new Date(Date.now() - DAY) : null,
+    });
+    await prisma.photoJob.createMany({
+      data: [
+        photoJob('PJOB-REV0001', 'SETTLED'),
+        photoJob('PJOB-REV0002', 'SETTLED'),
+        photoJob('PJOB-REV0003', 'DELIVERED'),
+      ],
+    });
+    const rideJob = (publicRef: string, status: 'COMPLETED' | 'IN_PROGRESS') => ({
+      publicRef,
+      touristId: TEST_USERS.tourist,
+      providerId: PROVIDER_B,
+      vehicleType: 'CAR' as const,
+      vehicleLabel: 'Sedan',
+      destinationName: "Cox's Bazar",
+      pickupPoint: 'Kolatoli',
+      dropoffPoint: 'Inani',
+      rideDate: '2026-12-05',
+      timeWindow: '09:00-10:00',
+      priceUnit: 'PER_TRIP' as const,
+      unitPriceMinor: 150000,
+      estimatedTotalMinor: 150000,
+      depositMinor: 30000,
+      status,
+      completedAt: status === 'COMPLETED' ? new Date(Date.now() - DAY) : null,
+    });
+    await prisma.rideJob.createMany({
+      data: [rideJob('RIDE-REV0001', 'COMPLETED'), rideJob('RIDE-REV0002', 'IN_PROGRESS')],
+    });
   }, TIMEOUT);
 
   afterAll(async () => {
@@ -332,10 +392,12 @@ describeDb('reviews (WP-25)', () => {
       const created = (await review('ACT-DONE01', 3)).body.data as OwnReviewDto;
       expect((await review('ACT-BBB001', 5)).status).toBe(201);
 
-      const listA = (await get('/provider/reviews', USERS.ownerA)).body.data as ProviderReviewDto[];
+      const listA = ((await get('/provider/reviews', USERS.ownerA)).body.data as ProviderReviewsDto)
+        .reviews;
       expect(listA.map((item) => item.bookingRef)).toEqual(['ACT-DONE01']);
       expect(listA[0]!.canReply).toBe(true);
-      const listB = (await get('/provider/reviews', USERS.ownerB)).body.data as ProviderReviewDto[];
+      const listB = ((await get('/provider/reviews', USERS.ownerB)).body.data as ProviderReviewsDto)
+        .reviews;
       expect(listB.map((item) => item.bookingRef)).toEqual(['ACT-BBB001']);
 
       // Another provider's review answers 404; tourists cannot use the provider route.
@@ -423,6 +485,153 @@ describeDb('reviews (WP-25)', () => {
         201,
       );
       expect(await listingRating(LISTING_A)).toEqual({ ratingAvg: 0, ratingCount: 0 });
+    },
+    TIMEOUT,
+  );
+
+  const providerRating = async (id: string) =>
+    prisma.provider.findUniqueOrThrow({
+      where: { id },
+      select: { ratingAvg: true, ratingCount: true },
+    });
+
+  it(
+    'keeps provider ratings in step with listing reviews, hides and restores',
+    async () => {
+      const first = (await review('ACT-DONE01', 2)).body.data as OwnReviewDto;
+      expect((await review('ACT-DONE02', 4)).status).toBe(201);
+      expect(await providerRating(PROVIDER_A)).toEqual({ ratingAvg: 3, ratingCount: 2 });
+      expect(await providerRating(PROVIDER_B)).toEqual({ ratingAvg: 0, ratingCount: 0 });
+
+      const reason = { reason: 'Personal phone number in the text.' };
+      expect((await post(`/admin/reviews/${first.id}/hide`, TEST_USERS.admin, reason)).status).toBe(
+        201,
+      );
+      expect(await providerRating(PROVIDER_A)).toEqual({ ratingAvg: 4, ratingCount: 1 });
+
+      // Restore after an appeal: only admin, only hidden reviews, audited, ratings recalculated.
+      const restorePath = `/admin/reviews/${first.id}/restore`;
+      const appeal = { reason: 'Tourist removed the number on appeal.' };
+      expect((await post(restorePath, USERS.ownerA, appeal)).status).toBe(403);
+      const restored = await post(restorePath, TEST_USERS.admin, appeal);
+      expect(restored.status).toBe(201);
+      expect(restored.body.data as AdminReviewDto).toMatchObject({
+        status: 'PUBLISHED',
+        hiddenReason: null,
+        hiddenAt: null,
+      });
+      expect((await post(restorePath, TEST_USERS.admin, appeal)).status).toBe(409);
+      expect(await providerRating(PROVIDER_A)).toEqual({ ratingAvg: 3, ratingCount: 2 });
+      expect(await listingRating(LISTING_A)).toEqual({ ratingAvg: 3, ratingCount: 2 });
+      const actions = (
+        await prisma.auditEvent.findMany({
+          where: { entityId: first.id },
+          orderBy: { createdAt: 'asc' },
+        })
+      ).map((row) => row.action);
+      expect(actions).toEqual(['review.created', 'review.hidden', 'review.restored']);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'accepts a rating without text but rejects blank or too-short text',
+    async () => {
+      expect(
+        (
+          await post('/reviews', TEST_USERS.tourist, {
+            bookingRef: 'ACT-DONE01',
+            body: '   ',
+            rating: 5,
+          })
+        ).status,
+      ).toBe(400);
+      expect(
+        (
+          await post('/reviews', TEST_USERS.tourist, {
+            bookingRef: 'ACT-DONE01',
+            body: 'Nice',
+            rating: 5,
+          })
+        ).status,
+      ).toBe(400);
+      const res = await post('/reviews', TEST_USERS.tourist, {
+        bookingRef: 'ACT-DONE01',
+        rating: 5,
+      });
+      expect(res.status).toBe(201);
+      expect((res.body.data as OwnReviewDto).body).toBeNull();
+      expect(await listingRating(LISTING_A)).toEqual({ ratingAvg: 5, ratingCount: 1 });
+      const page = (await get('/listings/LST-REV-BOAT-A/reviews')).body
+        .data as ListingReviewsPageDto;
+      expect(page.reviews[0]!.body).toBeNull();
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'reviews photo jobs and rides against the provider, including the photo-job endpoint',
+    async () => {
+      // Not settled or still running: not reviewable yet.
+      expect((await review('PJOB-REV0003')).status).toBe(422);
+      expect((await review('RIDE-REV0002')).status).toBe(422);
+
+      const photo = await review('pjob-rev0001', 4);
+      expect(photo.status).toBe(201);
+      const own = photo.body.data as OwnReviewDto;
+      expect(own.listing).toBeNull();
+      expect(own.provider).toEqual({ publicId: 'PRV-REV-B', name: 'Reef Rides' });
+      // The job mirrors the review, so the legacy endpoint refuses a second one.
+      const job = await prisma.photoJob.findUniqueOrThrow({ where: { publicRef: 'PJOB-REV0001' } });
+      expect(job).toMatchObject({ rating: 4 });
+      expect(job.reviewedAt).not.toBeNull();
+      expect(
+        (await post('/photo-jobs/PJOB-REV0001/review', TEST_USERS.tourist, { rating: 1 })).status,
+      ).toBe(409);
+
+      // The legacy photo-job endpoint writes through the shared review system.
+      const legacy = await post('/photo-jobs/PJOB-REV0002/review', TEST_USERS.tourist, {
+        rating: 5,
+      });
+      expect(legacy.status).toBe(201);
+      expect(await prisma.review.count({ where: { bookingRef: 'PJOB-REV0002' } })).toBe(1);
+      expect((await review('PJOB-REV0002')).status).toBe(409);
+
+      expect((await review('RIDE-REV0001', 3)).status).toBe(201);
+      expect(await providerRating(PROVIDER_B)).toEqual({ ratingAvg: 4, ratingCount: 3 });
+      // Seeded placeholder (4.9 from 10) is replaced by the provider's real rating.
+      const profile = await prisma.photographerProfile.findUniqueOrThrow({
+        where: { id: PHOTOGRAPHER_B },
+      });
+      expect(profile).toMatchObject({ rating: 4, reviewCount: 3 });
+      expect(await listingRating(LISTING_B)).toEqual({ ratingAvg: 4.8, ratingCount: 142 });
+
+      // Provider B sees and answers them like any other review.
+      const mine = (await get('/provider/reviews', USERS.ownerB)).body.data as ProviderReviewsDto;
+      expect(mine.providers).toEqual([
+        { publicId: 'PRV-REV-B', name: 'Reef Rides', ratingAvg: 4, ratingCount: 3 },
+      ]);
+      expect(mine.reviews).toHaveLength(3);
+      const rideReview = mine.reviews.find((item) => item.bookingRef === 'RIDE-REV0001')!;
+      expect(rideReview.listing).toBeNull();
+      expect(
+        (
+          await post(`/provider/reviews/${rideReview.id}/reply`, USERS.ownerB, {
+            reply: 'Safe travels!',
+          })
+        ).status,
+      ).toBe(201);
+
+      // Public provider page lists every published review and the rating.
+      const pub = await get('/providers/PRV-REV-B/reviews?limit=2');
+      expect(pub.status).toBe(200);
+      const page = pub.body.data as ProviderReviewsPageDto;
+      expect(page).toMatchObject({ ratingAvg: 4, ratingCount: 3 });
+      expect(page.reviews).toHaveLength(2);
+      expect(page.nextCursor).not.toBeNull();
+      expect(JSON.stringify(page)).not.toContain('RIDE-REV');
+      const profileDto = (await get('/providers/PRV-REV-B')).body.data;
+      expect(profileDto).toMatchObject({ ratingAvg: 4, ratingCount: 3 });
     },
     TIMEOUT,
   );

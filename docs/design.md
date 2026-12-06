@@ -304,7 +304,7 @@ Public routes are stable deep links.
 | `/admin/payments`, `/admin/payouts` | Payment records, commission, payouts | `Soon` placeholder |
 | `/admin/alerts` | Spot alerts | Implemented |
 | `/admin/lost-found`, `/admin/complaints`, `/admin/complaints/[ref]` | Help operations: lost-and-found oversight; complaints with filters, assign, note, resolve | Implemented (WP-21, WP-22) |
-| `/admin/reviews` | Review moderation: filter by status, hide with a reason (audited, rating recalculated) | Implemented (WP-25) |
+| `/admin/reviews` | Review moderation: filter by status, hide or restore with a reason (audited, ratings recalculated) | Implemented (WP-25) |
 | `/admin/users`, `/admin/settings`, `/admin/audit` | Users, roles and desk assignments; platform settings; audit log | Implemented |
 
 ### 6.3 Routes from the current build

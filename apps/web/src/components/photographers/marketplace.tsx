@@ -40,6 +40,7 @@ import { Avatar, Card, DetailRows, Money, Rating } from '@/components/ui/display
 import { Field, Input, Select, TextArea } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import { cn } from '@/lib/cn';
+import { ProviderReviews } from '@/components/reviews/provider-reviews';
 import {
   estimatedTotal,
   galleryImages,
@@ -179,6 +180,7 @@ export function PhotographerMarketplace({
         if (items.length > 0 || destination) {
           const mapped: Photographer[] = items.map((item) => ({
             id: item.publicId,
+            providerId: item.providerId,
             name: item.name,
             location: item.destinationName,
             spot: item.spotName ?? item.destinationName,
@@ -1446,13 +1448,9 @@ export function PhotographerMarketplace({
                 <p className="text-body-sm">
                   {profile.languages} · {profile.mode}
                 </p>
-                <div className="rounded-md bg-surface-alt p-3 text-body-sm">
-                  <Star aria-hidden className="mr-1 inline size-4 text-warn" /> “A relaxed shoot and
-                  lovely memories.”
-                  <span className="mt-1 block text-muted">
-                    Illustrative review from a completed demo booking
-                  </span>
-                </div>
+                {(profile as { providerId?: string }).providerId ? (
+                  <ProviderReviews providerKey={(profile as { providerId?: string }).providerId!} />
+                ) : null}
                 <fieldset>
                   <legend className="mb-3 text-title-sm">Choose your package</legend>
                   <div className="space-y-2">

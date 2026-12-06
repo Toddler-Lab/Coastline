@@ -53,7 +53,9 @@ export function ReviewItem({
           <Stars value={review.rating} lang={lang} />
           <span className="text-caption text-muted">{formatIsoDate(review.createdAt, lang)}</span>
         </div>
-        <p className="mt-1 whitespace-pre-line break-words text-body-sm">{review.body}</p>
+        {review.body ? (
+          <p className="mt-1 whitespace-pre-line break-words text-body-sm">{review.body}</p>
+        ) : null}
         {review.reply ? (
           <div className="mt-3 rounded-sm border-l-2 border-primary bg-surface-alt px-3 py-2">
             <p className="text-caption text-muted">{replyLabel}</p>

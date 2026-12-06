@@ -4,6 +4,7 @@ import type {
   OrderDto,
   PhotoJobDto,
   ReservationDto,
+  RideJobDto,
 } from '@coastline/api-contracts';
 import { serverApi } from './api';
 import type { Language } from './i18n';
@@ -13,6 +14,7 @@ import {
   orderToTrip,
   photoJobToTrip,
   reservationToTrip,
+  rideJobToTrip,
   type TripItem,
 } from './trips';
 
@@ -23,7 +25,7 @@ export interface TripsResult {
 
 /** Aggregates every engine's bookings for the signed-in visitor. */
 export async function loadTrips(userId: string, lang: Language = 'en'): Promise<TripsResult> {
-  const [orders, reservations, food, photoJobs, offerings] = await Promise.allSettled([
+  const [orders, reservations, food, photoJobs, offerings, rides] = await Promise.allSettled([
     serverApi<OrderDto[] | { orders: OrderDto[] }>('/orders/me', userId),
     serverApi<ReservationDto[] | { reservations: ReservationDto[] }>(
       '/dining/reservations/me',
@@ -32,6 +34,7 @@ export async function loadTrips(userId: string, lang: Language = 'en'): Promise<
     serverApi<FoodOrderDto[] | { orders: FoodOrderDto[] }>('/dining/food-orders/me', userId),
     serverApi<PhotoJobDto[]>('/photo-jobs/me', userId),
     serverApi<OfferingBookingDto[]>('/bookings/me', userId),
+    serverApi<RideJobDto[]>('/rides/jobs/me', userId),
   ]);
   const trips: TripItem[] = [];
   if (orders.status === 'fulfilled') {
@@ -54,9 +57,12 @@ export async function loadTrips(userId: string, lang: Language = 'en'): Promise<
   if (offerings.status === 'fulfilled') {
     trips.push(...offerings.value.map((item) => offeringBookingToTrip(item, lang)));
   }
+  if (rides.status === 'fulfilled') {
+    trips.push(...rides.value.map((item) => rideJobToTrip(item, lang)));
+  }
   return {
     trips,
-    failed: [orders, reservations, food, photoJobs, offerings].some(
+    failed: [orders, reservations, food, photoJobs, offerings, rides].some(
       (result) => result.status === 'rejected',
     ),
   };

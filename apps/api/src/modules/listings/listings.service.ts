@@ -229,6 +229,8 @@ export class ListingsService {
       destinationSlug: provider.destination.slug,
       destinationName: provider.destination.name,
       verifiedAt: provider.verifiedAt?.toISOString() ?? null,
+      ratingAvg: provider.ratingAvg,
+      ratingCount: provider.ratingCount,
       serviceTypes: Array.from(approvedTypes),
       listings: provider.listings
         .filter((row) => approvedTypes.has(row.type))

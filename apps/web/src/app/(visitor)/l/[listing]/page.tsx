@@ -185,14 +185,27 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
   if (data.kind === 'activity') {
     const { activity, liveListing } = data;
     const catMeta = ACTIVITY_CATEGORY_META[activity.category];
+    // The live listing's rating comes from real reviews; the catalogue figure is only a fallback.
+    const rating = liveListing
+      ? { avg: liveListing.ratingAvg, count: liveListing.ratingCount }
+      : { avg: activity.rating, count: activity.reviewsCount };
     const card = (
       <Card className="p-5 shadow-soft">
         <div className="mb-4 flex items-baseline justify-between border-b border-line pb-3">
           <PriceUnit from minor={activity.priceMinor} unit={activity.priceUnitLabel} lang={lang} />
-          <span className="inline-flex items-center gap-1 rounded-full bg-warn/15 px-2.5 py-0.5 text-xs font-semibold text-warn">
-            <Star aria-hidden className="size-3.5 fill-current" />
-            {localizeDigits(activity.rating.toFixed(1), lang)} ({n(activity.reviewsCount)})
-          </span>
+          {rating.count > 0 ? (
+            <a
+              href="#reviews"
+              className="inline-flex items-center gap-1 rounded-full bg-warn/15 px-2.5 py-0.5 text-xs font-semibold text-warn"
+            >
+              <Star aria-hidden className="size-3.5 fill-current" />
+              {localizeDigits(rating.avg.toFixed(1), lang)} ({n(rating.count)})
+            </a>
+          ) : (
+            <span className="rounded-full bg-surface-alt px-2.5 py-0.5 text-xs font-semibold text-muted">
+              {t('New', 'নতুন')}
+            </span>
+          )}
         </div>
         <ActivityBookingPanel activity={activity} liveListing={liveListing} />
       </Card>

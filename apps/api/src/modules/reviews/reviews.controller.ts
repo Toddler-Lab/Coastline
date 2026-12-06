@@ -5,6 +5,8 @@ import type {
   ListingReviewsPageDto,
   OwnReviewDto,
   ProviderReviewDto,
+  ProviderReviewsDto,
+  ProviderReviewsPageDto,
   ReviewEligibilityDto,
 } from '@coastline/api-contracts';
 import type { Actor } from '../../common/auth/actor';
@@ -33,6 +35,22 @@ export class ListingReviewsController {
     @Query() query: ListingReviewsQueryDto,
   ): Promise<{ data: ListingReviewsPageDto }> {
     return { data: await this.service.listingReviews(publicId, query) };
+  }
+}
+
+/** Public: published reviews of a provider across every booking type. */
+@ApiTags('reviews')
+@Controller('providers')
+export class ProviderPublicReviewsController {
+  constructor(private readonly service: ReviewsService) {}
+
+  @AllowAnonymous()
+  @Get(':publicId/reviews')
+  async list(
+    @Param('publicId') publicId: string,
+    @Query() query: ListingReviewsQueryDto,
+  ): Promise<{ data: ProviderReviewsPageDto }> {
+    return { data: await this.service.providerReviews(publicId, query) };
   }
 }
 
@@ -72,7 +90,7 @@ export class ProviderReviewsController {
   async list(
     @CurrentActor() actor: Actor,
     @Query() query: ReviewListQueryDto,
-  ): Promise<{ data: ProviderReviewDto[] }> {
+  ): Promise<{ data: ProviderReviewsDto }> {
     return { data: await this.service.providerList(actor, query.status) };
   }
 
@@ -82,7 +100,7 @@ export class ProviderReviewsController {
     @Param('id') id: string,
     @Body() dto: ReplyReviewDto,
   ): Promise<{ data: ProviderReviewDto }> {
-    return { data: await this.service.reply(actor, id, dto) };
+    return { data: await this.service.reply(actor, id, dto.reply) };
   }
 }
 
@@ -104,6 +122,16 @@ export class AdminReviewsController {
     @Param('id') id: string,
     @Body() dto: HideReviewDto,
   ): Promise<{ data: AdminReviewDto }> {
-    return { data: await this.service.hide(actor, id, dto) };
+    return { data: await this.service.hide(actor, id, dto.reason) };
+  }
+
+  /** Restores a hidden review, e.g. after an appeal; audited with a reason. */
+  @Post(':id/restore')
+  async restore(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Body() dto: HideReviewDto,
+  ): Promise<{ data: AdminReviewDto }> {
+    return { data: await this.service.restore(actor, id, dto.reason) };
   }
 }

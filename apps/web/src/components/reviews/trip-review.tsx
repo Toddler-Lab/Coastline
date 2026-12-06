@@ -31,7 +31,10 @@ export function TripReview({ eligibility }: { eligibility: ReviewEligibilityDto 
   const [busy, setBusy] = useState(false);
 
   const listingTitle =
-    (lang === 'bn' && eligibility.listing?.titleBn) || eligibility.listing?.title || '';
+    (lang === 'bn' && eligibility.listing?.titleBn) ||
+    eligibility.listing?.title ||
+    eligibility.provider?.name ||
+    '';
 
   if (eligibility.review) {
     const review = eligibility.review;
@@ -66,7 +69,9 @@ export function TripReview({ eligibility }: { eligibility: ReviewEligibilityDto 
   }
 
   const trimmed = body.trim();
-  const valid = rating !== null && trimmed.length >= REVIEW_LIMITS.bodyMin;
+  // Text is optional; when written it must be long enough to be useful.
+  const textOk = trimmed.length === 0 || trimmed.length >= REVIEW_LIMITS.bodyMin;
+  const valid = rating !== null && textOk;
 
   return (
     <Card className="rounded-2xl p-6">
@@ -87,7 +92,11 @@ export function TripReview({ eligibility }: { eligibility: ReviewEligibilityDto 
           if (!valid || rating === null) return;
           setBusy(true);
           try {
-            await reviewsApi.create({ bookingRef: eligibility.bookingRef, rating, body: trimmed });
+            await reviewsApi.create({
+              bookingRef: eligibility.bookingRef,
+              rating,
+              ...(trimmed ? { body: trimmed } : {}),
+            });
             toast.push(
               t('Thank you. Your review is published.', 'ধন্যবাদ। আপনার রিভিউ প্রকাশিত হয়েছে।'),
               'success',
@@ -118,16 +127,15 @@ export function TripReview({ eligibility }: { eligibility: ReviewEligibilityDto 
         <Field
           label={t('What was it like?', 'অভিজ্ঞতা কেমন ছিল?')}
           htmlFor={`${id}-body`}
+          optional
           hint={t(
-            `At least ${REVIEW_LIMITS.bodyMin} characters. Do not include phone numbers or other personal details.`,
-            `কমপক্ষে ${localizeDigits(REVIEW_LIMITS.bodyMin, lang)} অক্ষর। ফোন নম্বর বা ব্যক্তিগত তথ্য দেবেন না।`,
+            `A rating alone is fine. If you write, use at least ${REVIEW_LIMITS.bodyMin} characters, and leave out phone numbers and personal details.`,
+            `শুধু রেটিং দিলেও চলবে। লিখলে কমপক্ষে ${localizeDigits(REVIEW_LIMITS.bodyMin, lang)} অক্ষর লিখুন; ফোন নম্বর বা ব্যক্তিগত তথ্য দেবেন না।`,
           )}
         >
           <TextArea
             id={`${id}-body`}
             rows={4}
-            required
-            minLength={REVIEW_LIMITS.bodyMin}
             maxLength={REVIEW_LIMITS.bodyMax}
             value={body}
             onChange={(event) => setBody(event.target.value)}

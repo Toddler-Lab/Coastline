@@ -17,6 +17,7 @@ import {
   type CreateReviewRequest,
   type HideReviewRequest,
   type ReplyReviewRequest,
+  type RestoreReviewRequest,
   type ReviewListQuery,
   type ReviewStatus,
 } from '@coastline/api-contracts';
@@ -35,11 +36,13 @@ export class CreateReviewDto implements CreateReviewRequest {
   @Max(L.ratingMax)
   rating!: number;
 
+  /** Optional: a rating alone is a valid review. */
+  @IsOptional()
   @Transform(trim)
   @IsString()
   @MinLength(L.bodyMin)
   @MaxLength(L.bodyMax)
-  body!: string;
+  body?: string;
 }
 
 export class ReplyReviewDto implements ReplyReviewRequest {
@@ -50,7 +53,7 @@ export class ReplyReviewDto implements ReplyReviewRequest {
   reply!: string;
 }
 
-export class HideReviewDto implements HideReviewRequest {
+export class HideReviewDto implements HideReviewRequest, RestoreReviewRequest {
   @Transform(trim)
   @IsString()
   @MinLength(L.hideReasonMin)
