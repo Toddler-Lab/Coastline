@@ -8,6 +8,7 @@ import type {
   OrderDto,
   PaymentDto,
   PhotoJobDto,
+  ReviewEligibilityDto,
   ReservationDto,
   TicketDto,
 } from '@coastline/api-contracts';
@@ -46,6 +47,7 @@ import {
   ProgressSteps,
   TicketQr,
 } from '@/components/trips/trip-sections';
+import { TripReview } from '@/components/reviews/trip-review';
 
 type Params = { ref: string };
 
@@ -95,6 +97,17 @@ async function load(ref: string): Promise<Loaded | { error: string } | null> {
   }
 }
 
+/** Review eligibility for engines that book a listing; photo jobs keep their own review. */
+async function loadReview(ref: string): Promise<ReviewEligibilityDto | null> {
+  const kind = tripRefKind(ref);
+  if (kind !== 'order' && kind !== 'reservation' && kind !== 'food') return null;
+  const viewer = await getViewer();
+  return serverApi<ReviewEligibilityDto>(
+    `/reviews/bookings/${encodeURIComponent(ref.toUpperCase())}`,
+    viewer.userId,
+  ).catch(() => null);
+}
+
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   return { title: `Ticket ${decodeURIComponent((await params).ref).toUpperCase()}` };
 }
@@ -131,7 +144,7 @@ function Receipt({ payments }: { payments: PaymentDto[] }) {
 
 export default async function TripPage({ params }: { params: Promise<Params> }) {
   const ref = decodeURIComponent((await params).ref).toUpperCase();
-  const data = await load(ref);
+  const [data, review] = await Promise.all([load(ref), loadReview(ref)]);
   if (!data) notFound();
   if ('error' in data) {
     return (
@@ -406,6 +419,12 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
             <Receipt payments={payments} />
           </div>
         </Card>
+
+        {review ? (
+          <div className="no-print">
+            <TripReview eligibility={review} />
+          </div>
+        ) : null}
 
         {cancel ? <div className="no-print">{cancel}</div> : null}
       </div>

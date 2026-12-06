@@ -1035,3 +1035,5 @@ export * from './checkout';
 export * from './complaints';
 
 export * from './messaging';
+
+export * from './reviews';
