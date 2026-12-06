@@ -120,7 +120,7 @@ export const SERVICES: Record<ServiceKey, ServiceMeta> = {
     icon: Sailboat,
     blurb: 'Trips and hire',
     blurbBn: 'নৌভ্রমণ ও ভাড়া',
-    status: 'planned',
+    status: 'live',
   },
   tours: {
     key: 'tours',
@@ -131,7 +131,7 @@ export const SERVICES: Record<ServiceKey, ServiceMeta> = {
     icon: Compass,
     blurb: 'Guided days out',
     blurbBn: 'গাইডেড ট্যুর',
-    status: 'planned',
+    status: 'live',
   },
   tickets: {
     key: 'tickets',
@@ -142,7 +142,7 @@ export const SERVICES: Record<ServiceKey, ServiceMeta> = {
     icon: Ticket,
     blurb: 'Parks and sites',
     blurbBn: 'পার্ক ও দর্শনীয় স্থান',
-    status: 'planned',
+    status: 'live',
   },
   photographers: {
     key: 'photographers',

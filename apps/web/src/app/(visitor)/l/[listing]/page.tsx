@@ -30,6 +30,7 @@ import { VENUE_KIND_LABELS } from '@/lib/dining/admin';
 import {
   ACTIVITY_CATEGORY_META,
   getActivityBySlug,
+  listingSummaryToActivityItem,
   type ActivityItem,
 } from '@/lib/activities-data';
 import { ActivityBookingPanel } from '@/components/activities/activity-booking-sheet';
@@ -53,12 +54,25 @@ async function load(id: string): Promise<Loaded> {
   if (!ref) return null;
   const viewer = await getViewer();
   if (ref.kind === 'activity') {
-    const activity = getActivityBySlug(ref.slug);
-    if (!activity) return null;
     const liveListing = await serverApi<ListingDetailDto>(
       `/listings/${encodeURIComponent(ref.slug)}`,
       viewer.userId,
     ).catch(() => null);
+    const staticActivity = getActivityBySlug(ref.slug);
+    if (!liveListing && !staticActivity) return null;
+    const activity: ActivityItem = liveListing
+      ? {
+          ...listingSummaryToActivityItem(liveListing),
+          description:
+            liveListing.description || staticActivity?.description || liveListing.summary,
+          gallery:
+            liveListing.galleryImages.length > 0
+              ? liveListing.galleryImages
+              : (staticActivity?.gallery ?? [
+                  liveListing.featuredImage ?? '/media/places/coxs_laboni.webp',
+                ]),
+        }
+      : staticActivity!;
     return { kind: 'activity', activity, liveListing };
   }
   try {

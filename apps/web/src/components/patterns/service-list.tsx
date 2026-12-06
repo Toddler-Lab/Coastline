@@ -28,6 +28,7 @@ import {
   getActivitiesByCategory,
   getActivitiesForDestination,
   getActivitiesForSpot,
+  listingSummaryToActivityItem,
 } from '@/lib/activities-data';
 import { HotelCard, VenueCard } from './listing-cards';
 import type { Language } from '@/lib/i18n';
@@ -384,12 +385,22 @@ export function ServiceListView({
     service === 'boats' ||
     service === 'tickets'
   ) {
+    const liveOfferings = (inventory.offerings ?? []).filter((l) => {
+      if (spotFilter && l.spotSlug !== spotFilter) return false;
+      if (service === 'boats') return l.type === 'BOAT';
+      if (service === 'tours') return l.type === 'TOUR';
+      if (service === 'tickets') return l.type === 'TICKET';
+      if (service === 'rides') return l.type === 'RIDE';
+      return true;
+    });
     const rawItems =
-      service === 'activities'
-        ? spotFilter
-          ? getActivitiesForSpot(destination.slug, spotFilter)
-          : getActivitiesForDestination(destination.slug)
-        : getActivitiesByCategory(service, destination.slug, spotFilter);
+      liveOfferings.length > 0
+        ? liveOfferings.map(listingSummaryToActivityItem)
+        : service === 'activities'
+          ? spotFilter
+            ? getActivitiesForSpot(destination.slug, spotFilter)
+            : getActivitiesForDestination(destination.slug)
+          : getActivitiesByCategory(service, destination.slug, spotFilter);
     const items = [...rawItems].sort((a, b) =>
       sort === 'price' ? a.priceMinor - b.priceMinor : b.rating - a.rating,
     );

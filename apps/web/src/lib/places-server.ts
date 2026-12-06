@@ -6,6 +6,7 @@ import type {
   DestinationSummaryDto,
   DiningVenueSummary,
   HotelSummaryDto,
+  ListingSummaryDto,
   ListingType,
   NearbyItemDto,
   SearchResponseDto,
@@ -103,10 +104,11 @@ export async function loadInventory(
 ): Promise<InventoryResult> {
   const place = `destination=${encodeURIComponent(destination)}`;
   const day = date ? `&date=${encodeURIComponent(date)}` : '';
-  const [spots, hotels, venues] = await Promise.allSettled([
+  const [spots, hotels, venues, listings] = await Promise.allSettled([
     serverApi<BeachPointSummary[]>(`/beach-points?${place}${day}`, userId),
     serverApi<HotelSummaryDto[]>(`/hotels?${place}`, userId),
     serverApi<DiningVenueSummary[]>(`/dining/venues?${place}`, userId),
+    serverApi<ListingSummaryDto[]>(`/listings?${place}&limit=100`, userId),
   ]);
 
   const failed: InventoryResult['failed'] = [];
@@ -114,12 +116,18 @@ export async function loadInventory(
   if (hotels.status === 'rejected') failed.push('hotels');
   if (venues.status === 'rejected') failed.push('venues');
 
+  const offeringTypes = new Set<ListingType>(['ACTIVITY', 'BOAT', 'TOUR', 'TICKET', 'RIDE']);
+  const offerings = settle(listings, [] as ListingSummaryDto[]).filter((l) =>
+    offeringTypes.has(l.type),
+  );
+
   return {
     spots: settle(spots, [] as BeachPointSummary[])
       .filter((spot) => spot.isActive)
       .sort((a, b) => a.sortOrder - b.sortOrder),
     hotels: settle(hotels, [] as HotelSummaryDto[]),
     venues: settle(venues, [] as DiningVenueSummary[]),
+    offerings,
     failed,
     offline: failed.length === 3,
   };
