@@ -27,6 +27,7 @@ import {
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { dhakaDateKey } from '../../common/time/dhaka';
 import { AuditService } from '../audit/audit.service';
+import { NotificationsService } from '../messaging/notifications.service';
 import { WorkspaceScopeService, type Scope } from '../workspaces/workspace-scope.service';
 import type {
   BoardQueryDto,
@@ -146,6 +147,7 @@ export class LostFoundService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly scope: WorkspaceScopeService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /* ------------------------------------------------------------------------ */
@@ -1004,7 +1006,7 @@ export class LostFoundService {
           where: { id: matchId },
           include: {
             foundItem: { select: { id: true, destinationId: true } },
-            lostItem: { select: { id: true } },
+            lostItem: { select: { id: true, publicRef: true, reportedById: true } },
           },
         })
       : null;
@@ -1022,6 +1024,16 @@ export class LostFoundService {
           where: { id: { in: [match.lostItemId, match.foundItemId] }, status: 'OPEN' },
           data: { status: 'MATCHED' },
         });
+        await this.notifications.notify(
+          {
+            userId: match.lostItem.reportedById,
+            kind: 'LOST_FOUND_MATCH',
+            title: `Possible match for ${match.lostItem.publicRef}`,
+            body: 'Coastline desk confirmed a potential match for your lost-item report.',
+            link: `/help/lost-found/${encodeURIComponent(match.lostItem.publicRef)}`,
+          },
+          tx,
+        );
       }
       await this.audit.record(
         {

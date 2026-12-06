@@ -21,6 +21,7 @@ import {
 } from '../../common/errors/api-errors';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { NotificationsService } from '../messaging/notifications.service';
 import { WorkspaceScopeService, type Scope } from '../workspaces/workspace-scope.service';
 import {
   REOPEN_DENIAL_MESSAGE,
@@ -127,6 +128,7 @@ export class ComplaintsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly scope: WorkspaceScopeService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /* ------------------------------------------------------------------------ */
@@ -684,6 +686,16 @@ export class ComplaintsService {
         from: row.status,
         to: 'ACKNOWLEDGED',
       });
+      await this.notifications.notify(
+        {
+          userId: row.touristId,
+          kind: 'COMPLAINT_UPDATED',
+          title: `Complaint ${row.publicRef} acknowledged`,
+          body: 'Coastline desk has acknowledged your report and is reviewing it.',
+          link: `/help/complaints/${encodeURIComponent(row.publicRef)}`,
+        },
+        tx,
+      );
     });
   }
 
@@ -703,6 +715,18 @@ export class ComplaintsService {
         to,
         visibleToTourist: dto.visibleToTourist,
       });
+      if (dto.visibleToTourist) {
+        await this.notifications.notify(
+          {
+            userId: row.touristId,
+            kind: 'COMPLAINT_UPDATED',
+            title: `Update on complaint ${row.publicRef}`,
+            body: dto.note.length > 140 ? `${dto.note.slice(0, 137)}...` : dto.note,
+            link: `/help/complaints/${encodeURIComponent(row.publicRef)}`,
+          },
+          tx,
+        );
+      }
     });
   }
 
@@ -753,6 +777,16 @@ export class ComplaintsService {
         from: row.status,
         to: 'RESOLVED',
       });
+      await this.notifications.notify(
+        {
+          userId: row.touristId,
+          kind: 'COMPLAINT_UPDATED',
+          title: `Complaint ${row.publicRef} resolved`,
+          body: dto.resolution.length > 140 ? `${dto.resolution.slice(0, 137)}...` : dto.resolution,
+          link: `/help/complaints/${encodeURIComponent(row.publicRef)}`,
+        },
+        tx,
+      );
     });
   }
 

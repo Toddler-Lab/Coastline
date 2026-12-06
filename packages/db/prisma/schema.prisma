@@ -329,6 +329,7 @@ model Provider {
   paymentAllocations  PaymentAllocation[]
   ledgerLines         LedgerLine[]
   payouts             Payout[]
+  conversations       Conversation[]
 
   @@index([destinationId, status])
   @@map("providers")
@@ -462,6 +463,9 @@ model User {
   complaints             Complaint[]      @relation("ComplaintTourist")
   complaintsAssigned     Complaint[]      @relation("ComplaintAssignee")
   complaintEvents        ComplaintEvent[] @relation("ComplaintEventActor")
+  conversations          Conversation[]   @relation("ConversationTourist")
+  sentMessages           Message[]        @relation("MessageSender")
+  notifications          Notification[]   @relation("UserNotifications")
 
   @@map("users")
 }
@@ -2283,4 +2287,69 @@ model ComplaintMedia {
 
   @@index([complaintId, sortOrder])
   @@map("complaint_media")
+}
+
+// ---------------------------------------------------------------------------
+// Communication and engagement (WP-24, data-model.md section 8).
+// One conversation per subject and (tourist, provider) pair; text-only
+// messages (<= 2000 chars); in-app notifications.
+// ---------------------------------------------------------------------------
+
+enum ConversationSubjectType {
+  BOOKING
+  REQUEST
+  COMPLAINT
+  CLAIM
+}
+
+model Conversation {
+  id          String                  @id @default(uuid()) @db.Uuid
+  subjectType ConversationSubjectType @map("subject_type")
+  subjectId   String                  @map("subject_id")
+  touristId   String                  @map("tourist_id") @db.Uuid
+  providerId  String?                 @map("provider_id") @db.Uuid
+  createdAt   DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tourist  User      @relation("ConversationTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  provider Provider? @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  messages Message[]
+
+  @@index([touristId, updatedAt])
+  @@index([providerId, updatedAt])
+  @@index([subjectType, subjectId])
+  @@map("conversations")
+}
+
+model Message {
+  id             String    @id @default(uuid()) @db.Uuid
+  conversationId String    @map("conversation_id") @db.Uuid
+  senderId       String    @map("sender_id") @db.Uuid
+  body           String
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  readAt         DateTime? @map("read_at") @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([conversationId, createdAt])
+  @@index([conversationId, readAt])
+  @@map("messages")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  kind      String
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@map("notifications")
 }
