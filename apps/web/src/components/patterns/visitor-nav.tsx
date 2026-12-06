@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
+import { useUnreadCount } from '@/lib/messaging';
 
 export const VISITOR_NAV: Array<{
   href: string;
@@ -84,6 +85,7 @@ export function hidesBottomBar(pathname: string): boolean {
 
 export function BottomBar() {
   const pathname = usePathname();
+  const unreadCount = useUnreadCount();
   if (hidesBottomBar(pathname)) return null;
 
   return (
@@ -94,6 +96,7 @@ export function BottomBar() {
       <ul className="mx-auto grid h-[var(--bottombar-h)] max-w-xl grid-cols-5">
         {VISITOR_NAV.map((item) => {
           const active = item.match(pathname);
+          const showBadge = item.href === '/inbox' && unreadCount > 0;
           return (
             <li key={item.href}>
               <Link
@@ -106,11 +109,19 @@ export function BottomBar() {
               >
                 <span
                   className={cn(
-                    'grid h-8 w-14 place-items-center rounded-full transition-all duration-300',
+                    'relative grid h-8 w-14 place-items-center rounded-full transition-all duration-300',
                     active && 'bg-primary-soft text-primary scale-105 shadow-sm',
                   )}
                 >
                   <item.icon aria-hidden className="size-5" strokeWidth={active ? 2.2 : 1.75} />
+                  {showBadge ? (
+                    <span
+                      aria-label={`${unreadCount} unread`}
+                      className="absolute right-2 top-0.5 min-w-4 rounded-full bg-action-bg px-1 text-center text-[10px] font-bold leading-4 text-action-fg tabular"
+                    >
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="text-[11px] leading-tight">{item.label}</span>
               </Link>

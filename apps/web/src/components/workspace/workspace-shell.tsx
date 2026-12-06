@@ -31,6 +31,7 @@ import {
   type LucideIcon,
 } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
+import { useUnreadCount } from '@/lib/messaging';
 import { Sheet } from '@/components/ui/sheet';
 import { Logo } from '@/components/patterns/logo';
 import { AccountMenuButton } from '@/components/patterns/workspace-switcher';
@@ -83,7 +84,7 @@ export const WORKSPACE_NAV: Record<StaffWorkspace, NavItem[]> = {
       serviceTypes: ['RIDE'],
     },
     { href: '/provider/lost-found', label: 'Lost & found', icon: PackageSearch },
-    { href: '/provider/inbox', label: 'Inbox', icon: Inbox, soon: true },
+    { href: '/provider/inbox', label: 'Inbox', icon: Inbox },
     { href: '/provider/earnings', label: 'Earnings', icon: Wallet, soon: true },
     { href: '/provider/reviews', label: 'Reviews', icon: Star, soon: true },
   ],
@@ -130,6 +131,7 @@ export function WorkspaceShell({
 }) {
   const pathname = usePathname();
   const { user } = useSession();
+  const unreadCount = useUnreadCount();
   const [moreOpen, setMoreOpen] = useState(false);
 
   const ownedServiceTypes = new Set<ListingType>(
@@ -192,7 +194,17 @@ export function WorkspaceShell({
                     )}
                   >
                     <item.icon aria-hidden className="size-5" />
-                    {item.label}
+                    <span>{item.label}</span>
+                    {workspace === 'provider' &&
+                    item.href === '/provider/inbox' &&
+                    unreadCount > 0 ? (
+                      <span
+                        aria-label={`${unreadCount} unread`}
+                        className="ml-auto rounded-full bg-action-bg px-2 py-0.5 text-caption font-semibold text-action-fg tabular"
+                      >
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                      </span>
+                    ) : null}
                   </Link>
                 </li>
               );
@@ -330,7 +342,15 @@ export function WorkspaceShell({
                 className="flex min-h-12 items-center gap-3 rounded-sm px-2 text-label hover:bg-surface-alt"
               >
                 <item.icon aria-hidden className="size-5 text-muted" />
-                {item.label}
+                <span>{item.label}</span>
+                {workspace === 'provider' && item.href === '/provider/inbox' && unreadCount > 0 ? (
+                  <span
+                    aria-label={`${unreadCount} unread`}
+                    className="ml-auto rounded-full bg-action-bg px-2 py-0.5 text-caption font-semibold text-action-fg tabular"
+                  >
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                ) : null}
               </Link>
             </li>
           ))}

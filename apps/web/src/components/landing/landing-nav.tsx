@@ -10,6 +10,7 @@ import { useLanguage } from '@/components/patterns/language';
 import { LogoMark } from '@/components/patterns/logo';
 import { VISITOR_NAV, hidesBottomBar } from '@/components/patterns/visitor-nav';
 import { useHubNavigation } from '@/components/patterns/hub-navigation';
+import { useUnreadCount } from '@/lib/messaging';
 
 interface LandingNavProps {
   lang?: 'en' | 'bn';
@@ -22,6 +23,7 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
   const setLang = propOnLangChange ?? setContextLang;
 
   const pathname = usePathname();
+  const unreadCount = useUnreadCount();
   const hubNavigation = useHubNavigation();
   const isHub = pathname.startsWith('/d/');
   const isHome = pathname === '/';
@@ -61,6 +63,7 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
         <nav className="dl-nav-links" aria-label="Main">
           {VISITOR_NAV.map((item) => {
             const active = item.match(pathname);
+            const showBadge = item.href === '/inbox' && unreadCount > 0;
             return (
               <Link
                 key={item.href}
@@ -68,7 +71,17 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
                 aria-current={active ? 'page' : undefined}
                 className={active ? 'active' : ''}
               >
-                {lang === 'bn' ? item.labelBn : item.label}
+                <span className="inline-flex items-center gap-1.5">
+                  <span>{lang === 'bn' ? item.labelBn : item.label}</span>
+                  {showBadge ? (
+                    <span
+                      aria-label={`${unreadCount} unread`}
+                      className="rounded-full bg-action-bg px-1.5 py-0.5 text-[10px] font-bold leading-none text-action-fg tabular"
+                    >
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  ) : null}
+                </span>
               </Link>
             );
           })}
