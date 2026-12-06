@@ -145,3 +145,20 @@ public use:
 
 These are prototype safeguards, not approval for public launch. Before production, also review
 data-source licences, quotas, reliability and abuse controls.
+
+## 11. Virtual guide chatbot (`/guide`)
+
+- **Server-only API key:** `GEMINI_API_KEY` is read exclusively by the NestJS API and passed to the
+  Google AI Studio Gemini Developer API via the `x-goog-api-key` header (never in URL query
+  strings, never sent to the browser, and never logged).
+- **Data minimisation:** No user identity, contact details, booking references, or payment data are
+  injected into Gemini prompts. The chat UI reminds visitors not to share personal contact or
+  payment details.
+- **Abuse & quota controls:** `POST /virtual-guide/chat` enforces a per-IP sliding-window rate
+  limit (`VIRTUAL_GUIDE_RATE_LIMIT_PER_MIN`, default 12/min, `429 RATE_LIMITED`) and a daily
+  server-wide AI call budget (`VIRTUAL_GUIDE_DAILY_AI_BUDGET`, default 250/day) before falling back
+  to the offline Coastline catalog responder. Under `NODE_ENV=test`, external Gemini calls are
+  disabled.
+- **Server-verified links & safe rendering:** Suggested Coastline links (`/d/...`, `/l/...`,
+  `/planner`, `/help/emergency`) are matched server-side against active database rows, and replies
+  are rendered as plain text (no `dangerouslySetInnerHTML`).

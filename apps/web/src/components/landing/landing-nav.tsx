@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { CalendarDays, Search } from '@/components/ui/icons';
 import { AccountMenuButton } from '@/components/patterns/workspace-switcher';
 import { HelpTopButton } from '@/components/patterns/help-drawer';
+import { VirtualGuideTopButton } from '@/components/guide/virtual-guide-drawer';
 import { useLanguage } from '@/components/patterns/language';
 import { LogoMark } from '@/components/patterns/logo';
 import { VISITOR_NAV, hidesBottomBar } from '@/components/patterns/visitor-nav';
@@ -125,6 +126,7 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
           </Link>
         ) : null}
 
+        <VirtualGuideTopButton compactOnMobile className="dl-help-btn" />
         <HelpTopButton compactOnMobile className="dl-help-btn" />
 
         <div className="dl-lang flex" role="group" aria-label="Language">

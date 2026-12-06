@@ -39,6 +39,7 @@ export const ErrorCode = {
   UNPROCESSABLE_ENTITY: 'UNPROCESSABLE_ENTITY',
   /** HTTP 422: the payment provider declined or failed the charge; nothing was booked. */
   PAYMENT_FAILED: 'PAYMENT_FAILED',
+  RATE_LIMITED: 'RATE_LIMITED',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 
@@ -1035,3 +1036,5 @@ export * from './checkout';
 export * from './complaints';
 
 export * from './messaging';
+
+export * from './virtual-guide';

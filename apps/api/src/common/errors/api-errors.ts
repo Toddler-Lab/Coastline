@@ -47,6 +47,10 @@ export function conflict(message: string, details?: unknown): HttpException {
   return new ConflictException({ code: ErrorCode.CONFLICT, message, details });
 }
 
+export function rateLimited(message = 'Too many requests. Try again shortly.'): HttpException {
+  return new HttpException({ code: ErrorCode.RATE_LIMITED, message }, HttpStatus.TOO_MANY_REQUESTS);
+}
+
 const STATUS_CODES: Record<number, ErrorCode> = {
   [HttpStatus.BAD_REQUEST]: ErrorCode.VALIDATION_ERROR,
   [HttpStatus.UNAUTHORIZED]: ErrorCode.UNAUTHENTICATED,
@@ -54,6 +58,7 @@ const STATUS_CODES: Record<number, ErrorCode> = {
   [HttpStatus.NOT_FOUND]: ErrorCode.NOT_FOUND,
   [HttpStatus.CONFLICT]: ErrorCode.CONFLICT,
   [HttpStatus.UNPROCESSABLE_ENTITY]: ErrorCode.UNPROCESSABLE_ENTITY,
+  [HttpStatus.TOO_MANY_REQUESTS]: ErrorCode.RATE_LIMITED,
   [HttpStatus.INTERNAL_SERVER_ERROR]: ErrorCode.INTERNAL_ERROR,
 };
 

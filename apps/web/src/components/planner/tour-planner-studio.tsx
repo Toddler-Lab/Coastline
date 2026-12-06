@@ -418,15 +418,24 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
             </div>
           </div>
 
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={!origin || !destination || !routeData}
-            onClick={() => setShareOpen(true)}
-          >
-            <Car className="mr-1.5 size-4" aria-hidden />
-            {lang === 'bn' ? 'হায়ার করা গাড়িতে শেয়ার করুন' : 'Share with Hired Ride'}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/guide"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface-alt px-3.5 text-xs font-semibold text-fg transition hover:border-primary/40 hover:text-primary"
+            >
+              <Sparkles className="size-3.5 text-primary" aria-hidden />
+              {lang === 'bn' ? 'ভার্চুয়াল গাইড' : 'Ask Virtual Guide'}
+            </Link>
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={!origin || !destination || !routeData}
+              onClick={() => setShareOpen(true)}
+            >
+              <Car className="mr-1.5 size-4" aria-hidden />
+              {lang === 'bn' ? 'হায়ার করা গাড়িতে শেয়ার করুন' : 'Share with Hired Ride'}
+            </Button>
+          </div>
         </div>
       </header>
 
