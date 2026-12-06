@@ -17,14 +17,19 @@ import {
   LISTING_TYPES,
   PAYMENT_METHODS,
   PAYMENT_STATUSES,
+  PAYOUT_STATUSES,
   type AdminPaymentsQuery,
   type AdminRefundPaymentRequest,
   type CommissionRuleQuery,
   type CreateCommissionRuleRequest,
+  type CreatePayoutRequest,
   type LedgerQuery,
   type ListingType,
+  type MarkPayoutPaidRequest,
   type PaymentMethod,
   type PaymentStatus,
+  type PayoutStatus,
+  type PayoutsQuery,
 } from '@coastline/api-contracts';
 
 export class CreateCommissionRuleDto implements CreateCommissionRuleRequest {
@@ -140,4 +145,42 @@ export class FinanceDateRangeQueryDto {
   @IsOptional()
   @IsDateString({ strict: true })
   to?: string;
+}
+
+export class CreatePayoutDto implements CreatePayoutRequest {
+  @IsUUID()
+  providerId!: string;
+
+  @IsDateString({ strict: true })
+  periodStart!: string;
+
+  @IsDateString({ strict: true })
+  periodEnd!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(3)
+  currency?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  methodLabel?: string;
+}
+
+export class MarkPayoutPaidDto implements MarkPayoutPaidRequest {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  reference!: string;
+}
+
+export class PayoutsQueryDto implements PayoutsQuery {
+  @IsOptional()
+  @IsUUID()
+  providerId?: string;
+
+  @IsOptional()
+  @IsIn(PAYOUT_STATUSES)
+  status?: PayoutStatus;
 }

@@ -6,6 +6,8 @@ import type {
   AdminPaymentDto,
   AdminPaymentsPageDto,
   FinanceSummaryDto,
+  LedgerBalanceDto,
+  PayoutDto,
 } from '@coastline/api-contracts';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import {
@@ -25,6 +27,7 @@ const describeDb = testDbReady() ? describe : describe.skip;
 const API = '/api/v1';
 const TIMEOUT = 30_000;
 const PROVIDER = '74000000-0000-4000-8000-000000000001';
+const PROVIDER_B = '74000000-0000-4000-8000-000000000002';
 
 describeDb('admin finance: payments, refunds, summary, csv (WP-19)', () => {
   let app: INestApplication;
@@ -153,6 +156,167 @@ describeDb('admin finance: payments, refunds, summary, csv (WP-19)', () => {
       expect(lines[0]).toContain('payment_provider');
       expect(csvRes.text).toContain('SANDBOX');
       expect(csvRes.text).toContain("'=EvilProvider");
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'drafts, approves, marks paid, posts balanced ledger, and blocks immutability violations',
+    async () => {
+      const startsAt = dhakaHourToUtc(dhakaDateKey(new Date(Date.now() + 86_400_000)), 10);
+      await bookThroughCheckout(
+        app,
+        TEST_USERS.tourist,
+        'sunbed',
+        { items: [{ sunbedId: TEST_BEDS.kol001, startsAt: startsAt.toISOString(), hours: 2 }] },
+        { method: 'BKASH' },
+      ).expect(201);
+
+      const periodStart = new Date(Date.now() - 3600_000).toISOString();
+      const periodEnd = new Date(Date.now() + 3600_000).toISOString();
+
+      const draft = (
+        await asAdmin('post', '/admin/payouts')
+          .set('Idempotency-Key', 'payout-draft-1')
+          .send({ providerId: PROVIDER, periodStart, periodEnd })
+          .expect(201)
+      ).body.data as PayoutDto;
+      expect(draft.status).toBe('DRAFT');
+      expect(draft.itemCount).toBe(1);
+      expect(draft.amountMinor).toBeGreaterThan(0);
+
+      // Cannot mark paid before approval
+      await asAdmin('post', `/admin/payouts/${draft.id}/mark-paid`)
+        .send({ reference: 'TXN-EARLY' })
+        .expect(409);
+
+      const approved = (
+        await asAdmin('post', `/admin/payouts/${draft.id}/approve`).expect(201)
+      ).body.data as PayoutDto;
+      expect(approved.status).toBe('APPROVED');
+
+      const paid = (
+        await asAdmin('post', `/admin/payouts/${draft.id}/mark-paid`)
+          .send({ reference: 'BKASH-PO-001' })
+          .expect(201)
+      ).body.data as PayoutDto;
+      expect(paid.status).toBe('PAID');
+      expect(paid.reference).toBe('BKASH-PO-001');
+      expect(paid.paidAt).toBeTruthy();
+
+      // Paid payout is immutable
+      await asAdmin('post', `/admin/payouts/${draft.id}/approve`).expect(409);
+      await asAdmin('post', `/admin/payouts/${draft.id}/mark-paid`)
+        .send({ reference: 'BKASH-PO-002' })
+        .expect(409);
+
+      // Ledger: PROVIDER_PAYABLE for PROVIDER is 0, PAYOUTS_CLEARING equals -amountMinor
+      const balances = (await asAdmin('get', '/admin/ledger/balances').expect(200)).body
+        .data as LedgerBalanceDto[];
+      const payable = balances.find(
+        (b) => b.account === 'PROVIDER_PAYABLE' && b.provider?.id === PROVIDER,
+      );
+      expect(payable?.balanceMinor ?? 0).toBe(0);
+      const clearing = balances.find((b) => b.account === 'PAYOUTS_CLEARING');
+      expect(clearing?.balanceMinor).toBe(-paid.amountMinor);
+
+      const list = (await asAdmin('get', '/admin/payouts').expect(200)).body.data as PayoutDto[];
+      expect(list).toHaveLength(1);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'nets pay-at-venue commissions, isolates multi-provider allocations, and guards concurrent drafts',
+    async () => {
+      await prisma.provider.create({
+        data: {
+          id: PROVIDER_B,
+          publicId: 'PRV-PAY19B',
+          name: 'Second Provider',
+          destinationId: TEST_DESTINATION,
+        },
+      });
+      await prisma.beachPoint.update({
+        where: { id: TEST_POINTS.sugandha },
+        data: { providerId: PROVIDER_B },
+      });
+
+      const startsAt = dhakaHourToUtc(dhakaDateKey(new Date(Date.now() + 86_400_000)), 11);
+      // Multi-provider sunbed order (kol001 -> PROVIDER, sug001 -> PROVIDER_B)
+      const orderRes = await bookThroughCheckout(
+        app,
+        TEST_USERS.tourist,
+        'sunbed',
+        {
+          items: [
+            { sunbedId: TEST_BEDS.kol001, startsAt: startsAt.toISOString(), hours: 1 },
+            { sunbedId: TEST_BEDS.sug001, startsAt: startsAt.toISOString(), hours: 1 },
+          ],
+        },
+        { method: 'CARD' },
+      ).expect(201);
+
+      const orderId = orderRes.body.data.id as string;
+      // Add a PAY_AT_VENUE charge for PROVIDER with 5000 commission owed (50000 gross, 10% = 5000)
+      const pavPayment = await prisma.payment.create({
+        data: {
+          orderId,
+          type: 'CHARGE',
+          provider: 'SANDBOX',
+          method: 'PAY_AT_VENUE',
+          status: 'SUCCEEDED',
+          amountMinor: 50_000,
+          commissionMinor: 5_000,
+          providerNetMinor: 45_000,
+          currency: 'BDT',
+          externalRef: 'pav-test-1',
+        },
+      });
+      const pavAlloc = await prisma.paymentAllocation.create({
+        data: {
+          paymentId: pavPayment.id,
+          providerId: PROVIDER,
+          listingType: 'SUNBED',
+          rateBps: 1000,
+          grossMinor: 50_000,
+          commissionMinor: 5_000,
+          providerNetMinor: 45_000,
+          currency: 'BDT',
+        },
+      });
+      expect(pavAlloc.id).toBeTruthy();
+
+      const periodStart = new Date(Date.now() - 3600_000).toISOString();
+      const periodEnd = new Date(Date.now() + 3600_000).toISOString();
+
+      // Concurrent drafts for PROVIDER: exactly one 201 and one 409
+      const [r1, r2] = await Promise.all([
+        asAdmin('post', '/admin/payouts')
+          .set('Idempotency-Key', 'concurrent-1')
+          .send({ providerId: PROVIDER, periodStart, periodEnd }),
+        asAdmin('post', '/admin/payouts')
+          .set('Idempotency-Key', 'concurrent-2')
+          .send({ providerId: PROVIDER, periodStart, periodEnd }),
+      ]);
+      const statuses = [r1.status, r2.status].sort();
+      expect(statuses).toEqual([201, 409]);
+
+      const payoutA = (r1.status === 201 ? r1.body.data : r2.body.data) as PayoutDto;
+      const onlineAllocA = await prisma.paymentAllocation.findFirstOrThrow({
+        where: { providerId: PROVIDER, payment: { method: 'CARD' } },
+      });
+      // Netted = online providerNetMinor - PAY_AT_VENUE commissionMinor (5000)
+      expect(payoutA.amountMinor).toBe(onlineAllocA.providerNetMinor - 5_000);
+
+      // PROVIDER_B can still draft its own share of the multi-provider CARD payment
+      const payoutB = (
+        await asAdmin('post', '/admin/payouts')
+          .set('Idempotency-Key', 'prov-b-1')
+          .send({ providerId: PROVIDER_B, periodStart, periodEnd })
+          .expect(201)
+      ).body.data as PayoutDto;
+      expect(payoutB.itemCount).toBe(1);
     },
     TIMEOUT,
   );

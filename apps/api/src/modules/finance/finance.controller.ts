@@ -8,6 +8,7 @@ import type {
   FinanceSummaryDto,
   LedgerBalanceDto,
   LedgerPageDto,
+  PayoutDto,
 } from '@coastline/api-contracts';
 import type { Actor } from '../../common/auth/actor';
 import { Roles } from '../../common/auth/auth.decorators';
@@ -18,8 +19,11 @@ import {
   AdminRefundPaymentDto,
   CommissionRuleQueryDto,
   CreateCommissionRuleDto,
+  CreatePayoutDto,
   FinanceDateRangeQueryDto,
   LedgerQueryDto,
+  MarkPayoutPaidDto,
+  PayoutsQueryDto,
 } from './dto/finance.dto';
 import { FinanceService } from './finance.service';
 
@@ -84,5 +88,39 @@ export class AdminFinanceController {
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="coastline-finance-report.csv"');
     res.send(csv);
+  }
+
+  @Get('payouts')
+  async listPayouts(@Query() query: PayoutsQueryDto): Promise<{ data: PayoutDto[] }> {
+    return { data: await this.finance.listPayouts(query) };
+  }
+
+  @Post('payouts')
+  @Idempotent()
+  async createPayout(
+    @CurrentActor() actor: Actor,
+    @Body() dto: CreatePayoutDto,
+    @Headers('x-request-id') requestId?: string,
+  ): Promise<{ data: PayoutDto }> {
+    return { data: await this.finance.createPayoutDraft(actor, dto, requestId) };
+  }
+
+  @Post('payouts/:id/approve')
+  async approvePayout(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Headers('x-request-id') requestId?: string,
+  ): Promise<{ data: PayoutDto }> {
+    return { data: await this.finance.approvePayout(actor, id, requestId) };
+  }
+
+  @Post('payouts/:id/mark-paid')
+  async markPayoutPaid(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Body() dto: MarkPayoutPaidDto,
+    @Headers('x-request-id') requestId?: string,
+  ): Promise<{ data: PayoutDto }> {
+    return { data: await this.finance.markPayoutPaid(actor, id, dto, requestId) };
   }
 }
