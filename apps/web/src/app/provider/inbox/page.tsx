@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
-import { ComingSoon } from '@/components/workspace/staff-page-shell';
+import { InboxView } from '@/components/patterns/inbox-view';
+import { StaffPage } from '@/components/workspace/staff-page-shell';
 
 export const metadata: Metadata = { title: 'Inbox' };
 
 export default function Page() {
   return (
-    <ComingSoon
+    <StaffPage
       title="Inbox"
-      body="Conversations with guests about their bookings."
-      workPackage="WP-24"
-    />
+      description="Conversations with guests and live workspace notifications."
+    >
+      <InboxView workspace="provider" />
+    </StaffPage>
   );
 }
