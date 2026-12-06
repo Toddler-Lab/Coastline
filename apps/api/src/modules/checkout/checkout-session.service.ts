@@ -20,12 +20,15 @@ import { CreateReservationDto } from '../dining/reservations/dto/create-reservat
 import { ReservationsService } from '../dining/reservations/reservations.service';
 import { CreateHotelOrderDto } from '../hotels/dto/create-hotel-order.dto';
 import { HotelsService } from '../hotels/hotels.service';
+import { CreateOfferingBookingDto } from '../offerings/dto/create-offering-booking.dto';
+import { OfferingsService } from '../offerings/offerings.service';
 import { paymentMethodOptions } from '../payments/payment-methods';
 import { PaymentsService } from '../payments/payments.service';
 import {
   type CheckoutEngine,
   FoodOrderCheckoutEngine,
   type HeldBooking,
+  OfferingCheckoutEngine,
   OrderCheckoutEngine,
   ReservationCheckoutEngine,
 } from './checkout-engines';
@@ -36,7 +39,8 @@ type Tx = Prisma.TransactionClient;
 /**
  * Shared checkout (docs/workflows.md 3 and 6.1.1): hold, pay on the gateway,
  * confirm exactly once, or expire and release. Sunbeds, stays, tables (their
- * deposit) and food orders use it; each engine owns its rows and inventory.
+ * deposit), food orders and offering bookings use it; each engine owns its
+ * rows and inventory.
  */
 @Injectable()
 export class CheckoutSessionService {
@@ -45,6 +49,7 @@ export class CheckoutSessionService {
     new OrderCheckoutEngine(),
     new ReservationCheckoutEngine(),
     new FoodOrderCheckoutEngine(),
+    new OfferingCheckoutEngine(),
   ];
 
   constructor(
@@ -54,6 +59,7 @@ export class CheckoutSessionService {
     private readonly hotels: HotelsService,
     private readonly reservations: ReservationsService,
     private readonly food: FoodOrdersService,
+    private readonly offerings: OfferingsService,
     private readonly payments: PaymentsService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
@@ -115,6 +121,16 @@ export class CheckoutSessionService {
           await this.food.createFoodOrder(
             actor,
             await this.quotes.parse(CreateFoodOrderDto, raw),
+            hold,
+            requestId,
+          )
+        ).publicRef;
+        break;
+      case 'activity':
+        ref = (
+          await this.offerings.createBooking(
+            actor.id,
+            await this.quotes.parse(CreateOfferingBookingDto, raw),
             hold,
             requestId,
           )
@@ -196,9 +212,11 @@ export class CheckoutSessionService {
         order: { select: { publicRef: true, touristId: true } },
         reservation: { select: { publicRef: true, touristId: true } },
         foodOrder: { select: { publicRef: true, touristId: true } },
+        offeringBooking: { select: { publicRef: true, touristId: true } },
       },
     });
-    const parent = payment?.order ?? payment?.reservation ?? payment?.foodOrder;
+    const parent =
+      payment?.order ?? payment?.reservation ?? payment?.foodOrder ?? payment?.offeringBooking;
     if (!payment || !parent || parent.touristId !== actor.id) {
       throw notFound('Payment not found.');
     }
@@ -261,17 +279,7 @@ export class CheckoutSessionService {
     if (holdLost) {
       throw conflict('Your hold ended before the payment was approved. Nothing was charged.');
     }
-    const result = await this.get(actor, ref);
-    if (result.status === 'CONFIRMED') {
-      await this.notifications.notify({
-        userId: actor.id,
-        kind: 'BOOKING_CONFIRMED',
-        title: `Booking confirmed (${ref})`,
-        body: 'Your table reservation is confirmed and ready in Trips.',
-        link: `/trips/${encodeURIComponent(ref)}`,
-      });
-    }
-    return result;
+    return this.get(actor, ref);
   }
 
   /**

@@ -5,6 +5,7 @@ import { Flag, MapPin, Navigation } from '@/components/ui/icons';
 import type {
   BeachPointSummary,
   FoodOrderDto,
+  OfferingBookingDto,
   OrderDto,
   PaymentDto,
   PhotoJobDto,
@@ -17,6 +18,7 @@ import { getViewer } from '@/lib/session';
 import { apiErrorMessage, isNotFound } from '@/lib/places-server';
 import {
   foodOrderToTrip,
+  offeringBookingToTrip,
   orderToTrip,
   photoJobToTrip,
   reservationToTrip,
@@ -26,6 +28,7 @@ import {
 import { foodOrderTimeline } from '@/lib/dining/delivery';
 import { paymentTypeLabel } from '@/lib/booking';
 import {
+  activityListingId,
   hotelListingId,
   listingHref,
   spotHref,
@@ -53,7 +56,8 @@ type Loaded =
   | { kind: 'order'; order: OrderDto; trip: TripItem; place?: BeachPointSummary }
   | { kind: 'reservation'; reservation: ReservationDto; trip: TripItem }
   | { kind: 'food'; food: FoodOrderDto; trip: TripItem }
-  | { kind: 'photo'; job: PhotoJobDto; trip: TripItem };
+  | { kind: 'photo'; job: PhotoJobDto; trip: TripItem }
+  | { kind: 'activity'; booking: OfferingBookingDto; trip: TripItem };
 
 async function load(ref: string): Promise<Loaded | { error: string } | null> {
   const kind = tripRefKind(ref);
@@ -85,7 +89,8 @@ async function load(ref: string): Promise<Loaded | { error: string } | null> {
       return { kind, job, trip: photoJobToTrip(job) };
     }
     if (kind === 'activity') {
-      return null;
+      const booking = await serverApi<OfferingBookingDto>(`/bookings/${path}`, viewer.userId);
+      return { kind, booking, trip: offeringBookingToTrip(booking) };
     }
     const food = await serverApi<FoodOrderDto>(`/dining/food-orders/${path}`, viewer.userId);
     return { kind, food, trip: foodOrderToTrip(food) };
@@ -200,6 +205,35 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
           label="Cancel booking"
           result={`${hotel ? 'The room' : 'Your beds'} will be released and ${formatMoney(order.totalMinor, order.currency)} refunded to the original payment.`}
           deadline={`Free cancellation until ${CANCEL_CUTOFF_MINUTES} minutes before the start.`}
+        />
+      );
+    }
+  } else if (data.kind === 'activity') {
+    const { booking } = data;
+    ticket = booking.ticket;
+    payments = booking.payments;
+    rows = [
+      { label: 'Activity', value: booking.listingTitle },
+      { label: 'Operator', value: booking.providerName },
+      { label: 'Schedule', value: trip.timeLabel },
+      ...booking.lines.map((line) => ({
+        label: `${line.quantity} × ${line.nameSnapshot}`,
+        value: formatMoney(line.lineTotalMinor, booking.currency),
+      })),
+      ...(booking.checkedInAt
+        ? [{ label: 'Checked in', value: formatDateTime(booking.checkedInAt) }]
+        : []),
+    ];
+    placeHref = listingHref(activityListingId(booking.listingSlug));
+    const startsAtMs = booking.lines[0]?.startsAt ? Date.parse(booking.lines[0].startsAt) : null;
+    if (booking.status === 'CONFIRMED' && (startsAtMs === null || startsAtMs > Date.now())) {
+      const policy = booking.cancellationPolicy;
+      cancel = (
+        <CancelBooking
+          path={`/bookings/${encodeURIComponent(booking.publicRef)}/cancel`}
+          label="Cancel booking"
+          result={`Your slot is released and refunded per the operator policy (${policy.freeUntilHours}h full refund, ${policy.lateRefundPercent}% inside window).`}
+          deadline={`Free cancellation until ${policy.freeUntilHours} hours before the start time.`}
         />
       );
     }

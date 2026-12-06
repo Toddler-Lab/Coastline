@@ -1,3 +1,5 @@
+import type { PaymentDto } from './index';
+
 export type ListingType =
   | 'STAY'
   | 'DINING'
@@ -169,6 +171,8 @@ export interface OfferingBookingDto {
   cancelledAt: string | null;
   cancelReason: string | null;
   createdAt: string;
+  cancellationPolicy: CancellationPolicyDto;
+  payments: PaymentDto[];
   lines: OfferingBookingLineDto[];
   ticket: { payload: string; code: string } | null;
 }
