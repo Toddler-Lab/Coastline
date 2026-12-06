@@ -3,6 +3,7 @@ import type {
   LedgerAccount,
   LedgerBalanceDto,
   ListingType,
+  PayoutStatus,
 } from '@coastline/api-contracts';
 
 /** Plain-language names for the double-entry accounts (workflows.md 6.3). */
@@ -17,7 +18,7 @@ export const ACCOUNT_HINTS: Record<LedgerAccount, string> = {
   GATEWAY_CLEARING: 'Charges minus refunds, before payouts',
   PROVIDER_PAYABLE: 'Provider share not yet paid out',
   COMMISSION_REVENUE: 'Coastline commission, net of refunds',
-  PAYOUTS_CLEARING: 'Recorded payouts (WP-19)',
+  PAYOUTS_CLEARING: 'Recorded payouts marked paid',
 };
 
 export const LISTING_TYPE_LABELS: Record<ListingType, string> = {
@@ -38,6 +39,19 @@ export const LISTING_TYPE_LABELS: Record<ListingType, string> = {
 export const SOURCE_LABELS: Record<string, string> = {
   PAYMENT_CHARGE: 'Charge',
   PAYMENT_REFUND: 'Refund',
+  PAYOUT_PAID: 'Payout',
+};
+
+export const PAYOUT_STATUS_LABELS: Record<PayoutStatus, string> = {
+  DRAFT: 'Draft',
+  APPROVED: 'Approved',
+  PAID: 'Paid',
+};
+
+export const PAYOUT_STATUS_TONES: Record<PayoutStatus, 'neutral' | 'warn' | 'success'> = {
+  DRAFT: 'neutral',
+  APPROVED: 'warn',
+  PAID: 'success',
 };
 
 /** Only the gateway account carries debit balances; the others are owed or earned. */

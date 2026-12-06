@@ -67,6 +67,7 @@ const PROPS: AdminPaymentsProps = {
     { account: 'COMMISSION_REVENUE', provider: KOL, currency: 'BDT', balanceMinor: -2400 },
   ],
   ledger: { items: [entry('e1', 'SBX-BK-20990101-AAAA-P1')], nextCursor: 'e1' },
+  payments: { items: [], nextCursor: null },
   rules: [
     {
       id: 'r1',
