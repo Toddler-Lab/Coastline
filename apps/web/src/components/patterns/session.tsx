@@ -1,8 +1,9 @@
 'use client';
 
-import { createContext, useCallback, useContext } from 'react';
+import { createContext, useCallback, useContext, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { SessionUser } from '@coastline/api-contracts';
+import { clearTickets, readTickets } from '@/lib/offline-tickets';
 import { setDemoUser } from '@/lib/api';
 
 interface SessionValue {
@@ -21,6 +22,15 @@ export function SessionProvider({
   value: SessionValue;
   children: React.ReactNode;
 }) {
+  useEffect(() => {
+    readTickets(value.userId);
+  }, [value.userId]);
+  useEffect(() => {
+    if ('serviceWorker' in navigator)
+      void navigator.serviceWorker
+        .register('/ticket-worker.js', { scope: '/', updateViaCache: 'none' })
+        .catch(() => {});
+  }, []);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
@@ -72,6 +82,7 @@ export function useSwitchAccount() {
   const router = useRouter();
   return useCallback(
     (account: SessionUser, target?: string) => {
+      clearTickets();
       setDemoUser(account.id);
       const destination = target ?? defaultLandingForRole(account.role);
       router.push(destination);

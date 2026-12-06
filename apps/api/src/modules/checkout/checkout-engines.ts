@@ -20,6 +20,7 @@ export interface HeldBooking {
   title: string;
   lines: CheckoutQuoteLineDto[];
   payments: Payment[];
+  purpose?: import('@coastline/api-contracts').PaymentPurpose;
   target: PaymentTarget;
   /** Audit entity type of the booking. */
   entityType: string;
@@ -443,5 +444,208 @@ export class OfferingCheckoutEngine implements CheckoutEngine {
       target: { bookingId: row.id },
       entityType: 'offering_booking',
     };
+  }
+}
+
+/* Photographer and custom ride jobs. Balances retain the delivered job on expiry. */
+export class PhotoJobCheckoutEngine implements CheckoutEngine {
+  readonly entityType = 'photo_job';
+  readonly paidAction = AuditActions.PHOTO_JOB_PAID;
+  readonly expiredAction = AuditActions.PHOTO_JOB_CHECKOUT_EXPIRED;
+  owns(ref: string) {
+    return ref.startsWith('PJOB-');
+  }
+  async find(db: Db, touristId: string, ref: string): Promise<HeldBooking | null> {
+    const row = await db.photoJob.findFirst({
+      where: { publicRef: ref, touristId },
+      include: { payments: byCreated, provider: true },
+    });
+    if (!row) return null;
+    const purpose =
+      row.checkoutPurpose ?? (row.status === 'PENDING_PAYMENT' ? 'DEPOSIT' : 'BALANCE');
+    const amount =
+      purpose === 'DEPOSIT'
+        ? row.depositMinor
+        : Math.max(0, (row.finalTotalMinor ?? row.estimatedTotalMinor) - row.depositMinor);
+    return {
+      id: row.id,
+      ref,
+      kind: 'photo',
+      status:
+        row.status === 'CANCELLED' || row.status === 'DISPUTED'
+          ? 'CANCELLED'
+          : row.holdExpiresAt
+            ? 'PENDING_PAYMENT'
+            : row.status === 'PENDING_PAYMENT' ||
+                (purpose === 'BALANCE' && row.status === 'DELIVERED')
+              ? 'EXPIRED'
+              : 'CONFIRMED',
+      holdExpiresAt: row.holdExpiresAt,
+      amountMinor: amount,
+      currency: row.currency.trim(),
+      title: `Photography with ${row.provider.name}`,
+      lines: [
+        {
+          label: purpose === 'DEPOSIT' ? 'Photography deposit' : 'Photography balance',
+          detail: '',
+          amountMinor: amount,
+        },
+      ],
+      payments: row.payments,
+      purpose,
+      target: { photoJobId: row.id },
+      entityType: this.entityType,
+    };
+  }
+  async lock(tx: Tx, touristId: string, ref: string) {
+    await tx.$queryRaw`SELECT id FROM photo_jobs WHERE public_ref = ${ref} AND tourist_id = ${touristId}::uuid FOR UPDATE`;
+    return this.find(tx, touristId, ref);
+  }
+  async confirm(tx: Tx, held: HeldBooking, now: Date) {
+    const row = await tx.photoJob.findUniqueOrThrow({
+      where: { id: held.id },
+      include: { photographer: true },
+    });
+    const moved = await tx.photoJob.updateMany({
+      where: { id: held.id, holdExpiresAt: { gt: now } },
+      data: {
+        holdExpiresAt: null,
+        status:
+          held.purpose === 'DEPOSIT'
+            ? row.photographer.bookingMode === 'REQUEST_ONLY' && !row.bidId
+              ? 'AWAITING_APPROVAL'
+              : 'SCHEDULED'
+            : 'SETTLED',
+        ...(held.purpose === 'BALANCE' ? { settledAt: now } : {}),
+      },
+    });
+    return moved.count === 1;
+  }
+  async dueHolds(db: Db, now: Date, batch: number) {
+    return (
+      await db.photoJob.findMany({
+        where: { holdExpiresAt: { lte: now } },
+        take: batch,
+        orderBy: { holdExpiresAt: 'asc' },
+        select: { id: true, publicRef: true },
+      })
+    ).map((r) => ({ id: r.id, ref: r.publicRef }));
+  }
+  async expire(tx: Tx, id: string, now: Date) {
+    // Same row lock order as pay/approve: booking first, payment second.
+    await tx.$queryRaw`SELECT id FROM photo_jobs WHERE id = ${id}::uuid FOR UPDATE`;
+    const row = await tx.photoJob.findUniqueOrThrow({ where: { id } });
+    const moved = await tx.photoJob.updateMany({
+      where: { id, holdExpiresAt: { lte: now } },
+      data: {
+        holdExpiresAt: null,
+        ...(row.checkoutPurpose === 'DEPOSIT' ? { status: 'CANCELLED' } : {}),
+      },
+    });
+    if (moved.count !== 1) return false;
+    await tx.payment.updateMany({
+      where: { photoJobId: id, status: 'PENDING', type: 'CHARGE' },
+      data: { status: 'FAILED' },
+    });
+    return true;
+  }
+}
+
+export class RideJobCheckoutEngine implements CheckoutEngine {
+  readonly entityType = 'ride_job';
+  readonly paidAction = AuditActions.RIDE_JOB_PAID;
+  readonly expiredAction = AuditActions.RIDE_JOB_CHECKOUT_EXPIRED;
+  owns(ref: string) {
+    return ref.startsWith('RIDE-');
+  }
+  async find(db: Db, touristId: string, ref: string): Promise<HeldBooking | null> {
+    const row = await db.rideJob.findFirst({
+      where: { publicRef: ref, touristId },
+      include: { payments: byCreated },
+    });
+    if (!row) return null;
+    const purpose =
+      row.checkoutPurpose ?? (row.status === 'PENDING_DEPOSIT' ? 'DEPOSIT' : 'BALANCE');
+    const amount = purpose === 'DEPOSIT' ? row.depositMinor : (row.balanceMinor ?? 0);
+    return {
+      id: row.id,
+      ref,
+      kind: 'ride',
+      status:
+        row.status === 'CANCELLED' || row.status === 'DISPUTED'
+          ? 'CANCELLED'
+          : row.holdExpiresAt
+            ? 'PENDING_PAYMENT'
+            : row.status === 'PENDING_DEPOSIT' ||
+                (purpose === 'BALANCE' && row.status === 'COMPLETED')
+              ? 'EXPIRED'
+              : 'CONFIRMED',
+      holdExpiresAt: row.holdExpiresAt,
+      amountMinor: amount,
+      currency: row.currency.trim(),
+      title: row.vehicleLabel,
+      lines: [
+        {
+          label: purpose === 'DEPOSIT' ? 'Ride deposit' : 'Ride balance',
+          detail: '',
+          amountMinor: amount,
+        },
+      ],
+      payments: row.payments,
+      purpose,
+      target: { rideJobId: row.id },
+      entityType: this.entityType,
+    };
+  }
+  async lock(tx: Tx, touristId: string, ref: string) {
+    await tx.$queryRaw`SELECT id FROM ride_jobs WHERE public_ref = ${ref} AND tourist_id = ${touristId}::uuid FOR UPDATE`;
+    return this.find(tx, touristId, ref);
+  }
+  async confirm(tx: Tx, held: HeldBooking, now: Date) {
+    const paid = held.payments.find(
+      (p) => p.type === 'CHARGE' && p.status === 'PENDING' && p.purpose === held.purpose,
+    );
+    const moved = await tx.rideJob.updateMany({
+      where: { id: held.id, holdExpiresAt: { gt: now } },
+      data: {
+        holdExpiresAt: null,
+        ...(held.purpose === 'DEPOSIT'
+          ? { status: 'CONFIRMED', depositPaidMinor: held.amountMinor, depositPaymentId: paid?.id }
+          : {
+              status: 'SETTLED',
+              balancePaidMinor: held.amountMinor,
+              balancePaymentId: paid?.id,
+              settledAt: now,
+            }),
+      },
+    });
+    return moved.count === 1;
+  }
+  async dueHolds(db: Db, now: Date, batch: number) {
+    return (
+      await db.rideJob.findMany({
+        where: { holdExpiresAt: { lte: now } },
+        take: batch,
+        orderBy: { holdExpiresAt: 'asc' },
+        select: { id: true, publicRef: true },
+      })
+    ).map((r) => ({ id: r.id, ref: r.publicRef }));
+  }
+  async expire(tx: Tx, id: string, now: Date) {
+    await tx.$queryRaw`SELECT id FROM ride_jobs WHERE id = ${id}::uuid FOR UPDATE`;
+    const row = await tx.rideJob.findUniqueOrThrow({ where: { id } });
+    const moved = await tx.rideJob.updateMany({
+      where: { id, holdExpiresAt: { lte: now } },
+      data: {
+        holdExpiresAt: null,
+        ...(row.checkoutPurpose === 'DEPOSIT' ? { status: 'CANCELLED' } : {}),
+      },
+    });
+    if (moved.count !== 1) return false;
+    await tx.payment.updateMany({
+      where: { rideJobId: id, status: 'PENDING', type: 'CHARGE' },
+      data: { status: 'FAILED' },
+    });
+    return true;
   }
 }

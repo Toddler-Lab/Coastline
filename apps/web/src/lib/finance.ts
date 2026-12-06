@@ -8,6 +8,7 @@ import type {
 
 /** Plain-language names for the double-entry accounts (workflows.md 6.3). */
 export const ACCOUNT_LABELS: Record<LedgerAccount, string> = {
+  LEGACY_CLEARING: 'Legacy payments awaiting allocation',
   GATEWAY_CLEARING: 'Held at the gateway',
   PROVIDER_PAYABLE: 'Owed to providers',
   COMMISSION_REVENUE: 'Commission earned',
@@ -15,6 +16,7 @@ export const ACCOUNT_LABELS: Record<LedgerAccount, string> = {
 };
 
 export const ACCOUNT_HINTS: Record<LedgerAccount, string> = {
+  LEGACY_CLEARING: 'Historical gross payments; commission and provider shares are unknown',
   GATEWAY_CLEARING: 'Charges minus refunds, before payouts',
   PROVIDER_PAYABLE: 'Provider share not yet paid out',
   COMMISSION_REVENUE: 'Coastline commission, net of refunds',

@@ -174,6 +174,30 @@ describeDb('photographers marketplace (WP-26 to WP-28)', () => {
     await app?.close();
   });
 
+  async function payJob(ref: string): Promise<PhotoJobDto> {
+    const server = app.getHttpServer();
+    await request(server)
+      .post(`${API}/checkout`)
+      .set(auth(TEST_USERS.tourist))
+      .send({ kind: 'photo', request: { ref } })
+      .expect(201);
+    const step = await request(server)
+      .post(`${API}/checkout/${ref}/pay`)
+      .set(auth(TEST_USERS.tourist))
+      .send({ method: 'BKASH' })
+      .expect(200);
+    await request(server)
+      .post(`${API}/payments/sandbox/${step.body.data.gateway.externalRef}/approve`)
+      .set(auth(TEST_USERS.tourist))
+      .expect(200);
+    return (
+      await request(server)
+        .get(`${API}/photo-jobs/${ref}`)
+        .set(auth(TEST_USERS.tourist))
+        .expect(200)
+    ).body.data;
+  }
+
   it('lists published photographers, filters by style, and returns package details', async () => {
     const listRes = await request(app.getHttpServer()).get(`${API}/photographers`).expect(200);
     const items = listRes.body.data as PhotographerSummaryDto[];
@@ -213,7 +237,7 @@ describeDb('photographers marketplace (WP-26 to WP-28)', () => {
         paymentMethod: 'BKASH',
       })
       .expect(201);
-    const job = bookRes.body.data as PhotoJobDto;
+    const job = await payJob((bookRes.body.data as PhotoJobDto).publicRef);
     expect(job.status).toBe('SCHEDULED');
     expect(job.depositMinor).toBe(2000);
     expect(job.payments).toHaveLength(1);
@@ -246,7 +270,8 @@ describeDb('photographers marketplace (WP-26 to WP-28)', () => {
       .set('Idempotency-Key', 'settle-rafi-1')
       .send({ selectedCount: 21, paymentMethod: 'BKASH' })
       .expect(201);
-    const settled = settleRes.body.data as PhotoJobDto;
+    const selected = settleRes.body.data as PhotoJobDto;
+    const settled = selected.status === 'SETTLED' ? selected : await payJob(selected.publicRef);
     expect(settled.status).toBe('SETTLED');
     expect(settled.finalTotalMinor).toBe(10500);
     expect(settled.payments).toHaveLength(2);
@@ -282,7 +307,7 @@ describeDb('photographers marketplace (WP-26 to WP-28)', () => {
         paymentMethod: 'NAGAD',
       })
       .expect(201);
-    const job = bookRes.body.data as PhotoJobDto;
+    const job = await payJob((bookRes.body.data as PhotoJobDto).publicRef);
 
     await request(app.getHttpServer())
       .post(`${API}/provider/jobs/${job.publicRef}/deliver`)
@@ -297,7 +322,8 @@ describeDb('photographers marketplace (WP-26 to WP-28)', () => {
       .set('Idempotency-Key', 'settle-keepers-1')
       .send({ selectedCount: 1 })
       .expect(201);
-    const settled = settleRes.body.data as PhotoJobDto;
+    const selected = settleRes.body.data as PhotoJobDto;
+    const settled = selected.status === 'SETTLED' ? selected : await payJob(selected.publicRef);
     expect(settled.finalTotalMinor).toBe(500);
     expect(settled.payments).toHaveLength(2);
     expect(settled.payments[1].type).toBe('REFUND');
@@ -316,7 +342,7 @@ describeDb('photographers marketplace (WP-26 to WP-28)', () => {
       .set('Idempotency-Key', 'book-nila-1')
       .send({ packageId: pkg.id, shootDate: day(3), timeSlot: '16:00' })
       .expect(201);
-    const job = bookRes.body.data as PhotoJobDto;
+    const job = await payJob((bookRes.body.data as PhotoJobDto).publicRef);
     expect(job.status).toBe('AWAITING_APPROVAL');
     expect(job.depositMinor).toBe(3000);
 
@@ -422,7 +448,7 @@ describeDb('photographers marketplace (WP-26 to WP-28)', () => {
       .set('Idempotency-Key', 'accept-rafi-bid-1')
       .send({ paymentMethod: 'CARD' })
       .expect(201);
-    const job = acceptRes.body.data as PhotoJobDto;
+    const job = await payJob((acceptRes.body.data as PhotoJobDto).publicRef);
     expect(job.depositMinor).toBe(1800);
     expect(job.status).toBe('SCHEDULED');
 
@@ -447,7 +473,7 @@ describeDb('photographers marketplace (WP-26 to WP-28)', () => {
       .set('Idempotency-Key', 'book-dispute-1')
       .send({ packageId: storyPkg.id, shootDate: day(2), timeSlot: '16:30' })
       .expect(201);
-    const job = bookRes.body.data as PhotoJobDto;
+    const job = await payJob((bookRes.body.data as PhotoJobDto).publicRef);
 
     await request(app.getHttpServer())
       .post(`${API}/provider/jobs/${job.publicRef}/deliver`)
@@ -468,7 +494,8 @@ describeDb('photographers marketplace (WP-26 to WP-28)', () => {
       .set(auth(TEST_USERS.admin))
       .send({ finalTotalMinor: 5000, resolution: 'Partial fee approved.' })
       .expect(201);
-    const resolved = resolveRes.body.data as PhotoJobDto;
+    expect((resolveRes.body.data as PhotoJobDto).status).toBe('DELIVERED');
+    const resolved = await payJob(resolveRes.body.data.publicRef);
     expect(resolved.status).toBe('SETTLED');
     expect(resolved.finalTotalMinor).toBe(5000);
 
@@ -479,7 +506,7 @@ describeDb('photographers marketplace (WP-26 to WP-28)', () => {
       .set('Idempotency-Key', 'book-auto-1')
       .send({ packageId: storyPkg.id, shootDate: day(3), timeSlot: '17:00' })
       .expect(201);
-    const job2 = book2.body.data as PhotoJobDto;
+    const job2 = await payJob((book2.body.data as PhotoJobDto).publicRef);
     await request(app.getHttpServer())
       .post(`${API}/provider/jobs/${job2.publicRef}/deliver`)
       .set(auth(RAFI_USER_ID))

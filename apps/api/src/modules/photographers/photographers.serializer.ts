@@ -1,3 +1,4 @@
+import { TicketService } from '../bookings/ticket.service';
 import type {
   BidCounterDto,
   BidDto,
@@ -245,6 +246,7 @@ export function serializeJobPayment(p: PhotoJobWithRelations['payments'][number]
   return {
     id: p.id,
     type: p.type,
+    purpose: p.purpose,
     provider: p.provider,
     method: p.method,
     status: p.status,
@@ -257,6 +259,12 @@ export function serializeJobPayment(p: PhotoJobWithRelations['payments'][number]
 
 export function serializePhotoJob(job: PhotoJobWithRelations): PhotoJobDto {
   return {
+    ticket: new TicketService().ticketFor(
+      job.publicRef,
+      ['PENDING_PAYMENT', 'AWAITING_APPROVAL', 'CANCELLED', 'DISPUTED'].includes(job.status)
+        ? job.status
+        : 'CONFIRMED',
+    ),
     id: job.id,
     publicRef: job.publicRef,
     status: job.status,

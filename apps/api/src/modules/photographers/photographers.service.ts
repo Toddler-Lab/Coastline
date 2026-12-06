@@ -18,7 +18,7 @@ import {
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditActions } from '../audit/audit.actions';
 import { AuditService } from '../audit/audit.service';
-import { PaymentsService, resolvePaymentMethod } from '../payments/payments.service';
+import { PaymentsService } from '../payments/payments.service';
 import { WorkspaceScopeService } from '../workspaces/workspace-scope.service';
 import { ReviewsService } from '../reviews/reviews.service';
 import type {
@@ -181,9 +181,6 @@ export class PhotographersService {
       pkg.includedCount,
     );
     const depositMinor = computeDepositMinor(estimatedTotalMinor);
-    const initialStatus =
-      profile.bookingMode === 'INSTANT_BOOK' ? 'SCHEDULED' : 'AWAITING_APPROVAL';
-    const method = resolvePaymentMethod(dto.paymentMethod);
 
     const jobId = await this.prisma.$transaction(async (tx) => {
       const publicRef = generatePublicRef('PJOB');
@@ -202,20 +199,12 @@ export class PhotographersService {
           extraUnitPriceMinor: pkg.extraUnitPriceMinor,
           depositMinor,
           estimatedTotalMinor,
-          status: initialStatus,
+          status: 'PENDING_PAYMENT',
+          checkoutPurpose: 'DEPOSIT',
+          holdExpiresAt: new Date(Date.now() + 10 * 60_000),
           currency: pkg.currency,
         },
       });
-
-      if (depositMinor > 0) {
-        await this.payments.charge(tx, {
-          target: { photoJobId: created.id },
-          amountMinor: depositMinor,
-          currency: pkg.currency,
-          method,
-          reference: `${publicRef}-DEP`,
-        });
-      }
 
       await this.audit.record(
         {
@@ -431,7 +420,6 @@ export class PhotographersService {
 
   async acceptBid(actor: Actor, bidId: string, dto: AcceptBidDto): Promise<PhotoJobDto> {
     await this.expireStaleRequests();
-    const method = resolvePaymentMethod(dto.paymentMethod);
 
     const jobId = await this.prisma.$transaction(async (tx) => {
       // Lock the request row to prevent concurrent bid acceptance on the same request.
@@ -509,20 +497,12 @@ export class PhotographersService {
           extraUnitPriceMinor: bid.extraUnitPriceMinor,
           depositMinor,
           estimatedTotalMinor: bid.estimatedTotalMinor,
-          status: 'SCHEDULED',
+          status: 'PENDING_PAYMENT',
+          checkoutPurpose: 'DEPOSIT',
+          holdExpiresAt: new Date(Date.now() + 10 * 60_000),
           currency: bid.currency,
         },
       });
-
-      if (depositMinor > 0) {
-        await this.payments.charge(tx, {
-          target: { photoJobId: job.id },
-          amountMinor: depositMinor,
-          currency: bid.currency,
-          method,
-          reference: `${publicRef}-DEP`,
-        });
-      }
 
       await this.audit.record(
         {
@@ -1020,9 +1000,12 @@ export class PhotographersService {
       job.extraUnitPriceMinor,
       count,
     );
-    const method = resolvePaymentMethod(dto.paymentMethod);
 
     await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM photo_jobs WHERE id = ${job.id}::uuid FOR UPDATE`;
+      const current = await tx.photoJob.findUniqueOrThrow({ where: { id: job.id } });
+      if (current.status !== 'DELIVERED' || current.holdExpiresAt)
+        throw conflict('This selection is already being paid or settled.');
       if (dto.previewIds) {
         await tx.jobPreview.updateMany({
           where: { jobId: job.id },
@@ -1037,15 +1020,7 @@ export class PhotographersService {
       }
 
       const diff = finalTotalMinor - job.depositMinor;
-      if (diff > 0) {
-        await this.payments.charge(tx, {
-          target: { photoJobId: job.id },
-          amountMinor: diff,
-          currency: job.currency,
-          method,
-          reference: `${job.publicRef}-BAL`,
-        });
-      } else if (diff < 0) {
+      if (diff < 0) {
         await this.payments.refund(tx, {
           target: { photoJobId: job.id },
           amountMinor: Math.abs(diff),
@@ -1059,15 +1034,17 @@ export class PhotographersService {
         data: {
           selectedCount: count,
           finalTotalMinor,
-          settledAt: new Date(),
-          status: 'SETTLED',
+          settledAt: diff <= 0 ? new Date() : null,
+          status: diff <= 0 ? 'SETTLED' : 'DELIVERED',
+          checkoutPurpose: diff > 0 ? 'BALANCE' : null,
         },
       });
 
       await this.audit.record(
         {
           actorUserId: actor.id,
-          action: AuditActions.PHOTO_JOB_SETTLED,
+          action:
+            diff <= 0 ? AuditActions.PHOTO_JOB_SETTLED : AuditActions.PHOTO_JOB_SELECTION_SAVED,
           entityType: 'photo_job',
           entityId: job.id,
           details: {
@@ -1097,9 +1074,17 @@ export class PhotographersService {
     }
 
     await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM photo_jobs WHERE id = ${job.id}::uuid FOR UPDATE`;
+      const current = await tx.photoJob.findUniqueOrThrow({ where: { id: job.id } });
+      if (current.status !== 'DELIVERED') throw conflict('Only delivered jobs can be disputed.');
+      await tx.payment.updateMany({
+        where: { photoJobId: job.id, type: 'CHARGE', status: 'PENDING' },
+        data: { status: 'FAILED' },
+      });
       await tx.photoJob.update({
         where: { id: job.id },
         data: {
+          holdExpiresAt: null,
           status: 'DISPUTED',
           disputeReason: dto.reason.trim(),
         },
@@ -1129,15 +1114,12 @@ export class PhotographersService {
     }
 
     await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM photo_jobs WHERE id = ${job.id}::uuid FOR UPDATE`;
+      const current = await tx.photoJob.findUniqueOrThrow({ where: { id: job.id } });
+      if (current.status !== 'DISPUTED') throw conflict('Only disputed jobs can be resolved.');
       const diff = dto.finalTotalMinor - job.depositMinor;
       if (diff > 0) {
-        await this.payments.charge(tx, {
-          target: { photoJobId: job.id },
-          amountMinor: diff,
-          currency: job.currency,
-          method: null,
-          reference: `${job.publicRef}-DISP-BAL`,
-        });
+        await tx.photoJob.update({ where: { id: job.id }, data: { checkoutPurpose: 'BALANCE' } });
       } else if (diff < 0) {
         await this.payments.refund(tx, {
           target: { photoJobId: job.id },
@@ -1152,8 +1134,9 @@ export class PhotographersService {
         data: {
           finalTotalMinor: dto.finalTotalMinor,
           disputeResolution: dto.resolution.trim(),
-          settledAt: new Date(),
-          status: 'SETTLED',
+          settledAt: diff <= 0 ? new Date() : null,
+          selectedCount: job.selectedCount ?? job.includedCount,
+          status: diff <= 0 ? 'SETTLED' : 'DELIVERED',
         },
       });
 
@@ -1263,7 +1246,12 @@ export class PhotographersService {
   async autoSettleDeliveredJobs(): Promise<number> {
     const cutoff = new Date(Date.now() - AUTO_SETTLE_HOURS * 60 * 60 * 1000);
     const dueJobs = await this.prisma.photoJob.findMany({
-      where: { status: 'DELIVERED', deliveredAt: { lt: cutoff } },
+      where: {
+        status: 'DELIVERED',
+        deliveredAt: { lt: cutoff },
+        selectedCount: null,
+        holdExpiresAt: null,
+      },
     });
     if (dueJobs.length === 0) return 0;
 
@@ -1280,25 +1268,19 @@ export class PhotographersService {
 
       await this.prisma.$transaction(async (tx) => {
         const claimed = await tx.photoJob.updateMany({
-          where: { id: job.id, status: 'DELIVERED' },
+          where: { id: job.id, status: 'DELIVERED', selectedCount: null, holdExpiresAt: null },
           data: {
             selectedCount: count,
             finalTotalMinor,
-            settledAt: new Date(),
-            status: 'SETTLED',
+            settledAt: finalTotalMinor <= job.depositMinor ? new Date() : null,
+            status: finalTotalMinor <= job.depositMinor ? 'SETTLED' : 'DELIVERED',
           },
         });
         if (claimed.count !== 1) return;
 
         const diff = finalTotalMinor - job.depositMinor;
         if (diff > 0) {
-          await this.payments.charge(tx, {
-            target: { photoJobId: job.id },
-            amountMinor: diff,
-            currency: job.currency,
-            method: null,
-            reference: `${job.publicRef}-AUTO-BAL`,
-          });
+          await tx.photoJob.update({ where: { id: job.id }, data: { checkoutPurpose: 'BALANCE' } });
         } else if (diff < 0) {
           await this.payments.refund(tx, {
             target: { photoJobId: job.id },
@@ -1311,10 +1293,15 @@ export class PhotographersService {
         await this.audit.record(
           {
             actorUserId: null,
-            action: AuditActions.PHOTO_JOB_SETTLED,
+            action: diff > 0 ? AuditActions.PHOTO_JOB_BALANCE_DUE : AuditActions.PHOTO_JOB_SETTLED,
             entityType: 'photo_job',
             entityId: job.id,
-            details: { publicRef: job.publicRef, autoSettled: true, finalTotalMinor },
+            details: {
+              publicRef: job.publicRef,
+              autoSettled: diff <= 0,
+              balancePending: diff > 0,
+              finalTotalMinor,
+            },
           },
           tx,
         );

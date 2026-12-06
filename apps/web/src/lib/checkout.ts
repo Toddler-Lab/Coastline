@@ -29,7 +29,8 @@ export type DraftRequest =
   | { kind: 'stay'; body: StayRequest }
   | { kind: 'table'; body: CreateReservationRequest }
   | { kind: 'food'; body: CreateFoodOrderRequest }
-  | { kind: 'activity'; body: CreateOfferingBookingRequest };
+  | { kind: 'activity'; body: CreateOfferingBookingRequest }
+  | { kind: 'photo' | 'ride'; body: { ref: string } };
 
 export interface DraftLine {
   label: string;
@@ -92,6 +93,7 @@ export function clearDraft(id: string): void {
 }
 
 export interface PlacedBooking {
+  purpose?: import('@coastline/api-contracts').PaymentPurpose;
   ref: string;
   totalMinor: number;
   currency: string;
@@ -148,11 +150,36 @@ export function answerSandbox(
 }
 
 export function placedFromCheckout(checkout: CheckoutDto): PlacedBooking {
-  const paid = checkout.payments.find((p) => p.type === 'CHARGE' && p.status === 'SUCCEEDED');
+  const paid = [...checkout.payments]
+    .reverse()
+    .find((p) => p.type === 'CHARGE' && p.status === 'SUCCEEDED');
   return {
     ref: checkout.ref,
     totalMinor: checkout.totalMinor,
     currency: checkout.currency,
     provider: paid?.provider ?? null,
+    purpose: paid?.purpose,
   };
+}
+
+/** Existing job, priced again by the API when held. */
+export function saveJobDraft(
+  kind: 'photo' | 'ride',
+  ref: string,
+  title: string,
+  amountMinor: number,
+  when: string,
+): string {
+  return saveDraft({
+    service: kind === 'photo' ? 'photographers' : 'rides',
+    title,
+    subtitle: ref,
+    when,
+    totalMinor: amountMinor,
+    currency: 'BDT',
+    lines: [{ label: 'Pay now', amountMinor }],
+    cancellation: 'See the booking cancellation policy in Trips.',
+    backHref: `/trips/${ref}`,
+    request: { kind, body: { ref } },
+  });
 }

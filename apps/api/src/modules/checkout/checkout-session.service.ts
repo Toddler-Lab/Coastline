@@ -29,6 +29,8 @@ import {
   FoodOrderCheckoutEngine,
   type HeldBooking,
   OfferingCheckoutEngine,
+  PhotoJobCheckoutEngine,
+  RideJobCheckoutEngine,
   OrderCheckoutEngine,
   ReservationCheckoutEngine,
 } from './checkout-engines';
@@ -50,6 +52,8 @@ export class CheckoutSessionService {
     new ReservationCheckoutEngine(),
     new FoodOrderCheckoutEngine(),
     new OfferingCheckoutEngine(),
+    new PhotoJobCheckoutEngine(),
+    new RideJobCheckoutEngine(),
   ];
 
   constructor(
@@ -86,6 +90,18 @@ export class CheckoutSessionService {
     const hold = { expiresAt: new Date(Date.now() + CHECKOUT_HOLD_MINUTES * 60_000) };
     let ref: string;
     switch (kind) {
+      case 'photo':
+      case 'ride':
+        if (
+          Object.keys(raw).length !== 1 ||
+          typeof raw.ref !== 'string' ||
+          !/^(PJOB|RIDE)-[A-Z0-9-]+$/.test(raw.ref) ||
+          !this.engineFor(raw.ref).owns(kind === 'photo' ? 'PJOB-' : 'RIDE-')
+        )
+          throw validation('A matching job reference is required.');
+        ref = raw.ref;
+        await this.openJobCheckout(actor, kind, ref, hold.expiresAt);
+        break;
       case 'sunbed':
         ref = (
           await this.orders.createOrder(
@@ -174,6 +190,7 @@ export class CheckoutSessionService {
       const attempt = held.payments.filter((p) => p.type === 'CHARGE').length + 1;
       await this.payments.beginCharge(tx, {
         target: held.target,
+        purpose: held.purpose,
         amountMinor: held.amountMinor,
         currency: held.currency,
         method,
@@ -209,6 +226,10 @@ export class CheckoutSessionService {
       where: { externalRef },
       select: {
         id: true,
+        status: true,
+        purpose: true,
+        photoJob: { select: { publicRef: true, touristId: true } },
+        rideJob: { select: { publicRef: true, touristId: true } },
         order: { select: { publicRef: true, touristId: true } },
         reservation: { select: { publicRef: true, touristId: true } },
         foodOrder: { select: { publicRef: true, touristId: true } },
@@ -216,7 +237,12 @@ export class CheckoutSessionService {
       },
     });
     const parent =
-      payment?.order ?? payment?.reservation ?? payment?.foodOrder ?? payment?.offeringBooking;
+      payment?.order ??
+      payment?.reservation ??
+      payment?.foodOrder ??
+      payment?.offeringBooking ??
+      payment?.photoJob ??
+      payment?.rideJob;
     if (!payment || !parent || parent.touristId !== actor.id) {
       throw notFound('Payment not found.');
     }
@@ -225,6 +251,8 @@ export class CheckoutSessionService {
 
     const holdLost = await this.prisma.$transaction(async (tx) => {
       const held = await this.lock(tx, engine, actor, ref);
+      if (payment.status === 'SUCCEEDED') return false;
+      if (held.purpose && held.purpose !== payment.purpose) return false;
       if (outcome === 'decline') {
         await this.payments.settleCharge(tx, payment.id, 'FAILED');
         return false;
@@ -256,6 +284,7 @@ export class CheckoutSessionService {
           details: {
             publicRef: ref,
             paymentId: settled.id,
+            purpose: settled.purpose,
             externalRef,
             method: settled.method,
             amountMinor: settled.amountMinor,
@@ -309,6 +338,64 @@ export class CheckoutSessionService {
     }
     if (expired > 0) this.logger.log(`Released ${expired} unpaid checkout hold(s)`);
     return expired;
+  }
+
+  private async openJobCheckout(
+    actor: Actor,
+    kind: 'photo' | 'ride',
+    ref: string,
+    expiresAt: Date,
+  ) {
+    const engine = this.engineFor(ref);
+    await this.prisma.$transaction(async (tx) => {
+      const held = await this.lock(tx, engine, actor, ref);
+      if (held.status === 'CANCELLED' || (held.status === 'EXPIRED' && held.purpose !== 'BALANCE'))
+        throw conflict('This job is no longer available.');
+      if (held.holdExpiresAt) {
+        this.assertHeld(held);
+        return;
+      }
+      if (kind === 'photo') {
+        const job = await tx.photoJob.findUniqueOrThrow({ where: { id: held.id } });
+        if (job.status === 'SETTLED') return;
+        if (
+          job.status !== 'DELIVERED' ||
+          job.finalTotalMinor === null ||
+          job.selectedCount === null
+        )
+          throw conflict('Select your delivered photos before paying the balance.');
+        if (job.finalTotalMinor <= job.depositMinor) throw conflict('No balance is due.');
+        await tx.photoJob.update({
+          where: { id: job.id },
+          data: { checkoutPurpose: 'BALANCE', holdExpiresAt: expiresAt },
+        });
+      } else {
+        const job = await tx.rideJob.findUniqueOrThrow({ where: { id: held.id } });
+        if (job.status === 'SETTLED') return;
+        if (job.status !== 'COMPLETED')
+          throw conflict('The ride must be completed before settlement.');
+        if ((job.balanceMinor ?? 0) === 0) {
+          await tx.rideJob.update({
+            where: { id: job.id },
+            data: { status: 'SETTLED', settledAt: new Date() },
+          });
+          await this.audit.record(
+            {
+              actorUserId: actor.id,
+              action: 'ride.job.settled',
+              entityType: 'ride_job',
+              entityId: job.id,
+              details: { publicRef: ref, balanceMinor: 0 },
+            },
+            tx,
+          );
+        } else
+          await tx.rideJob.update({
+            where: { id: job.id },
+            data: { checkoutPurpose: 'BALANCE', holdExpiresAt: expiresAt },
+          });
+      }
+    });
   }
 
   private engineFor(ref: string): CheckoutEngine {

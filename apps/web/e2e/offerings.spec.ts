@@ -54,6 +54,41 @@ test.describe('WP-15 offerings: Kaptai Lake boat departure & eco-park entry tick
     };
     expect(body.data.status).toBe('CONFIRMED');
     expect(body.data.ticket?.code).toBe(ref);
+    // Confirmed ticket remains readable after a full offline reload, including QR.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const cache = JSON.parse(localStorage.getItem('coastline_offline_tickets_v1') ?? 'null');
+          return cache?.tickets.some(
+            (t: { trip: { ref: string }; qrSvg?: string }) =>
+              t.trip.ref === location.pathname.split('/')[2] && !!t.qrSvg,
+          );
+        }),
+      )
+      .toBe(true);
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Saved offline' })).toBeVisible();
+    await expect(page.getByRole('img', { name: `QR ticket ${ref}` })).toBeVisible();
+    for (const width of [360, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+          true,
+        );
+      }
+    }
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'All saved tickets' })).toBeFocused();
+    await page.goto('/trips');
+    await expect(page.getByRole('heading', { name: 'Saved offline' })).toBeVisible();
+    await expect(page.getByText(ref, { exact: false }).first()).toBeVisible();
+    await context.setOffline(false);
     expect(pageErrors).toEqual([]);
   });
 

@@ -6,6 +6,15 @@ import type {
   ReservationDto,
   RideJobDto,
 } from '@coastline/api-contracts';
+import {
+  orderTicket,
+  reservationTicket,
+  foodTicket,
+  photoTicket,
+  activityTicket,
+  rideTicket,
+  type SavedTicket,
+} from './offline-tickets';
 import { serverApi } from './api';
 import type { Language } from './i18n';
 import {
@@ -20,6 +29,7 @@ import {
 
 export interface TripsResult {
   trips: TripItem[];
+  tickets: SavedTicket[];
   failed: boolean;
 }
 
@@ -37,31 +47,39 @@ export async function loadTrips(userId: string, lang: Language = 'en'): Promise<
     serverApi<RideJobDto[]>('/rides/jobs/me', userId),
   ]);
   const trips: TripItem[] = [];
+  const tickets: SavedTicket[] = [];
   if (orders.status === 'fulfilled') {
     const list = Array.isArray(orders.value) ? orders.value : orders.value.orders;
     trips.push(...list.map((item) => orderToTrip(item, lang)));
+    tickets.push(...list.map(orderTicket));
   }
   if (reservations.status === 'fulfilled') {
     const list = Array.isArray(reservations.value)
       ? reservations.value
       : reservations.value.reservations;
     trips.push(...list.map((item) => reservationToTrip(item, lang)));
+    tickets.push(...list.map(reservationTicket));
   }
   if (food.status === 'fulfilled') {
     const list = Array.isArray(food.value) ? food.value : food.value.orders;
     trips.push(...list.map((item) => foodOrderToTrip(item, lang)));
+    tickets.push(...list.map(foodTicket));
   }
   if (photoJobs.status === 'fulfilled') {
+    tickets.push(...photoJobs.value.map(photoTicket));
     trips.push(...photoJobs.value.map((item) => photoJobToTrip(item, lang)));
   }
   if (offerings.status === 'fulfilled') {
+    tickets.push(...offerings.value.map(activityTicket));
     trips.push(...offerings.value.map((item) => offeringBookingToTrip(item, lang)));
   }
   if (rides.status === 'fulfilled') {
+    tickets.push(...rides.value.map(rideTicket));
     trips.push(...rides.value.map((item) => rideJobToTrip(item, lang)));
   }
   return {
     trips,
+    tickets,
     failed: [orders, reservations, food, photoJobs, offerings, rides].some(
       (result) => result.status === 'rejected',
     ),

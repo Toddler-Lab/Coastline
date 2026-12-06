@@ -189,7 +189,10 @@ export const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_-]{8,128}$/;
 /** Response header set to `true` when a stored response is replayed. */
 export const IDEMPOTENT_REPLAYED_HEADER = 'Idempotent-Replayed';
 
+export type PaymentPurpose = 'FULL' | 'DEPOSIT' | 'BALANCE';
+
 export interface PaymentDto {
+  purpose: PaymentPurpose;
   id: string;
   type: 'CHARGE' | 'REFUND';
   /** Server-chosen adapter, e.g. `SANDBOX`. A data field, never a label. */

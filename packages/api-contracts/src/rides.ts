@@ -156,6 +156,8 @@ export interface CreateRideVehicleOfferInput {
 }
 
 export interface RideJobDto {
+  ticket?: import('./index').TicketDto | null;
+  payments?: import('./index').PaymentDto[];
   id: string;
   publicRef: string;
   touristId: string;

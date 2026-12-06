@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   LISTING_TYPES,
@@ -263,6 +263,12 @@ function Ledger({
   const [items, setItems] = useState(initial.items);
   const [nextCursor, setNextCursor] = useState(initial.nextCursor);
   const [providerId, setProviderId] = useState('');
+  // router.refresh preserves client state: replace the old page after a refund.
+  useEffect(() => {
+    setItems(initial.items);
+    setNextCursor(initial.nextCursor);
+    setProviderId('');
+  }, [initial]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -422,6 +428,9 @@ function PaymentsSection({ initial }: { initial: AdminPaymentsPageDto }) {
   const router = useRouter();
   const toast = useToast();
   const [items, setItems] = useState<AdminPaymentDto[]>(initial.items);
+  useEffect(() => {
+    setItems(initial.items);
+  }, [initial]);
   const [refundingId, setRefundingId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const [amountBdt, setAmountBdt] = useState('');
@@ -491,7 +500,7 @@ function PaymentsSection({ initial }: { initial: AdminPaymentsPageDto }) {
                           ? 'success'
                           : 'neutral'
                     }
-                    label={`${payment.type} · ${payment.status}`}
+                    label={`${payment.type} · ${payment.purpose} · ${payment.status}`}
                   />
                   <Badge tone="neutral" className="font-mono">
                     {payment.provider}

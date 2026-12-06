@@ -18,7 +18,7 @@ import { CheckoutSessionService } from './checkout-session.service';
 import { CheckoutService, type QuoteKind } from './checkout.service';
 
 class CheckoutQuoteBody {
-  @IsIn(CHECKOUT_KINDS)
+  @IsIn(['sunbed', 'stay', 'table', 'food', 'activity'])
   kind!: QuoteKind;
 
   /** Validated against the engine's create DTO by the service. */

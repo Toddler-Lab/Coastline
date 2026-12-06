@@ -106,6 +106,7 @@ describe('CheckoutFlow, held sunbed checkout', () => {
                 {
                   id: 'p1',
                   type: 'CHARGE',
+                  purpose: 'FULL',
                   provider: 'SANDBOX',
                   method: 'BKASH',
                   status: 'SUCCEEDED',

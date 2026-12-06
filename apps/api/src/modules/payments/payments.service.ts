@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { PaymentMethod, PaymentMethodInput } from '@coastline/api-contracts';
+import type { PaymentMethod, PaymentMethodInput, PaymentPurpose } from '@coastline/api-contracts';
 import type { Payment, Prisma } from '@coastline/db';
 import { paymentFailed } from '../../common/errors/api-errors';
 import { type AccountingPlan, PaymentAccountingService } from './payment-accounting.service';
@@ -17,6 +17,7 @@ export type PaymentTarget =
   | { bookingId: string };
 
 export interface ChargeInput {
+  purpose?: PaymentPurpose;
   target: PaymentTarget;
   amountMinor: number;
   currency: string;
@@ -26,6 +27,7 @@ export interface ChargeInput {
 }
 
 export interface RefundInput {
+  purpose?: PaymentPurpose;
   target: PaymentTarget;
   amountMinor: number;
   currency: string;
@@ -80,6 +82,7 @@ export class PaymentsService {
         ...input.target,
         ...commissionTotals(plan),
         type: 'CHARGE',
+        purpose: input.purpose ?? ('reservationId' in input.target ? 'DEPOSIT' : 'FULL'),
         provider: this.provider.name,
         method: input.method,
         status: 'SUCCEEDED',
@@ -112,6 +115,7 @@ export class PaymentsService {
       data: {
         ...input.target,
         type: 'CHARGE',
+        purpose: input.purpose ?? ('reservationId' in input.target ? 'DEPOSIT' : 'FULL'),
         provider: this.provider.name,
         method: input.method,
         status: 'PENDING',
@@ -158,7 +162,7 @@ export class PaymentsService {
     const charge = await tx.payment.findFirst({
       where: { ...input.target, type: 'CHARGE', status: 'SUCCEEDED' },
       orderBy: { createdAt: 'desc' },
-      select: { method: true },
+      select: { method: true, purpose: true },
     });
     const method = charge?.method ?? null;
     // Refused here, before the gateway is asked, when it exceeds what is left.
@@ -180,6 +184,7 @@ export class PaymentsService {
         ...input.target,
         ...commissionTotals(plan),
         type: 'REFUND',
+        purpose: input.purpose ?? charge?.purpose ?? 'FULL',
         provider: this.provider.name,
         method,
         status: 'SUCCEEDED',

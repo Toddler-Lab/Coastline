@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { OfflineTickets } from '@/components/trips/offline-tickets';
 import {
   CircleCheck,
   CircleX,
@@ -219,6 +220,7 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
             )}
           </p>
         </div>
+        <OfflineTickets refreshRef={placed.ref} />
         <div className="mt-8 rounded-3xl border border-line bg-surface p-6 shadow-xl">
           <DetailRows
             rows={[
@@ -233,6 +235,10 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
                       label: t('Amount Paid', 'পরিশোধিত অর্থ'),
                       value: money(placed.totalMinor, placed.currency),
                       strong: true,
+                    },
+                    {
+                      label: t('Payment purpose', 'পেমেন্টের উদ্দেশ্য'),
+                      value: placed.purpose ?? 'FULL',
                     },
                     {
                       label: t('Payment Gateway', 'পেমেন্ট গেটওয়ে'),

@@ -158,11 +158,11 @@ the ride fare and vehicle-hire marketplace has its own tables (`ride_quote_reque
 
 | Table | Key fields | Rules |
 |---|---|---|
-| `payments` (extended) | parents: `order_id`, `reservation_id`, `food_order_id`, `hotel_booking_id`, `booking_id` (exactly one); `type` (`CHARGE`, `REFUND`); `purpose` (`FULL`, `DEPOSIT`, `BALANCE`); `provider` (`SANDBOX`, later a live gateway), `method` (`BKASH`, `NAGAD`, `CARD`, `PAY_AT_VENUE`), `status` (`PENDING`, `SUCCEEDED`, `FAILED`); `amount_minor`, `commission_minor`, `provider_net_minor`, `currency`, `external_ref` unique, `idempotency_key` | Existing `MOCK` rows are relabelled `SANDBOX` by migration. `amount = commission + provider_net` |
+| `payments` (extended) | parents: `order_id`, `reservation_id`, `food_order_id`, `photo_job_id`, `ride_job_id`, `booking_id` (exactly one); `type` (`CHARGE`, `REFUND`); `purpose` (`FULL`, `DEPOSIT`, `BALANCE`); `provider` (`SANDBOX`, later a live gateway), `method` (`BKASH`, `NAGAD`, `CARD`, `PAY_AT_VENUE`), `status` (`PENDING`, `SUCCEEDED`, `FAILED`); `amount_minor`, `commission_minor`, `provider_net_minor`, `currency`, `external_ref` unique, `idempotency_key` | Existing `MOCK` rows are relabelled `SANDBOX` by migration. `amount = commission + provider_net` |
 | `commission_rules` | `listing_type`, `provider_id` nullable, `rate_bps` (0–10000), `effective_from`, `effective_to`, `created_by` | At most one open rule per (type, provider) (partial unique index); a new rule closes the old one. The applicable rate is snapshotted on each payment allocation |
 | `payment_allocations` | `payment_id`, `provider_id` nullable, `listing_type`, `rate_bps`, `gross_minor`, `commission_minor`, `provider_net_minor`, `currency` | One per provider and service type of a payment; `gross = commission + provider_net`; append-only |
 | `ledger_entries` | `source_type`, `source_id`, `memo`, `posted_at`, `reverses_entry_id` nullable | Append-only |
-| `ledger_lines` | `entry_id`, `account` (`GATEWAY_CLEARING`, `PROVIDER_PAYABLE`, `COMMISSION_REVENUE`, `PAYOUTS_CLEARING`), `provider_id` nullable, `debit_minor`, `credit_minor`, `currency` | Each entry balances per currency (checked on posting and by a deferred trigger) |
+| `ledger_lines` | `entry_id`, `account` (`GATEWAY_CLEARING`, `PROVIDER_PAYABLE`, `COMMISSION_REVENUE`, `PAYOUTS_CLEARING`, `LEGACY_CLEARING`), `provider_id` nullable, `debit_minor`, `credit_minor`, `currency` | Each entry balances per currency (checked on posting and by a deferred trigger) |
 | `payouts` | `public_ref`, `provider_id`, `period_start`, `period_end`, `amount_minor`, `status` (`DRAFT`, `APPROVED`, `PAID`), `method_label`, `paid_at`, `reference` | Recorded by the operator; no money moves |
 | `payout_items` | `payout_id`, `payment_id` | A payment is in at most one payout |
 
@@ -263,3 +263,38 @@ implicitly; see [security.md](security.md) section 10):
    shared routes should be listable per user need a product/privacy decision.
 2. Shared route geometry and names may be derived from OSM data; ODbL attribution and share-alike
    implications of storing them have not been documented.
+
+### WP-10/11 payment purpose and job checkout (2026-12-06)
+
+`20261206170000_payment_purpose_job_checkout` adds `PaymentPurpose` (`FULL`, `DEPOSIT`, `BALANCE`)
+and non-null `payments.purpose` (default `FULL`). Existing table/job payments backfill to `DEPOSIT`;
+job references ending in `-BAL` (including dispute/automatic balance references) backfill to
+`BALANCE`; other payments remain `FULL`. Refund references follow the same historical convention.
+No ledger or allocation rows are rewritten.
+
+`photo_jobs` and `ride_jobs` gain nullable `hold_expires_at` and `checkout_purpose` with due-hold
+indexes. Initial deposits use existing `PENDING_PAYMENT`/`PENDING_DEPOSIT` statuses. Balance holds
+retain `DELIVERED`/`COMPLETED`; expiry clears the hold and fails pending charges, allowing retry.
+Deposit expiry cancels the unpaid job. Conditional updates and booking-first row locks protect
+confirmation and expiry. The existing shared pending-charge index covers both job parents.
+`20261206170100_ride_payment_parent_constraint` repairs the existing single-parent check to count
+`ride_job_id` along with all five other supported parents.
+
+Rollback is operational: disable new job checkout, retain purpose, receipts and financial history.
+Never drop or rewrite payment, ledger or audit data to roll back this feature.
+
+Fresh-database caveat inherited from `dev`: `20261206044411_add_payouts` references
+`payment_allocations`, which is created by the later `20261206090000_commission_and_ledger`.
+An empty database needs the commission migration applied/recorded before payouts. Applied migration
+files are unchanged; validation used an isolated database with that dependency ordered manually.
+
+### Historical refund ledger repair
+
+`20261206170200_legacy_ledger_account` adds `LEGACY_CLEARING`; the following
+`20261206170300_backfill_legacy_ledger` migration appends missing succeeded historical charge/refund
+entries, preserving payment timestamps and gateway references. Each charge debits gateway clearing
+and credits legacy clearing; each refund reverses that gross movement. Historical commission,
+provider-net and allocation data remain unknown and are not fabricated or made eligible for payout.
+Existing ledger entries, payments and allocations are unchanged. Future refunds of these historical
+charges also post balanced gross entries. Admin route refresh replaces cached ledger pages so the
+new refund and updated balances are visible together.

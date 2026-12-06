@@ -3,6 +3,7 @@ import type { ListingType } from './offerings';
 
 /** Double-entry accounts (docs/workflows.md section 6.3). */
 export const LEDGER_ACCOUNTS = [
+  'LEGACY_CLEARING',
   'GATEWAY_CLEARING',
   'PROVIDER_PAYABLE',
   'COMMISSION_REVENUE',
@@ -60,6 +61,7 @@ export interface LedgerLineDto {
 
 /** The payment a ledger entry posts, with the gateway that recorded it. */
 export interface LedgerPaymentDto {
+  purpose: import('./index').PaymentPurpose;
   id: string;
   type: 'CHARGE' | 'REFUND';
   /** Adapter that recorded it, e.g. `SANDBOX` (no money moved). */
@@ -118,6 +120,7 @@ export interface AdminPaymentAllocationDto {
 }
 
 export interface AdminPaymentDto {
+  purpose: import('./index').PaymentPurpose;
   id: string;
   type: 'CHARGE' | 'REFUND';
   /** Adapter that recorded it, e.g. `SANDBOX` (no money moved). */
