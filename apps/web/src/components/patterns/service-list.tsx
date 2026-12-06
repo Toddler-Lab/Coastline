@@ -30,6 +30,7 @@ import {
   getActivitiesForSpot,
 } from '@/lib/activities-data';
 import { HotelCard, VenueCard } from './listing-cards';
+import type { Language } from '@/lib/i18n';
 import { AerialImage, PageHeader } from './spot-hub-sections';
 
 export type ListParams = Record<string, string | string[] | undefined>;
@@ -127,7 +128,9 @@ export function ServiceListView({
   inventory,
   params,
   offline,
+  lang = 'en',
 }: {
+  lang?: Language;
   destination: DestinationDetailDto;
   spot: SpotSummaryDto | null;
   service: ServiceKey;
@@ -202,6 +205,7 @@ export function ServiceListView({
             <HotelCard
               hotel={hotel}
               spotName={hotel.spotSlug ? spotNames.get(hotel.spotSlug) : undefined}
+              lang={lang}
             />
           </li>
         ))}
@@ -245,7 +249,7 @@ export function ServiceListView({
       <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {venues.map((venue) => (
           <li key={venue.id}>
-            <VenueCard venue={venue} />
+            <VenueCard venue={venue} lang={lang} />
           </li>
         ))}
       </ul>

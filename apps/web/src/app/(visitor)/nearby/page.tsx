@@ -8,8 +8,13 @@ import {
 } from '@/lib/places-server';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 import { NearbyExplorer } from '@/components/patterns/nearby-explorer';
+import { getI18n } from '@/lib/i18n-server';
+import { localizedName, translate } from '@/lib/i18n';
 
-export const metadata: Metadata = { title: 'Nearby' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { lang } = await getI18n();
+  return { title: translate(lang, 'nearby.title') };
+}
 
 export default async function NearbyPage({
   searchParams,
@@ -18,6 +23,7 @@ export default async function NearbyPage({
 }) {
   const query = await searchParams;
   const viewer = await getViewer();
+  const { lang, m, t } = await getI18n();
   const { destinations } = await loadDestinations(viewer.userId);
   const slug =
     (typeof query.destination === 'string' ? query.destination : null) ??
@@ -39,17 +45,24 @@ export default async function NearbyPage({
   return (
     <div className="page max-w-4xl">
       <PageHeader
-        title="Nearby"
-        subtitle="Facilities, stays, dining, sunbeds, and activities within 5 km"
+        title={m('nearby.title')}
+        subtitle={t(
+          'Facilities, stays, dining, sunbeds, and activities within 5 km',
+          '৫ কিমির মধ্যে সুবিধা, থাকার জায়গা, খাবার, সানবেড ও অ্যাক্টিভিটি',
+        )}
         backHref={dest ? `/d/${dest.slug}` : '/'}
-        backLabel={dest ? `Back to ${dest.name}` : 'Back to Explore'}
+        backLabel={
+          dest
+            ? t(`Back to ${dest.name}`, `${localizedName(dest, lang)}-এ ফিরে যান`)
+            : m('common.backToExplore')
+        }
         className="lg:pt-6"
       />
       <NearbyExplorer
         initialItems={items}
         defaultLat={lat}
         defaultLng={lng}
-        placeLabel={dest?.name ?? "Cox's Bazar"}
+        placeLabel={dest ? localizedName(dest, lang) : t("Cox's Bazar", 'কক্সবাজার')}
       />
     </div>
   );

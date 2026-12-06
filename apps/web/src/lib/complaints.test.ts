@@ -35,3 +35,22 @@ describe('complaint labels', () => {
     expect(complaintPhotoSrc('abc', 'full')).toBe('/lost-found-photo/abc?size=full');
   });
 });
+
+describe('Bangla complaint labels', () => {
+  it('has Bangla for every category, status and action, falling back to English in English', async () => {
+    const { complaintActionLabel, complaintCategoryLabel, complaintStatus } =
+      await import('./complaints');
+    const bangla = /[ঀ-৿]/;
+    for (const category of COMPLAINT_CATEGORIES) {
+      expect(complaintCategoryLabel(category, 'bn')).toMatch(bangla);
+      expect(complaintCategoryLabel(category)).toBe(COMPLAINT_CATEGORY_LABEL[category]);
+    }
+    for (const status of COMPLAINT_STATUSES) {
+      expect(complaintStatus(status, 'bn').label).toMatch(bangla);
+      expect(complaintStatus(status, 'bn').tone).toBe(COMPLAINT_STATUS[status].tone);
+    }
+    for (const action of COMPLAINT_ACTIONS) {
+      expect(complaintActionLabel(action, 'bn')).toMatch(bangla);
+    }
+  });
+});

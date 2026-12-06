@@ -15,6 +15,7 @@ import {
 import type { DestinationDetailDto } from '@coastline/api-contracts';
 import type { DroneDestination } from '@/lib/scenic-places-data';
 import { AmbientAudioControl } from './ambient-audio-control';
+import { translate } from '@/lib/i18n';
 
 export interface DestinationHeroProps {
   destination: DestinationDetailDto;
@@ -131,7 +132,7 @@ export function DestinationHero({
               <div>
                 <b>
                   {topAlert.title}{' '}
-                  <span className="dl-sample">{topAlert.severity.toLowerCase()}</span>
+                  <span className="dl-sample">{translate(lang, `alert.${topAlert.severity}`)}</span>
                 </b>
                 {topAlert.body ? <div className="mt-1 text-sm">{topAlert.body}</div> : null}
               </div>

@@ -5,14 +5,19 @@ import { ReportForm } from '@/components/lost-found/report-form';
 import { getViewer } from '@/lib/session';
 import { currentDestinationSlug, loadDestinations } from '@/lib/places-server';
 import { loadPlaceOptions } from '@/lib/lost-found-server';
+import { getI18n } from '@/lib/i18n-server';
 
-export const metadata: Metadata = { title: 'Report an item' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t('Report an item', 'জিনিসের রিপোর্ট') };
+}
 
 type Query = Record<string, string | string[] | undefined>;
 
 export default async function ReportItemPage({ searchParams }: { searchParams: Promise<Query> }) {
   const query = await searchParams;
   const viewer = await getViewer();
+  const { m, t } = await getI18n();
   const [{ destinations }, places] = await Promise.all([
     loadDestinations(viewer.userId),
     loadPlaceOptions(viewer.userId),
@@ -27,15 +32,23 @@ export default async function ReportItemPage({ searchParams }: { searchParams: P
   return (
     <div className="page max-w-2xl pb-24">
       <PageHeader
-        title={kind === 'LOST' ? 'Report a lost item' : 'Report a found item'}
+        title={
+          kind === 'LOST'
+            ? t('Report a lost item', 'হারানো জিনিসের রিপোর্ট')
+            : t('Report a found item', 'পাওয়া জিনিসের রিপোর্ট')
+        }
         backHref="/help/lost-found"
-        backLabel="Back to Lost and found"
+        backLabel={t('Back to Lost and found', 'হারানো ও প্রাপ্তিতে ফিরে যান')}
         className="lg:pt-6"
       />
       {places.length === 0 ? (
         <ErrorState
-          message="Coastline could not load destinations. Check your connection and try again."
+          message={t(
+            'Coastline could not load destinations. Check your connection and try again.',
+            'কোস্টলাইন গন্তব্য লোড করতে পারেনি। সংযোগ দেখে আবার চেষ্টা করুন।',
+          )}
           retryHref="/help/lost-found/report"
+          retryLabel={m('common.retry')}
         />
       ) : (
         <ReportForm places={places} initialKind={kind} initialDestination={destination} />

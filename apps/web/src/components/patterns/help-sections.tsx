@@ -40,7 +40,7 @@ export function EmergencyContacts({
               className={cn(
                 'flex min-h-20 items-center gap-4 rounded-2xl border px-4 py-3 transition-colors',
                 primary
-                  ? 'border-danger/35 bg-[var(--danger-deep)] hover:border-danger/60'
+                  ? 'border-danger/35 bg-[var(--danger-deep)] text-white hover:border-danger/60'
                   : 'glass-tile hover:bg-[var(--glass-tile-hover)]',
               )}
             >
@@ -56,7 +56,9 @@ export function EmergencyContacts({
                 <span className="block text-title-sm tabular">
                   {translate(lang, 'common.call', { phone: localizeDigits(contact.phone, lang) })}
                 </span>
-                <span className="block text-body-sm text-muted">
+                <span
+                  className={cn('block text-body-sm', primary ? 'text-white/80' : 'text-muted')}
+                >
                   {name}
                   {other && other !== name ? (
                     <>

@@ -2,6 +2,24 @@ import Link from 'next/link';
 import { ChevronRight, Minus, Plus, Star } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
+import type { Language } from '@/lib/i18n';
+
+/** Bangla for the price units used with PriceUnit. */
+const UNIT_BN: Record<string, string> = {
+  night: 'রাত',
+  item: 'আইটেম',
+  person: 'জন',
+  hour: 'ঘণ্টা',
+  hr: 'ঘণ্টা',
+  photo: 'ছবি',
+  seat: 'সিট',
+  ride: 'রাইড',
+  trip: 'ট্রিপ',
+  package: 'প্যাকেজ',
+  day: 'দিন',
+  craft: 'নৌযান',
+  group: 'দল',
+};
 
 export function Card({
   as: Tag = 'div',
@@ -16,19 +34,21 @@ export function Card({
   );
 }
 
-/** "Tk 1,250" with tabular figures. */
+/** "Tk 1,250" (or "৳১,২৫০" in Bangla) with tabular figures. */
 export function Money({
   minor,
   currency = 'BDT',
   className,
+  lang = 'en',
 }: {
   minor: number;
   currency?: string;
   className?: string;
+  lang?: Language;
 }) {
   return (
     <span className={cn('tabular whitespace-nowrap', className)}>
-      {formatMoney(minor, currency)}
+      {formatMoney(minor, currency, lang)}
     </span>
   );
 }
@@ -40,18 +60,23 @@ export function PriceUnit({
   from = false,
   currency,
   className,
+  lang = 'en',
 }: {
   minor: number;
   unit?: string;
   from?: boolean;
   currency?: string;
   className?: string;
+  lang?: Language;
 }) {
+  const bn = lang === 'bn';
+  const unitText = unit ? (bn ? (UNIT_BN[unit] ?? unit) : unit) : null;
   return (
     <span className={cn('text-body-sm text-muted', className)}>
-      {from ? 'from ' : null}
-      <Money minor={minor} currency={currency} className="text-title-sm text-fg" />
-      {unit ? <span> / {unit}</span> : null}
+      {from && !bn ? 'from ' : null}
+      <Money minor={minor} currency={currency} lang={lang} className="text-title-sm text-fg" />
+      {from && bn ? ' থেকে' : null}
+      {unitText ? <span> / {unitText}</span> : null}
     </span>
   );
 }

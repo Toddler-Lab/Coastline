@@ -333,7 +333,7 @@ export default async function SpotPageContent({
                                 <CardRow label={m('spot.diningAt', { name: spotName })}>
                                   {here.venues.map((venue) => (
                                     <CardRowItem key={venue.id}>
-                                      <VenueCard venue={venue} />
+                                      <VenueCard venue={venue} lang={lang} />
                                     </CardRowItem>
                                   ))}
                                 </CardRow>
@@ -356,7 +356,7 @@ export default async function SpotPageContent({
                                 <CardRow label={m('spot.staysNear', { name: spotName })}>
                                   {here.hotels.map((hotel) => (
                                     <CardRowItem key={hotel.id}>
-                                      <HotelCard hotel={hotel} spotName={spot.name} />
+                                      <HotelCard hotel={hotel} spotName={spotName} lang={lang} />
                                     </CardRowItem>
                                   ))}
                                 </CardRow>

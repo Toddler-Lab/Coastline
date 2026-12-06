@@ -15,6 +15,8 @@ import {
   isoToDhakaLocal,
   lostFoundApi,
 } from '@/lib/lost-found';
+import { localizeDigits } from '@/lib/format';
+import { useLanguage } from '@/components/patterns/language';
 
 /**
  * "This might be mine": answer the item's questions and book a time to collect
@@ -30,6 +32,7 @@ export function ClaimForm({
   const id = useId();
   const router = useRouter();
   const toast = useToast();
+  const { lang, t } = useLanguage();
   const [answers, setAnswers] = useState<string[]>(() => item.questions.map(() => ''));
   const [pickupAt, setPickupAt] = useState(() =>
     isoToDhakaLocal(new Date(Date.now() + 3 * 3_600_000).toISOString()),
@@ -56,7 +59,13 @@ export function ClaimForm({
         contactPhone: contactPhone.trim() || undefined,
         lostItemRef: lostItemRef || undefined,
       });
-      toast.push('Claim sent. The desk will check it before you collect.', 'success');
+      toast.push(
+        t(
+          'Claim sent. The desk will check it before you collect.',
+          'দাবি পাঠানো হয়েছে। সংগ্রহের আগে ডেস্ক এটি যাচাই করবে।',
+        ),
+        'success',
+      );
       router.refresh();
     } catch (caught) {
       const failure = claimFailure(caught);
@@ -73,8 +82,10 @@ export function ClaimForm({
   return (
     <form onSubmit={submit} className="space-y-4" aria-describedby={`${id}-intro`}>
       <p id={`${id}-intro`} className="text-body-sm text-muted">
-        Answer the questions the desk set for this item. You need {LOST_FOUND_LIMITS.passAnswers}{' '}
-        correct answers. You have {remaining} {remaining === 1 ? 'try' : 'tries'} left.
+        {t(
+          `Answer the questions the desk set for this item. You need ${LOST_FOUND_LIMITS.passAnswers} correct answers. You have ${remaining} ${remaining === 1 ? 'try' : 'tries'} left.`,
+          `ডেস্কের ঠিক করা প্রশ্নগুলোর উত্তর দিন। ${localizeDigits(LOST_FOUND_LIMITS.passAnswers, lang)}টি সঠিক উত্তর লাগবে। আপনার আর ${localizeDigits(remaining, lang)}বার চেষ্টার সুযোগ আছে।`,
+        )}
       </p>
       {item.questions.map((question, index) => (
         <Field key={index} label={question} htmlFor={`${id}-a${index}`}>
@@ -91,9 +102,12 @@ export function ClaimForm({
         </Field>
       ))}
       <Field
-        label="When can you collect it?"
+        label={t('When can you collect it?', 'কখন সংগ্রহ করতে পারবেন?')}
         htmlFor={`${id}-pickup`}
-        hint={`At ${item.desk}. Bangladesh time, within 14 days.`}
+        hint={t(
+          `At ${item.desk}. Bangladesh time, within 14 days.`,
+          `${item.desk}-এ। বাংলাদেশ সময়, ১৪ দিনের মধ্যে।`,
+        )}
       >
         <Input
           id={`${id}-pickup`}
@@ -106,13 +120,17 @@ export function ClaimForm({
         />
       </Field>
       {ownLostReports.length > 0 ? (
-        <Field label="Link your lost report" htmlFor={`${id}-lost`} optional>
+        <Field
+          label={t('Link your lost report', 'আপনার হারানো জিনিসের রিপোর্ট যুক্ত করুন')}
+          htmlFor={`${id}-lost`}
+          optional
+        >
           <Select
             id={`${id}-lost`}
             value={lostItemRef}
             onChange={(event) => setLostItemRef(event.target.value)}
           >
-            <option value="">Do not link</option>
+            <option value="">{t('Do not link', 'যুক্ত করবেন না')}</option>
             {ownLostReports.map((report) => (
               <option key={report.ref} value={report.ref}>
                 {report.title} ({report.ref})
@@ -121,7 +139,12 @@ export function ClaimForm({
           </Select>
         </Field>
       ) : null}
-      <Field label="Phone number" htmlFor={`${id}-phone`} optional hint="Only the desk sees it.">
+      <Field
+        label={t('Phone number', 'ফোন নম্বর')}
+        htmlFor={`${id}-phone`}
+        optional
+        hint={t('Only the desk sees it.', 'শুধু ডেস্ক এটি দেখবে।')}
+      >
         <Input
           id={`${id}-phone`}
           type="tel"
@@ -132,16 +155,19 @@ export function ClaimForm({
         />
       </Field>
       {error ? (
-        <Notice tone="danger" title="Claim not accepted">
+        <Notice tone="danger" title={t('Claim not accepted', 'দাবি গৃহীত হয়নি')}>
           {error}
         </Notice>
       ) : null}
       <p className="flex items-start gap-2 text-body-sm text-muted">
         <ShieldCheck aria-hidden className="mt-0.5 size-4 flex-none" />
-        Bring photo ID. Desk staff check it in person before handing the item over.
+        {t(
+          'Bring photo ID. Desk staff check it in person before handing the item over.',
+          'ছবিযুক্ত পরিচয়পত্র আনুন। জিনিস হস্তান্তরের আগে ডেস্কের কর্মীরা সরাসরি দেখবেন।',
+        )}
       </p>
       <Button type="submit" block loading={busy}>
-        Send claim
+        {t('Send claim', 'দাবি পাঠান')}
       </Button>
     </form>
   );

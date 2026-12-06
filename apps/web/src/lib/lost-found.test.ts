@@ -36,3 +36,22 @@ describe('lost and found helpers', () => {
     for (const status of CLAIM_STATUSES) expect(CLAIM_STATUS[status].label).toBeTruthy();
   });
 });
+
+describe('Bangla lost and found labels', () => {
+  it('has Bangla for every category and status and keeps the tone', async () => {
+    const { categoryLabel, claimStatus, itemStatus } = await import('./lost-found');
+    const bangla = /[ঀ-৿]/;
+    for (const category of LOST_FOUND_CATEGORIES) {
+      expect(categoryLabel(category, 'bn')).toMatch(bangla);
+      expect(categoryLabel(category)).toBe(CATEGORY_LABEL[category]);
+    }
+    for (const status of LOST_FOUND_STATUSES) {
+      expect(itemStatus(status, 'bn').label).toMatch(bangla);
+      expect(itemStatus(status, 'bn').tone).toBe(ITEM_STATUS[status].tone);
+    }
+    for (const status of CLAIM_STATUSES) {
+      expect(claimStatus(status, 'bn').label).toMatch(bangla);
+      expect(claimStatus(status, 'en')).toEqual(CLAIM_STATUS[status]);
+    }
+  });
+});

@@ -4,31 +4,39 @@ import { ChevronRight, Flag } from '@/components/ui/icons';
 import { StatusBadge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/display';
 import { EmptyState } from '@/components/ui/feedback-states';
-import { COMPLAINT_CATEGORY_LABEL, COMPLAINT_STATUS } from '@/lib/complaints';
+import { complaintCategoryLabel, complaintStatus } from '@/lib/complaints';
 import { formatDateTime } from '@/lib/format';
+import { translate, type Language } from '@/lib/i18n';
 
 /** The visitor's own complaints, newest first; used on `/help/complaints` and Trips, Reports. */
 export function ComplaintList({
   rows,
   compact = false,
+  lang = 'en',
 }: {
   rows: ComplaintOwnSummaryDto[];
   compact?: boolean;
+  lang?: Language;
 }) {
+  const bn = lang === 'bn';
   if (rows.length === 0) {
     return compact ? null : (
       <EmptyState
         icon={Flag}
-        title="No complaints"
-        body="Problems you report to the Coastline desk appear here with their status."
-        action={{ label: 'Report a problem', href: '/help/complaints/new' }}
+        title={bn ? 'কোনো অভিযোগ নেই' : 'No complaints'}
+        body={
+          bn
+            ? 'কোস্টলাইন ডেস্কে জানানো সমস্যা অবস্থাসহ এখানে দেখা যাবে।'
+            : 'Problems you report to the Coastline desk appear here with their status.'
+        }
+        action={{ label: translate(lang, 'complaints.new'), href: '/help/complaints/new' }}
       />
     );
   }
   return (
     <ul className="space-y-2">
       {rows.map((row) => {
-        const status = COMPLAINT_STATUS[row.status];
+        const status = complaintStatus(row.status, lang);
         return (
           <Card
             as="li"
@@ -41,11 +49,11 @@ export function ComplaintList({
                 href={`/help/complaints/${row.ref}`}
                 className="text-title-sm after:absolute after:inset-0"
               >
-                {COMPLAINT_CATEGORY_LABEL[row.category]}
+                {complaintCategoryLabel(row.category, lang)}
               </Link>
               <p className="text-body-sm text-muted">
                 {row.ref} · {row.spot?.name ?? row.destination.name} ·{' '}
-                {formatDateTime(row.createdAt)}
+                {formatDateTime(row.createdAt, lang)}
                 {row.bookingRef ? ` · ${row.bookingRef}` : ''}
               </p>
             </div>
