@@ -324,6 +324,186 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
       safetyNote: 'Follows official Baghaichhari army escort convoy schedule.',
     },
   },
+  {
+    slug: 'lawachara-eco-park-entry',
+    publicId: 'lst_lawachara_entry',
+    destinationSlug: 'sylhet',
+    spotSlug: 'ratargul',
+    type: 'TICKET',
+    bookingMode: 'ENTRY',
+    title: 'Ratargul & Sylhet Eco-Trail Entry Pass',
+    titleBn: 'রাতারগুল ও সিলেট ইকো-ট্রেইল এন্ট্রি পাস',
+    summary: 'Timed QR entry pass for the freshwater swamp boardwalk and watchtower trail.',
+    description:
+      'Skip the gate queue at Ratargul Swamp Forest with a timed entry pass for the forest boardwalk, canopy watchtower, and visitor briefing centre.',
+    priceMinor: 10000,
+    priceUnit: 'PER_TICKET',
+    durationMinutes: 120,
+    capacity: 30,
+    maxQty: 10,
+    ratingAvg: 4.7,
+    ratingCount: 112,
+    images: [
+      '/media/places/sylhet_ratargul_aerial.webp',
+      '/media/places/sylhet_ratargul_boats.webp',
+    ],
+    providerName: 'Sylhet Eco Gate Desk',
+    startTimes: ['08:00', '11:30', '15:00'],
+    attributes: {
+      highlights: ['Instant QR gate pass', 'Watchtower & boardwalk access', 'Guided eco briefing'],
+      included: ['Eco-trail entry', 'Watchtower access'],
+      safetyNote: 'Stay on marked boardwalk planks and carry out all plastic bottles.',
+    },
+  },
+  {
+    slug: 'sylhet-tea-garden-jeep',
+    publicId: 'lst_sylhet_jeep',
+    destinationSlug: 'sylhet',
+    spotSlug: 'jaflong',
+    type: 'RIDE',
+    bookingMode: 'DEPARTURE',
+    title: 'Sylhet Tea Estate & Jaflong Open Jeep',
+    titleBn: 'সিলেট চা বাগান ও জাফলং জিপ রাইড',
+    summary: 'Scheduled open-top 4x4 seat linking Sylhet tea slopes with Jaflong viewpoints.',
+    description:
+      'Travel comfortably through rolling green tea estates to Jaflong stone beds in a shared open-top 4x4 with fixed per-seat pricing and scheduled departures.',
+    priceMinor: 150000,
+    priceUnit: 'PER_SEAT',
+    durationMinutes: 240,
+    capacity: 6,
+    maxQty: 6,
+    ratingAvg: 4.8,
+    ratingCount: 74,
+    images: ['/media/places/sylhet_tea.webp', '/media/places/sylhet_jaflong.webp'],
+    providerName: 'Sylhet Valley Trails',
+    startTimes: ['07:30', '14:00'],
+    attributes: {
+      highlights: ['Tea garden ridge photo stops', 'Fixed per-seat fare', 'Local hill driver'],
+      included: ['4x4 seat', 'Fuel & parking', 'Tea estate stop'],
+      safetyNote: 'Keep arms inside the roll cage on narrow estate bends.',
+    },
+  },
+  {
+    slug: 'bichanakandi-river-kayak',
+    publicId: 'lst_bichanakandi_kayak',
+    destinationSlug: 'sylhet',
+    spotSlug: 'bichanakandi',
+    type: 'ACTIVITY',
+    bookingMode: 'TIME_SLOT',
+    title: 'Bichanakandi Shallow River Kayaking',
+    titleBn: 'বিছানাকান্দি নদী কায়াকিং',
+    summary: 'Paddle crystal-clear foothill streams beside the Meghalaya boulder beds.',
+    description:
+      'Guided 45-minute sit-on-top kayak session in the calm shallow channels of Bichanakandi with life vests and dry bags included.',
+    priceMinor: 90000,
+    priceUnit: 'PER_PERSON',
+    durationMinutes: 45,
+    capacity: 8,
+    maxQty: 6,
+    ratingAvg: 4.8,
+    ratingCount: 61,
+    images: ['/media/places/sylhet_bichanakandi.webp', '/media/places/sylhet_jaflong.webp'],
+    providerName: 'Sylhet Valley Trails',
+    startTimes: ['09:00', '12:00', '15:00'],
+    attributes: {
+      highlights: ['Clear foothill water', 'Beginner-friendly calm channel', 'Dry bag included'],
+      included: ['Kayak & paddle', 'Life jacket', 'Safety guide'],
+      safetyNote: 'Avoid deep boulder rapids during heavy monsoon flow.',
+    },
+  },
+  {
+    slug: 'kaptai-eco-park-entry',
+    publicId: 'lst_kaptai_eco_entry',
+    destinationSlug: 'rangamati',
+    spotSlug: 'hanging-bridge',
+    type: 'TICKET',
+    bookingMode: 'ENTRY',
+    title: 'Kaptai Eco-Park & Hanging Bridge Pass',
+    titleBn: 'কাপ্তাই ইকো-পার্ক ও ঝুলন্ত সেতু টিকিট',
+    summary: 'Combined QR entry ticket for the Hanging Bridge promenade and lakeside forest park.',
+    description:
+      'Enter Rangamati’s iconic Hanging Bridge viewpoint and shaded lakeside eco-park trails with a single QR pass scanned at the main gate.',
+    priceMinor: 8000,
+    priceUnit: 'PER_TICKET',
+    durationMinutes: 120,
+    capacity: 40,
+    maxQty: 10,
+    ratingAvg: 4.7,
+    ratingCount: 165,
+    images: [
+      '/media/places/rangamati_hanging_bridge.webp',
+      '/media/places/rangamati_kaptai_lake.webp',
+    ],
+    providerName: 'Kaptai Eco Gate Desk',
+    startTimes: ['08:00', '12:00', '15:30'],
+    attributes: {
+      highlights: ['Instant QR gate pass', 'Hanging Bridge access', 'Lakeside picnic trails'],
+      included: ['Eco-park entry', 'Hanging Bridge walkway'],
+      safetyNote: 'Do not lean over bridge cables during peak afternoon crowds.',
+    },
+  },
+  {
+    slug: 'rangamati-tribal-village-tour',
+    publicId: 'lst_rangamati_tour',
+    destinationSlug: 'rangamati',
+    spotSlug: 'shuvolong',
+    type: 'TOUR',
+    bookingMode: 'TIME_SLOT',
+    title: 'Shuvolong & Hill Village Guided Tour',
+    titleBn: 'শুভলং ও পাহাড়ি গ্রাম গাইডেড ট্যুর',
+    summary: 'Half-day guided walk through lakeside weaving workshops, viewpoints, and Shuvolong.',
+    description:
+      'Discover Rangamati’s hill culture with a local guide visiting handloom stalls, lakeside monasteries, and the Shuvolong gorge trail.',
+    priceMinor: 130000,
+    priceUnit: 'PER_PERSON',
+    durationMinutes: 180,
+    capacity: 10,
+    maxQty: 6,
+    ratingAvg: 4.8,
+    ratingCount: 77,
+    images: [
+      '/media/places/rangamati_kaptai_islands.webp',
+      '/media/places/rangamati_floating_market_poster.webp',
+    ],
+    providerName: 'Kaptai Lake Cruisers',
+    startTimes: ['09:30', '14:00'],
+    attributes: {
+      highlights: ['Local bilingual guide', 'Handloom craft stop', 'Shuvolong gorge trail'],
+      included: ['Local guide', 'Village trail coordination', 'Drinking water'],
+      safetyNote: 'Ask permission before photographing residents or craft workshops.',
+    },
+  },
+  {
+    slug: 'kaptai-kayak-paddle',
+    publicId: 'lst_kaptai_kayak',
+    destinationSlug: 'rangamati',
+    spotSlug: 'kaptai-lake',
+    type: 'ACTIVITY',
+    bookingMode: 'TIME_SLOT',
+    title: 'Kaptai Lake Sunset Kayak Paddle',
+    titleBn: 'কাপ্তাই হ্রদ সানসেট কায়াকিং',
+    summary: 'Guided calm-water kayak loop between emerald hill islands on Kaptai Lake.',
+    description:
+      'Glide across mirror-still bays of Kaptai Lake in stable single or tandem kayaks with a lakeside instructor and safety boat nearby.',
+    priceMinor: 70000,
+    priceUnit: 'PER_PERSON',
+    durationMinutes: 60,
+    capacity: 8,
+    maxQty: 6,
+    ratingAvg: 4.9,
+    ratingCount: 94,
+    images: [
+      '/media/places/rangamati_kaptai_lake.webp',
+      '/media/places/rangamati_fishing_net.webp',
+    ],
+    providerName: 'Kaptai Lake Cruisers',
+    startTimes: ['08:30', '11:00', '15:30'],
+    attributes: {
+      highlights: ['Mirror-calm lake coves', 'Tandem & solo kayaks', 'Safety escort'],
+      included: ['Kayak & paddle', 'Life vest', 'Instructor briefing'],
+      safetyNote: 'Life jackets must stay buckled for the full lake session.',
+    },
+  },
 ];
 
 export async function seedOfferings(prisma: PrismaClient): Promise<void> {
@@ -332,8 +512,10 @@ export async function seedOfferings(prisma: PrismaClient): Promise<void> {
   });
   const destBySlug = new Map(destinations.map((d) => [d.slug, d]));
 
-  const today = new Date();
-  today.setUTCHours(0, 0, 0, 0);
+  const dhakaNow = new Date(Date.now() + 6 * 3_600_000);
+  const today = new Date(
+    Date.UTC(dhakaNow.getUTCFullYear(), dhakaNow.getUTCMonth(), dhakaNow.getUTCDate()),
+  );
   const validTo = new Date(today.getTime() + 30 * 86_400_000);
 
   for (const item of SEED_ACTIVITIES) {
@@ -355,7 +537,7 @@ export async function seedOfferings(prisma: PrismaClient): Promise<void> {
       const slugHash = item.providerName
         .toLowerCase()
         .replace(/[^a-z0-9]/g, '')
-        .slice(0, 8)
+        .slice(0, 12)
         .toUpperCase();
       provider = await prisma.provider.create({
         data: {

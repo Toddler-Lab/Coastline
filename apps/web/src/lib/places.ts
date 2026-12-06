@@ -2,6 +2,7 @@ import type {
   BeachPointSummary,
   DiningVenueSummary,
   HotelSummaryDto,
+  ListingSummaryDto,
   ServiceCountsDto,
   SpotKind,
 } from '@coastline/api-contracts';
@@ -119,6 +120,7 @@ export interface PlaceInventory {
   spots: BeachPointSummary[];
   hotels: HotelSummaryDto[];
   venues: DiningVenueSummary[];
+  offerings?: ListingSummaryDto[];
 }
 
 /** The service types that have engines today; each is also a `ServiceKey`. */
@@ -144,5 +146,6 @@ export function spotInventory(inventory: PlaceInventory, spotSlug: string): Plac
     spots: inventory.spots.filter((point) => point.spotSlug === spotSlug),
     hotels: inventory.hotels.filter((hotel) => hotel.spotSlug === spotSlug),
     venues: inventory.venues.filter((venue) => venue.spotSlug === spotSlug),
+    offerings: inventory.offerings?.filter((item) => item.spotSlug === spotSlug),
   };
 }

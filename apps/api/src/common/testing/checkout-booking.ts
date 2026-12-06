@@ -10,6 +10,7 @@ const DETAIL_PATH: Record<CheckoutKind, (ref: string) => string> = {
   stay: (ref) => `/orders/${ref}`,
   table: (ref) => `/dining/reservations/${ref}`,
   food: (ref) => `/dining/food-orders/${ref}`,
+  activity: (ref) => `/bookings/${ref}`,
 };
 
 export interface BookingResponse {

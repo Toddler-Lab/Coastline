@@ -341,3 +341,107 @@ export class FoodOrderCheckoutEngine implements CheckoutEngine {
     };
   }
 }
+
+/* Generic offerings (activities, boats, tours, rides, tickets) ------------- */
+
+const OFFERING_PARTS = {
+  listing: { select: { title: true } },
+  lines: { include: { slot: true } },
+  payments: byCreated,
+} satisfies Prisma.OfferingBookingInclude;
+
+type OfferingBookingRow = Prisma.OfferingBookingGetPayload<{ include: typeof OFFERING_PARTS }>;
+
+export class OfferingCheckoutEngine implements CheckoutEngine {
+  readonly entityType = 'offering_booking';
+  readonly paidAction = AuditActions.OFFERING_BOOKING_PAID;
+  readonly expiredAction = AuditActions.OFFERING_BOOKING_EXPIRED;
+
+  owns(ref: string): boolean {
+    return ref.startsWith('ACT-');
+  }
+
+  async find(db: Db, touristId: string, ref: string): Promise<HeldBooking | null> {
+    const row = await db.offeringBooking.findFirst({
+      where: { publicRef: ref, touristId },
+      include: OFFERING_PARTS,
+    });
+    return row ? this.view(row) : null;
+  }
+
+  async lock(tx: Tx, touristId: string, ref: string): Promise<HeldBooking | null> {
+    const rows = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM bookings
+      WHERE public_ref = ${ref} AND tourist_id = ${touristId}::uuid FOR UPDATE`;
+    return rows.length > 0 ? this.find(tx, touristId, ref) : null;
+  }
+
+  async confirm(tx: Tx, held: HeldBooking): Promise<boolean> {
+    const moved = await tx.offeringBooking.updateMany({
+      where: { id: held.id, status: 'PENDING_PAYMENT' },
+      data: { status: 'CONFIRMED', holdExpiresAt: null },
+    });
+    return moved.count === 1;
+  }
+
+  dueHolds(db: Db, now: Date, batch: number) {
+    return db.offeringBooking
+      .findMany({
+        where: { status: 'PENDING_PAYMENT', holdExpiresAt: { lte: now } },
+        orderBy: { holdExpiresAt: 'asc' },
+        take: batch,
+        select: { id: true, publicRef: true },
+      })
+      .then((rows) => rows.map((row) => ({ id: row.id, ref: row.publicRef })));
+  }
+
+  async expire(tx: Tx, id: string, now: Date): Promise<boolean> {
+    const moved = await tx.offeringBooking.updateMany({
+      where: { id, status: 'PENDING_PAYMENT', holdExpiresAt: { lte: now } },
+      data: { status: 'EXPIRED' },
+    });
+    if (moved.count !== 1) return false;
+    const lines = await tx.offeringBookingLine.findMany({
+      where: { bookingId: id },
+      select: { slotId: true, quantity: true },
+    });
+    for (const line of lines) {
+      if (line.slotId) {
+        await tx.offeringSlot.update({
+          where: { id: line.slotId },
+          data: { booked: { decrement: line.quantity } },
+        });
+      }
+    }
+    await tx.payment.updateMany({
+      where: { bookingId: id, type: 'CHARGE', status: 'PENDING' },
+      data: { status: 'FAILED' },
+    });
+    return true;
+  }
+
+  private view(row: OfferingBookingRow): HeldBooking {
+    const status: CheckoutStatus =
+      row.status === 'CHECKED_IN' || row.status === 'COMPLETED' || row.status === 'NO_SHOW'
+        ? 'CONFIRMED'
+        : row.status;
+    return {
+      id: row.id,
+      ref: row.publicRef,
+      kind: 'activity',
+      status,
+      holdExpiresAt: row.holdExpiresAt,
+      amountMinor: row.totalMinor,
+      currency: row.currency.trim(),
+      title: row.listing.title,
+      lines: row.lines.map((line) => ({
+        label: line.nameSnapshot,
+        detail: `${taka(line.unitPriceMinor)} × ${line.quantity}`,
+        amountMinor: line.lineTotalMinor,
+      })),
+      payments: row.payments,
+      target: { bookingId: row.id },
+      entityType: 'offering_booking',
+    };
+  }
+}

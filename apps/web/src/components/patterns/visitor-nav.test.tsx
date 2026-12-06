@@ -46,6 +46,9 @@ describe('SERVICES catalogue', () => {
       'sunbeds',
       'activities',
       'rides',
+      'boats',
+      'tours',
+      'tickets',
     ]);
   });
 

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type {
   AdminPlatformOverviewDto,
+  CancellationPolicyDto,
   DeskLookupDto,
   PaymentMethod,
   PortalBookingEngine,
@@ -14,6 +15,7 @@ import { dhakaDateKey, isDateKey } from '../../common/time/dhaka';
 import { AuditActions } from '../audit/audit.actions';
 import { AuditService } from '../audit/audit.service';
 import { OrdersService, PLACED_ORDER_STATUSES } from '../bookings/orders.service';
+import { serializePayment } from '../bookings/orders.serializer';
 import { TicketService } from '../bookings/ticket.service';
 import {
   FoodOrdersService,
@@ -21,6 +23,7 @@ import {
 } from '../dining/delivery/food-orders.service';
 import { PLACED_RESERVATION_STATUSES } from '../dining/reservations/reservations.service';
 import { ReservationsService } from '../dining/reservations/reservations.service';
+import { PLACED_OFFERING_BOOKING_STATUSES } from '../offerings/offerings.service';
 import { PaymentsService } from '../payments/payments.service';
 import type { PortalBookingsQueryDto } from './dto/portals.dto';
 import { WorkspaceScopeService } from './workspace-scope.service';
@@ -503,6 +506,7 @@ export class PortalBookingsService {
     if (wantEngine('OFFERING')) {
       const bookings = await this.prisma.offeringBooking.findMany({
         where: {
+          status: { in: [...PLACED_OFFERING_BOOKING_STATUSES] },
           ...(deskScope !== null ? { destinationId: { in: deskScope } } : {}),
           ...(providerScope !== null ? { providerId: { in: providerScope } } : {}),
         },
@@ -797,15 +801,31 @@ export class PortalBookingsService {
       return { publicRef: updated.publicRef, engine, status: updated.status };
     }
     if (engine === 'OFFERING') {
-      const booking = await this.prisma.offeringBooking.findFirst({
-        where: { publicRef: { equals: publicRef, mode: 'insensitive' } },
-        include: { lines: true },
-      });
-      if (!booking) throw notFound('Booking not found.');
-      if (booking.status !== 'CONFIRMED' && booking.status !== 'PENDING_PAYMENT') {
-        throw conflict(`Cannot cancel booking in ${booking.status} status.`);
-      }
       await this.prisma.$transaction(async (tx) => {
+        const locked = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT id FROM bookings WHERE UPPER(public_ref) = ${publicRef} FOR UPDATE`;
+        if (locked.length === 0) throw notFound('Booking not found.');
+
+        const booking = await tx.offeringBooking.findUnique({
+          where: { id: locked[0].id },
+          include: { lines: true },
+        });
+        if (!booking) throw notFound('Booking not found.');
+        if (booking.status !== 'CONFIRMED' && booking.status !== 'PENDING_PAYMENT') {
+          throw conflict(`Cannot cancel booking in ${booking.status} status.`);
+        }
+        const moved = await tx.offeringBooking.updateMany({
+          where: { id: booking.id, status: booking.status },
+          data: {
+            status: 'CANCELLED',
+            cancelledAt: new Date(),
+            cancelReason: cleanReason,
+            holdExpiresAt: null,
+          },
+        });
+        if (moved.count !== 1) {
+          throw conflict('Booking status changed.');
+        }
         for (const line of booking.lines) {
           if (line.slotId) {
             await tx.offeringSlot.update({
@@ -814,10 +834,12 @@ export class PortalBookingsService {
             });
           }
         }
-        await tx.offeringBooking.update({
-          where: { id: booking.id },
-          data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: cleanReason },
-        });
+        if (booking.status === 'PENDING_PAYMENT') {
+          await tx.payment.updateMany({
+            where: { bookingId: booking.id, type: 'CHARGE', status: 'PENDING' },
+            data: { status: 'FAILED' },
+          });
+        }
         if (booking.status === 'CONFIRMED' && booking.totalMinor > 0) {
           await this.payments.refund(tx, {
             target: { bookingId: booking.id },
@@ -838,7 +860,7 @@ export class PortalBookingsService {
           tx,
         );
       });
-      return { publicRef: booking.publicRef, engine, status: 'CANCELLED' };
+      return { publicRef, engine, status: 'CANCELLED' };
     }
     if (engine === 'PHOTO_JOB') {
       const job = await this.prisma.photoJob.findFirst({
@@ -963,9 +985,11 @@ export class PortalBookingsService {
           spot: { select: { name: true } },
           provider: { select: { name: true } },
           lines: { include: { slot: true } },
+          payments: { orderBy: { createdAt: 'asc' } },
         },
       });
       if (!row) throw notFound(`Booking ${upper} was not found.`);
+      const policy = (row.cancellationPolicy ?? {}) as Partial<CancellationPolicyDto>;
       return {
         kind: 'offering',
         booking: {
@@ -987,6 +1011,12 @@ export class PortalBookingsService {
           cancelledAt: row.cancelledAt?.toISOString() ?? null,
           cancelReason: row.cancelReason,
           createdAt: row.createdAt.toISOString(),
+          cancellationPolicy: {
+            freeUntilHours: policy.freeUntilHours ?? 6,
+            lateRefundPercent: policy.lateRefundPercent ?? 50,
+            noShowRefundPercent: policy.noShowRefundPercent ?? 0,
+          },
+          payments: row.payments.map(serializePayment),
           lines: row.lines.map((l) => ({
             id: l.id,
             offeringId: l.offeringId,
