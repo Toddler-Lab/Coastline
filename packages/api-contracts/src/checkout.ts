@@ -2,6 +2,7 @@ import type {
   CheckoutQuoteLineDto,
   CreateFoodOrderRequest,
   CreateHotelBookingItem,
+  CreateOfferingBookingRequest,
   CreateOrderRequest,
   CreateReservationRequest,
   PaymentDto,
@@ -13,7 +14,7 @@ import type {
  * Engines on the shared checkout (docs/workflows.md 3 and 6). A table is paid
  * by its deposit; a table without one is confirmed at once.
  */
-export const CHECKOUT_KINDS = ['sunbed', 'stay', 'table', 'food'] as const;
+export const CHECKOUT_KINDS = ['sunbed', 'stay', 'table', 'food', 'activity'] as const;
 export type CheckoutKind = (typeof CHECKOUT_KINDS)[number];
 
 /** Minutes a checkout holds inventory before it expires unpaid. */
@@ -27,7 +28,8 @@ export type CreateCheckoutRequest =
   | { kind: 'sunbed'; request: CreateOrderRequest }
   | { kind: 'stay'; request: CreateHotelBookingItem }
   | { kind: 'table'; request: CreateReservationRequest }
-  | { kind: 'food'; request: CreateFoodOrderRequest };
+  | { kind: 'food'; request: CreateFoodOrderRequest }
+  | { kind: 'activity'; request: CreateOfferingBookingRequest };
 
 /**
  * Where a checkout stands, the same for every engine. CONFIRMED covers every

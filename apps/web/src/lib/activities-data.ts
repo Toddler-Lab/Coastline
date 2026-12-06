@@ -1,3 +1,5 @@
+import type { ListingSummaryDto } from '@coastline/api-contracts';
+
 export type ActivityCategory = 'tours' | 'rides' | 'boats' | 'tickets';
 export type ActivityBookingMode = 'TIME_SLOT' | 'DEPARTURE' | 'ENTRY';
 
@@ -504,5 +506,69 @@ export function getActivityCountsForSpot(
     rides: list.filter((i) => i.category === 'rides').length,
     boats: list.filter((i) => i.category === 'boats').length,
     tickets: list.filter((i) => i.category === 'tickets').length,
+  };
+}
+
+export function listingTypeToActivityCategory(type: ListingSummaryDto['type']): ActivityCategory {
+  if (type === 'BOAT') return 'boats';
+  if (type === 'RIDE') return 'rides';
+  if (type === 'TICKET') return 'tickets';
+  return 'tours';
+}
+
+/** Maps a live `GET /listings` item into the card/detail shape used by activities UI. */
+export function listingSummaryToActivityItem(listing: ListingSummaryDto): ActivityItem {
+  const staticMatch = getActivityBySlug(listing.slug);
+  const attrs = (listing.attributes ?? {}) as {
+    highlights?: string[];
+    included?: string[];
+    safetyNote?: string;
+    duration?: string;
+    groupLimit?: string;
+  };
+  const category = listingTypeToActivityCategory(listing.type);
+  const bookingMode: ActivityBookingMode =
+    listing.bookingMode === 'DEPARTURE' || listing.bookingMode === 'ENTRY'
+      ? listing.bookingMode
+      : 'TIME_SLOT';
+
+  return {
+    slug: listing.slug,
+    title: listing.title,
+    titleBn: listing.titleBn ?? staticMatch?.titleBn ?? listing.title,
+    destinationSlug: (listing.destinationSlug as ActivityItem['destinationSlug']) ?? 'coxs-bazar',
+    destinationName: listing.destinationName,
+    spotSlug: listing.spotSlug ?? staticMatch?.spotSlug ?? '',
+    spotName: listing.spotName ?? staticMatch?.spotName ?? listing.destinationName,
+    category,
+    bookingMode,
+    summary: listing.summary,
+    description: staticMatch?.description ?? listing.summary,
+    priceMinor: listing.fromPriceMinor,
+    currency: 'BDT',
+    priceUnitLabel:
+      bookingMode === 'ENTRY'
+        ? 'ticket'
+        : bookingMode === 'DEPARTURE'
+          ? 'seat'
+          : (staticMatch?.priceUnitLabel ?? 'person'),
+    duration: attrs.duration ?? staticMatch?.duration ?? 'Scheduled session',
+    groupLimit: attrs.groupLimit ?? staticMatch?.groupLimit ?? 'Small group',
+    rating: listing.ratingAvg || staticMatch?.rating || 4.8,
+    reviewsCount: listing.ratingCount || staticMatch?.reviewsCount || 0,
+    image: listing.featuredImage ?? staticMatch?.image ?? '/media/places/coxs_laboni.webp',
+    gallery: staticMatch?.gallery ?? [listing.featuredImage ?? '/media/places/coxs_laboni.webp'],
+    providerName: listing.providerName,
+    cancellationText:
+      staticMatch?.cancellationText ?? 'Free cancellation up to 6 hours before the start time.',
+    safetyNote:
+      attrs.safetyNote ??
+      staticMatch?.safetyNote ??
+      'Follow the operator’s safety briefing at check-in.',
+    highlights: Array.isArray(attrs.highlights)
+      ? attrs.highlights
+      : (staticMatch?.highlights ?? []),
+    included: Array.isArray(attrs.included) ? attrs.included : (staticMatch?.included ?? []),
+    slots: staticMatch?.slots ?? [],
   };
 }

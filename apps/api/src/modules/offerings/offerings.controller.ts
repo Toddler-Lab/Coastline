@@ -1,13 +1,13 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { OfferingBookingDto, OfferingSlotDto } from '@coastline/api-contracts';
 import type { Actor } from '../../common/auth/actor';
-import { AllowAnonymous } from '../../common/auth/auth.decorators';
+import { AllowAnonymous, Roles } from '../../common/auth/auth.decorators';
 import { CurrentActor } from '../../common/auth/current-actor.decorator';
+import { Idempotent } from '../../common/idempotency/idempotent.decorator';
 import {
   CancelOfferingBookingDto,
   CreateOfferingBookingDto,
-  PayOfferingBookingDto,
 } from './dto/create-offering-booking.dto';
 import { OfferingsService } from './offerings.service';
 
@@ -29,37 +29,35 @@ export class OfferingsController {
   }
 
   @Post('bookings')
+  @Roles('TOURIST')
+  @Idempotent()
   async createBooking(
     @CurrentActor() actor: Actor,
     @Body() dto: CreateOfferingBookingDto,
+    @Headers('x-request-id') requestId?: string,
   ): Promise<{ data: OfferingBookingDto }> {
-    return { data: await this.offerings.createBooking(actor.id, dto) };
-  }
-
-  @Post('bookings/:publicRef/pay')
-  async payBooking(
-    @CurrentActor() actor: Actor,
-    @Param('publicRef') publicRef: string,
-    @Body() dto: PayOfferingBookingDto,
-  ): Promise<{ data: OfferingBookingDto }> {
-    return { data: await this.offerings.payBooking(actor.id, publicRef, dto) };
+    return { data: await this.offerings.createBooking(actor.id, dto, undefined, requestId) };
   }
 
   @Post('bookings/:publicRef/cancel')
+  @Roles('TOURIST')
   async cancelBooking(
     @CurrentActor() actor: Actor,
     @Param('publicRef') publicRef: string,
     @Body() dto: CancelOfferingBookingDto,
+    @Headers('x-request-id') requestId?: string,
   ): Promise<{ data: OfferingBookingDto }> {
-    return { data: await this.offerings.cancelBooking(actor.id, publicRef, dto) };
+    return { data: await this.offerings.cancelBooking(actor.id, publicRef, dto, requestId) };
   }
 
   @Get('bookings/me')
+  @Roles('TOURIST')
   async myBookings(@CurrentActor() actor: Actor): Promise<{ data: OfferingBookingDto[] }> {
     return { data: await this.offerings.findMyBookings(actor.id) };
   }
 
   @Get('bookings/:publicRef')
+  @Roles('TOURIST')
   async getBooking(
     @CurrentActor() actor: Actor,
     @Param('publicRef') publicRef: string,

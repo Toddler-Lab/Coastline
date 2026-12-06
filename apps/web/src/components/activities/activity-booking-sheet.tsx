@@ -1,39 +1,33 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import {
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Minus,
-  Plus,
-  QrCode,
-  ShieldCheck,
-  Sparkles,
-} from '@/components/ui/icons';
-import type {
-  ListingDetailDto,
-  OfferingBookingDto,
-  OfferingSlotDto,
-} from '@coastline/api-contracts';
-import type { ActivityItem, ActivitySlot } from '@/lib/activities-data';
-import { clientApi, ApiError } from '@/lib/api';
-import { formatMoney } from '@/lib/format';
+import { useRouter } from 'next/navigation';
+import { Calendar, Clock, Minus, Plus, ShieldCheck, Sparkles } from '@/components/ui/icons';
+import type { ListingDetailDto, OfferingSlotDto } from '@coastline/api-contracts';
+import type { ActivityItem } from '@/lib/activities-data';
+import { clientApi } from '@/lib/api';
+import { saveDraft } from '@/lib/checkout';
 import { cn } from '@/lib/cn';
+import { addDays, dhakaDateKey, formatMoney, localizeDigits } from '@/lib/format';
+import { listingHref, activityListingId } from '@/lib/places';
+import { useLanguage } from '@/components/patterns/language';
 
 function buildDateChoices(): Array<{ key: string; label: string; sub: string }> {
-  const now = new Date();
+  const today = dhakaDateKey();
   return [0, 1, 2, 3].map((offset) => {
-    const d = new Date(now.getTime() + offset * 86_400_000);
-    const key = d.toISOString().slice(0, 10);
+    const key = addDays(today, offset);
+    const d = new Date(`${key}T12:00:00+06:00`);
     const label =
       offset === 0
         ? 'Today'
         : offset === 1
           ? 'Tomorrow'
-          : d.toLocaleDateString('en-US', { weekday: 'short' });
-    const sub = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+          : d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'Asia/Dhaka' });
+    const sub = d.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'Asia/Dhaka',
+    });
     return { key, label, sub };
   });
 }
@@ -46,6 +40,31 @@ function formatSlotTime(iso: string): string {
   });
 }
 
+function priceUnitText(unit: string): string {
+  switch (unit) {
+    case 'PER_TICKET':
+      return 'ticket';
+    case 'PER_SEAT':
+      return 'seat';
+    case 'PER_BOOKING':
+      return 'booking';
+    case 'PER_HOUR':
+      return 'hour';
+    case 'PER_PACKAGE':
+      return 'package';
+    default:
+      return 'person';
+  }
+}
+
+function serviceKeyForType(type?: string) {
+  if (type === 'BOAT') return 'boats' as const;
+  if (type === 'RIDE') return 'rides' as const;
+  if (type === 'TICKET') return 'tickets' as const;
+  if (type === 'TOUR') return 'tours' as const;
+  return 'activities' as const;
+}
+
 export function ActivityBookingPanel({
   activity,
   liveListing,
@@ -55,177 +74,174 @@ export function ActivityBookingPanel({
   liveListing?: ListingDetailDto | null;
   onDone?: () => void;
 }) {
+  const router = useRouter();
+  const { lang, t } = useLanguage();
   const dates = useMemo(() => buildDateChoices(), []);
   const [selectedDate, setSelectedDate] = useState(dates[0].key);
-  const [liveSlots, setLiveSlots] = useState<ActivitySlot[] | null>(null);
-  const [selectedSlotId, setSelectedSlotId] = useState(activity.slots[0]?.id ?? '');
+  const [selectedOfferingId, setSelectedOfferingId] = useState<string>(
+    liveListing?.offerings[0]?.id ?? '',
+  );
+  const [liveSlots, setLiveSlots] = useState<OfferingSlotDto[] | null>(null);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [selectedSlotId, setSelectedSlotId] = useState<string>('');
   const [quantity, setQuantity] = useState(1);
   const [note, setNote] = useState('');
-  const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [confirmed, setConfirmed] = useState<{
-    ref: string;
-    isLive: boolean;
-    ticketCode?: string;
-  } | null>(null);
 
-  const primaryOffering = liveListing?.offerings[0] ?? null;
+  const offerings = liveListing?.offerings ?? [];
+  const primaryOffering =
+    offerings.find((o) => o.id === selectedOfferingId) ?? offerings[0] ?? null;
 
   useEffect(() => {
     if (!liveListing || !primaryOffering) return;
     let cancelled = false;
+    setLoadingSlots(true);
     clientApi<OfferingSlotDto[]>(
       `/listings/${encodeURIComponent(liveListing.slug)}/availability?date=${encodeURIComponent(selectedDate)}&offeringId=${encodeURIComponent(primaryOffering.id)}`,
     )
       .then((rows) => {
         if (cancelled) return;
-        const mapped: ActivitySlot[] = rows.map((s) => ({
-          id: s.id,
-          time: formatSlotTime(s.startsAt),
-          label: `${formatSlotTime(s.startsAt)}`,
-          remaining: s.remaining,
-        }));
-        setLiveSlots(mapped);
-        if (mapped.length > 0) {
-          setSelectedSlotId(mapped[0].id);
-        }
+        const nowMs = Date.now();
+        const available = rows.filter((s) => !s.isBlocked && Date.parse(s.startsAt) > nowMs);
+        setLiveSlots(available);
+        const firstOpen = available.find((s) => s.remaining > 0) ?? available[0];
+        setSelectedSlotId(firstOpen?.id ?? '');
       })
       .catch(() => {
-        if (!cancelled) setLiveSlots(null);
+        if (!cancelled) setLiveSlots([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingSlots(false);
       });
     return () => {
       cancelled = true;
     };
   }, [liveListing, primaryOffering, selectedDate]);
 
-  const slots = liveSlots && liveSlots.length > 0 ? liveSlots : activity.slots;
-  const selectedSlot = slots.find((s) => s.id === selectedSlotId) ?? slots[0];
+  const slots = liveSlots ?? [];
+  const selectedSlot = slots.find((s) => s.id === selectedSlotId) ?? slots[0] ?? null;
   const unitPriceMinor = primaryOffering?.priceMinor ?? activity.priceMinor;
   const currency = primaryOffering?.currency ?? activity.currency;
-  const maxQty = Math.max(1, Math.min(8, selectedSlot?.remaining ?? 4));
-  const clampedQty = Math.min(quantity, maxQty);
+  const minQty = primaryOffering?.minQty ?? 1;
+  const offeringMax = primaryOffering?.maxQty ?? 8;
+  const maxQty = Math.max(
+    minQty,
+    Math.min(offeringMax, selectedSlot ? Math.max(1, selectedSlot.remaining) : offeringMax),
+  );
+  const clampedQty = Math.max(minQty, Math.min(quantity, maxQty));
   const totalMinor = unitPriceMinor * clampedQty;
 
-  const handleConfirm = async () => {
+  const bookingMode = liveListing?.bookingMode ?? activity.bookingMode;
+  const slotHeading =
+    bookingMode === 'ENTRY'
+      ? t('Choose entry window', 'প্রবেশের সময় বেছে নিন')
+      : bookingMode === 'DEPARTURE'
+        ? t('Choose departure', 'যাত্রার সময় বেছে নিন')
+        : t('Choose time slot', 'সময় বেছে নিন');
+  const unitLabel = primaryOffering
+    ? priceUnitText(primaryOffering.priceUnit)
+    : activity.priceUnitLabel;
+
+  const cancellationPolicy = liveListing?.cancellationPolicy;
+  const cancellationCopy = cancellationPolicy
+    ? t(
+        `Free cancellation up to ${cancellationPolicy.freeUntilHours} hours before start; ${cancellationPolicy.lateRefundPercent}% refund later.`,
+        `শুরুর ${localizeDigits(cancellationPolicy.freeUntilHours, lang)} ঘণ্টা আগে পর্যন্ত বিনা খরচে বাতিল; এরপর ${localizeDigits(cancellationPolicy.lateRefundPercent, lang)}% রিফান্ড।`,
+      )
+    : activity.cancellationText;
+
+  const handleCheckout = () => {
     setErrorMsg(null);
-    if (liveListing && primaryOffering && liveSlots && liveSlots.length > 0 && selectedSlot) {
-      setSubmitting(true);
-      try {
-        const draft = await clientApi<OfferingBookingDto>('/bookings', {
-          method: 'POST',
-          body: JSON.stringify({
-            listingId: liveListing.id,
-            offeringId: primaryOffering.id,
-            slotId: selectedSlot.id,
-            quantity: clampedQty,
-            ...(note.trim() ? { note: note.trim() } : {}),
-          }),
-        });
-        const paid = await clientApi<OfferingBookingDto>(
-          `/bookings/${encodeURIComponent(draft.publicRef)}/pay`,
-          {
-            method: 'POST',
-            body: JSON.stringify({ method: 'BKASH' }),
-          },
-        );
-        setConfirmed({
-          ref: paid.publicRef,
-          isLive: true,
-          ticketCode: paid.ticket?.payload,
-        });
-      } catch (err) {
-        setErrorMsg(
-          err instanceof ApiError ? err.message : 'Could not complete reservation. Try again.',
-        );
-      } finally {
-        setSubmitting(false);
-      }
+    if (!liveListing || !primaryOffering) {
+      setErrorMsg(
+        t(
+          'Live booking is unavailable for this listing right now.',
+          'এই মুহূর্তে এই লিস্টিংয়ে লাইভ বুকিং পাওয়া যাচ্ছে না।',
+        ),
+      );
+      return;
+    }
+    if (!selectedSlot || selectedSlot.remaining < clampedQty) {
+      setErrorMsg(
+        t(
+          'Please pick an available time slot with enough spots.',
+          'পর্যাপ্ত সিট আছে এমন একটি সময় বেছে নিন।',
+        ),
+      );
       return;
     }
 
-    const code = `ACT-${activity.slug.slice(0, 4).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
-    setConfirmed({ ref: code, isLive: false });
+    const slotTime = formatSlotTime(selectedSlot.startsAt);
+    const draftId = saveDraft({
+      service: serviceKeyForType(liveListing.type),
+      title: liveListing.title,
+      subtitle: `${liveListing.spotName ?? liveListing.destinationName} · ${liveListing.providerName}`,
+      when: `${selectedDate} · ${slotTime}`,
+      lines: [
+        {
+          label: `${liveListing.title} — ${primaryOffering.name}`,
+          detail: `${formatMoney(unitPriceMinor, currency)} × ${clampedQty} ${unitLabel}`,
+          amountMinor: totalMinor,
+        },
+      ],
+      totalMinor,
+      currency,
+      cancellation: cancellationCopy,
+      backHref: listingHref(activityListingId(liveListing.slug)),
+      request: {
+        kind: 'activity',
+        body: {
+          listingId: liveListing.id,
+          offeringId: primaryOffering.id,
+          slotId: selectedSlot.id,
+          quantity: clampedQty,
+          ...(note.trim() ? { note: note.trim() } : {}),
+        },
+      },
+    });
+    onDone?.();
+    router.push(`/checkout/${draftId}`);
   };
-
-  if (confirmed) {
-    return (
-      <div className="activity-reveal space-y-4 rounded-2xl border border-success/35 bg-success/10 p-5">
-        <div className="flex items-start gap-3">
-          <div className="grid size-10 flex-none place-items-center rounded-full bg-success/20 text-success">
-            <CheckCircle2 className="size-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-fg">
-              {confirmed.isLive ? 'Booking Confirmed (Sandbox)' : 'Reservation Preview Ready'}
-            </p>
-            <p className="mt-0.5 text-xs text-muted">
-              Reference <span className="font-mono font-bold text-fg">{confirmed.ref}</span> ·{' '}
-              {selectedDate} · {selectedSlot?.label}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface/70 p-3.5">
-          <div className="space-y-0.5">
-            <p className="text-xs font-semibold text-fg">{activity.title}</p>
-            <p className="text-xs text-muted">
-              {clampedQty} × {activity.priceUnitLabel} ·{' '}
-              <span className="font-bold text-primary">{formatMoney(totalMinor, currency)}</span>
-            </p>
-            <p className="text-[11px] text-muted">
-              {confirmed.isLive
-                ? 'Confirmed via SANDBOX payment. Ticket saved to Trips.'
-                : 'UI Preview — open listing detail to book live slots.'}
-            </p>
-          </div>
-          <div className="grid size-12 flex-none place-items-center rounded-xl bg-primary-soft text-primary">
-            <QrCode className="size-6" />
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setConfirmed(null)}
-            className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl border border-line bg-surface px-4 text-xs font-semibold text-fg transition-colors hover:border-primary/50"
-          >
-            Book Another
-          </button>
-          {confirmed.isLive ? (
-            <Link
-              href="/trips"
-              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl bg-action-bg px-4 text-xs font-bold text-action-fg transition-colors hover:bg-primary-hover"
-            >
-              View in Trips
-            </Link>
-          ) : onDone ? (
-            <button
-              type="button"
-              onClick={onDone}
-              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl bg-action-bg px-4 text-xs font-bold text-action-fg transition-colors hover:bg-primary-hover"
-            >
-              Done
-            </button>
-          ) : (
-            <Link
-              href="/activities"
-              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl bg-action-bg px-4 text-xs font-bold text-action-fg transition-colors hover:bg-primary-hover"
-            >
-              More Activities
-            </Link>
-          )}
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-5">
-      {/* Step 1: Date */}
+      {/* Offering variant selector when multiple packages exist */}
+      {offerings.length > 1 ? (
+        <div>
+          <label className="mb-2 block text-xs font-semibold text-muted">
+            {t('Choose option', 'প্যাকেজ বেছে নিন')}
+          </label>
+          <div className="space-y-2">
+            {offerings.map((off) => {
+              const active = off.id === primaryOffering?.id;
+              return (
+                <button
+                  key={off.id}
+                  type="button"
+                  onClick={() => setSelectedOfferingId(off.id)}
+                  className={cn(
+                    'flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs transition-all',
+                    active
+                      ? 'border-primary bg-primary-soft font-semibold text-fg'
+                      : 'border-line bg-surface/50 text-muted hover:border-primary/40 hover:text-fg',
+                  )}
+                >
+                  <span>{off.name}</span>
+                  <span className="tabular font-bold text-primary">
+                    {formatMoney(off.priceMinor, off.currency, lang)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Step 1: Date (Asia/Dhaka) */}
       <div>
         <label className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-muted">
           <Calendar className="size-3.5 text-primary" />
-          Choose date
+          {t('Choose date', 'তারিখ বেছে নিন')}
         </label>
         <div className="grid grid-cols-4 gap-2">
           {dates.map((d) => {
@@ -250,70 +266,91 @@ export function ActivityBookingPanel({
         </div>
       </div>
 
-      {/* Step 2: Time Slot / Departure */}
+      {/* Step 2: Time Slot / Departure / Entry Window */}
       <div>
         <label className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-muted">
           <Clock className="size-3.5 text-primary" />
-          Choose {activity.bookingMode === 'ENTRY' ? 'entry window' : 'time slot'}
+          {slotHeading}
         </label>
-        <div className="space-y-2">
-          {slots.map((slot) => {
-            const active = slot.id === selectedSlot?.id;
-            const soldOut = slot.remaining <= 0;
-            return (
-              <button
-                key={slot.id}
-                type="button"
-                disabled={soldOut}
-                onClick={() => {
-                  setSelectedSlotId(slot.id);
-                  setQuantity((q) => Math.min(q, Math.max(1, slot.remaining)));
-                }}
-                className={cn(
-                  'flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition-all duration-200 active:scale-[0.99] disabled:opacity-45',
-                  active
-                    ? 'border-primary bg-primary-soft text-fg shadow-sm'
-                    : 'border-line bg-surface/50 text-muted hover:border-primary/40 hover:text-fg',
-                )}
-              >
-                <span className="flex items-center gap-2 text-xs font-semibold text-fg">
-                  <span>{slot.label}</span>
-                  {slot.popular ? (
-                    <span className="inline-flex items-center gap-0.5 rounded-full bg-sun/15 px-2 py-0.5 text-[10px] font-bold text-sun">
-                      <Sparkles className="size-2.5" />
-                      Popular
-                    </span>
-                  ) : null}
-                </span>
-                <span className="tabular text-[11px] font-semibold text-primary">
-                  {soldOut ? 'Full' : `${slot.remaining} left`}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        {loadingSlots ? (
+          <p className="rounded-xl border border-line bg-surface/50 px-3.5 py-3 text-xs text-muted">
+            {t('Checking availability…', 'সময় দেখা হচ্ছে…')}
+          </p>
+        ) : slots.length === 0 ? (
+          <p className="rounded-xl border border-line bg-surface/50 px-3.5 py-3 text-xs text-muted">
+            {t(
+              'No departures or slots left for this date. Try Tomorrow.',
+              'এই তারিখে কোনো স্লট বাকি নেই। আগামীকাল চেষ্টা করুন।',
+            )}
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {slots.map((slot, idx) => {
+              const active = slot.id === selectedSlot?.id;
+              const soldOut = slot.remaining <= 0;
+              return (
+                <button
+                  key={slot.id}
+                  type="button"
+                  disabled={soldOut}
+                  onClick={() => {
+                    setSelectedSlotId(slot.id);
+                    setQuantity((q) => Math.max(minQty, Math.min(q, Math.max(1, slot.remaining))));
+                  }}
+                  className={cn(
+                    'flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition-all duration-200 active:scale-[0.99] disabled:opacity-45',
+                    active
+                      ? 'border-primary bg-primary-soft text-fg shadow-sm'
+                      : 'border-line bg-surface/50 text-muted hover:border-primary/40 hover:text-fg',
+                  )}
+                >
+                  <span className="flex items-center gap-2 text-xs font-semibold text-fg">
+                    <span>{formatSlotTime(slot.startsAt)}</span>
+                    {idx === 0 && !soldOut ? (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-warn/15 px-2 py-0.5 text-[10px] font-bold text-warn">
+                        <Sparkles className="size-2.5" />
+                        {t('Next', 'পরবর্তী')}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="tabular text-[11px] font-semibold text-primary">
+                    {soldOut
+                      ? t('Full', 'পূর্ণ')
+                      : t(`${slot.remaining} left`, `${localizeDigits(slot.remaining, lang)} বাকি`)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Step 3: Quantity stepper */}
       <div className="flex items-center justify-between rounded-xl border border-line bg-surface/50 px-3.5 py-2.5">
         <div>
-          <p className="text-xs font-semibold text-fg">Quantity ({activity.priceUnitLabel})</p>
-          <p className="text-[11px] text-muted">{formatMoney(unitPriceMinor, currency)} each</p>
+          <p className="text-xs font-semibold text-fg">
+            {t('Quantity', 'সংখ্যা')} ({unitLabel})
+          </p>
+          <p className="text-[11px] text-muted">
+            {formatMoney(unitPriceMinor, currency, lang)} {t('each', 'প্রতি')}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
-            aria-label="Decrease quantity"
-            disabled={clampedQty <= 1}
-            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+            aria-label={t('Decrease quantity', 'সংখ্যা কমান')}
+            disabled={clampedQty <= minQty}
+            onClick={() => setQuantity((q) => Math.max(minQty, q - 1))}
             className="grid size-10 place-items-center rounded-xl border border-line bg-surface text-fg transition-all hover:border-primary/50 disabled:opacity-40 active:scale-95"
           >
             <Minus className="size-4" />
           </button>
-          <span className="tabular w-7 text-center text-sm font-bold text-fg">{clampedQty}</span>
+          <span className="tabular w-7 text-center text-sm font-bold text-fg">
+            {localizeDigits(clampedQty, lang)}
+          </span>
           <button
             type="button"
-            aria-label="Increase quantity"
+            aria-label={t('Increase quantity', 'সংখ্যা বাড়ান')}
             disabled={clampedQty >= maxQty}
             onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
             className="grid size-10 place-items-center rounded-xl border border-line bg-surface text-fg transition-all hover:border-primary/50 disabled:opacity-40 active:scale-95"
@@ -326,14 +363,20 @@ export function ActivityBookingPanel({
       {/* Optional pickup / note */}
       <div>
         <label htmlFor="activity-note" className="mb-1.5 block text-xs font-semibold text-muted">
-          Pickup point or note (optional)
+          {bookingMode === 'DEPARTURE'
+            ? t('Boarding ghat or pickup note (optional)', 'বোর্ডিং ঘাট বা নোট (ঐচ্ছিক)')
+            : t('Note for operator (optional)', 'অপারেটরের জন্য নোট (ঐচ্ছিক)')}
         </label>
         <input
           id="activity-note"
           type="text"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="e.g. Laboni Point arch, 2 adults"
+          placeholder={
+            bookingMode === 'DEPARTURE'
+              ? 'e.g. Reserve Bazar ghat, 2 adults'
+              : 'e.g. 2 adults, arriving 15 min early'
+          }
           className="h-11 w-full rounded-xl border border-line bg-surface/70 px-3.5 text-sm text-fg placeholder:text-muted/70 focus:border-primary focus:outline-none"
         />
       </div>
@@ -347,29 +390,30 @@ export function ActivityBookingPanel({
         </p>
       ) : null}
 
-      {/* Total & CTA */}
+      {/* Total & Checkout CTA */}
       <div className="space-y-3 border-t border-line pt-4">
         <div className="flex items-baseline justify-between">
           <span className="text-xs text-muted">
-            Total ({clampedQty} × {formatMoney(unitPriceMinor, currency)})
+            {t('Total', 'মোট')} ({localizeDigits(clampedQty, lang)} ×{' '}
+            {formatMoney(unitPriceMinor, currency, lang)})
           </span>
           <span className="tabular text-xl font-extrabold text-fg">
-            {formatMoney(totalMinor, currency)}
+            {formatMoney(totalMinor, currency, lang)}
           </span>
         </div>
 
         <button
           type="button"
-          disabled={submitting || (selectedSlot?.remaining ?? 0) <= 0}
-          onClick={handleConfirm}
+          disabled={!liveListing || !selectedSlot || selectedSlot.remaining < clampedQty}
+          onClick={handleCheckout}
           className="flex min-h-12 w-full items-center justify-center rounded-xl bg-action-bg px-5 text-sm font-bold text-action-fg shadow-md transition-all duration-200 hover:bg-primary-hover active:scale-[0.98] disabled:opacity-50"
         >
-          {submitting ? 'Confirming...' : `Reserve Activity · ${formatMoney(totalMinor, currency)}`}
+          {t('Continue to checkout', 'চেকআউটে যান')} · {formatMoney(totalMinor, currency, lang)}
         </button>
 
         <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
           <ShieldCheck className="mt-0.5 size-3.5 flex-none text-primary" />
-          <span>{activity.cancellationText}</span>
+          <span>{cancellationCopy}</span>
         </p>
       </div>
     </div>

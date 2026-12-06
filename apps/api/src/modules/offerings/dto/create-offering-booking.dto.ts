@@ -22,12 +22,6 @@ export class CreateOfferingBookingDto {
   note?: string;
 }
 
-export class PayOfferingBookingDto {
-  @IsOptional()
-  @IsString()
-  method?: 'BKASH' | 'NAGAD' | 'CARD';
-}
-
 export class CancelOfferingBookingDto {
   @IsOptional()
   @IsString()

@@ -2,12 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Compass, Search, X } from '@/components/ui/icons';
+import type { ListingDetailDto, ListingSummaryDto, ListingType } from '@coastline/api-contracts';
 import {
   ACTIVITIES_CATALOG,
   ACTIVITY_CATEGORY_META,
+  listingSummaryToActivityItem,
   type ActivityCategory,
   type ActivityItem,
 } from '@/lib/activities-data';
+import { clientApi } from '@/lib/api';
 import { SERVICES } from '@/lib/services';
 import { cn } from '@/lib/cn';
 import { ActivityCard } from './activity-card';
@@ -28,26 +31,62 @@ const CATEGORIES: Array<{ key: 'all' | ActivityCategory; label: string }> = [
   { key: 'tickets', label: ACTIVITY_CATEGORY_META.tickets.label },
 ];
 
+const OFFERING_TYPES = new Set<ListingType>(['ACTIVITY', 'BOAT', 'TOUR', 'TICKET', 'RIDE']);
+
 export function ActivitiesDirectory() {
+  const [liveItems, setLiveItems] = useState<ActivityItem[] | null>(null);
   const [destFilter, setDestFilter] = useState<string>('all');
   const [catFilter, setCatFilter] = useState<'all' | ActivityCategory>('all');
   const [query, setQuery] = useState('');
   const [quickBookItem, setQuickBookItem] = useState<ActivityItem | null>(null);
+  const [quickBookDetail, setQuickBookDetail] = useState<ListingDetailDto | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    clientApi<ListingSummaryDto[]>('/listings?limit=100')
+      .then((rows) => {
+        if (cancelled) return;
+        const mapped = rows
+          .filter((r) => OFFERING_TYPES.has(r.type))
+          .map(listingSummaryToActivityItem);
+        if (mapped.length > 0) setLiveItems(mapped);
+      })
+      .catch(() => {
+        /* Fallback to static catalog when offline */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (quickBookItem) {
       if (!dialog.open) dialog.showModal();
+      let cancelled = false;
+      setQuickBookDetail(null);
+      clientApi<ListingDetailDto>(`/listings/${encodeURIComponent(quickBookItem.slug)}`)
+        .then((detail) => {
+          if (!cancelled) setQuickBookDetail(detail);
+        })
+        .catch(() => {
+          if (!cancelled) setQuickBookDetail(null);
+        });
+      return () => {
+        cancelled = true;
+      };
     } else if (dialog.open) {
       dialog.close();
+      setQuickBookDetail(null);
     }
   }, [quickBookItem]);
 
   const filtered = useMemo(() => {
+    const source = liveItems ?? ACTIVITIES_CATALOG;
     const q = query.trim().toLowerCase();
-    return ACTIVITIES_CATALOG.filter((item) => {
+    return source.filter((item) => {
       if (destFilter !== 'all' && item.destinationSlug !== destFilter) return false;
       if (catFilter !== 'all' && item.category !== catFilter) return false;
       if (!q) return true;
@@ -58,7 +97,7 @@ export function ActivitiesDirectory() {
         item.summary.toLowerCase().includes(q)
       );
     });
-  }, [destFilter, catFilter, query]);
+  }, [liveItems, destFilter, catFilter, query]);
 
   return (
     <div className="page py-8 pb-24 space-y-8">
@@ -217,7 +256,11 @@ export function ActivitiesDirectory() {
                 <X className="size-4" />
               </button>
             </div>
-            <ActivityBookingPanel activity={quickBookItem} onDone={() => setQuickBookItem(null)} />
+            <ActivityBookingPanel
+              activity={quickBookItem}
+              liveListing={quickBookDetail}
+              onDone={() => setQuickBookItem(null)}
+            />
           </div>
         ) : null}
       </dialog>

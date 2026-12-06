@@ -1,6 +1,7 @@
 import {
   type CheckoutDto,
   type CreateFoodOrderRequest,
+  type CreateOfferingBookingRequest,
   type CreateOrderRequest,
   type CreateReservationRequest,
 } from '@coastline/api-contracts';
@@ -27,7 +28,8 @@ export type DraftRequest =
   | { kind: 'sunbed'; body: CreateOrderRequest }
   | { kind: 'stay'; body: StayRequest }
   | { kind: 'table'; body: CreateReservationRequest }
-  | { kind: 'food'; body: CreateFoodOrderRequest };
+  | { kind: 'food'; body: CreateFoodOrderRequest }
+  | { kind: 'activity'; body: CreateOfferingBookingRequest };
 
 export interface DraftLine {
   label: string;

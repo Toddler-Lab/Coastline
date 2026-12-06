@@ -5,20 +5,30 @@ import type {
   OfferingBookingDto,
   OfferingSlotDto,
 } from '@coastline/api-contracts';
+import type { Payment } from '@coastline/db';
 import { conflict, notFound, unprocessable } from '../../common/errors/api-errors';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { isDateKey } from '../../common/time/dhaka';
+import { AuditActions } from '../audit/audit.actions';
 import { AuditService } from '../audit/audit.service';
+import { serializePayment } from '../bookings/orders.serializer';
 import { TicketService } from '../bookings/ticket.service';
-import { PaymentsService } from '../payments/payments.service';
 import { PaymentAccountingService } from '../payments/payment-accounting.service';
+import { PaymentsService } from '../payments/payments.service';
 import type {
   CancelOfferingBookingDto,
   CreateOfferingBookingDto,
-  PayOfferingBookingDto,
 } from './dto/create-offering-booking.dto';
 
 const HOLD_MINUTES = 10;
+
+export const PLACED_OFFERING_BOOKING_STATUSES = [
+  'CONFIRMED',
+  'CHECKED_IN',
+  'COMPLETED',
+  'CANCELLED',
+  'NO_SHOW',
+] as const;
 
 @Injectable()
 export class OfferingsService {
@@ -80,6 +90,8 @@ export class OfferingsService {
   async createBooking(
     touristId: string,
     dto: CreateOfferingBookingDto,
+    hold?: { expiresAt: Date },
+    requestId?: string,
   ): Promise<OfferingBookingDto> {
     const listing = await this.prisma.listing.findFirst({
       where: {
@@ -107,16 +119,29 @@ export class OfferingsService {
 
     const totalMinor = offering.priceMinor * dto.quantity;
     const publicRef = `ACT-${randomBytes(3).toString('hex').toUpperCase()}`;
-    const holdExpiresAt = new Date(Date.now() + HOLD_MINUTES * 60_000);
+    const holdExpiresAt = hold?.expiresAt ?? new Date(Date.now() + HOLD_MINUTES * 60_000);
 
     const booking = await this.prisma.$transaction(async (tx) => {
       if (dto.slotId) {
         const locked = await tx.$queryRaw<
-          Array<{ id: string; capacity: number; booked: number; is_blocked: boolean }>
-        >`SELECT id, capacity, booked, is_blocked FROM offering_slots WHERE id = ${dto.slotId}::uuid FOR UPDATE`;
+          Array<{
+            id: string;
+            offering_id: string;
+            starts_at: Date;
+            capacity: number;
+            booked: number;
+            is_blocked: boolean;
+          }>
+        >`SELECT id, offering_id, starts_at, capacity, booked, is_blocked FROM offering_slots WHERE id = ${dto.slotId}::uuid FOR UPDATE`;
 
         const slot = locked[0];
         if (!slot) throw notFound('Selected slot not found.');
+        if (slot.offering_id !== offering.id) {
+          throw unprocessable('Selected slot does not belong to this offering.');
+        }
+        if (slot.starts_at.getTime() <= Date.now()) {
+          throw conflict('This slot has already started.');
+        }
         if (slot.is_blocked) {
           throw conflict('This time slot has been blocked by the provider.');
         }
@@ -138,7 +163,7 @@ export class OfferingsService {
         listing.type,
       );
 
-      return tx.offeringBooking.create({
+      const created = await tx.offeringBooking.create({
         data: {
           publicRef,
           touristId,
@@ -174,90 +199,75 @@ export class OfferingsService {
           spot: { select: { name: true } },
           provider: { select: { name: true } },
           lines: { include: { slot: true } },
+          payments: { orderBy: { createdAt: 'asc' } },
         },
-      });
-    });
-
-    return this.serialize(booking);
-  }
-
-  async payBooking(
-    touristId: string,
-    publicRef: string,
-    dto: PayOfferingBookingDto,
-  ): Promise<OfferingBookingDto> {
-    const existing = await this.prisma.offeringBooking.findFirst({
-      where: { publicRef, touristId },
-    });
-    if (!existing) throw notFound('Booking not found.');
-    if (existing.status === 'CONFIRMED') {
-      return this.findByRef(touristId, publicRef);
-    }
-    if (existing.status !== 'PENDING_PAYMENT') {
-      throw unprocessable(`Cannot pay booking in ${existing.status} status.`);
-    }
-    if (existing.holdExpiresAt && existing.holdExpiresAt < new Date()) {
-      throw conflict('Your 10-minute hold expired. Please pick a slot again.');
-    }
-
-    const method = dto.method ?? 'BKASH';
-    await this.prisma.$transaction(async (tx) => {
-      await this.payments.charge(tx, {
-        target: { bookingId: existing.id },
-        amountMinor: existing.totalMinor,
-        currency: existing.currency,
-        method,
-        reference: existing.publicRef,
-      });
-
-      await tx.offeringBooking.update({
-        where: { id: existing.id },
-        data: { status: 'CONFIRMED', holdExpiresAt: null },
       });
 
       await this.audit.record(
         {
           actorUserId: touristId,
-          action: 'offering_booking.confirmed',
+          action: AuditActions.OFFERING_BOOKING_HELD,
           entityType: 'OfferingBooking',
-          entityId: existing.id,
-          details: { publicRef, method, totalMinor: existing.totalMinor },
+          entityId: created.id,
+          details: { publicRef, totalMinor, quantity: dto.quantity },
+          requestId,
         },
         tx,
       );
+
+      return created;
     });
 
-    return this.findByRef(touristId, publicRef);
+    return this.serialize(booking);
   }
 
   async cancelBooking(
     touristId: string,
     publicRef: string,
     dto: CancelOfferingBookingDto,
+    requestId?: string,
   ): Promise<OfferingBookingDto> {
-    const booking = await this.prisma.offeringBooking.findFirst({
-      where: { publicRef, touristId },
-      include: { lines: { include: { slot: true } } },
-    });
-    if (!booking) throw notFound('Booking not found.');
-    if (booking.status !== 'CONFIRMED' && booking.status !== 'PENDING_PAYMENT') {
-      throw unprocessable(`Cannot cancel booking in ${booking.status} status.`);
-    }
-
-    let refundMinor = 0;
-    if (booking.status === 'CONFIRMED') {
-      const policy = (booking.cancellationPolicy ?? {}) as Partial<CancellationPolicyDto>;
-      const freeHours = policy.freeUntilHours ?? 6;
-      const latePct = policy.lateRefundPercent ?? 50;
-      const startsAt = booking.lines[0]?.slot?.startsAt;
-      if (!startsAt || startsAt.getTime() - Date.now() >= freeHours * 3_600_000) {
-        refundMinor = booking.totalMinor;
-      } else if (startsAt.getTime() > Date.now()) {
-        refundMinor = Math.round((booking.totalMinor * latePct) / 100);
-      }
-    }
-
     await this.prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM bookings WHERE public_ref = ${publicRef} AND tourist_id = ${touristId}::uuid FOR UPDATE`;
+      if (locked.length === 0) throw notFound('Booking not found.');
+
+      const booking = await tx.offeringBooking.findUnique({
+        where: { id: locked[0].id },
+        include: { lines: { include: { slot: true } } },
+      });
+      if (!booking) throw notFound('Booking not found.');
+      if (booking.status !== 'CONFIRMED' && booking.status !== 'PENDING_PAYMENT') {
+        throw unprocessable(`Cannot cancel booking in ${booking.status} status.`);
+      }
+
+      const now = Date.now();
+      let refundMinor = 0;
+      if (booking.status === 'CONFIRMED') {
+        const policy = (booking.cancellationPolicy ?? {}) as Partial<CancellationPolicyDto>;
+        const freeHours = policy.freeUntilHours ?? 6;
+        const latePct = policy.lateRefundPercent ?? 50;
+        const startsAt = booking.lines[0]?.slot?.startsAt;
+        if (!startsAt || startsAt.getTime() - now >= freeHours * 3_600_000) {
+          refundMinor = booking.totalMinor;
+        } else if (startsAt.getTime() > now) {
+          refundMinor = Math.round((booking.totalMinor * latePct) / 100);
+        }
+      }
+
+      const moved = await tx.offeringBooking.updateMany({
+        where: { id: booking.id, status: booking.status },
+        data: {
+          status: 'CANCELLED',
+          cancelledAt: new Date(now),
+          cancelReason: dto.reason ?? 'Cancelled by tourist',
+          holdExpiresAt: null,
+        },
+      });
+      if (moved.count !== 1) {
+        throw conflict('Booking status changed.');
+      }
+
       for (const line of booking.lines) {
         if (line.slotId) {
           await tx.offeringSlot.update({
@@ -266,19 +276,19 @@ export class OfferingsService {
           });
         }
       }
-      await tx.offeringBooking.update({
-        where: { id: booking.id },
-        data: {
-          status: 'CANCELLED',
-          cancelledAt: new Date(),
-          cancelReason: dto.reason ?? 'Cancelled by tourist',
-        },
-      });
+
+      if (booking.status === 'PENDING_PAYMENT') {
+        await tx.payment.updateMany({
+          where: { bookingId: booking.id, type: 'CHARGE', status: 'PENDING' },
+          data: { status: 'FAILED' },
+        });
+      }
+
       if (refundMinor > 0) {
         await this.payments.refund(tx, {
           target: { bookingId: booking.id },
           amountMinor: refundMinor,
-          currency: booking.currency,
+          currency: booking.currency.trim(),
           reference: `${booking.publicRef}-REFUND`,
         });
       }
@@ -286,10 +296,11 @@ export class OfferingsService {
       await this.audit.record(
         {
           actorUserId: touristId,
-          action: 'offering_booking.cancelled',
+          action: AuditActions.OFFERING_BOOKING_CANCELLED,
           entityType: 'OfferingBooking',
           entityId: booking.id,
           details: { publicRef, refundMinor },
+          requestId,
         },
         tx,
       );
@@ -300,13 +311,17 @@ export class OfferingsService {
 
   async findMyBookings(touristId: string): Promise<OfferingBookingDto[]> {
     const rows = await this.prisma.offeringBooking.findMany({
-      where: { touristId },
+      where: {
+        touristId,
+        status: { in: [...PLACED_OFFERING_BOOKING_STATUSES] },
+      },
       include: {
         listing: { select: { slug: true, title: true, type: true } },
         destination: { select: { slug: true, name: true } },
         spot: { select: { name: true } },
         provider: { select: { name: true } },
         lines: { include: { slot: true } },
+        payments: { orderBy: { createdAt: 'asc' } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -322,6 +337,7 @@ export class OfferingsService {
         spot: { select: { name: true } },
         provider: { select: { name: true } },
         lines: { include: { slot: true } },
+        payments: { orderBy: { createdAt: 'asc' } },
       },
     });
     if (!row) throw notFound('Booking not found.');
@@ -335,6 +351,7 @@ export class OfferingsService {
     listingId: string;
     totalMinor: number;
     currency: string;
+    cancellationPolicy: unknown;
     holdExpiresAt: Date | null;
     checkedInAt: Date | null;
     cancelledAt: Date | null;
@@ -344,6 +361,7 @@ export class OfferingsService {
     destination: { slug: string; name: string };
     spot: { name: string } | null;
     provider: { name: string };
+    payments: Payment[];
     lines: Array<{
       id: string;
       offeringId: string;
@@ -355,6 +373,7 @@ export class OfferingsService {
       slot: { startsAt: Date; endsAt: Date } | null;
     }>;
   }): OfferingBookingDto {
+    const policy = (row.cancellationPolicy ?? {}) as Partial<CancellationPolicyDto>;
     return {
       id: row.id,
       publicRef: row.publicRef,
@@ -368,12 +387,18 @@ export class OfferingsService {
       spotName: row.spot?.name ?? null,
       providerName: row.provider.name,
       totalMinor: row.totalMinor,
-      currency: row.currency,
+      currency: row.currency.trim(),
       holdExpiresAt: row.holdExpiresAt?.toISOString() ?? null,
       checkedInAt: row.checkedInAt?.toISOString() ?? null,
       cancelledAt: row.cancelledAt?.toISOString() ?? null,
       cancelReason: row.cancelReason,
       createdAt: row.createdAt.toISOString(),
+      cancellationPolicy: {
+        freeUntilHours: policy.freeUntilHours ?? 6,
+        lateRefundPercent: policy.lateRefundPercent ?? 50,
+        noShowRefundPercent: policy.noShowRefundPercent ?? 0,
+      },
+      payments: row.payments.map(serializePayment),
       lines: row.lines.map((l) => ({
         id: l.id,
         offeringId: l.offeringId,
