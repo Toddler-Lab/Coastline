@@ -1,11 +1,16 @@
 import type { Metadata } from 'next';
-import { HeartPulse } from '@/components/ui/icons';
 import { getViewer } from '@/lib/session';
 import { getI18n } from '@/lib/i18n-server';
 import { localizedName, translate } from '@/lib/i18n';
-import { currentDestinationSlug, loadDestination, loadDestinations } from '@/lib/places-server';
+import {
+  currentDestinationSlug,
+  loadDestination,
+  loadDestinations,
+  loadNearby,
+} from '@/lib/places-server';
 import { Card } from '@/components/ui/display';
-import { EmptyState } from '@/components/ui/feedback-states';
+import { EmergencyFacilities } from '@/components/patterns/emergency-facilities';
+import { emergencyFacilities } from '@/lib/emergency-facilities';
 import { AlertList } from '@/components/patterns/alerts';
 import { EmergencyContacts, NoDispatchNote } from '@/components/patterns/help-sections';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
@@ -15,13 +20,25 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: translate(lang, 'emergency.title') };
 }
 
-export default async function EmergencyPage() {
+export default async function EmergencyPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { lang, m } = await getI18n();
   const viewer = await getViewer();
   const { destinations } = await loadDestinations(viewer.userId);
-  const slug = await currentDestinationSlug(destinations);
+  const query = await searchParams;
+  const requested = typeof query.destination === 'string' ? query.destination : null;
+  const slug =
+    requested && destinations.some((d) => d.slug === requested)
+      ? requested
+      : await currentDestinationSlug(destinations);
   const destination = slug ? await loadDestination(slug, viewer.userId).catch(() => null) : null;
   const alerts = destination?.alerts ?? [];
+  const facilities = destination
+    ? await loadNearby(destination.latitude, destination.longitude, viewer.userId, 'FACILITY')
+    : { items: [], offline: true };
 
   return (
     <div className="page max-w-3xl">
@@ -52,10 +69,11 @@ export default async function EmergencyPage() {
           <h2 id="nearby-title" className="mb-3 text-title">
             {m('emergency.nearby')}
           </h2>
-          <EmptyState
-            icon={HeartPulse}
-            title={m('emergency.nearbyEmpty')}
-            body={m('emergency.nearbyEmptyBody')}
+          <EmergencyFacilities
+            initialItems={emergencyFacilities(facilities.items, destination?.slug)}
+            destination={destination?.slug}
+            offline={facilities.offline}
+            lang={lang}
           />
         </section>
         <p className="text-caption text-muted">{m('emergency.source')}</p>
