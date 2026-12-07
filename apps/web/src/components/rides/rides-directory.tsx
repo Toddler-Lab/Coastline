@@ -251,7 +251,7 @@ export function RidesDirectory({
               type="button"
               onClick={() => setTab('fixed')}
               className={cn(
-                'min-h-10 rounded-xl px-4 text-xs font-bold transition-all',
+                'min-h-11 rounded-xl px-4 text-xs font-bold transition-all',
                 tab === 'fixed'
                   ? 'bg-action-bg text-action-fg shadow-sm'
                   : 'text-muted hover:text-fg',
@@ -263,7 +263,7 @@ export function RidesDirectory({
               type="button"
               onClick={() => setTab('custom')}
               className={cn(
-                'inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-bold transition-all',
+                'inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-xs font-bold transition-all',
                 tab === 'custom'
                   ? 'bg-action-bg text-action-fg shadow-sm'
                   : 'text-muted hover:text-fg',

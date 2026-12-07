@@ -305,12 +305,12 @@ export function AuthForm({
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
                 disabled={busy}
-                className="pr-16"
+                className="pr-20"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-caption font-medium text-muted hover:text-fg"
+                className="absolute right-0 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-md px-3 text-caption font-medium text-muted hover:text-fg"
               >
                 {showPassword ? (bn ? 'লুকান' : 'Hide') : bn ? 'দেখুন' : 'Show'}
               </button>
@@ -423,12 +423,12 @@ export function AuthForm({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={busy}
-                className="pr-16"
+                className="pr-20"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-caption font-medium text-muted hover:text-fg"
+                className="absolute right-0 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-md px-3 text-caption font-medium text-muted hover:text-fg"
               >
                 {showPassword ? (bn ? 'লুকান' : 'Hide') : bn ? 'দেখুন' : 'Show'}
               </button>

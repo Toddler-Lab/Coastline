@@ -50,7 +50,7 @@ export function DestinationServiceShell({
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 transition-colors hover:text-primary"
+            className="inline-flex min-h-11 items-center gap-1.5 transition-colors hover:text-primary"
           >
             <Compass aria-hidden className="size-4 text-primary" />
             <span>{bn ? 'এক্সপ্লোর' : 'Explore'}</span>
@@ -58,7 +58,7 @@ export function DestinationServiceShell({
           <span aria-hidden>/</span>
           <Link
             href={`/d/${destination.slug}`}
-            className="transition-colors hover:text-primary"
+            className="inline-flex min-h-11 items-center transition-colors hover:text-primary"
           >
             {destLabel}
           </Link>
