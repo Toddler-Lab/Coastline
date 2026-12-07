@@ -3,11 +3,15 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import type { ListingType } from '@coastline/api-contracts';
 import {
   Bell,
   BookOpen,
   CalendarDays,
+  Camera,
+  Car,
   ChefHat,
+  ChevronDown,
   ClipboardList,
   Ellipsis,
   Flag,
@@ -24,14 +28,15 @@ import {
   Store,
   Users,
   Wallet,
-  Camera,
   type LucideIcon,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
+import { useUnreadCount } from '@/lib/messaging';
 import { Sheet } from '@/components/ui/sheet';
 import { Logo } from '@/components/patterns/logo';
 import { AccountMenuButton } from '@/components/patterns/workspace-switcher';
-import { WORKSPACE_LABEL, type Workspace } from '@/components/patterns/session';
+import { WORKSPACE_LABEL, useSession, type Workspace } from '@/components/patterns/session';
+import { SLOT_SERVICE_TYPES, providerVerticalSummary } from './provider-service-gate';
 
 export interface NavItem {
   href: string;
@@ -41,6 +46,8 @@ export interface NavItem {
   primary?: boolean;
   /** Not built yet; links to a page that says so. */
   soon?: boolean;
+  /** For provider sidebar adaptation: only show when provider holds one of these types (always shown for ADMIN). */
+  serviceTypes?: ListingType[];
 }
 
 type StaffWorkspace = Exclude<Workspace, 'visitor'>;
@@ -50,41 +57,59 @@ export const WORKSPACE_NAV: Record<StaffWorkspace, NavItem[]> = {
   provider: [
     { href: '/provider', label: 'Today', icon: LayoutDashboard, primary: true },
     { href: '/provider/bookings', label: 'Bookings', icon: ClipboardList, primary: true },
-    { href: '/provider/orders', label: 'Kitchen', icon: ChefHat, primary: true },
     { href: '/provider/listings', label: 'Listings', icon: Store, primary: true },
-    { href: '/provider/calendar', label: 'Calendar', icon: CalendarDays, soon: true },
-    { href: '/provider/requests', label: 'Requests', icon: Camera, soon: true },
-    { href: '/provider/inbox', label: 'Inbox', icon: Inbox, soon: true },
+    {
+      href: '/provider/calendar',
+      label: 'Calendar',
+      icon: CalendarDays,
+      primary: true,
+      serviceTypes: SLOT_SERVICE_TYPES,
+    },
+    {
+      href: '/provider/orders',
+      label: 'Kitchen',
+      icon: ChefHat,
+      serviceTypes: ['DINING'],
+    },
+    {
+      href: '/provider/requests',
+      label: 'Photo Studio',
+      icon: Camera,
+      serviceTypes: ['PHOTOGRAPHER'],
+    },
+    {
+      href: '/provider/rides',
+      label: 'Ride Bids',
+      icon: Car,
+      serviceTypes: ['RIDE'],
+    },
+    { href: '/provider/lost-found', label: 'Lost & found', icon: PackageSearch },
+    { href: '/provider/inbox', label: 'Inbox', icon: Inbox },
     { href: '/provider/earnings', label: 'Earnings', icon: Wallet, soon: true },
-    { href: '/provider/reviews', label: 'Reviews', icon: Star, soon: true },
+    { href: '/provider/reviews', label: 'Reviews', icon: Star },
   ],
   desk: [
     { href: '/desk', label: 'Scan', icon: ScanLine, primary: true },
     { href: '/desk/arrivals', label: 'Arrivals', icon: ListChecks, primary: true },
-    {
-      href: '/desk/lost-found',
-      label: 'Lost & found',
-      icon: PackageSearch,
-      primary: true,
-      soon: true,
-    },
-    { href: '/desk/reports', label: 'Reports', icon: Flag, soon: true },
-    { href: '/desk/alerts', label: 'Alerts', icon: Bell, soon: true },
+    { href: '/desk/alerts', label: 'Alerts', icon: Bell, primary: true },
+    { href: '/desk/lost-found', label: 'Lost & found', icon: PackageSearch, primary: true },
+    { href: '/desk/complaints', label: 'Complaints', icon: Flag },
   ],
   admin: [
     { href: '/admin', label: 'Overview', icon: LayoutDashboard, primary: true },
     { href: '/admin/destinations', label: 'Destinations', icon: MapPinned, primary: true },
-    { href: '/admin/bookings', label: 'Bookings', icon: BookOpen, primary: true },
-    { href: '/admin/providers', label: 'Providers', icon: Store, soon: true },
-    { href: '/admin/listings', label: 'Listings', icon: ListChecks, soon: true },
-    { href: '/admin/payments', label: 'Payments', icon: Receipt, soon: true },
+    { href: '/admin/providers', label: 'Providers', icon: Store, primary: true },
+    { href: '/admin/listings', label: 'Listings', icon: ListChecks, primary: true },
+    { href: '/admin/bookings', label: 'Bookings', icon: BookOpen },
+    { href: '/admin/alerts', label: 'Alerts', icon: Bell },
+    { href: '/admin/users', label: 'Users & Roles', icon: Users },
+    { href: '/admin/settings', label: 'Settings', icon: Settings },
+    { href: '/admin/audit', label: 'Audit Log', icon: ScrollText },
+    { href: '/admin/payments', label: 'Payments', icon: Receipt },
     { href: '/admin/payouts', label: 'Payouts', icon: Wallet, soon: true },
-    { href: '/admin/lost-found', label: 'Lost & found', icon: PackageSearch, soon: true },
-    { href: '/admin/complaints', label: 'Complaints', icon: Flag, soon: true },
-    { href: '/admin/alerts', label: 'Alerts', icon: Bell, soon: true },
-    { href: '/admin/users', label: 'Users', icon: Users, soon: true },
-    { href: '/admin/settings', label: 'Settings', icon: Settings, soon: true },
-    { href: '/admin/audit', label: 'Audit', icon: ScrollText, soon: true },
+    { href: '/admin/lost-found', label: 'Lost & found', icon: PackageSearch },
+    { href: '/admin/complaints', label: 'Complaints', icon: Flag },
+    { href: '/admin/reviews', label: 'Reviews', icon: Star },
   ],
 };
 
@@ -106,21 +131,48 @@ export function WorkspaceShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const { user } = useSession();
+  const unreadCount = useUnreadCount();
   const [moreOpen, setMoreOpen] = useState(false);
-  const items = WORKSPACE_NAV[workspace];
+
+  const ownedServiceTypes = new Set<ListingType>(
+    (user?.providers ?? []).flatMap((p) => p.serviceTypes ?? []),
+  );
+
+  const items = WORKSPACE_NAV[workspace].filter((item) => {
+    if (workspace !== 'provider' || !item.serviceTypes || user?.role === 'ADMIN') return true;
+    if (ownedServiceTypes.size === 0) return true;
+    return item.serviceTypes.some((t) => ownedServiceTypes.has(t));
+  });
+
   const root = `/${workspace}`;
-  const primary = items.filter((item) => item.primary).slice(0, 4);
+  const activeItems = items.filter((item) => !item.soon);
+  const soonItems = items.filter((item) => item.soon);
+  const [soonOpen, setSoonOpen] = useState(() =>
+    soonItems.some((item) => isActive(pathname, item.href, root)),
+  );
+  const primary = activeItems.filter((item) => item.primary).slice(0, 4);
   const moreActive = items.some(
     (item) => !primary.includes(item) && isActive(pathname, item.href, root),
   );
 
+  const verticalLabel = providerVerticalSummary(user?.providers);
+  const roleBadge =
+    workspace === 'provider' && user?.providers?.[0]
+      ? verticalLabel
+        ? `${verticalLabel} · ${user.providers[0].role}`
+        : `${user.providers[0].role}`
+      : workspace === 'desk' && user?.deskDestinations?.length
+        ? `${user.deskDestinations.length} dest`
+        : WORKSPACE_LABEL[workspace];
+
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface lg:flex">
         <div className="flex h-[var(--topbar-h)] items-center gap-2 px-4">
           <Logo href={root} />
-          <span className="rounded-full bg-primary-soft px-2 text-caption text-primary">
-            {WORKSPACE_LABEL[workspace]}
+          <span className="rounded-full bg-primary-soft px-2 py-0.5 text-caption font-semibold text-primary">
+            {roleBadge}
           </span>
         </div>
         <nav
@@ -128,7 +180,7 @@ export function WorkspaceShell({
           className="flex-1 overflow-y-auto px-3 py-2"
         >
           <ul className="space-y-0.5">
-            {items.map((item) => {
+            {activeItems.map((item) => {
               const active = isActive(pathname, item.href, root);
               return (
                 <li key={item.href}>
@@ -143,17 +195,70 @@ export function WorkspaceShell({
                     )}
                   >
                     <item.icon aria-hidden className="size-5" />
-                    {item.label}
-                    {item.soon ? <SoonTag /> : null}
+                    <span>{item.label}</span>
+                    {workspace === 'provider' &&
+                    item.href === '/provider/inbox' &&
+                    unreadCount > 0 ? (
+                      <span
+                        aria-label={`${unreadCount} unread`}
+                        className="ml-auto rounded-full bg-action-bg px-2 py-0.5 text-caption font-semibold text-action-fg tabular"
+                      >
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                      </span>
+                    ) : null}
                   </Link>
                 </li>
               );
             })}
           </ul>
+          {soonItems.length > 0 ? (
+            <div className="mt-4 border-t border-line pt-3">
+              <button
+                type="button"
+                aria-expanded={soonOpen}
+                onClick={() => setSoonOpen((prev) => !prev)}
+                className="flex h-10 w-full items-center justify-between rounded-sm px-3 text-caption font-semibold uppercase tracking-wider text-muted hover:bg-surface-alt hover:text-fg"
+              >
+                <span>Next phases ({soonItems.length})</span>
+                <ChevronDown
+                  aria-hidden
+                  className={cn('size-4 transition-transform', soonOpen && 'rotate-180')}
+                />
+              </button>
+              {soonOpen ? (
+                <ul className="mt-1 space-y-0.5">
+                  {soonItems.map((item) => {
+                    const active = isActive(pathname, item.href, root);
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          aria-current={active ? 'page' : undefined}
+                          className={cn(
+                            'flex h-10 items-center gap-3 rounded-sm px-3 text-body-sm transition-colors',
+                            active
+                              ? 'bg-primary-soft text-primary'
+                              : 'text-muted hover:bg-surface-alt hover:text-fg',
+                          )}
+                        >
+                          <item.icon aria-hidden className="size-4" />
+                          {item.label}
+                          <SoonTag />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
         </nav>
         <div className="flex items-center gap-2 border-t border-line p-3">
           <AccountMenuButton current={workspace} />
-          <span className="text-body-sm text-muted">Account and workspaces</span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-label text-fg">{user?.name ?? 'Account'}</p>
+            <p className="truncate text-caption text-muted">Switch role or workspace</p>
+          </div>
         </div>
       </aside>
 
@@ -161,8 +266,8 @@ export function WorkspaceShell({
         <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-b border-line bg-surface px-4 lg:hidden">
           <div className="flex items-center gap-2">
             <Logo href={root} label="Coastline" />
-            <span className="rounded-full bg-primary-soft px-2 text-caption text-primary">
-              {WORKSPACE_LABEL[workspace]}
+            <span className="rounded-full bg-primary-soft px-2 py-0.5 text-caption text-primary">
+              {roleBadge}
             </span>
           </div>
           <AccountMenuButton current={workspace} />
@@ -230,7 +335,7 @@ export function WorkspaceShell({
       </nav>
       <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={WORKSPACE_LABEL[workspace]}>
         <ul className="-mx-2">
-          {items.map((item) => (
+          {activeItems.map((item) => (
             <li key={item.href}>
               <Link
                 href={item.href}
@@ -238,12 +343,52 @@ export function WorkspaceShell({
                 className="flex min-h-12 items-center gap-3 rounded-sm px-2 text-label hover:bg-surface-alt"
               >
                 <item.icon aria-hidden className="size-5 text-muted" />
-                {item.label}
-                {item.soon ? <SoonTag /> : null}
+                <span>{item.label}</span>
+                {workspace === 'provider' && item.href === '/provider/inbox' && unreadCount > 0 ? (
+                  <span
+                    aria-label={`${unreadCount} unread`}
+                    className="ml-auto rounded-full bg-action-bg px-2 py-0.5 text-caption font-semibold text-action-fg tabular"
+                  >
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                ) : null}
               </Link>
             </li>
           ))}
         </ul>
+        {soonItems.length > 0 ? (
+          <div className="mt-3 border-t border-line pt-3">
+            <button
+              type="button"
+              aria-expanded={soonOpen}
+              onClick={() => setSoonOpen((prev) => !prev)}
+              className="flex min-h-11 w-full items-center justify-between rounded-sm px-2 text-caption font-semibold uppercase tracking-wider text-muted hover:bg-surface-alt hover:text-fg"
+            >
+              <span>Next phases ({soonItems.length})</span>
+              <ChevronDown
+                aria-hidden
+                className={cn('size-4 transition-transform', soonOpen && 'rotate-180')}
+              />
+            </button>
+            {soonOpen ? (
+              <ul className="-mx-2 mt-1">
+                {soonItems.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={() => setMoreOpen(false)}
+                      className="flex min-h-11 items-center gap-3 rounded-sm px-2 text-body-sm text-muted hover:bg-surface-alt hover:text-fg"
+                    >
+                      <item.icon aria-hidden className="size-4" />
+                      {item.label}
+                      <SoonTag />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
       </Sheet>
     </div>
   );

@@ -27,3 +27,6 @@ Thumbs.db
 # Generated web assets
 apps/web/public/maplibre-gl-worker.mjs
 
+# Local media uploads
+uploads/
+

@@ -1,8 +1,10 @@
 import Link from 'next/link';
-import { ArrowLeft, ChevronRight, ImageOff } from 'lucide-react';
+import { ArrowLeft, ChevronRight, ImageOff } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { tileMosaic } from '@/lib/imagery';
 import { SERVICES, type ServiceKey } from '@/lib/services';
+import { localizeDigits } from '@/lib/format';
+import type { Language } from '@/lib/i18n';
 
 /** Aerial imagery of the actual place. */
 export function AerialImage({
@@ -162,13 +164,24 @@ export function ServiceTile({
   href,
   count,
   countLabel,
+  lang = 'en',
 }: {
   service: ServiceKey;
   href: string;
   count?: number;
   countLabel?: string;
+  lang?: Language;
 }) {
   const meta = SERVICES[service];
+  const bn = lang === 'bn';
+  const countText =
+    count === undefined
+      ? bn
+        ? meta.blurbBn
+        : meta.blurb
+      : bn
+        ? `${localizeDigits(count, lang)}টি ${countLabel ?? 'বিকল্প'}`
+        : `${count} ${countLabel ?? (count === 1 ? meta.one : meta.noun)}`;
   const Icon = meta.icon;
   return (
     <Link
@@ -179,12 +192,8 @@ export function ServiceTile({
         <Icon aria-hidden className="size-6" />
       </span>
       <span>
-        <span className="block text-title-sm">{meta.label}</span>
-        <span className="block truncate text-caption text-muted">
-          {count !== undefined
-            ? `${count} ${countLabel ?? (count === 1 ? meta.one : meta.noun)}`
-            : meta.blurb}
-        </span>
+        <span className="block text-title-sm">{bn ? meta.labelBn : meta.label}</span>
+        <span className="block truncate text-caption text-muted">{countText}</span>
       </span>
     </Link>
   );

@@ -19,6 +19,7 @@ import {
   createTestApp,
   testDbReady,
 } from '../../../common/testing/integration-fixture';
+import { bookThroughCheckout } from '../../../common/testing/checkout-booking';
 import { dhakaDateKey } from '../../../common/time/dhaka';
 import { reseedTestDatabase } from '../../catalogue/testing/test-database';
 import {
@@ -56,9 +57,7 @@ describeDb('sunbed food delivery', () => {
   const http = () => request(app.getHttpServer());
 
   const place = (user: string | null, body: Record<string, unknown> = {}) => {
-    const req = http().post(`${API}/dining/food-orders`);
-    if (user) req.set(auth(user));
-    return req.send({
+    return bookThroughCheckout(app, user, 'food', {
       orderItemId: bedId,
       venueId: FOOD_IDS.kolVenue,
       lines: [
@@ -171,14 +170,15 @@ describeDb('sunbed food delivery', () => {
       expect(order.payments[0]).toMatchObject({
         type: 'CHARGE',
         provider: 'SANDBOX',
-        method: null,
+        method: 'BKASH',
         status: 'SUCCEEDED',
         amountMinor: expected,
-        externalRef: `SBX-${order.publicRef}`,
+        externalRef: `SBX-${order.publicRef}-P1`,
       });
 
       const audit = await auditFor(order.id);
-      expect(audit.map((a) => a.action)).toEqual(['food_order.placed']);
+      // Held by checkout, then paid on the gateway.
+      expect(audit.map((a) => a.action)).toEqual(['food_order.held', 'food_order.paid']);
       expect(audit[0].actorUserId).toBe(TEST_USERS.tourist);
     });
 
@@ -459,7 +459,11 @@ describeDb('sunbed food delivery', () => {
       expect(row.cancelledById).toBe(TEST_USERS.tourist);
 
       const audit = await auditFor(order.id);
-      expect(audit.map((a) => a.action)).toEqual(['food_order.placed', 'food_order.cancelled']);
+      expect(audit.map((a) => a.action)).toEqual([
+        'food_order.held',
+        'food_order.paid',
+        'food_order.cancelled',
+      ]);
 
       // Second attempt is an illegal transition.
       await http()
@@ -522,13 +526,14 @@ describeDb('sunbed food delivery', () => {
 
       const audit = await auditFor(order.id);
       expect(audit.map((a) => a.action)).toEqual([
-        'food_order.placed',
+        'food_order.held',
+        'food_order.paid',
         'food_order.status_changed',
         'food_order.status_changed',
         'food_order.status_changed',
       ]);
-      expect(audit[1].actorUserId).toBe(TEST_USERS.admin);
-      expect(audit[3].details).toMatchObject({ from: 'READY', to: 'DELIVERED' });
+      expect(audit[2].actorUserId).toBe(TEST_USERS.admin);
+      expect(audit[4].details).toMatchObject({ from: 'READY', to: 'DELIVERED' });
     });
 
     it.each([
@@ -579,7 +584,11 @@ describeDb('sunbed food delivery', () => {
       const row = await prisma.foodOrder.findUniqueOrThrow({ where: { id: order.id } });
       expect(row.cancelledById).toBe(TEST_USERS.admin);
       const audit = await auditFor(order.id);
-      expect(audit.map((a) => a.action)).toEqual(['food_order.placed', 'food_order.cancelled']);
+      expect(audit.map((a) => a.action)).toEqual([
+        'food_order.held',
+        'food_order.paid',
+        'food_order.cancelled',
+      ]);
     });
 
     it('two racing status changes: exactly one wins, the other gets 409', async () => {

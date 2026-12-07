@@ -29,6 +29,12 @@ Prototype views are hash routes; the real routes are in brackets.
 
 ### 2.1 Explore, `#home` (`/`)
 
+**Current homepage:** the drone hero is followed by destination discovery and a detailed,
+non-navigating service showcase. Each service card explains its capabilities in English and
+Bangla, photographers retain their Preview badge, and the tour planner has an informational
+card. There are no service-page, Search all or Open Planner links in this section. The Spots by
+Destination rail is removed. The table below records the original prototype composition.
+
 | # | Section | Content | Screen |
 |---|---|---|---|
 | 1 | **Drone stage hero** | Six slides: Bangladesh (drone video), Cox's Bazar, Sylhet, Rangamati (drone video), Bandarban, Sundarbans. Kicker, title "Bangladesh, *from above.*", current place name (EN + BN) with an "Explore {place}" link, subtitle, search (where / when / guests), place rail with progress bars, Pause/Play, drone HUD | `01`, `02` |
@@ -184,7 +190,7 @@ Suggested order: DL-01 → DL-02 → DL-03 → DL-04 → DL-07 → DL-05 → DL-
 type (`globals.css` + `drone-landing.css`), DL-03 `DroneStage`, DL-04 Explore hero with rail and
 search, DL-05 map and spots rail, DL-06 photographer promo and help, DL-07 destination and spot
 heroes with nested backgrounds, DL-08 fly-through, plus top-level directories (`/destinations`,
-`/stays`, `/dining`, `/sunbeds`) and the `/photographers` UI preview. The EN/BN switch writes a
+`/stays`, `/dining`, `/sunbeds`) and the `/photographers` page (API-backed since 2026-11-29). The EN/BN switch writes a
 cookie and is shared across Hub and nav components.
 
 **Still open:** DL-09 measured quality (axe, Lighthouse, 320 px pass), DL-10 data-model fields for

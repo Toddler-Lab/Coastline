@@ -16,9 +16,20 @@ Request ─► Bids ─► Accept┘
 
 ## Current Scope
 
-- **UI preview only today (`/photographers`):** an interactive client-side preview using sample
-  data in `apps/web/src/components/photographers/demo-data.ts` (no API endpoints or database tables
-  yet; scheduled for `WP-26` to `WP-28`).
+- **Implemented on `dev` (WP-26 to WP-28, since 2026-11-29):** `PhotographersModule` with tables
+  `photographer_profiles`, `photographer_packages`, `quote_requests`, `bids`, `bid_counters`,
+  `photo_jobs`, `job_previews`, `job_messages`. Tourists browse profiles, book a package directly
+  (`POST /photographers/{publicId}/book`), post quote requests, counter once and accept a sealed
+  bid; providers approved for `PHOTOGRAPHER` manage their profile, bid, approve or decline direct
+  bookings, start and deliver jobs from `/provider/requests`; tourists select photos, review,
+  message or dispute; admins resolve disputes and sweep timed-out requests and jobs. The deposit
+  defaults to 20 %. `POST /admin/photographers/sweep-timeouts` expires open requests 24 hours
+  past `bidsCloseAt` and auto-settles delivered jobs after 48 hours; it runs only when an admin
+  calls it (no scheduler yet). Payments go through the `SANDBOX` port. The `/photographers` page
+  calls the API (`demo-data.ts` remains only as UI fallback content). Endpoints are listed in
+  [api.md](api.md) section 2.
+- **Not yet built:** watermarked preview uploads through the media pipeline, cancellation tiers,
+  commission and ledger entries (WP-10/19), and in-app inbox notifications (WP-24).
 - Pricing models: per photo, per package, per hour.
 - Package fields: included photo count, extra-photo price, delivery time, format.
 - Planned: the same request-and-bid flow for private guides and boat charters,

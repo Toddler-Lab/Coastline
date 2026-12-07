@@ -1,14 +1,33 @@
 import type { Metadata } from 'next';
-import { ComingSoon } from '@/components/workspace/staff-page-shell';
+import type { AuditEventPageDto } from '@coastline/api-contracts';
+import { serverApi } from '@/lib/server-api';
+import { getViewer } from '@/lib/session';
+import { apiErrorMessage } from '@/lib/places-server';
+import { ErrorState } from '@/components/ui/feedback-states';
+import { AdminAuditClient } from '@/components/workspace/admin-platform-clients';
+import { StaffPage } from '@/components/workspace/staff-page-shell';
 
-export const metadata: Metadata = { title: 'Audit' };
+export const metadata: Metadata = { title: 'Audit Log' };
 
-export default function Page() {
+export default async function AdminAuditPage() {
+  const viewer = await getViewer();
+  let initialPage: AuditEventPageDto;
+  try {
+    initialPage = await serverApi<AuditEventPageDto>('/admin/audit-events?limit=30', viewer.userId);
+  } catch (error) {
+    return (
+      <StaffPage title="Audit Log">
+        <ErrorState message={apiErrorMessage(error)} retryHref="/admin/audit" />
+      </StaffPage>
+    );
+  }
+
   return (
-    <ComingSoon
-      title="Audit"
-      body="Search the audit log of privileged actions."
-      workPackage="WP-18"
-    />
+    <StaffPage
+      title="Audit Log"
+      description="Immutable append-only log of privileged operator, provider, and desk transitions."
+    >
+      <AdminAuditClient initialPage={initialPage} />
+    </StaffPage>
   );
 }

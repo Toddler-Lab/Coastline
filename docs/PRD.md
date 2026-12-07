@@ -1,7 +1,7 @@
 # Product Requirements Document (PRD)
 
 **Status:** v2 baseline (multi-destination service platform) · **Audience:** product, design,
-engineering, reviewers · **Last revised:** 2026-11-17
+engineering, reviewers · **Last revised:** 2026-12-01
 
 ## 1. Product summary
 
@@ -29,12 +29,17 @@ tariffs.
 6. The operator manages destinations, approvals, commission, payouts, help operations and audit.
 7. Every payment is recorded with its commission split so the business model is visible, while
    no real money moves until a live gateway is approved.
+8. A tourist can plan a route with public/general place suggestions as well as Coastline listings;
+   optional grounded AI helps sort and explain suggestions without being required for the map or
+   itinerary to work.
 
 ### Non-goals (this release)
 
 Real money movement (live gateway, real payouts); sign-in (built last, see section 7); SMS or email
 notifications (in-app inbox only); native Android app; dynamic pricing; government integrations;
-emergency dispatch; real-time GPS tracking of rides.
+emergency dispatch; real-time GPS tracking of rides; public production SLA for free map/place/LLM
+tiers; open-ended AI chatbot, live GPS tracking, turn-by-turn navigation or guaranteed live traffic
+and business conditions in the tour planner.
 
 ## 3. Personas and roles
 
@@ -56,7 +61,7 @@ Each listing has a type and a booking mode. The UI and the booking engine follow
 | Stay | `STAY` | `NIGHTS` | Hotels, resorts, cottages, homestays. Existing hotel engine |
 | Food | `FOOD` | `TIME_SLOT` (table), `ORDER` (to a sunbed) | Existing dining engine |
 | Beach | `SUNBED` | `TIME_SLOT` | Existing sunbed engine and map picker |
-| Move | `RIDE` | `DEPARTURE` or `TIME_SLOT` | Tomtom, CNG, jeep, car with driver, bicycle or scooter hire |
+| Move | `RIDE` | `QUOTE` (request and sealed bids) or fare offer on a listed vehicle | Bike, tomtom/CNG, car, microbus, jeep, with or without driver. Built as a separate rides marketplace; see [rides.md](rides.md) |
 | Water | `BOAT` | `DEPARTURE` or `TIME_SLOT` | Lake boats, speedboats, swamp-forest boats, launches |
 | Do | `TOUR`, `ACTIVITY` | `DEPARTURE` or `TIME_SLOT` | Guided tours, trekking, parasailing, kayaking |
 | Guide | `GUIDE` | `QUOTE` or `TIME_SLOT` | Private local guides |
@@ -115,7 +120,15 @@ Each listing has a type and a booking mode. The UI and the booking engine follow
 - **FR-20 Audit.** Every privileged transition appends an audit event.
 - **FR-21 Language and theme.** Bangla and English; light, dark and system theme.
 - **FR-22 Sign-in (last phase).** Phone number with one-time code, email optional, replacing the
-  seeded-account switcher.
+  seeded-account switcher (WP-35).
+- **FR-23 Route planner (WP-32–34).** A tourist picks an origin and destination (preset, Coastline
+  spot, place search or map pin), adds up to ten checkpoints, sees a road route with suggested
+  general places and Coastline listings along it, and can share the route or attach it to a ride.
+  Each suggestion shows its type, source, attribution and freshness. Never invent facts, imply
+  that a general place is a Coastline partner, or show drive time, opening hours, price or
+  safety/access information the sources do not supply; fallback geometry is visibly marked as a
+  preview. *Status:* route builder, stop discovery, sharing and ride attachment are built; the
+  optional AI guide and time-budget scheduling are not.
 
 ## 6. Non-functional requirements
 
@@ -129,6 +142,11 @@ seeds.
 
 - **Sign-in comes last.** Until then a seeded-account switcher selects tourist, provider, desk and
   admin accounts; it is disabled in production.
+- **Tour planner is a prototype.** Routes and stops come from public OpenStreetMap-based services
+  (OSRM, Overpass, Nominatim) with fixture fallback; free public endpoints carry no production
+  guarantee. Only routes a visitor chooses to share are stored. Retention of shared routes, use of
+  public geocoding for search-as-you-type, and the AI guide are open decisions (see
+  [security.md](security.md) section 10.2).
 - **Payments are sandbox.** The sandbox gateway behaves like a live provider and every payment is
   recorded. Enabling a live gateway is a separate, reviewed decision.
 - **Commission** defaults to 10 % for every service type and is configurable.
@@ -144,4 +162,6 @@ See [implementation-plan.md](implementation-plan.md) for phase gates and
 [delivery-plan.md](delivery-plan.md) for release acceptance. Critical outcomes: no inventory
 oversell; immutable booking snapshots; provider isolation; every payment recorded with a balanced
 commission split; photographer bidding is sealed and settles on actual count; lost-and-found claims
-need verification and a recorded handover; complete audit for privileged transitions.
+need verification and a recorded handover; complete audit for privileged transitions. The tour
+planner works with every external service off (fixture mode), labels each stop's source and
+freshness, and never presents fallback geometry as a road route.

@@ -9,9 +9,7 @@ import type { Actor } from '../../../common/auth/actor';
 import { AllowAnonymous } from '../../../common/auth/auth.decorators';
 import { CurrentActor } from '../../../common/auth/current-actor.decorator';
 import { CancelReservationDto } from './dto/cancel-reservation.dto';
-import { CreateReservationDto } from './dto/create-reservation.dto';
 import { ReservationsService } from './reservations.service';
-import { Idempotent } from '../../../common/idempotency/idempotent.decorator';
 
 @ApiTags('dining-reservations')
 @Controller('dining')
@@ -25,16 +23,6 @@ export class ReservationsController {
     @Query('date') date?: string,
   ): Promise<{ data: TableAvailabilityDto }> {
     return { data: await this.reservations.availability(code, date) };
-  }
-
-  @Post('reservations')
-  @Idempotent()
-  async create(
-    @CurrentActor() actor: Actor,
-    @Body() dto: CreateReservationDto,
-    @Headers('x-request-id') requestId?: string,
-  ): Promise<{ data: ReservationDto }> {
-    return { data: await this.reservations.create(actor, dto, requestId) };
   }
 
   @Get('reservations/me')

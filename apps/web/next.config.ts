@@ -10,6 +10,7 @@ const LEGACY_DESTINATION = 'coxs-bazar';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  devIndicators: false,
   experimental: {
     agentUpgrade: 'security',
   },
@@ -44,7 +45,7 @@ const nextConfig: NextConfig = {
       { source: '/bookings', destination: '/trips', permanent: true },
       { source: '/bookings/:ref', destination: '/trips/:ref', permanent: true },
       { source: '/rides', destination: `/d/${LEGACY_DESTINATION}/rides`, permanent: true },
-      { source: '/activities', destination: `/d/${LEGACY_DESTINATION}/tours`, permanent: true },
+      { source: '/login', destination: '/sign-in', permanent: true },
       {
         source: '/admin/points',
         destination: `/admin/destinations/${LEGACY_DESTINATION}`,

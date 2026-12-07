@@ -42,7 +42,8 @@ export function PhotographerPromoSection({ lang = 'en' }: { lang?: 'en' | 'bn' }
               <b>{lang === 'bn' ? '৫ টাকা' : 'Tk 5'}</b> {lang === 'bn' ? '/ ছবি' : '/ photo'}
             </div>
             <div className="dl-rate">
-              <b>{lang === 'bn' ? '১০০ টাকা' : 'Tk 100'}</b> {lang === 'bn' ? '/ ২০ ছবির প্যাকেজ' : '/ 20-photo package'}
+              <b>{lang === 'bn' ? '১০০ টাকা' : 'Tk 100'}</b>{' '}
+              {lang === 'bn' ? '/ ২০ ছবির প্যাকেজ' : '/ 20-photo package'}
             </div>
           </div>
           <p className="dl-note">

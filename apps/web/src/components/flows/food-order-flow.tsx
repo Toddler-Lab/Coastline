@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Clock, Info, Umbrella } from 'lucide-react';
+import { Clock, Info, Umbrella } from '@/components/ui/icons';
 import type { DeliverableBedDto, DiningVenueDetail } from '@coastline/api-contracts';
 import { MAX_FOOD_ITEM_QUANTITY, MAX_FOOD_ORDER_LINES } from '@coastline/api-contracts';
 import { ApiError, clientApi } from '@/lib/api';
@@ -106,7 +106,6 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
           venueId: venue.id,
           lines: lines.map((item) => ({ menuItemId: item.id, quantity: quantities[item.id] ?? 0 })),
           note: note.trim() || undefined,
-          paymentMethod: 'MOCK',
         },
       },
     });

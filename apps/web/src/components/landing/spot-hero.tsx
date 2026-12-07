@@ -78,7 +78,10 @@ export function SpotHero({
         <div className="dl-shade" aria-hidden="true" />
 
         <div className="dl-spot-breadcrumb dl-wrap pt-24 md:pt-28">
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap"
+          >
             <Link href="/" className="hover:text-white transition-colors">
               {lang === 'bn' ? 'বাংলাদেশ' : 'Bangladesh'}
             </Link>
@@ -87,7 +90,9 @@ export function SpotHero({
               {lang === 'bn' && destinationNameBn ? destinationNameBn : destinationName}
             </Link>
             <span aria-hidden>/</span>
-            <span className="truncate text-white">{lang === 'bn' && nameBn ? nameBn : spots[currentIdx]?.name}</span>
+            <span className="truncate text-white">
+              {lang === 'bn' && nameBn ? nameBn : spots[currentIdx]?.name}
+            </span>
           </nav>
           {headerAction ? <div className="flex-none">{headerAction}</div> : null}
         </div>

@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { ProviderMembershipDto, ProviderMemberRole } from '@coastline/api-contracts';
+import type {
+  ListingType,
+  ProviderMembershipDto,
+  ProviderMemberRole,
+} from '@coastline/api-contracts';
 import type { Actor } from '../../common/auth/actor';
 import { forbidden, notFound } from '../../common/errors/api-errors';
 import { PrismaService } from '../../common/prisma/prisma.service';
@@ -7,27 +11,46 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 /** `null` means unrestricted (ADMIN). */
 export type Scope = string[] | null;
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
- * Workspace scope (WP-04). A provider member acts only on the venues of the
- * providers they belong to; desk staff act only inside their destinations.
- * Scope always comes from `provider_members` and `desk_assignments`, never from
- * request input. Records outside scope answer 404, like records that do not
- * exist.
+ * Workspace scope (WP-04 / WP-16 / WP-17 / WP-23).
+ *
+ * Provider members act only on assets of the providers they belong to; desk
+ * staff act only inside their assigned destinations. Scope always comes from
+ * `provider_members` and `desk_assignments`, never from request input.
+ * Records outside scope answer 404; `STAFF` attempting `OWNER`-only writes
+ * answers 403.
  */
 @Injectable()
 export class WorkspaceScopeService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Approved provider memberships (plus service types) reported in `/session`. */
   async memberships(userId: string): Promise<ProviderMembershipDto[]> {
     const rows = await this.prisma.providerMember.findMany({
-      where: { userId, provider: { status: 'APPROVED' } },
-      include: { provider: { select: { id: true, name: true } } },
+      where: { userId },
+      include: {
+        provider: {
+          select: {
+            id: true,
+            name: true,
+            status: true,
+            serviceTypes: {
+              where: { status: 'APPROVED' },
+              select: { listingType: true },
+            },
+          },
+        },
+      },
       orderBy: { createdAt: 'asc' },
     });
     return rows.map((row) => ({
       providerId: row.provider.id,
       name: row.provider.name,
       role: row.role,
+      status: row.provider.status,
+      serviceTypes: row.provider.serviceTypes.map((st) => st.listingType),
     }));
   }
 
@@ -37,6 +60,298 @@ export class WorkspaceScopeService {
       select: { destination: { select: { slug: true } } },
     });
     return rows.map((row) => row.destination.slug);
+  }
+
+  /** Approved provider IDs the actor may operate on (`null` for ADMIN). */
+  async providerScope(actor: Actor, options: { includeUnapproved?: boolean } = {}): Promise<Scope> {
+    if (actor.role === 'ADMIN') return null;
+    if (actor.role !== 'PROVIDER') return [];
+    const rows = await this.prisma.providerMember.findMany({
+      where: {
+        userId: actor.id,
+        ...(options.includeUnapproved ? {} : { provider: { status: 'APPROVED' } }),
+      },
+      select: { providerId: true },
+    });
+    return rows.map((row) => row.providerId);
+  }
+
+  /**
+   * Approved service verticals (`ListingType`) held by the actor across their
+   * `APPROVED` providers (`null` for `ADMIN`). Also recognizes linked vertical
+   * records (`diningVenues`, `hotels`, `beachPoints`, `photographerProfile`) so
+   * existing vertical records remain consistent with `ProviderServiceType`.
+   */
+  async approvedServiceTypes(actor: Actor): Promise<ListingType[] | null> {
+    if (actor.role === 'ADMIN') return null;
+    if (actor.role !== 'PROVIDER') return [];
+    const rows = await this.prisma.providerMember.findMany({
+      where: { userId: actor.id, provider: { status: 'APPROVED' } },
+      select: {
+        provider: {
+          select: {
+            serviceTypes: {
+              where: { status: 'APPROVED' },
+              select: { listingType: true },
+            },
+            _count: {
+              select: {
+                diningVenues: true,
+                hotels: true,
+                beachPoints: true,
+              },
+            },
+            photographerProfile: { select: { id: true } },
+          },
+        },
+      },
+    });
+    const types = new Set<ListingType>();
+    for (const row of rows) {
+      for (const st of row.provider.serviceTypes) {
+        types.add(st.listingType);
+      }
+      if (row.provider._count.diningVenues > 0) types.add('DINING');
+      if (row.provider._count.hotels > 0) types.add('STAY');
+      if (row.provider._count.beachPoints > 0) types.add('SUNBED');
+      if (row.provider.photographerProfile) types.add('PHOTOGRAPHER');
+    }
+    return Array.from(types);
+  }
+
+  /**
+   * Ensures a `PROVIDER` actor holds at least one of the required `APPROVED`
+   * service types (e.g. `DINING`, `RIDE`, `STAY`, `SUNBED`, `PHOTOGRAPHER`).
+   * `ADMIN` bypasses. Throws `403 Forbidden` otherwise.
+   */
+  async assertServiceType(
+    actor: Actor,
+    required: ListingType | ListingType[],
+    message?: string,
+  ): Promise<void> {
+    if (actor.role === 'ADMIN') return;
+    const wanted = Array.isArray(required) ? required : [required];
+    const owned = await this.approvedServiceTypes(actor);
+    if (!owned || !wanted.some((t) => owned.includes(t))) {
+      throw forbidden(
+        message ?? `Your provider account is not approved for ${wanted.join(' / ')} operations.`,
+      );
+    }
+  }
+
+  /** Role of actor within a specific provider, or `'ADMIN'`. Throws 404 if out of scope. */
+  async providerRole(
+    actor: Actor,
+    providerId: string,
+    options: { includeUnapproved?: boolean } = {},
+  ): Promise<ProviderMemberRole | 'ADMIN'> {
+    if (actor.role === 'ADMIN') return 'ADMIN';
+    if (actor.role !== 'PROVIDER' || !UUID_RE.test(providerId)) {
+      throw notFound('Not found.');
+    }
+    const row = await this.prisma.providerMember.findUnique({
+      where: { providerId_userId: { providerId, userId: actor.id } },
+      include: { provider: { select: { status: true } } },
+    });
+    if (!row || (!options.includeUnapproved && row.provider.status !== 'APPROVED')) {
+      throw notFound('Not found.');
+    }
+    return row.role;
+  }
+
+  async assertProvider(
+    actor: Actor,
+    providerId: string,
+    options: { ownerOnly?: string; includeUnapproved?: boolean } = {},
+  ): Promise<ProviderMemberRole | 'ADMIN'> {
+    const role = await this.providerRole(actor, providerId, {
+      includeUnapproved: options.includeUnapproved,
+    });
+    if (options.ownerOnly && role === 'STAFF') {
+      throw forbidden(options.ownerOnly);
+    }
+    return role;
+  }
+
+  /** Listing ownership check; returns owning providerId and actor role. */
+  async assertListing(
+    actor: Actor,
+    listingIdOrSlug: string,
+    options: { ownerOnly?: string } = {},
+  ): Promise<{ listingId: string; providerId: string; role: ProviderMemberRole | 'ADMIN' }> {
+    const listing = await this.prisma.listing.findFirst({
+      where: UUID_RE.test(listingIdOrSlug)
+        ? { id: listingIdOrSlug }
+        : { OR: [{ slug: listingIdOrSlug }, { publicId: listingIdOrSlug }] },
+      select: { id: true, providerId: true },
+    });
+    if (!listing) throw notFound('Listing not found.');
+    const role = await this.assertProvider(actor, listing.providerId, {
+      ownerOnly: options.ownerOnly,
+      includeUnapproved: true,
+    });
+    return { listingId: listing.id, providerId: listing.providerId, role };
+  }
+
+  async assertOffering(
+    actor: Actor,
+    offeringId: string,
+    options: { ownerOnly?: string } = {},
+  ): Promise<{
+    offeringId: string;
+    listingId: string;
+    providerId: string;
+    role: ProviderMemberRole | 'ADMIN';
+  }> {
+    if (!UUID_RE.test(offeringId)) throw notFound('Offering not found.');
+    const offering = await this.prisma.offering.findUnique({
+      where: { id: offeringId },
+      select: { id: true, listingId: true, listing: { select: { providerId: true } } },
+    });
+    if (!offering) throw notFound('Offering not found.');
+    const role = await this.assertProvider(actor, offering.listing.providerId, {
+      ownerOnly: options.ownerOnly,
+    });
+    return {
+      offeringId: offering.id,
+      listingId: offering.listingId,
+      providerId: offering.listing.providerId,
+      role,
+    };
+  }
+
+  async assertOfferingSlot(
+    actor: Actor,
+    slotId: string,
+    options: { ownerOnly?: string } = {},
+  ): Promise<{
+    slotId: string;
+    offeringId: string;
+    providerId: string;
+    role: ProviderMemberRole | 'ADMIN';
+  }> {
+    if (!UUID_RE.test(slotId)) throw notFound('Slot not found.');
+    const slot = await this.prisma.offeringSlot.findUnique({
+      where: { id: slotId },
+      select: {
+        id: true,
+        offeringId: true,
+        offering: { select: { listing: { select: { providerId: true } } } },
+      },
+    });
+    if (!slot) throw notFound('Slot not found.');
+    const providerId = slot.offering.listing.providerId;
+    const role = await this.assertProvider(actor, providerId, { ownerOnly: options.ownerOnly });
+    return { slotId: slot.id, offeringId: slot.offeringId, providerId, role };
+  }
+
+  async assertHotelRoomType(
+    actor: Actor,
+    roomTypeId: string,
+    options: { ownerOnly?: string } = {},
+  ): Promise<{
+    roomTypeId: string;
+    hotelId: string;
+    providerId: string | null;
+    role: ProviderMemberRole | 'ADMIN';
+  }> {
+    if (!UUID_RE.test(roomTypeId)) throw notFound('Room type not found.');
+    const rt = await this.prisma.roomType.findUnique({
+      where: { id: roomTypeId },
+      select: { id: true, hotelId: true, hotel: { select: { providerId: true } } },
+    });
+    if (!rt) throw notFound('Room type not found.');
+    if (actor.role === 'ADMIN') {
+      return {
+        roomTypeId: rt.id,
+        hotelId: rt.hotelId,
+        providerId: rt.hotel.providerId,
+        role: 'ADMIN',
+      };
+    }
+    if (!rt.hotel.providerId) throw notFound('Room type not found.');
+    const role = await this.assertProvider(actor, rt.hotel.providerId, {
+      ownerOnly: options.ownerOnly,
+    });
+    return { roomTypeId: rt.id, hotelId: rt.hotelId, providerId: rt.hotel.providerId, role };
+  }
+
+  async assertHotelRoom(
+    actor: Actor,
+    roomId: string,
+    options: { ownerOnly?: string } = {},
+  ): Promise<{ roomId: string; hotelId: string; role: ProviderMemberRole | 'ADMIN' }> {
+    if (!UUID_RE.test(roomId)) throw notFound('Room not found.');
+    const room = await this.prisma.hotelRoom.findUnique({
+      where: { id: roomId },
+      select: { id: true, hotelId: true, hotel: { select: { providerId: true } } },
+    });
+    if (!room) throw notFound('Room not found.');
+    if (actor.role === 'ADMIN') {
+      return { roomId: room.id, hotelId: room.hotelId, role: 'ADMIN' };
+    }
+    if (!room.hotel.providerId) throw notFound('Room not found.');
+    const role = await this.assertProvider(actor, room.hotel.providerId, {
+      ownerOnly: options.ownerOnly,
+    });
+    return { roomId: room.id, hotelId: room.hotelId, role };
+  }
+
+  async assertBeachPoint(
+    actor: Actor,
+    code: string,
+    options: { ownerOnly?: string } = {},
+  ): Promise<{ beachPointId: string; code: string; role: ProviderMemberRole | 'ADMIN' }> {
+    const bp = await this.prisma.beachPoint.findUnique({
+      where: { code: code.toUpperCase() },
+      select: { id: true, code: true, providerId: true },
+    });
+    if (!bp) throw notFound('Beach point not found.');
+    if (actor.role === 'ADMIN') {
+      return { beachPointId: bp.id, code: bp.code, role: 'ADMIN' };
+    }
+    if (!bp.providerId) throw notFound('Beach point not found.');
+    const role = await this.assertProvider(actor, bp.providerId, { ownerOnly: options.ownerOnly });
+    return { beachPointId: bp.id, code: bp.code, role };
+  }
+
+  async assertSunbed(
+    actor: Actor,
+    sunbedId: string,
+    options: { ownerOnly?: string } = {},
+  ): Promise<{ sunbedId: string; beachPointId: string; role: ProviderMemberRole | 'ADMIN' }> {
+    if (!UUID_RE.test(sunbedId)) throw notFound('Sunbed not found.');
+    const bed = await this.prisma.sunbed.findUnique({
+      where: { id: sunbedId },
+      select: { id: true, beachPointId: true, beachPoint: { select: { providerId: true } } },
+    });
+    if (!bed) throw notFound('Sunbed not found.');
+    if (actor.role === 'ADMIN') {
+      return { sunbedId: bed.id, beachPointId: bed.beachPointId, role: 'ADMIN' };
+    }
+    if (!bed.beachPoint.providerId) throw notFound('Sunbed not found.');
+    const role = await this.assertProvider(actor, bed.beachPoint.providerId, {
+      ownerOnly: options.ownerOnly,
+    });
+    return { sunbedId: bed.id, beachPointId: bed.beachPointId, role };
+  }
+
+  async assertDiningTable(
+    actor: Actor,
+    tableId: string,
+    options: { ownerOnly?: string } = {},
+  ): Promise<{ tableId: string; venueId: string; role: ProviderMemberRole | 'ADMIN' }> {
+    if (!UUID_RE.test(tableId)) throw notFound('Table not found.');
+    const table = await this.prisma.diningTable.findUnique({
+      where: { id: tableId },
+      select: { id: true, venueId: true },
+    });
+    if (!table) throw notFound('Table not found.');
+    const role = await this.venueRole(actor, table.venueId);
+    if (options.ownerOnly && role === 'STAFF') {
+      throw forbidden(options.ownerOnly);
+    }
+    return { tableId: table.id, venueId: table.venueId, role };
   }
 
   /** Venue ids the actor may manage. */
@@ -137,6 +452,22 @@ export class WorkspaceScopeService {
     return reservation?.venue.destinationId ?? null;
   }
 
+  async offeringBookingDestinationId(publicRef: string): Promise<string | null> {
+    const booking = await this.prisma.offeringBooking.findFirst({
+      where: { publicRef: { equals: publicRef, mode: 'insensitive' } },
+      select: { destinationId: true },
+    });
+    return booking?.destinationId ?? null;
+  }
+
+  async photoJobDestinationId(publicRef: string): Promise<string | null> {
+    const job = await this.prisma.photoJob.findFirst({
+      where: { publicRef: { equals: publicRef, mode: 'insensitive' } },
+      select: { provider: { select: { destinationId: true } } },
+    });
+    return job?.provider.destinationId ?? null;
+  }
+
   async venueCodes(scope: Scope): Promise<Set<string> | null> {
     if (scope === null) return null;
     const venues = await this.prisma.diningVenue.findMany({
@@ -165,7 +496,7 @@ export class WorkspaceScopeService {
   }
 
   async menuItemVenueId(id: string): Promise<string> {
-    const row = /^[0-9a-f-]{36}$/i.test(id)
+    const row = UUID_RE.test(id)
       ? await this.prisma.menuItem.findUnique({ where: { id }, select: { venueId: true } })
       : null;
     if (!row) throw notFound('Menu item not found.');

@@ -11,6 +11,7 @@ import {
   createTestApp,
   testDbReady,
 } from '../../common/testing/integration-fixture';
+import { bookThroughCheckout } from '../../common/testing/checkout-booking';
 import { dhakaDateKey, dhakaHourToUtc } from '../../common/time/dhaka';
 import { reseedTestDatabase } from '../catalogue/testing/test-database';
 
@@ -47,17 +48,12 @@ describeDb('orders API', () => {
       const tomorrow = dayKey(1);
       const startsAt = dhakaHourToUtc(tomorrow, 10).toISOString();
 
-      const response = await request(app.getHttpServer())
-        .post(`${API}/orders`)
-        .set(auth(TEST_USERS.tourist))
-        .send({
-          items: [
-            { sunbedId: TEST_BEDS.kol001, startsAt, hours: 2 },
-            { sunbedId: TEST_BEDS.kol002, startsAt, hours: 2 },
-          ],
-          paymentMethod: 'MOCK',
-        })
-        .expect(201);
+      const response = await bookThroughCheckout(app, TEST_USERS.tourist, 'sunbed', {
+        items: [
+          { sunbedId: TEST_BEDS.kol001, startsAt, hours: 2 },
+          { sunbedId: TEST_BEDS.kol002, startsAt, hours: 2 },
+        ],
+      }).expect(201);
 
       const order = response.body.data as OrderDto;
       expect(order.status).toBe('CONFIRMED');
@@ -86,24 +82,14 @@ describeDb('orders API', () => {
       const startsAt = dhakaHourToUtc(tomorrow, 10).toISOString();
 
       // First booking
-      await request(app.getHttpServer())
-        .post(`${API}/orders`)
-        .set(auth(TEST_USERS.tourist))
-        .send({
-          items: [{ sunbedId: TEST_BEDS.kol001, startsAt, hours: 1 }],
-          paymentMethod: 'MOCK',
-        })
-        .expect(201);
+      await bookThroughCheckout(app, TEST_USERS.tourist, 'sunbed', {
+        items: [{ sunbedId: TEST_BEDS.kol001, startsAt, hours: 1 }],
+      }).expect(201);
 
       // Second booking on the same bed and hour
-      const conflictRes = await request(app.getHttpServer())
-        .post(`${API}/orders`)
-        .set(auth(TEST_USERS.tourist))
-        .send({
-          items: [{ sunbedId: TEST_BEDS.kol001, startsAt, hours: 1 }],
-          paymentMethod: 'MOCK',
-        })
-        .expect(409);
+      const conflictRes = await bookThroughCheckout(app, TEST_USERS.tourist, 'sunbed', {
+        items: [{ sunbedId: TEST_BEDS.kol001, startsAt, hours: 1 }],
+      }).expect(409);
 
       expect(conflictRes.body.error.code).toBe('CONFLICT');
       expect(conflictRes.body.error.details.conflicts).toHaveLength(1);
@@ -120,23 +106,23 @@ describeDb('orders API', () => {
     'names only the lost beds when part of a selection is already booked',
     async () => {
       const startsAt = dhakaHourToUtc(dayKey(1), 10).toISOString();
-      await request(app.getHttpServer())
-        .post(`${API}/orders`)
-        .set(auth(TEST_USERS.otherTourist))
-        .send({ items: [{ sunbedId: TEST_BEDS.kol002, startsAt: dhakaHourToUtc(dayKey(1), 11).toISOString(), hours: 1 }] })
-        .expect(201);
+      await bookThroughCheckout(app, TEST_USERS.otherTourist, 'sunbed', {
+        items: [
+          {
+            sunbedId: TEST_BEDS.kol002,
+            startsAt: dhakaHourToUtc(dayKey(1), 11).toISOString(),
+            hours: 1,
+          },
+        ],
+      }).expect(201);
 
-      const res = await request(app.getHttpServer())
-        .post(`${API}/orders`)
-        .set(auth(TEST_USERS.tourist))
-        .send({
-          items: [
-            { sunbedId: TEST_BEDS.kol001, startsAt, hours: 2 },
-            { sunbedId: TEST_BEDS.kol002, startsAt, hours: 2 },
-            { sunbedId: TEST_BEDS.kol003, startsAt, hours: 2 },
-          ],
-        })
-        .expect(409);
+      const res = await bookThroughCheckout(app, TEST_USERS.tourist, 'sunbed', {
+        items: [
+          { sunbedId: TEST_BEDS.kol001, startsAt, hours: 2 },
+          { sunbedId: TEST_BEDS.kol002, startsAt, hours: 2 },
+          { sunbedId: TEST_BEDS.kol003, startsAt, hours: 2 },
+        ],
+      }).expect(409);
 
       const details = res.body.error.details as SunbedConflictDetails;
       expect(details.sunbedIds).toEqual([TEST_BEDS.kol002]);
@@ -153,16 +139,12 @@ describeDb('orders API', () => {
     'names the out-of-service bed in the 409',
     async () => {
       const startsAt = dhakaHourToUtc(dayKey(1), 10).toISOString();
-      const res = await request(app.getHttpServer())
-        .post(`${API}/orders`)
-        .set(auth(TEST_USERS.tourist))
-        .send({
-          items: [
-            { sunbedId: TEST_BEDS.kol001, startsAt, hours: 1 },
-            { sunbedId: TEST_BEDS.kol004, startsAt, hours: 1 },
-          ],
-        })
-        .expect(409);
+      const res = await bookThroughCheckout(app, TEST_USERS.tourist, 'sunbed', {
+        items: [
+          { sunbedId: TEST_BEDS.kol001, startsAt, hours: 1 },
+          { sunbedId: TEST_BEDS.kol004, startsAt, hours: 1 },
+        ],
+      }).expect(409);
       expect(res.body.error.details).toEqual({
         sunbedIds: [TEST_BEDS.kol004],
         sunbedCodes: ['KOL-004'],
@@ -176,10 +158,9 @@ describeDb('orders API', () => {
     async () => {
       const startsAt = dhakaHourToUtc(dayKey(2), 10).toISOString();
       const attempt = (user: string) =>
-        request(app.getHttpServer())
-          .post(`${API}/orders`)
-          .set(auth(user))
-          .send({ items: [{ sunbedId: TEST_BEDS.sug001, startsAt, hours: 2 }] });
+        bookThroughCheckout(app, user, 'sunbed', {
+          items: [{ sunbedId: TEST_BEDS.sug001, startsAt, hours: 2 }],
+        });
 
       const results = await Promise.all(
         Array.from({ length: 6 }, (_, i) =>
@@ -206,13 +187,9 @@ describeDb('orders API', () => {
       const tomorrow = dayKey(1);
       const startsAt = dhakaHourToUtc(tomorrow, 12).toISOString();
 
-      const created = await request(app.getHttpServer())
-        .post(`${API}/orders`)
-        .set(auth(TEST_USERS.tourist))
-        .send({
-          items: [{ sunbedId: TEST_BEDS.kol001, startsAt, hours: 1 }],
-        })
-        .expect(201);
+      const created = await bookThroughCheckout(app, TEST_USERS.tourist, 'sunbed', {
+        items: [{ sunbedId: TEST_BEDS.kol001, startsAt, hours: 1 }],
+      }).expect(201);
 
       const ref = (created.body.data as OrderDto).publicRef;
 
@@ -235,13 +212,9 @@ describeDb('orders API', () => {
       expect(slots.every((s) => !s.isActive)).toBe(true);
 
       // Another visitor can now book the same slot!
-      await request(app.getHttpServer())
-        .post(`${API}/orders`)
-        .set(auth(TEST_USERS.tourist))
-        .send({
-          items: [{ sunbedId: TEST_BEDS.kol001, startsAt, hours: 1 }],
-        })
-        .expect(201);
+      await bookThroughCheckout(app, TEST_USERS.tourist, 'sunbed', {
+        items: [{ sunbedId: TEST_BEDS.kol001, startsAt, hours: 1 }],
+      }).expect(201);
     },
     TEST_TIMEOUT,
   );
@@ -252,13 +225,9 @@ describeDb('orders API', () => {
       const tomorrow = dayKey(1);
       const startsAt = dhakaHourToUtc(tomorrow, 11).toISOString();
 
-      const created = await request(app.getHttpServer())
-        .post(`${API}/orders`)
-        .set(auth(TEST_USERS.tourist))
-        .send({
-          items: [{ sunbedId: TEST_BEDS.kol001, startsAt, hours: 1 }],
-        })
-        .expect(201);
+      const created = await bookThroughCheckout(app, TEST_USERS.tourist, 'sunbed', {
+        items: [{ sunbedId: TEST_BEDS.kol001, startsAt, hours: 1 }],
+      }).expect(201);
 
       const order = created.body.data as OrderDto;
       const ticketPayload = order.ticket?.payload!;

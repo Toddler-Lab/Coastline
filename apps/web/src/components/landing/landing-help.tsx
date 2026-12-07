@@ -49,7 +49,9 @@ export function LandingHelpSection({ lang = 'en' }: { lang?: 'en' | 'bn' }) {
               <path d="m3.3 7 8.7 5 8.7-5" />
               <path d="M12 22V12" />
             </svg>
-            <b style={{ fontSize: '20px' }}>{lang === 'bn' ? 'লস্ট অ্যান্ড ফাউন্ড' : 'Lost and found'}</b>
+            <b style={{ fontSize: '20px' }}>
+              {lang === 'bn' ? 'লস্ট অ্যান্ড ফাউন্ড' : 'Lost and found'}
+            </b>
             <p>
               {lang === 'bn'
                 ? 'হারানো জিনিস রিপোর্ট করুন। ডেস্ক স্টাফরা পাওয়া জিনিস তালিকাভুক্ত করেন এবং যাচাই শেষে তা হস্তান্তর করেন।'
@@ -70,7 +72,9 @@ export function LandingHelpSection({ lang = 'en' }: { lang?: 'en' | 'bn' }) {
               <line x1="12" y1="9" x2="12" y2="13" />
               <line x1="12" y1="17" x2="12.01" y2="17" />
             </svg>
-            <b style={{ fontSize: '20px' }}>{lang === 'bn' ? 'সমস্যার অভিযোগ' : 'Report a problem'}</b>
+            <b style={{ fontSize: '20px' }}>
+              {lang === 'bn' ? 'সমস্যার অভিযোগ' : 'Report a problem'}
+            </b>
             <p>
               {lang === 'bn'
                 ? 'অতিরিক্ত ভাড়া, নিরাপত্তা, পরিচ্ছন্নতা বা ভুল লিস্টিং — সমাধান না হওয়া পর্যন্ত আপনার অভিযোগ ট্র্যাক করুন।'
@@ -92,7 +96,9 @@ export function LandingHelpSection({ lang = 'en' }: { lang?: 'en' | 'bn' }) {
               <path d="M12 7v6" />
               <path d="M9 10h6" />
             </svg>
-            <b style={{ fontSize: '20px' }}>{lang === 'bn' ? 'কাছের সুবিধাসমূহ' : 'Nearby facilities'}</b>
+            <b style={{ fontSize: '20px' }}>
+              {lang === 'bn' ? 'কাছের সুবিধাসমূহ' : 'Nearby facilities'}
+            </b>
             <p>
               {lang === 'bn'
                 ? 'প্রতিটি স্পটের জন্য এটিএম, ফার্মেসি, হাসপাতাল, ওয়াশরুম ও নামাজের ঘর।'

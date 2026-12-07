@@ -131,7 +131,7 @@ Body text is never below 14 px. Bangla line height is 1.6 or more.
 
 - Photos are real images of the place, at 4:3 on cards and 16:9 or 21:9 on heroes, always with alt
   text. Uploaded images are resized server side.
-- Icons: Lucide, 20 px in body, 24 px in navigation, stroke 1.75. Each service type has one fixed
+- Icons: Solar Bold Duotone (`@iconify-json/solar` via `@/components/ui/icons`), 20 px in body, 24 px in navigation, rounded-shape duotone style. Each service type has one fixed
   icon used everywhere (tile, card badge, ticket, filter).
 
 ### 3.6 Motion
@@ -196,9 +196,31 @@ Emergency, Lost and found, Report a problem, Help centre.
 The top bar on expanded screens holds: logo, destination switcher, search field, the five
 destinations, Help.
 
+On the home landing page, omit Explore, Saved, Trips, Inbox, Profile and Search from the top
+navbar. Keep the logo, guide, Help, language controls and account menu; discovery and search
+remain in the hero, and the mobile bottom bar remains available.
+Only the homepage top navbar has a transparent background, without backdrop blur, a visible
+container border or shadow, both initially and after scrolling. Destination, spot and other
+visitor pages retain the glass navbar background. Individual controls and menus retain their
+own surfaces.
+
 ### 5.2 Inside a destination and a spot
 
-A **section tab row** sits under the hero and sticks to the top when scrolled.
+A **section tab row** replaces the global links inside the top Coastline navbar on destination
+and spot pages. Each link opens a separate scoped route rather than scrolling to a section:
+destinations use `/d/[destination]/spots`, `/stay`, `/food`, `/sunbeds`, `/rides`, `/activities`, `/photographers`, `/know`, and `/help`;
+the photographer marketplace is destination-scoped and linked from destination and spot navigation,
+rather than linked from the home service showcase. The standalone `/photographers` directory remains available.
+Sunbeds render the unified interactive shoreline workspace directly on `/d/[destination]/sunbeds`
+(synced via `?point=` and `?date=`) and `/d/[destination]/s/[spot]/sunbeds` so visitors stay inside
+the destination/spot navbar without redirecting to standalone `/sunbeds`; `/sunbeds` and
+`/sunbeds/[beachPoint]` remain available as standalone entry points.
+The saved Activities marketplace is used on destination and spot `/activities` pages with local
+ride previews and the existing scoped activity catalogue. Extra place-guide cards are omitted
+from the Activities pages. `/activities` and `/rides` remain cross-destination directories.
+spots use `/d/[destination]/s/[spot]/book`, `/know`, and `/help`, alongside their service routes.
+The base route is the Overview page. The Coastline logo links to `/`. On narrower screens the links scroll
+horizontally inside a second row of the same navbar; no separate navigation remains under the hero.
 
 - Destination: Overview · Spots · Stay · Food · Move · Do · Help
 - Spot: Overview · Book · Nearby · Know · Help
@@ -232,18 +254,21 @@ Public routes are stable deep links.
 | `/` | Explore | Hub | Implemented |
 | `/destinations` | All destinations directory | List | Implemented |
 | `/stays`, `/dining`, `/sunbeds` | Top-level cross-destination stay, dining and sunbed directories | List | Implemented |
-| `/photographers` | Photographers marketplace (interactive preview) | Hub | Preview (`demo-data.ts`) |
+| `/photographers` | Photographers marketplace: profiles, packages, requests, bids and jobs | Hub | Implemented (API-backed, WP-26–28) |
+| `/activities` | Activities, boats, tours and entry tickets across destinations | List | Implemented (offering engine) |
 | `/search?q=&type=&destination=` | Search results | List | Implemented |
+| `/planner` | Route builder: presets, place search, map pins, checkpoints, stops along the route, share | Planner | Implemented (section 7.17) |
+| `/routes/[shareCode]` | Read-only shared route | Detail | Implemented |
 | `/d/[destination]` | Destination | Hub | Implemented (seeded destinations) |
-| `/d/[destination]/[service]` | Service list in a destination (`stay`, `food`, `sunbeds`, plus planned `rides`, `boats`, `tours`, `tickets`, `photographers`, `shopping`, `facilities`) | List | Implemented (`stay`, `food`, `sunbeds`) |
+| `/d/[destination]/[service]` | Service list in a destination (`stay`, `food`, `sunbeds`, `activities`, `photographers`, `rides`, plus planned `boats`, `tours`, `tickets`, `shopping`, `facilities`) | List | Implemented (`stay`, `food`, `sunbeds`, `activities`, `photographers`, `rides`) |
 | `/d/[destination]/s/[spot]` | Spot hub | Hub | Implemented |
 | `/d/[destination]/s/[spot]/[service]` | Service list at a spot | List | Implemented (`stay`, `food`, `sunbeds`) |
 | `/l/[listing]` | Listing detail (any bookable or info listing) | Detail | Implemented (stays & dining) |
 | `/l/[listing]/book` | Booking steps for that listing | Flow | Implemented (stays & dining) |
 | `/sunbeds/[beachPoint]` | Sunbed picker (map) | Flow | Implemented |
-| `/photographers/[provider]` | Photographer profile, packages, portfolio | Detail | Planned (WP-26) |
-| `/requests/new?type=photographer&spot=` | Post a photographer request | Flow | Planned (WP-27) |
-| `/requests/[ref]` | Request with incoming bids | Detail | Planned (WP-27) |
+| `/photographers/[provider]` | Photographer profile, packages, portfolio | Detail | Not a separate route: profiles open inside `/photographers` |
+| `/requests/new?type=photographer&spot=` | Post a photographer request | Flow | Not a separate route: handled inside `/photographers` |
+| `/requests/[ref]` | Request with incoming bids | Detail | Not a separate route: handled inside `/photographers` |
 | `/checkout/[draft]` | Shared checkout | Flow | Implemented (quote + direct create) |
 | `/trips` | Trips timeline | List | Implemented |
 | `/trips/[ref]` | Ticket or order detail | Detail | Implemented |
@@ -254,7 +279,8 @@ Public routes are stable deep links.
 | `/help/lost-found` | Lost and found board and actions | List | Placeholder (`coming soon`) |
 | `/help/lost-found/report?kind=lost\|found` | Report an item | Flow | Planned (WP-21) |
 | `/help/lost-found/[ref]` | A report or a found item, with claim | Detail | Planned (WP-21) |
-| `/help/report` | Report a problem (complaint) | Flow | Placeholder (`coming soon`) |
+| `/help/report` | Old "Report a problem" link | Redirect | Redirects to `/help/complaints/new` (keeps `?ref=`) |
+| `/help/complaints`, `/help/complaints/new`, `/help/complaints/[ref]` | Complaints list, report form, detail with updates and reopen | List, Flow, Detail | Implemented (WP-22); also listed in Trips, Reports |
 | `/profile` | Profile and settings | Hub | Implemented |
 | `/about`, `/terms`, `/privacy` | Information pages | Detail | Implemented |
 
@@ -262,29 +288,32 @@ Public routes are stable deep links.
 
 | Route | Page | Status on `dev` |
 |---|---|---|
-| `/provider/onboarding` | Become a provider: business details, service types, destination, documents | Planned (WP-16) |
+| `/become-a-provider` | Become a provider: business details, service types, destination, documents | Implemented (WP-16) |
 | `/provider` | Today: arrivals, open requests, recent bookings, earnings this week | Implemented |
-| `/provider/listings`, `/provider/listings/[id]` | Listings/venues and editor | Implemented (dining venues) |
+| `/provider/listings`, `/provider/listings/[id]` | Listings and editor adapting to the approved vertical (rooms, menus/tables, sunbeds, offerings) with revisions | Implemented |
 | `/provider/orders` | Kitchen queue (food orders) | Implemented |
-| `/provider/calendar` | Availability and blocked dates | `Soon` placeholder |
+| `/provider/calendar` | Availability and blocked dates (offering slots) | Implemented |
 | `/provider/bookings`, `/provider/bookings/[ref]` | Bookings, check-in, cancel | Implemented `/provider/bookings` |
-| `/provider/requests`, `/provider/requests/[ref]` | Open photographer or guide requests, place a bid | `Soon` placeholder (`/provider/requests`) |
+| `/provider/requests`, `/provider/requests/[ref]` | Open photographer requests, place a bid (Photo Studio) | Implemented (`PHOTOGRAPHER` only) |
+| `/provider/rides` | Ride requests, sealed bids, offers and trip jobs | Implemented (`RIDE` only) |
 | `/provider/inbox` | Conversations | `Soon` placeholder |
 | `/provider/earnings` | Gross, commission, net, payouts | `Soon` placeholder |
-| `/provider/reviews` | Reviews and replies | `Soon` placeholder |
+| `/provider/reviews` | Reviews of the provider's listings; one public reply each | Implemented (WP-25) |
 | `/desk` | Scan a ticket or enter a reference | Implemented |
 | `/desk/arrivals` | Arrivals by day | Implemented |
 | `/desk/lost-found`, `/desk/lost-found/[ref]` | Log found items, verify claims, hand over | `Soon` placeholder (`/desk/lost-found`) |
-| `/desk/reports` | Complaint intake for the desk's destination | `Soon` placeholder |
-| `/desk/alerts` | Spot alerts for the desk's destination | `Soon` placeholder |
+| `/desk/complaints`, `/desk/complaints/[ref]` | Complaints queue for the desk's destinations: acknowledge, internal or visitor notes, escalate, resolve (`/desk/reports` redirects here) | Implemented (WP-23) |
+| `/desk/alerts` | Spot alerts for the desk's destination | Implemented |
 | `/admin` | Overview | Implemented |
-| `/admin/destinations`, `/admin/destinations/[slug]` | Destinations and their spots | Implemented (read-only) |
-| `/admin/providers`, `/admin/providers/[id]` | Provider applications and accounts | `Soon` placeholder (`/admin/providers`) |
-| `/admin/listings` | Listing approval queue | `Soon` placeholder |
+| `/admin/destinations`, `/admin/destinations/[slug]` | Destinations, spots and emergency contacts editor | Implemented |
+| `/admin/providers`, `/admin/providers/[id]` | Provider applications, decisions, service types and members | Implemented |
+| `/admin/listings` | Listing and revision approvals with a diff | Implemented |
 | `/admin/bookings` | All bookings | Implemented |
 | `/admin/payments`, `/admin/payouts` | Payment records, commission, payouts | `Soon` placeholder |
-| `/admin/lost-found`, `/admin/complaints`, `/admin/alerts` | Help operations | `Soon` placeholder |
-| `/admin/users`, `/admin/settings`, `/admin/audit` | Users, commission and platform settings, audit log | `Soon` placeholder |
+| `/admin/alerts` | Spot alerts | Implemented |
+| `/admin/lost-found`, `/admin/complaints`, `/admin/complaints/[ref]` | Help operations: lost-and-found oversight; complaints with filters, assign, note, resolve | Implemented (WP-21, WP-22) |
+| `/admin/reviews` | Review moderation: filter by status, hide or restore with a reason (audited, ratings recalculated) | Implemented (WP-25) |
+| `/admin/users`, `/admin/settings`, `/admin/audit` | Users, roles and desk assignments; platform settings; audit log | Implemented |
 
 ### 6.3 Routes from the current build
 
@@ -294,7 +323,7 @@ Public routes are stable deep links.
 | `/hotels`, `/hotels/[slug]` | `/d/[destination]/stay`, `/l/[listing]` |
 | `/food`, `/food/[code]` | `/d/[destination]/food`, `/l/[listing]` |
 | `/bookings`, `/bookings/[ref]`, `/food/orders/[ref]`, `/food/reservations/[ref]` | `/trips`, `/trips/[ref]` |
-| `/rides`, `/activities` | `/d/[destination]/rides`, `/d/[destination]/tours` |
+| `/rides` | `/d/[destination]/rides` |
 | `/admin/bookings`, `/admin/points`, `/admin/dining/*` | `/desk`, `/provider/*`, `/admin/*` |
 
 Every old route answers with a permanent redirect.
@@ -304,10 +333,12 @@ Every old route answers with a permanent redirect.
 ### 7.1 Explore (`/`)
 
 > **Immersive Hub (ADR-003).** The 21:9 hero and destination chips described below are replaced by a
-> full-viewport drone stage with a place rail and search inside the hero, followed by the fly-the-map
-> section, spots rail, services band, photographers and help. See `docs/design-drone-landing.md`
-> section 2.1. Destination chips stay on phones. The text and rules below still apply to the search,
-> service tiles and alerts in those sections.
+> full-viewport drone stage with a place rail and search inside the hero, followed by destination
+> discovery and a detailed service showcase. The homepage omits the Spots by Destination rail.
+> Service cards explain features inline in English and Bangla without links or booking actions;
+> the tour planner is also presented as an informational card. Preview services retain a badge.
+> See `docs/design-drone-landing.md` section 2.1. Search and destination discovery remain the
+> entry points for exploring bookable listings.
 
 ```text
 +-----------------------------------------+
@@ -594,6 +625,51 @@ contacts; provider approvals; listing approvals with a diff of changes; payments
 commission settings per service type; payouts; lost-and-found and complaints oversight; alerts;
 users and roles; audit search.
 
+### 7.17 Tour planner (`/planner`, `/routes/[shareCode]`)
+
+**As built (2026-12-04).** The planner is a visual route builder, not a chatbot. It replaced the
+two-route card selector specified earlier; there is no `/planner/[routeSlug]` page and no AI guide.
+
+**Planner page (`/planner`):**
+
+```text
++----------------------------------------------------+
+| Presets: Laboni -> Inani · Ratargul -> Jaflong ·    |
+|          Rangamati -> Cox's Bazar                    |
+| From [search / spot / map pin]  To [ ... ]          |
+| Checkpoints (up to 10)  [reorder] [remove]          |
+| [Map: route line, checkpoints, suggested stops]     |
+| [Food] [Tourist spots] [Viewpoints] [Nature] ...    |
+|----------------------------------------------------|
+| Suggested stops along the route                     |
+|   Name · Coastline listing | General place          |
+|   Source · freshness · distance from route          |
+|   [Add as checkpoint]  [View listing]               |
+|----------------------------------------------------|
+| Distance / time (only from road routing)            |
+| [Open in Google Maps]  [Share with hired ride]      |
++----------------------------------------------------+
+```
+
+- Endpoints come from presets, the Coastline spot catalogue, place search or a map pin. No GPS
+  permission is requested.
+- Suggested stops show their type (`Coastline listing` or `General place`), source, attribution
+  and freshness. Only Coastline listings link to `/l/[listing]`; a general place is never shown as
+  bookable or as a partner.
+- When routing falls back to a straight preview line (`isDemoGeometry`), the UI says so and omits
+  distance and travel time. Provider limitations from the API are shown in plain language.
+- "Open in Google Maps" hands off navigation; Coastline does not offer turn-by-turn guidance, live
+  traffic or current conditions.
+- "Share with hired ride" saves the route, shows its share code and `/routes/<code>` link, and lets
+  the visitor attach it to a ride request or an active ride job.
+- Copy is available in English and Bangla.
+
+**Shared route (`/routes/[shareCode]`):** read-only map, endpoints, checkpoints, distance and
+duration when known, demo-geometry notice, and the external navigation link.
+
+**Still to verify against the rest of this guide:** an accessible ordered stop list as a full
+alternative to the map, 360/768/1280 layouts, keyboard reordering, and WCAG 2.2 AA (WP-30).
+
 ## 8. Component library
 
 Shared by all workspaces, built on accessible primitives (native `<dialog>` for sheets and dialogs,
@@ -628,7 +704,8 @@ Every component supports Bangla text, keyboard use and a loading state.
 ## 10. Content and copy
 
 - Plain words, sentence case, active voice. Buttons are verbs ("Book sunbed", "Accept bid").
-- Money: "Tk 1,250" in English and "১,২৫০ টাকা" in Bangla; always with the unit ("/ night",
+- Money: "Tk 1,250" in English and "৳১,২৫০" in Bangla (Bangla digits, South Asian grouping such as
+  "৳১,২৩,৪৫৬"); always with the unit ("/ night",
   "/ hour", "/ photo", "/ person").
 - Dates and times in Asia/Dhaka, 12-hour clock in English.
 - Prices are set by providers; nothing calls them official or government tariffs. Reviews come only
@@ -637,6 +714,11 @@ Every component supports Bangla text, keyboard use and a loading state.
   show each payment's provider field (for example `SANDBOX`), so recorded payments are never read as
   settled money.
 - Emergency and safety content states its source and that Coastline does not dispatch help.
+- Bangla and English: shared visitor copy lives in the `MESSAGES` catalogue (`apps/web/src/lib/i18n.ts`);
+  one-off strings use the inline `t(en, bn)` helper from `getI18n()` or `useLanguage()`. Names show
+  `nameBn`, `titleBn` or `labelBn` in Bangla and fall back to English. Numbers, money, dates and times
+  go through `format.ts` with the active language so Bangla digits are used. Operator-entered text is
+  shown as entered. Text on `--danger-deep` uses light text in both themes.
 - Lost and found never mentions police verification.
 
 ## 11. Accessibility

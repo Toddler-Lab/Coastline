@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ChevronRight, Info } from 'lucide-react';
+import { ChevronRight, Info } from '@/components/ui/icons';
 import type { DestinationDetailDto } from '@coastline/api-contracts';
 import type { DroneDestination, DroneSpot } from '@/lib/scenic-places-data';
 
@@ -82,8 +82,7 @@ export function DestinationSpotHub({
   const spotList = destination.spots.length > 0 ? destination.spots : [];
   const currentSpot = spotList[selectedSpotIdx] || spotList[0] || null;
   const currentSpotKey = currentSpot?.slug || droneSpot.id;
-  const spotMeta =
-    SPOT_ZONE_META[currentSpotKey] ||
+  const spotMeta = SPOT_ZONE_META[currentSpotKey] ||
     Object.entries(SPOT_ZONE_META).find(
       ([k]) => currentSpotKey.includes(k) || k.includes(currentSpotKey),
     )?.[1] || {
@@ -98,39 +97,43 @@ export function DestinationSpotHub({
   const isSylhet = destination.slug === 'sylhet';
   const isRangamati = destination.slug === 'rangamati';
 
-  const eyebrow = lang === 'bn'
-    ? isCoastal
-      ? 'উপকূলীয় স্পট নির্দেশিকা'
-      : `${destination.nameBn || destination.name} স্পট নির্দেশিকা`
-    : isCoastal
-      ? 'Coastal Spot Directory'
-      : `${destination.name} Spot Directory`;
+  const eyebrow =
+    lang === 'bn'
+      ? isCoastal
+        ? 'উপকূলীয় স্পট নির্দেশিকা'
+        : `${destination.nameBn || destination.name} স্পট নির্দেশিকা`
+      : isCoastal
+        ? 'Coastal Spot Directory'
+        : `${destination.name} Spot Directory`;
 
-  const headingLead = lang === 'bn'
-    ? `${destination.nameBn || destination.name}-এর`
-    : isCoastal
-      ? 'Explore the'
-      : `Explore spots in`;
+  const headingLead =
+    lang === 'bn'
+      ? `${destination.nameBn || destination.name}-এর`
+      : isCoastal
+        ? 'Explore the'
+        : `Explore spots in`;
 
-  const headingAccent = lang === 'bn'
-    ? isCoastal
-      ? 'সৈকতসমূহ।'
-      : 'দর্শনীয় স্থানসমূহ।'
-    : isCoastal
-      ? 'coastal spots.'
-      : isSylhet
-        ? 'tea hills & rivers.'
-        : isRangamati
-          ? 'lake & valleys.'
-          : `${destination.name}.`;
+  const headingAccent =
+    lang === 'bn'
+      ? isCoastal
+        ? 'সৈকতসমূহ।'
+        : 'দর্শনীয় স্থানসমূহ।'
+      : isCoastal
+        ? 'coastal spots.'
+        : isSylhet
+          ? 'tea hills & rivers.'
+          : isRangamati
+            ? 'lake & valleys.'
+            : `${destination.name}.`;
 
-  const subtitle = lang === 'bn'
-    ? isCoastal
-      ? 'শহরের প্রাণকেন্দ্র থেকে শুরু করে মেরিন ড্রাইভ ও ইনানীর প্রবাল সৈকত পর্যন্ত প্রতিটি স্পটের বৈশিষ্ট্য জানুন।'
-      : `${destination.nameBn || destination.name}-এর প্রতিটি স্পটের বৈশিষ্ট্য, যাতায়াত পরামর্শ ও উপলব্ধ সেবা দেখুন।`
-    : isCoastal
-      ? "Select a beach point along Cox's Bazar coastline to see its unique character, safety zones, and field guidance."
-      : `Select a spot across ${destination.name} to view its local character, visitor tips, and available bookings.`;
+  const subtitle =
+    lang === 'bn'
+      ? isCoastal
+        ? 'শহরের প্রাণকেন্দ্র থেকে শুরু করে মেরিন ড্রাইভ ও ইনানীর প্রবাল সৈকত পর্যন্ত প্রতিটি স্পটের বৈশিষ্ট্য জানুন।'
+        : `${destination.nameBn || destination.name}-এর প্রতিটি স্পটের বৈশিষ্ট্য, যাতায়াত পরামর্শ ও উপলব্ধ সেবা দেখুন।`
+      : isCoastal
+        ? "Select a beach point along Cox's Bazar coastline to see its unique character, safety zones, and field guidance."
+        : `Select a spot across ${destination.name} to view its local character, visitor tips, and available bookings.`;
 
   return (
     <section className="dl-sec" id="spots" style={{ paddingTop: '36px' }}>
@@ -146,9 +149,7 @@ export function DestinationSpotHub({
                 {headingAccent}
               </span>
             </h2>
-            <p className="text-sm text-muted max-w-2xl">
-              {subtitle}
-            </p>
+            <p className="text-sm text-muted max-w-2xl">{subtitle}</p>
           </div>
 
           <Link
@@ -160,7 +161,11 @@ export function DestinationSpotHub({
           </Link>
         </div>
 
-        <div className="dl-spot-nav-strip mb-4" role="tablist" aria-label={`${destination.name} Spots`}>
+        <div
+          className="dl-spot-nav-strip mb-4"
+          role="tablist"
+          aria-label={`${destination.name} Spots`}
+        >
           {spots.map((s, idx) => {
             const sSlug = 'slug' in s ? s.slug : s.id;
             const sName = s.name;

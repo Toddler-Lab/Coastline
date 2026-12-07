@@ -11,6 +11,7 @@ import {
   createTestApp,
   testDbReady,
 } from '../../common/testing/integration-fixture';
+import { bookThroughCheckout } from '../../common/testing/checkout-booking';
 import { reseedTestDatabase } from '../catalogue/testing/test-database';
 import { dhakaDateKey, dhakaHourToUtc } from '../../common/time/dhaka';
 
@@ -61,13 +62,8 @@ describeDb('checkout quote and saved items', () => {
     expect(quote.totalMinor).toBe(2 * 10000 + 2 * 12000);
     expect(quote.lines.map((line) => line.label)).toEqual(['Sunbed KOL-001', 'Sunbed KOL-003']);
 
-    const order = (
-      await request(server)
-        .post(`${API}/orders`)
-        .set(auth(TEST_USERS.tourist))
-        .send(body)
-        .expect(201)
-    ).body.data as OrderDto;
+    const order = (await bookThroughCheckout(app, TEST_USERS.tourist, 'sunbed', body).expect(201))
+      .body.data as OrderDto;
     expect(order.totalMinor).toBe(quote.totalMinor);
   });
 

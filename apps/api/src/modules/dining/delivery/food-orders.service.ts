@@ -20,7 +20,7 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 import { dhakaDateKey, dhakaHour, dhakaHourToUtc, isDateKey } from '../../../common/time/dhaka';
 import { AuditActions } from '../../audit/audit.actions';
 import { AuditService } from '../../audit/audit.service';
-import { PaymentsService, resolvePaymentMethod } from '../../payments/payments.service';
+import { PaymentsService } from '../../payments/payments.service';
 import type { AdminFoodOrderQueryDto } from './dto/admin-food-order-query.dto';
 import type { CancelFoodOrderDto } from './dto/cancel-food-order.dto';
 import type { CreateFoodOrderDto, CreateFoodOrderLineDto } from './dto/create-food-order.dto';
@@ -54,12 +54,26 @@ export function isVenueOpen(
 const DELIVERABLE_ITEM_STATUSES = ['RESERVED', 'CHECKED_IN'] as const;
 
 const STATUS_LABELS: Record<FoodOrderStatus, string> = {
+  PENDING_PAYMENT: 'awaiting payment',
   PLACED: 'placed',
   PREPARING: 'being prepared',
   READY: 'ready',
   DELIVERED: 'delivered',
   CANCELLED: 'cancelled',
+  EXPIRED: 'expired unpaid',
 };
+
+/**
+ * Food orders that were actually placed. Checkout holds (PENDING_PAYMENT) and
+ * holds that ran out (EXPIRED) never reach the kitchen or any list.
+ */
+export const PLACED_FOOD_ORDER_STATUSES = [
+  'PLACED',
+  'PREPARING',
+  'READY',
+  'DELIVERED',
+  'CANCELLED',
+] as const;
 
 @Injectable()
 export class FoodOrdersService {
@@ -94,9 +108,14 @@ export class FoodOrdersService {
     return items.map(serializeDeliverableBed);
   }
 
+  /**
+   * Holds a food order for checkout: PENDING_PAYMENT until `hold.expiresAt`,
+   * unseen by the kitchen. Checkout charges it and places it.
+   */
   async createFoodOrder(
     actor: Actor,
     dto: CreateFoodOrderDto,
+    hold: { expiresAt: Date },
     requestId?: string,
   ): Promise<FoodOrderDto> {
     this.assertTourist(actor);
@@ -202,7 +221,8 @@ export class FoodOrdersService {
           sunbedCode: bed.sunbedCode,
           beachPointCode: bed.beachPointCode,
           beachPointName: bed.beachPointName,
-          status: 'PLACED',
+          status: 'PENDING_PAYMENT',
+          holdExpiresAt: hold.expiresAt,
           subtotalMinor,
           totalMinor,
           currency,
@@ -213,20 +233,10 @@ export class FoodOrdersService {
         include: FOOD_ORDER_INCLUDE,
       });
 
-      // A declined charge throws PAYMENT_FAILED and rolls the order back.
-      const charge = await this.payments.charge(tx, {
-        target: { foodOrderId: order.id },
-        amountMinor: totalMinor,
-        currency,
-        method: resolvePaymentMethod(dto.paymentMethod),
-        reference: publicRef,
-      });
-      order.payments.push(charge);
-
       await this.audit.record(
         {
           actorUserId: actor.id,
-          action: AuditActions.FOOD_ORDER_PLACED,
+          action: AuditActions.FOOD_ORDER_HELD,
           entityType: 'food_order',
           entityId: order.id,
           details: {
@@ -251,7 +261,7 @@ export class FoodOrdersService {
   async listMine(actor: Actor): Promise<FoodOrderListDto> {
     this.assertTourist(actor);
     const orders = await this.prisma.foodOrder.findMany({
-      where: { touristId: actor.id },
+      where: { touristId: actor.id, status: { in: [...PLACED_FOOD_ORDER_STATUSES] } },
       orderBy: { placedAt: 'desc' },
       take: 100,
       include: FOOD_ORDER_INCLUDE,
@@ -299,7 +309,7 @@ export class FoodOrdersService {
   /* Kitchen (ADMIN) -------------------------------------------------------- */
 
   async listForKitchen(query: AdminFoodOrderQueryDto): Promise<AdminFoodOrderDto[]> {
-    const where: Prisma.FoodOrderWhereInput = {};
+    const where: Prisma.FoodOrderWhereInput = { status: { in: [...PLACED_FOOD_ORDER_STATUSES] } };
     if (query.venueCode?.trim()) {
       where.venueCode = query.venueCode.trim().toUpperCase();
     }

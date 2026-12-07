@@ -61,4 +61,3 @@ export function PlatformMetricsBar({ lang = 'en' }: { lang?: 'en' | 'bn' }) {
     </section>
   );
 }
-

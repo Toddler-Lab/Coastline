@@ -8,13 +8,11 @@ import { cn } from '@/lib/cn';
 import { useLanguage } from '@/components/patterns/language';
 import { DroneStage } from './scenic-hero';
 import { FixedVideoBackdrop } from './fixed-video-backdrop';
+import { CoastalSpotMarquee } from './coastal-spot-marquee';
+import { LandingTrustStrip } from './landing-trust-strip';
 import { DestinationsSection } from './destinations-section';
-import { PlatformMetricsBar } from './platform-metrics-bar';
-import { BangladeshMapSection } from './bangladesh-map';
-import { SpotsRailSection } from './spots-rail';
-import { AboutProjectSection } from './about-project-section';
-import { PhotographerPromoSection } from './photographer-promo';
-import { LandingHelpSection } from './landing-help';
+import { ExploreServicesSection } from './explore-services-section';
+import { LandingAccountSection } from './landing-account-section';
 import { FlyTransitionListener } from './fly-transition';
 import { ScrollReveal } from './scroll-reveal';
 
@@ -65,10 +63,7 @@ export function DroneLandingView({
 
   return (
     <div
-      className={cn(
-        'drone-landing-scope relative w-full text-fg',
-        liteMode && 'dl-lite',
-      )}
+      className={cn('drone-landing-scope relative w-full text-fg', liteMode && 'dl-lite')}
       data-accent={destination?.accent ?? 'NEUTRAL'}
     >
       {/* Persistent fixed 4K scenic video in background */}
@@ -83,7 +78,7 @@ export function DroneLandingView({
       {!liteMode ? <FlyTransitionListener /> : null}
 
       <div className="relative z-10">
-        {/* 1. Scenic hero stage */}
+        {/* 1. Scenic hero stage: Destination + Service launcher */}
         <DroneStage
           lang={lang}
           destinations={destinations}
@@ -94,52 +89,34 @@ export function DroneLandingView({
 
         {/* Glassmorphism scrolling content over persistent background video */}
         <div className="dl-glass-feed">
-          {/* 2. Destinations of Bangladesh: seeded regions + Coming soon */}
+          {/* Iconic Bangladesh spot marquee */}
+          <CoastalSpotMarquee lang={lang} destinations={destinations} liteMode={liteMode} />
+
+          {/* 2. Platform trust & capabilities strip */}
+          <ScrollReveal lite={liteMode}>
+            <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
+              <LandingTrustStrip lang={lang} liteMode={liteMode} />
+            </div>
+          </ScrollReveal>
+
+          {/* 3. Destinations of Bangladesh */}
           <ScrollReveal lite={liteMode}>
             <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
               <DestinationsSection lang={lang} destinations={destinations} />
             </div>
           </ScrollReveal>
 
-          {/* 3. Interactive Bangladesh map covering regions and spots */}
+          {/* 4. Destination-scoped service showcase + Tour Planner */}
           <ScrollReveal lite={liteMode}>
             <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
-              <BangladeshMapSection lang={lang} destinations={destinations} />
+              <ExploreServicesSection lang={lang} destinations={destinations} liteMode={liteMode} />
             </div>
           </ScrollReveal>
 
-          {/* 4. Spots rail: filterable by region */}
+          {/* 5. Dedicated Sign in / Create account + Provider partner callout */}
           <ScrollReveal lite={liteMode}>
             <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
-              <SpotsRailSection lang={lang} destinations={destinations} />
-            </div>
-          </ScrollReveal>
-
-          {/* 5. Platform metrics and environmental standards ribbon */}
-          <ScrollReveal lite={liteMode}>
-            <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl overflow-hidden">
-              <PlatformMetricsBar lang={lang} />
-            </div>
-          </ScrollReveal>
-
-          {/* 6. About Coastline project: mission, independence, and verified standards */}
-          <ScrollReveal lite={liteMode}>
-            <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
-              <AboutProjectSection lang={lang} />
-            </div>
-          </ScrollReveal>
-
-          {/* 7. Photographers: the signature service */}
-          <ScrollReveal lite={liteMode}>
-            <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
-              <PhotographerPromoSection lang={lang} />
-            </div>
-          </ScrollReveal>
-
-          {/* 8. Help: emergency, lost and found, reports, nearby facilities */}
-          <ScrollReveal lite={liteMode}>
-            <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
-              <LandingHelpSection lang={lang} />
+              <LandingAccountSection lang={lang} />
             </div>
           </ScrollReveal>
         </div>

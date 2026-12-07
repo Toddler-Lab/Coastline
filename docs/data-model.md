@@ -9,30 +9,83 @@ This document describes the v2 model. Section 1 summarises what exists on `dev` 
 
 ## 1. What exists on `dev`
 
-Nine applied migrations (`init`, `hotel_bookings`, `dining_foundation`, `hotel_booking_check_in_time`,
-`payments_provider_and_method`, `idempotency_keys`, `beach_point_image`, `places`,
-`workspaces_and_saved`):
+Eighteen applied migrations (as of 2026-12-05). Tables by the migration that created them:
 
-- **Identity & Workspaces:** `users` (`TOURIST`, `PROVIDER`, `DESK`, `ADMIN`), `providers` (without
-  `public_id`, `service_types` or `listings` yet), `provider_members` (`OWNER`, `STAFF`),
-  `desk_assignments`, `saved_items` (`SavedItemType`: `HOTEL`, `VENUE`, `SPOT` with `item_key`).
-- **Places:** `destinations`, `spots`, `emergency_contacts`, `spot_alerts` (without `hero_media_id`
-  yet).
-- **Sunbeds:** `beach_points` (with `spot_id`, `image_url`, `image_alt`, `image_credit`), `sunbeds`,
-  `orders`, `order_items`, `booking_slots` (one row per bed and hour; unique active slot prevents
-  double booking).
-- **Hotels:** `hotels` (with `destination_id`, `spot_id`, `provider_id`, nullable `area`, and legacy
-  `HotelZone` enum still required), `room_types`, `hotel_rooms`, `hotel_bookings`,
-  `hotel_room_nights` (one row per room and night).
-- **Dining:** `dining_venues` (with `destination_id`, `spot_id`, `provider_id`), `menu_categories`,
-  `menu_items`, `dining_tables`, `table_reservations`, `table_slots`, `food_orders`,
-  `food_order_items`.
-- **Money & Platform:** `payments` with `provider = 'SANDBOX'`, `method` (`BKASH`, `NAGAD`, `CARD`
-  nullable), `status` (`SUCCEEDED`, `FAILED`), `type` (`CHARGE`, `REFUND`), exactly one parent;
-  `idempotency_keys`; `audit_events`.
+| Migration | Tables created |
+|---|---|
+| `20261021000000_init` | `users`, `beach_points`, `sunbeds`, `orders`, `order_items`, `booking_slots`, `payments`, `audit_events` |
+| `20261111033718_hotel_bookings` | `hotels`, `room_types`, `hotel_rooms`, `hotel_bookings`, `hotel_room_nights` |
+| `20261111100000_dining_foundation` | `dining_venues`, `menu_categories`, `menu_items`, `dining_tables`, `table_reservations`, `table_slots`, `food_orders`, `food_order_items` |
+| `20261111110000_hotel_booking_check_in_time` | — (column change) |
+| `20261114100000_payments_provider_and_method` | — (`payments.provider`, `payments.method`) |
+| `20261114110000_idempotency_keys` | `idempotency_keys` |
+| `20261114120000_beach_point_image` | — (beach-point image columns) |
+| `20261117120000_places` | `destinations`, `spots`, `emergency_contacts`, `spot_alerts` |
+| `20261117130000_workspaces_and_saved` | `providers`, `provider_members`, `desk_assignments`, `saved_items` |
+| `20261129150354_photography_marketplace` | `photographer_profiles`, `photographer_packages`, `quote_requests`, `bids`, `bid_counters`, `photo_jobs`, `job_previews`, `job_messages` |
+| `20261129150500_photography_constraints` | — (checks and partial unique indexes) |
+| `20261130044101_generic_offering_engine` | `listings`, `listing_media`, `offerings`, `offering_schedules`, `offering_slots`, `bookings`, `booking_lines` |
+| `20261130051500_offering_constraints` | — (checks and partial unique indexes) |
+| `20261201140500_phase_b_schema_and_backfill_prep` | `provider_service_types`, `listing_revisions`, `media`; drops the `HotelZone` enum |
+| `20261201140600_phase_b_listing_backfill_and_search` | — (listing backfill and search indexes) |
+| `20261201221200_add_ride_marketplace` | `ride_quote_requests`, `ride_bids`, `ride_bid_counters`, `ride_vehicle_offers`, `ride_jobs` |
+| `20261202090000_lost_and_found` | `lost_found_items`, `lost_found_media`, `verification_questions`, `lost_found_matches`, `claims`, `claim_attempts` (applied before the two later migrations on databases that ran it early) |
+| `20261202120000_role_portals_and_settings` | `settings`; adds `providers.review_note`, `providers.document_media_ids`, `listings.status_reason`, `beach_points.provider_id` |
+| `20261204205000_tour_planner_routes` | `tour_routes`; adds nullable `tour_route_id` to `ride_quote_requests` and `ride_jobs` |
+| `20261206090000_commission_and_ledger` | `commission_rules`, `payment_allocations`, `ledger_entries`, `ledger_lines`, `LedgerAccount`; adds `payments.commission_minor`/`provider_net_minor`; balance and append-only triggers; relabels `MOCK` payments `SANDBOX` |
+| `20261207193000_user_auth_sessions_username` | `user_sessions`; adds `users.username` (unique immutable), `phone`, `password_hash`, `must_change_password`, `locale` |
+| `20261206100000_checkout_pending_states` | Adds `PENDING_PAYMENT`/`EXPIRED` to `OrderStatus`, `PENDING` to `PaymentStatus`, `orders.hold_expires_at` |
+| `20261206100100_checkout_pending_constraints` | Hold and pending-commission checks; one pending charge per booking |
+| `20261206110000_dining_checkout_states` | `PENDING_PAYMENT`/`EXPIRED` for reservations and food orders; `hold_expires_at` on both |
+| `20261206110100_dining_checkout_constraints` | Hold checks on reservations and food orders |
+| `20261206120000_complaints` | `complaints`, `complaint_events`, `complaint_media`, `ComplaintCategory`, `ComplaintStatus`, `ComplaintAction`; reopen-once and status/timestamp checks; append-only trigger on `complaint_events` |
+| `20261206130000_inbox_messaging_notifications` | `conversations`, `messages`, `notifications`, `ConversationSubjectType`; partial unique indexes per subject/pair and 2000-char message check |
+| `20261206140000_reviews` | `reviews`, `ReviewStatus`; one review per `booking_ref`; checks on rating 1-5, body and reply length, reply/`replied_at` pair and hidden reason/`hidden_at` pair |
+| `20261206150000_review_subjects_and_provider_ratings` | `providers.rating_avg`/`rating_count`; `reviews.listing_id` and `reviews.body` nullable (photo jobs and rides rate the provider; rating-only reviews); backfills earlier photo-job reviews and provider ratings |
+| `20261206160000_ratings_from_reviews` | Listing and photographer-profile rating defaults 0; recomputes existing ratings from published reviews |
 
-These engines keep their tables and locking. Remaining v2 WPs attach generic `listings`,
-`offerings`, `commission_rules`, `ledger_entries`/`ledger_lines`, help, and quote tables.
+Notes on what these mean today:
+
+- **Identity & workspaces:** `users` (`TOURIST`, `PROVIDER`, `DESK`, `ADMIN`); `providers` with
+  `public_id`, status, review note and private document media; `provider_members` (`OWNER`,
+  `STAFF`); `provider_service_types` (approved verticals that gate the provider portal);
+  `desk_assignments`; `saved_items`.
+- **Places and listings:** `destinations`, `spots` (with `hero_media_id`), `emergency_contacts`,
+  `spot_alerts`; generic `listings` with `listing_revisions` for material edits and `media`.
+- **Existing engines** keep their own tables and locking: sunbeds (`booking_slots`, one row per bed
+  and hour), hotels (`hotel_room_nights`, one row per room and night; free-text `area` replaces
+  `HotelZone`), dining (`table_slots`, `food_orders`).
+- **Generic offering engine:** `offerings`, `offering_schedules`, `offering_slots`, `bookings`,
+  `booking_lines` for activities, boats, tours and entry tickets.
+- **Marketplaces:** photographers (`quote_requests`, sealed `bids`, one `bid_counters` row per bid,
+  `photo_jobs`) and rides (`ride_quote_requests`, `ride_bids`, `ride_bid_counters`,
+  `ride_vehicle_offers`, `ride_jobs`). See section 5 and [rides.md](rides.md).
+- **Money & platform:** `payments` (`provider = 'SANDBOX'`, `method`, `status`, `type`; exactly one
+  parent, including photo jobs, ride jobs and offering bookings); `idempotency_keys`;
+  `audit_events`; `settings` (key/value JSONB).
+- **Tour planner:** `tour_routes` (shared routes; see section 12).
+
+- **Commission & ledger (WP-10):** `commission_rules`, `payment_allocations`, `ledger_entries`,
+  `ledger_lines`; `payments.commission_minor` and `payments.provider_net_minor` (null on rows
+  recorded before the ledger). See section 6.
+
+- **Held checkout (WP-10):** `orders.status` gains `PENDING_PAYMENT` and `EXPIRED` with
+  `orders.hold_expires_at` (required while held); `payments.status` gains `PENDING` (no commission
+  until settled); at most one pending charge per booking (partial unique index).
+  `table_reservations.status` and `food_orders.status` gain `PENDING_PAYMENT` and `EXPIRED` with
+  their own `hold_expires_at`.
+
+- **Complaints (WP-22):** `complaints`, append-only `complaint_events` and private
+  `complaint_media`. See section 7.
+
+- **Reviews (WP-25):** one `reviews` table for every booking type, with listing (when the booking
+  has one), provider and tourist derived from the booking; `hidden_reason`/`hidden_at` record
+  operator hides. Publishing, hiding or restoring recalculates `listings.rating_avg`/`rating_count`,
+  `providers.rating_avg`/`rating_count` and the photographer profile's `rating`/`review_count` from
+  published reviews in the same transaction (zero when none). Photo jobs keep `rating`,
+  `review_comment` and `reviewed_at` mirrored for the photographer screens.
+
+Not yet on `dev`: payment `purpose`.
 
 ## 2. Places
 
@@ -96,14 +149,21 @@ confirms it; expiry releases inventory exactly once.
 | `jobs` | `booking_id` unique, `request_id` nullable, `provider_id`, `price_unit`, `unit_price_minor`, `included_count`, `extra_unit_price_minor`, `delivered_count`, `selected_count`, `final_total_minor`, `delivery_link`, `status` (`SCHEDULED`, `IN_PROGRESS`, `DELIVERED`, `SETTLED`, `DISPUTED`, `CANCELLED`) | Accepted bid or direct package booking becomes a job linked to a booking |
 | `job_previews` | `job_id`, `media_id`, `selected` | Watermarked previews for per-photo selection |
 
+**As built:** the photographer tables shipped as above, with the job table named `photo_jobs`
+(statuses add `PENDING_PAYMENT` and `AWAITING_APPROVAL`). Rides did **not** reuse `quote_requests`:
+the ride fare and vehicle-hire marketplace has its own tables (`ride_quote_requests`, `ride_bids`,
+`ride_bid_counters`, `ride_vehicle_offers`, `ride_jobs`) with enums `VehicleType`, `RidePriceUnit`,
+`RideJobStatus` and `TouristOfferStatus`; see [rides.md](rides.md).
+
 ## 6. Payments, commission, ledger, payouts
 
 | Table | Key fields | Rules |
 |---|---|---|
-| `payments` (extended) | parents: `order_id`, `reservation_id`, `food_order_id`, `hotel_booking_id`, `booking_id` (exactly one); `type` (`CHARGE`, `REFUND`); `purpose` (`FULL`, `DEPOSIT`, `BALANCE`); `provider` (`SANDBOX`, later a live gateway), `method` (`BKASH`, `NAGAD`, `CARD`, `PAY_AT_VENUE`), `status` (`PENDING`, `SUCCEEDED`, `FAILED`); `amount_minor`, `commission_minor`, `provider_net_minor`, `currency`, `external_ref` unique, `idempotency_key` | Existing `MOCK` rows are relabelled `SANDBOX` by migration. `amount = commission + provider_net` |
-| `commission_rules` | `listing_type`, `provider_id` nullable, `rate_bps`, `effective_from`, `effective_to` | The applicable rule is snapshotted on the booking as `commission_bps` |
+| `payments` (extended) | parents: `order_id`, `reservation_id`, `food_order_id`, `photo_job_id`, `ride_job_id`, `booking_id` (exactly one); `type` (`CHARGE`, `REFUND`); `purpose` (`FULL`, `DEPOSIT`, `BALANCE`); `provider` (`SANDBOX`, later a live gateway), `method` (`BKASH`, `NAGAD`, `CARD`, `PAY_AT_VENUE`), `status` (`PENDING`, `SUCCEEDED`, `FAILED`); `amount_minor`, `commission_minor`, `provider_net_minor`, `currency`, `external_ref` unique, `idempotency_key` | Existing `MOCK` rows are relabelled `SANDBOX` by migration. `amount = commission + provider_net` |
+| `commission_rules` | `listing_type`, `provider_id` nullable, `rate_bps` (0–10000), `effective_from`, `effective_to`, `created_by` | At most one open rule per (type, provider) (partial unique index); a new rule closes the old one. The applicable rate is snapshotted on each payment allocation |
+| `payment_allocations` | `payment_id`, `provider_id` nullable, `listing_type`, `rate_bps`, `gross_minor`, `commission_minor`, `provider_net_minor`, `currency` | One per provider and service type of a payment; `gross = commission + provider_net`; append-only |
 | `ledger_entries` | `source_type`, `source_id`, `memo`, `posted_at`, `reverses_entry_id` nullable | Append-only |
-| `ledger_lines` | `entry_id`, `account` (`GATEWAY_CLEARING`, `PROVIDER_PAYABLE`, `COMMISSION_REVENUE`, `PAYOUTS_CLEARING`), `provider_id` nullable, `debit_minor`, `credit_minor`, `currency` | Each entry balances per currency (checked on posting and by a deferred trigger) |
+| `ledger_lines` | `entry_id`, `account` (`GATEWAY_CLEARING`, `PROVIDER_PAYABLE`, `COMMISSION_REVENUE`, `PAYOUTS_CLEARING`, `LEGACY_CLEARING`), `provider_id` nullable, `debit_minor`, `credit_minor`, `currency` | Each entry balances per currency (checked on posting and by a deferred trigger) |
 | `payouts` | `public_ref`, `provider_id`, `period_start`, `period_end`, `amount_minor`, `status` (`DRAFT`, `APPROVED`, `PAID`), `method_label`, `paid_at`, `reference` | Recorded by the operator; no money moves |
 | `payout_items` | `payout_id`, `payment_id` | A payment is in at most one payout |
 
@@ -118,8 +178,9 @@ Posting rules are in [workflows.md](workflows.md) section 6.
 | `verification_questions` | `item_id`, `question`, `answer_hash` | Answers are normalised and hashed |
 | `lost_found_matches` | `lost_item_id`, `found_item_id`, `score`, `status` (`SUGGESTED`, `CONFIRMED`, `DISMISSED`) | Unique pair |
 | `claims` | `public_ref`, `found_item_id`, `claimant_id`, `answers_passed`, `pickup_at`, `status` (`SUBMITTED`, `VERIFIED`, `REJECTED`, `HANDED_OVER`, `CANCELLED`), `handed_over_by`, `handover_note` | One open claim per claimant per item |
-| `complaints` | `public_ref`, `tourist_id`, `destination_id`, `spot_id`, `booking_ref` nullable, `provider_id` nullable, `category` (`OVERCHARGING`, `SAFETY`, `CLEANLINESS`, `LISTING_WRONG`, `PROVIDER_CONDUCT`, `PAYMENT`, `OTHER`), `description`, `status` (`OPEN`, `ACKNOWLEDGED`, `IN_PROGRESS`, `ESCALATED`, `RESOLVED`, `CLOSED`), `assigned_to` | |
-| `complaint_events` | `complaint_id`, `actor_id`, `action`, `note`, `visible_to_tourist` | Append-only history |
+| `complaints` | `public_ref` (`CMP-…`), `tourist_id`, `destination_id`, `spot_id`, `booking_ref` nullable, `provider_id` nullable, `category` (`OVERCHARGING`, `SAFETY`, `CLEANLINESS`, `LISTING_WRONG`, `PROVIDER_CONDUCT`, `PAYMENT`, `OTHER`), `description`, `status` (`OPEN`, `ACKNOWLEDGED`, `IN_PROGRESS`, `ESCALATED`, `RESOLVED`, `CLOSED`), `assigned_to`, `acknowledge_due_at`, `acknowledged_at`, `escalated_at`, `resolved_at`, `closed_at`, `reopen_count` | `booking_ref` must be one of the tourist's own bookings; `provider_id` is derived from that booking, never from input; `reopen_count` 0 or 1; `resolved_at` set when `RESOLVED`/`CLOSED`; `closed_at` set exactly when `CLOSED` |
+| `complaint_events` | `complaint_id`, `actor_id` (null for system), `action` (`CREATED`, `ACKNOWLEDGED`, `NOTE`, `ESCALATED`, `ASSIGNED`, `RESOLVED`, `REOPENED`, `CLOSED`), `note`, `visible_to_tourist`, `from_status`, `to_status` | Append-only (trigger); events with `visible_to_tourist = false` never reach the tourist |
+| `complaint_media` | `complaint_id`, `media_id` unique, `sort_order` | Private `COMPLAINT` media; at most 4 per complaint |
 | `desk_assignments` | `user_id`, `destination_id` | Desk staff act only inside their destinations |
 
 ## 8. Communication and engagement
@@ -129,14 +190,15 @@ Posting rules are in [workflows.md](workflows.md) section 6.
 | `conversations` | `subject_type` (`BOOKING`, `REQUEST`, `COMPLAINT`, `CLAIM`), `subject_id`, `tourist_id`, `provider_id` nullable | One conversation per subject and pair |
 | `messages` | `conversation_id`, `sender_id`, `body` (max 2,000 characters), `created_at`, `read_at` | Text only |
 | `notifications` | `user_id`, `kind`, `title`, `body`, `link`, `read_at` | In-app inbox items |
-| `reviews` | `booking_ref` unique, `listing_id`, `provider_id`, `tourist_id`, `rating` 1-5, `body`, `reply`, `replied_at`, `status` (`PUBLISHED`, `HIDDEN`) | Only for completed bookings |
+| `reviews` | `booking_ref` unique, `listing_id`, `provider_id`, `tourist_id`, `rating` 1-5 (check), `body` (optional, max 2,000), `listing_id` null for photo jobs and rides, `reply` (max 1,000, once), `replied_at`, `status` (`PUBLISHED`, `HIDDEN`), `hidden_reason`, `hidden_at` | Only for the tourist's own booking, within 14 days of check-in, delivery or completion; hidden, never deleted |
 | `saved_items` | `user_id`, `item_type` (`HOTEL`, `VENUE`, `SPOT` today; target `LISTING`, `SPOT`, `PROVIDER` in WP-06/25), `item_key` (target `item_id`) | Unique triple |
 
 ## 9. Platform
 
 | Table | Key fields | Rules |
 |---|---|---|
-| `users` (extended) | `phone` unique nullable, `email`, `name`, `locale`, `role` (`TOURIST`, `PROVIDER`, `DESK`, `ADMIN`) | Sign-in tables (`sessions`, `otp_codes`) arrive in the last phase |
+| `users` (extended) | `username` unique immutable, `phone` unique nullable, `email` unique nullable, `password_hash`, `must_change_password`, `name`, `locale`, `role` (`TOURIST`, `PROVIDER`, `DESK`, `ADMIN`) | Lowercase `username` enforced by check constraint |
+| `user_sessions` | `user_id`, `token_hash` unique, `csrf_token`, `expires_at`, `idle_expires_at`, `last_seen_at`, `revoked_at`, `user_agent`, `ip_address` | Opaque HttpOnly session tokens; only SHA-256 hashes stored |
 | `media` | `owner_user_id`, `storage_key`, `mime`, `bytes`, `width`, `height`, `purpose` (`LISTING`, `DESTINATION`, `SPOT`, `PORTFOLIO`, `LOST_FOUND`, `COMPLAINT`, `JOB_PREVIEW`, `PROVIDER_DOC`), `visibility` (`PUBLIC`, `PRIVATE`), `credit`, `created_at` | Images only; private media served through an authorised endpoint |
 | `settings` | `key`, `value` JSONB, `updated_by` | Commission default, deposit percent, hold minutes, lost-and-found holding days |
 | `idempotency_keys` | `scope`, `key`, `request_hash`, `response`, `expires_at` | Required on every payment and booking-creating call |
@@ -160,3 +222,81 @@ sort; PostGIS is optional.
 - Seeds are synthetic and deterministic: Cox's Bazar (existing data), Sylhet and Rangamati with
   spots, providers of every type, facilities, alerts, emergency numbers and found items.
 - No secrets, credentials or real personal data in seeds or fixtures.
+
+## 12. Tour planner data (WP-32–34, as built on `dev`)
+
+The planner shipped on 2026-12-04 as an open route builder rather than the two-route fixture
+prototype originally specified. Its persistent data is one table plus two optional links:
+
+| Table / column | Fields | Rules |
+|---|---|---|
+| `tour_routes` | `id`, `share_code` (unique, `RT-XXXXXX`), `creator_id` nullable → `users`, `title`, `origin` JSONB, `destination` JSONB, `checkpoints` JSONB (default `[]`), `geometry` JSONB (GeoJSON LineString), `geometry_source`, `is_demo_geometry`, `distance_meters` nullable, `duration_seconds` nullable, `created_at`, `updated_at` | Written only when a visitor explicitly shares a route (`POST /tour-planner/routes`); anonymous creation allowed; `creator_id` is set when a seeded account is active and is `SET NULL` if the user is removed |
+| `ride_quote_requests.tour_route_id` | nullable UUID → `tour_routes` | A ride request may carry a shared route (`SET NULL` on delete) |
+| `ride_jobs.tour_route_id` | nullable UUID → `tour_routes` | Attached by the tourist (or admin) via `POST /rides/jobs/{ref}/attach-route` while the job is not `SETTLED`/`CANCELLED`; audited as `RIDE_ROUTE_ATTACHED` |
+
+Not persisted: computed routes that are not shared, place candidates and planner preferences.
+Candidates are returned as API DTOs (`TourStopCandidateDto`):
+
+| Field | Rule |
+|---|---|
+| `candidateId` | Source-qualified ID (Coastline spot/listing, OSM element or fixture) |
+| `kind` | `COASTLINE_LISTING` or `GENERAL_PLACE` |
+| `category` | `FOOD`, `TOURIST_SPOT`, `VIEWPOINT`, `NATURE`, `CULTURE`, `FACILITY` |
+| `latitude`, `longitude` | WGS84; request coordinates are bounded to Bangladesh |
+| `distanceFromRouteMeters`, `routeProgress` | Derived from the route geometry for corridor filtering and ordering; not a road detour |
+| `description` | Nullable plain text from the source |
+| `source` | `{ name, ref, url, attribution, retrievedAt }` |
+| `freshness` | `RECENT`, `STALE`, `UNKNOWN` |
+| `listingPublicId` | Set only for Coastline listings |
+
+Route endpoints (`TourPlacePoint`) carry `name`, optional `nameBn`/`subtitle`/`placeRef`,
+coordinates and a `source` of `COASTLINE`, `OSM`, `FIXTURE` or `MAP_PIN`. Three presets are
+application data in `apps/api/src/modules/tour-planner/fixtures`: `laboni-to-inani`,
+`ratargul-to-jaflong` and `rangamati-to-coxs-bazar`.
+
+External results are held only in bounded in-process caches (routes and geocoding 24 hours, places
+6 hours); nothing from OSM services is written to PostgreSQL except the geometry and endpoint/
+checkpoint names a visitor chooses to share.
+
+**Open review items** (decisions the original design deferred and the implementation has taken
+implicitly; see [security.md](security.md) section 10):
+
+1. Shared routes are persisted and may be linked to a user. Retention, deletion and whether
+   shared routes should be listable per user need a product/privacy decision.
+2. Shared route geometry and names may be derived from OSM data; ODbL attribution and share-alike
+   implications of storing them have not been documented.
+
+### WP-10/11 payment purpose and job checkout (2026-12-06)
+
+`20261206170000_payment_purpose_job_checkout` adds `PaymentPurpose` (`FULL`, `DEPOSIT`, `BALANCE`)
+and non-null `payments.purpose` (default `FULL`). Existing table/job payments backfill to `DEPOSIT`;
+job references ending in `-BAL` (including dispute/automatic balance references) backfill to
+`BALANCE`; other payments remain `FULL`. Refund references follow the same historical convention.
+No ledger or allocation rows are rewritten.
+
+`photo_jobs` and `ride_jobs` gain nullable `hold_expires_at` and `checkout_purpose` with due-hold
+indexes. Initial deposits use existing `PENDING_PAYMENT`/`PENDING_DEPOSIT` statuses. Balance holds
+retain `DELIVERED`/`COMPLETED`; expiry clears the hold and fails pending charges, allowing retry.
+Deposit expiry cancels the unpaid job. Conditional updates and booking-first row locks protect
+confirmation and expiry. The existing shared pending-charge index covers both job parents.
+`20261206170100_ride_payment_parent_constraint` repairs the existing single-parent check to count
+`ride_job_id` along with all five other supported parents.
+
+Rollback is operational: disable new job checkout, retain purpose, receipts and financial history.
+Never drop or rewrite payment, ledger or audit data to roll back this feature.
+
+Fresh-database caveat inherited from `dev`: `20261206044411_add_payouts` references
+`payment_allocations`, which is created by the later `20261206090000_commission_and_ledger`.
+An empty database needs the commission migration applied/recorded before payouts. Applied migration
+files are unchanged; validation used an isolated database with that dependency ordered manually.
+
+### Historical refund ledger repair
+
+`20261206170200_legacy_ledger_account` adds `LEGACY_CLEARING`; the following
+`20261206170300_backfill_legacy_ledger` migration appends missing succeeded historical charge/refund
+entries, preserving payment timestamps and gateway references. Each charge debits gateway clearing
+and credits legacy clearing; each refund reverses that gross movement. Historical commission,
+provider-net and allocation data remain unknown and are not fabricated or made eligible for payout.
+Existing ledger entries, payments and allocations are unchanged. Future refunds of these historical
+charges also post balanced gross entries. Admin route refresh replaces cached ledger pages so the
+new refund and updated balances are visible together.

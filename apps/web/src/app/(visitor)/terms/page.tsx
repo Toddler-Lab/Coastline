@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from '@/components/ui/icons';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 
 export const metadata: Metadata = { title: 'Terms of Service | Coastline' };
@@ -20,7 +20,9 @@ export default function TermsPage() {
           <div>
             <h3 className="text-sm font-bold text-fg">Sandbox Mode & Transparency Notice</h3>
             <p className="mt-1 text-xs text-muted leading-relaxed">
-              Coastline operates as an independent marketplace facilitating travel bookings in Bangladesh. Payments are currently processed in demonstration sandbox mode with full ledger and audit tracking. No real financial credentials are ever requested or stored.
+              Coastline operates as an independent marketplace facilitating travel bookings in
+              Bangladesh. Payments are currently processed in demonstration sandbox mode with full
+              ledger and audit tracking. No real financial credentials are ever requested or stored.
             </p>
           </div>
         </div>

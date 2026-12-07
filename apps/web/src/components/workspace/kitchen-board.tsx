@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, RefreshCw, Umbrella } from 'lucide-react';
+import { ArrowRight, RefreshCw, Umbrella } from '@/components/ui/icons';
 import type {
   AdminFoodOrderDto,
   FoodOrderStatus,
@@ -61,7 +61,7 @@ export function KitchenBoard({
     setRefreshing(true);
     try {
       const query = venueCode ? `?venueCode=${encodeURIComponent(venueCode)}` : '';
-      setOrders(await clientApi<AdminFoodOrderDto[]>(`/admin/dining/food-orders${query}`));
+      setOrders(await clientApi<AdminFoodOrderDto[]>(`/provider/food-orders${query}`));
       setLoadError(null);
       setRefreshedAt(new Date().toISOString());
     } catch (error) {
@@ -90,7 +90,7 @@ export function KitchenBoard({
     try {
       const body: UpdateFoodOrderStatusRequest = reason ? { status, reason } : { status };
       const updated = await clientApi<AdminFoodOrderDto>(
-        `/admin/dining/food-orders/${encodeURIComponent(ref)}/status`,
+        `/provider/food-orders/${encodeURIComponent(ref)}/status`,
         {
           method: 'POST',
           body: JSON.stringify(body),
@@ -163,7 +163,9 @@ export function KitchenBoard({
                 {column.orders.map((order) => {
                   const next = nextKitchenStatus(order.status);
                   const advance =
-                    next && next !== 'PLACED' ? (next as Exclude<FoodOrderStatus, 'PLACED'>) : null;
+                    next && next !== 'PLACED'
+                      ? (next as UpdateFoodOrderStatusRequest['status'])
+                      : null;
                   const isBusy = pending === order.publicRef;
                   return (
                     <li key={order.id}>

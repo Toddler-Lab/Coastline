@@ -1,9 +1,5 @@
 import { IsIn, IsOptional, IsString, Matches } from 'class-validator';
-import {
-  ORDER_STATUSES,
-  type AdminOrderQuery,
-  type OrderStatus,
-} from '@coastline/api-contracts';
+import { ORDER_STATUSES, type AdminOrderQuery, type OrderStatus } from '@coastline/api-contracts';
 import { DATE_KEY_PATTERN } from '../../../common/time/dhaka';
 
 export class AdminOrderQueryDto implements AdminOrderQuery {
@@ -23,4 +19,3 @@ export class AdminOrderQueryDto implements AdminOrderQuery {
   @IsString()
   ref?: string;
 }
-

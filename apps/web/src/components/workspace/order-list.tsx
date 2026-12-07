@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LogIn } from 'lucide-react';
+import { LogIn } from '@/components/ui/icons';
 import type { AdminOrderDto } from '@coastline/api-contracts';
 import { ApiError, clientApi } from '@/lib/api';
 import { formatMoney } from '@/lib/format';

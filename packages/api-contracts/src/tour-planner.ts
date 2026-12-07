@@ -1,0 +1,168 @@
+/**
+ * Shared contracts for the interactive Tour Planner & Hired Ride Route Sharing.
+ */
+
+export const TOUR_STOP_CATEGORIES = [
+  'FOOD',
+  'TOURIST_SPOT',
+  'VIEWPOINT',
+  'NATURE',
+  'CULTURE',
+  'FACILITY',
+] as const;
+export type TourStopCategory = (typeof TOUR_STOP_CATEGORIES)[number];
+
+export const TOUR_PLACE_SOURCES = ['COASTLINE', 'OSM', 'FIXTURE', 'MAP_PIN'] as const;
+export type TourPlaceSource = (typeof TOUR_PLACE_SOURCES)[number];
+
+export const TOUR_CANDIDATE_KINDS = ['COASTLINE_LISTING', 'GENERAL_PLACE'] as const;
+export type TourCandidateKind = (typeof TOUR_CANDIDATE_KINDS)[number];
+
+export const TOUR_FRESHNESS_STATES = ['RECENT', 'STALE', 'UNKNOWN'] as const;
+export type TourFreshness = (typeof TOUR_FRESHNESS_STATES)[number];
+
+export interface GeoJsonLineString {
+  type: 'LineString';
+  coordinates: [number, number][];
+}
+
+export interface TourPlacePoint {
+  name: string;
+  nameBn?: string | null;
+  subtitle?: string | null;
+  latitude: number;
+  longitude: number;
+  placeRef?: string | null;
+  source: TourPlaceSource;
+}
+
+export interface TourCheckpointDto {
+  id: string;
+  name: string;
+  nameBn?: string | null;
+  category: TourStopCategory;
+  kind: TourCandidateKind;
+  latitude: number;
+  longitude: number;
+  sourceName: string;
+  attribution?: string | null;
+  listingPublicId?: string | null;
+}
+
+export interface TourStopSourceDto {
+  name: string;
+  ref: string;
+  url: string | null;
+  attribution: string;
+  retrievedAt: string;
+}
+
+export interface TourStopCandidateDto {
+  candidateId: string;
+  name: string;
+  nameBn?: string | null;
+  category: TourStopCategory;
+  kind: TourCandidateKind;
+  latitude: number;
+  longitude: number;
+  description: string | null;
+  distanceFromRouteMeters: number | null;
+  /** Normalized 0..1 progress along the route from origin to destination. */
+  routeProgress: number;
+  source: TourStopSourceDto;
+  freshness: TourFreshness;
+  listingPublicId: string | null;
+}
+
+export interface TourRoutePresetDto {
+  slug: string;
+  title: string;
+  titleBn?: string | null;
+  subtitle: string;
+  origin: TourPlacePoint;
+  destination: TourPlacePoint;
+}
+
+export interface ComputeTourRouteRequest {
+  origin: TourPlacePoint;
+  destination: TourPlacePoint;
+  checkpoints?: TourCheckpointDto[];
+  categories?: TourStopCategory[];
+  corridorMeters?: number;
+}
+
+export interface ComputeTourRouteResponse {
+  geometry: GeoJsonLineString;
+  geometrySource: string;
+  attribution: string;
+  isDemoGeometry: boolean;
+  distanceMeters: number | null;
+  durationSeconds: number | null;
+  candidates: TourStopCandidateDto[];
+  limitations: string[];
+  externalNavigationUrl: string;
+}
+
+export interface CreateSharedTourRouteRequest {
+  title?: string;
+  origin: TourPlacePoint;
+  destination: TourPlacePoint;
+  checkpoints: TourCheckpointDto[];
+  geometry: GeoJsonLineString;
+  geometrySource: string;
+  isDemoGeometry: boolean;
+  distanceMeters?: number | null;
+  durationSeconds?: number | null;
+}
+
+export interface SharedTourRouteSummaryDto {
+  id: string;
+  shareCode: string;
+  title: string;
+  origin: TourPlacePoint;
+  destination: TourPlacePoint;
+  checkpoints: TourCheckpointDto[];
+  distanceMeters: number | null;
+  durationSeconds: number | null;
+  isDemoGeometry: boolean;
+  externalNavigationUrl: string;
+}
+
+export interface SharedTourRouteDto extends SharedTourRouteSummaryDto {
+  geometry: GeoJsonLineString;
+  geometrySource: string;
+  createdAt: string;
+}
+
+export interface PlannerDestinationDto {
+  slug: string;
+  name: string;
+  nameBn?: string | null;
+  accent: string;
+  latitude: number;
+  longitude: number;
+  mapZoom: number;
+  placeCount: number;
+}
+
+export interface ListedPlannerPlaceDto {
+  id: string;
+  name: string;
+  nameBn?: string | null;
+  destinationSlug: string;
+  destinationName: string;
+  category: TourStopCategory;
+  kind: TourCandidateKind;
+  subtitle: string | null;
+  description: string | null;
+  latitude: number;
+  longitude: number;
+  imageUrl: string | null;
+  href: string;
+  listingPublicId: string | null;
+}
+
+export interface PlannerCatalogResponse {
+  destinations: PlannerDestinationDto[];
+  places: ListedPlannerPlaceDto[];
+}

@@ -150,12 +150,62 @@ Decline and never collects card numbers, PINs or one-time codes. A live adapter 
 or SSLCommerz integration) is a separate, reviewed change. Every payment-creating call needs an
 `Idempotency-Key`; a retry returns the first result.
 
+### 6.1.1 Held checkout as built (sunbeds, stays, tables, food orders)
+
+1. `POST /checkout` validates the engine's create request, prices it from the database and creates
+   the order in `PENDING_PAYMENT` with `hold_expires_at` 10 minutes ahead. Beds or room nights are
+   taken exactly as for a paid booking (the same unique active-slot rows decide races). Nothing is
+   charged, no ticket exists, and the hold appears in no tourist, provider, desk or admin list.
+   A table holds its table-hours and charges only its deposit; a table without a deposit is
+   confirmed at once. A held food order is invisible to the kitchen; payment moves it to `PLACED`
+   and stamps `placed_at`, so the kitchen queue orders it by payment time. The kitchen cannot set
+   or leave the checkout states.
+2. `POST /checkout/{ref}/pay` locks the order, refuses a hold that ended (409), and opens one
+   `PENDING` charge through the port (`startCharge`). Paying again with the same method resumes
+   that charge; another method marks it `FAILED` and opens a new one. A partial unique index allows
+   one pending charge per booking.
+3. The gateway result settles the charge exactly once under row locks. Approval of a held order
+   records commission, posts the ledger and moves the order to `CONFIRMED` (audit
+   `order.paid`). Approval after the hold ended marks the charge `FAILED` and answers 409: nothing
+   is taken. Decline marks it `FAILED` and keeps the hold, so the tourist can pay again.
+4. A job sweeps every minute: each due hold moves to `EXPIRED` by a conditional update, releases
+   its beds, room nights or table-hours, fails any open charge, and records `order.expired`,
+   `reservation.expired` or `food_order.expired`. Each engine implements the same small interface
+   (`checkout-engines.ts`): find, lock, confirm, due holds, expire.
+
+Checkout is the only way to book these four engines: their pay-at-once create endpoints were
+removed, and a booking request never carries a payment method.
+
+The sandbox gateway screen is the web checkout's gateway step; its Approve and Decline call
+`/payments/sandbox/{externalRef}/approve|decline`, which answer 404 under any other adapter.
+
 ### 6.2 Commission
 
-The applicable `commission_rules` row (provider override, else listing type, else the default
-setting) is snapshotted on the booking as `commission_bps`. For a charge of `G`:
-`commission = round_half_up(G x bps / 10000)`, `provider_net = G - commission`. A refund reverses
-commission in proportion to the refunded amount.
+The rate is, in order: the provider's `commission_override_bps`; else the open
+`commission_rules` row for that provider and service type; else the open service-type-wide rule;
+else the `default_commission_bps` setting (10 % if unset). For a charge of `G`:
+`commission = round_half_up(G x bps / 10000)`, `provider_net = G - commission`.
+
+As built (WP-10):
+
+- Every charge and refund goes through `PaymentsService`, which reads the providers and service
+  types from the payment's parent record, never from the request. A sunbed or stay order can span
+  several providers, so a payment has one `payment_allocations` row per provider and service type,
+  splitting the gross by line value (largest remainder, so the parts always sum to the payment).
+- The rate is snapshotted on the allocation when charged. A later charge on the same parent (a
+  balance after a deposit) reuses that rate; offering bookings keep `commission_bps` snapshotted on
+  the booking at creation.
+- A refund is split over what each allocation has left to refund. Its commission share is
+  computed on the running total (`round_half_up(C x refunded_after / G) -
+  round_half_up(C x refunded_before / G)`), so several partial refunds never drift and a full
+  refund reverses the commission exactly. A refund larger than what is left is refused (409)
+  before the gateway is asked.
+- Historical payments without rate snapshots retain null commission/provider-net columns and no
+  allocations. Their gross charges and refunds are posted against `LEGACY_CLEARING`, separately
+  from provider payables and commission revenue. Missing historical postings are backfilled by
+  forward-only migrations; financial history is never rewritten.
+- A rule is never edited: adding one closes the open rule for the same service type and provider
+  at the new rule's start (`POST /admin/commission-rules`, audited).
 
 ### 6.3 Ledger postings
 
@@ -167,7 +217,12 @@ commission in proportion to the refunded amount.
 | Pay at venue (provider collects `G`) | `PROVIDER_PAYABLE` (provider) C | `COMMISSION_REVENUE` C (commission owed by the provider, netted from the next payout) |
 
 Every entry balances per currency, references its source, and is never edited; mistakes are
-reversed with a new entry.
+reversed with a new entry. As built: a deferred constraint trigger rejects at commit any entry
+that has no lines or does not balance in each currency; triggers refuse updates and deletes on
+`ledger_entries`, `ledger_lines` and `payment_allocations`. `GATEWAY_CLEARING` lines carry no
+provider; `PROVIDER_PAYABLE` and `COMMISSION_REVENUE` lines carry the allocation's provider
+(null when the asset has no provider yet). Payouts and pay-at-venue postings arrive with WP-19
+and the checkout flow.
 
 ### 6.4 Payouts
 
@@ -219,11 +274,39 @@ hours during desk hours). Notes may be internal or visible to the tourist. A com
 booking may lead to a refund through the normal refund command. The tourist can reopen a resolved
 complaint once within 7 days.
 
+As built (WP-22/23):
+
+1. **File.** Tourists only: destination, optional spot, category, description, optional own
+   booking reference (any engine) and up to four private photos. `acknowledge_due_at` is set from
+   the `complaint_ack_hours` setting (desk hours are not modelled yet). Five per tourist per hour.
+2. **Acknowledge.** Desk staff of the destination (or admin): `OPEN -> ACKNOWLEDGED`.
+3. **Note.** Internal or visible to the tourist. The first note after acknowledgement moves the
+   complaint to `IN_PROGRESS`. Notes are allowed until `CLOSED`.
+4. **Escalate.** From `OPEN`, `ACKNOWLEDGED` or `IN_PROGRESS`, with an internal reason. The tourist
+   sees only that it was escalated. An escalated complaint is resolved by admin, not the desk.
+5. **Assign (admin).** To an admin or to desk staff of the destination; internal.
+   `ESCALATED -> IN_PROGRESS`, `OPEN -> ACKNOWLEDGED`.
+6. **Resolve.** Desk from `ACKNOWLEDGED`/`IN_PROGRESS`; admin from any open state. The
+   resolution is shown to the tourist.
+7. **Reopen.** The tourist, once, within 7 days of resolution: `RESOLVED -> OPEN` with a new
+   acknowledgement target.
+8. **Close.** A 15-minute sweep closes `RESOLVED` complaints once the reopen window has passed.
+
+The tourist view never includes internal notes, the assignee or staff names (staff appear as
+"Coastline desk" or "Coastline operations"). Every transition appends a `complaint_events` row
+and an audit event (`complaint.created|acknowledged|noted|escalated|assigned|resolved|reopened|closed`)
+whose details never include note text. Refunds stay with the payments flow; a complaint stores
+and shows the booking reference only.
+
 ## 9. Reviews
 
-Allowed for 14 days after a booking completes; one per booking; rating 1-5 and text. Providers reply
-once. The operator can hide a review with a reason. Listing and provider ratings are recalculated
-in the same transaction.
+Allowed for 14 days after a booking completes (check-in, delivery, activity completion, photo-job
+settlement or ride completion); one per booking; rating 1-5 with optional text. Bookings with a
+listing rate the listing and its provider; photo jobs and rides rate the provider. Providers reply
+once. The operator can hide a review with a reason and restore it (for example after an appeal);
+both are audited and the review is never deleted. Listing, provider and photographer-profile
+ratings are recalculated from published reviews in the same transaction; with no reviews a rating
+is 0 and shown as "New".
 
 ## 10. Audit
 
@@ -232,3 +315,49 @@ listing decisions; revisions applied; booking cancellation by provider or admin;
 acceptance; job settlement and disputes; refunds; payout approval and payment; lost-and-found
 logging, claims, handover and disposal; complaint state changes; role and settings changes.
 Store actor, action, entity, entity ID, time, reason, request ID and a safe before and after summary.
+
+## 11. Tour planner and route sharing (WP-32–34, as built)
+
+1. **Choose endpoints.** On `/planner` the visitor picks an origin and a destination from a preset
+   (Laboni Beach -> Inani Beach, Ratargul -> Jaflong, Rangamati -> Cox's Bazar), a Coastline spot
+   from the catalogue, a place search result, or a pin dropped on the map. Up to ten checkpoints can
+   be added. No GPS permission is requested.
+2. **Compute the route.** `POST /tour-planner/route` asks OSRM for a road route through the
+   waypoints. If OSRM is off (`fixture` mode), throttled or failing, the API returns a straight
+   preview line marked `isDemoGeometry` with no distance or duration, plus a limitation message.
+3. **Suggest stops.** The API collects Coastline places, then OpenStreetMap places from Overpass
+   (unless in `fixture` mode), then fixture places; filters them to a corridor around the route
+   (1–3.5 km by route length, or the requested 200–5000 m); and returns each with category, type
+   (`Coastline listing` or `General place`), source attribution and freshness. Missing facts stay
+   empty; a failed lookup is reported, not filled in.
+4. **Edit the plan.** The visitor adds suggested stops as checkpoints, reorders or removes them and
+   recomputes. Unshared plans live only in page state.
+5. **Share.** `POST /tour-planner/routes` saves the route and returns a share code; anyone with
+   `/routes/<code>` can view it. An external Google Maps link is offered for navigation; Coastline
+   itself does not provide turn-by-turn guidance, live traffic or current conditions.
+6. **Use it for a ride.** A tourist can attach a shared route when posting a ride request, or attach
+   it later to an active ride job (`POST /rides/jobs/{ref}/attach-route`); the operator sees the
+   route summary. Attachment is refused for settled or cancelled jobs and is audited.
+7. **Failure behaviour.** Each external service fails independently to fixture or Coastline data
+   with a visible limitation; the planner stays usable with all external services off.
+
+Not built: the AI or template "virtual guide", time-budget scheduling and interest-based ranking
+from the original design. Open security and privacy items are listed in
+[security.md](security.md) section 10.2.
+
+### WP-10/11 shared job checkout (2026-12-06)
+
+Photographer package/bid acceptance and ride bid acceptance now create ten-minute unpaid deposit
+holds. Their web flows hand off a draft to `/checkout/[draft]`; `POST /checkout` takes the owned
+job reference (`kind: photo|ride`). Shared pay, sandbox approve/decline and expiry apply to both.
+A deposit approval schedules the shoot (or awaits request-only provider approval) or confirms the
+ride. Photo selection and ride completion price balances on the server; balance approval settles
+the job. Decline retains the hold, deposit expiry cancels the unpaid job, and balance expiry
+preserves the delivered/completed job for another checkout. No background or admin operation
+silently charges a positive photo balance: resolution/sweeps prepare the amount for visitor approval.
+Zero balances settle without a charge; excess deposits reverse through the payment port.
+
+Payments carry explicit purpose and the sandbox provider. Booking and payment locks, conditional
+updates, allocation snapshots and ledger constraints apply to both installments. Ticket summaries,
+QRs and receipts are saved locally for the active account and refreshed on online visits; cancelled
+or expired tickets and previous-account data are removed. Offline tickets say `Saved offline`.

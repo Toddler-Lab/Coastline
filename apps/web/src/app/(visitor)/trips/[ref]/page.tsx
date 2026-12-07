@@ -1,29 +1,38 @@
+import { OfflineTickets } from '@/components/trips/offline-tickets';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Flag, MapPin, Navigation } from 'lucide-react';
+import { Flag, MapPin, Navigation } from '@/components/ui/icons';
 import type {
   BeachPointSummary,
   FoodOrderDto,
+  OfferingBookingDto,
   OrderDto,
   PaymentDto,
+  PhotoJobDto,
+  ReviewEligibilityDto,
   ReservationDto,
+  RideJobDto,
   TicketDto,
 } from '@coastline/api-contracts';
 import { CANCEL_CUTOFF_MINUTES, RESERVATION_CANCEL_CUTOFF_MINUTES } from '@coastline/api-contracts';
-import { serverApi } from '@/lib/api';
+import { serverApi } from '@/lib/server-api';
 import { getViewer } from '@/lib/session';
 import { apiErrorMessage, isNotFound } from '@/lib/places-server';
 import {
   foodOrderToTrip,
+  offeringBookingToTrip,
   orderToTrip,
+  photoJobToTrip,
   reservationToTrip,
+  rideJobToTrip,
   tripRefKind,
   type TripItem,
 } from '@/lib/trips';
 import { foodOrderTimeline } from '@/lib/dining/delivery';
 import { paymentTypeLabel } from '@/lib/booking';
 import {
+  activityListingId,
   hotelListingId,
   listingHref,
   spotHref,
@@ -44,13 +53,18 @@ import {
   ProgressSteps,
   TicketQr,
 } from '@/components/trips/trip-sections';
+import { JobCheckoutButton } from '@/components/flows/job-checkout-button';
+import { TripReview } from '@/components/reviews/trip-review';
 
 type Params = { ref: string };
 
 type Loaded =
   | { kind: 'order'; order: OrderDto; trip: TripItem; place?: BeachPointSummary }
   | { kind: 'reservation'; reservation: ReservationDto; trip: TripItem }
-  | { kind: 'food'; food: FoodOrderDto; trip: TripItem };
+  | { kind: 'food'; food: FoodOrderDto; trip: TripItem }
+  | { kind: 'photo'; job: PhotoJobDto; trip: TripItem }
+  | { kind: 'activity'; booking: OfferingBookingDto; trip: TripItem }
+  | { kind: 'ride'; ride: RideJobDto; trip: TripItem };
 
 async function load(ref: string): Promise<Loaded | { error: string } | null> {
   const kind = tripRefKind(ref);
@@ -77,12 +91,36 @@ async function load(ref: string): Promise<Loaded | { error: string } | null> {
       );
       return { kind, reservation, trip: reservationToTrip(reservation) };
     }
+    if (kind === 'photo') {
+      const job = await serverApi<PhotoJobDto>(`/photo-jobs/${path}`, viewer.userId);
+      return { kind, job, trip: photoJobToTrip(job) };
+    }
+    if (kind === 'activity') {
+      const booking = await serverApi<OfferingBookingDto>(`/bookings/${path}`, viewer.userId);
+      return { kind, booking, trip: offeringBookingToTrip(booking) };
+    }
+    if (kind === 'ride') {
+      // Rides list the caller's own jobs only; there is no single-job read.
+      const rides = await serverApi<RideJobDto[]>('/rides/jobs/me', viewer.userId);
+      const ride = rides.find((item) => item.publicRef.toUpperCase() === ref.toUpperCase());
+      return ride ? { kind, ride, trip: rideJobToTrip(ride) } : null;
+    }
     const food = await serverApi<FoodOrderDto>(`/dining/food-orders/${path}`, viewer.userId);
     return { kind, food, trip: foodOrderToTrip(food) };
   } catch (error) {
     if (isNotFound(error)) return null;
     return { error: apiErrorMessage(error) };
   }
+}
+
+/** Review eligibility: every booking type is reviewed through the shared review system. */
+async function loadReview(ref: string): Promise<ReviewEligibilityDto | null> {
+  if (!tripRefKind(ref)) return null;
+  const viewer = await getViewer();
+  return serverApi<ReviewEligibilityDto>(
+    `/reviews/bookings/${encodeURIComponent(ref.toUpperCase())}`,
+    viewer.userId,
+  ).catch(() => null);
 }
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
@@ -97,7 +135,9 @@ function Receipt({ payments }: { payments: PaymentDto[] }) {
       {payments.map((payment) => (
         <li key={payment.id} className="flex items-start justify-between gap-4 py-3">
           <div>
-            <p className="text-label">{paymentTypeLabel(payment.type)}</p>
+            <p className="text-label">
+              {paymentTypeLabel(payment.type)} · {payment.purpose} · {payment.status}
+            </p>
             <p className="text-body-sm text-muted">{formatDateTime(payment.createdAt)}</p>
             <p className="text-caption text-muted">
               Provider <span className="font-mono">{payment.provider}</span>
@@ -121,22 +161,36 @@ function Receipt({ payments }: { payments: PaymentDto[] }) {
 
 export default async function TripPage({ params }: { params: Promise<Params> }) {
   const ref = decodeURIComponent((await params).ref).toUpperCase();
-  const data = await load(ref);
+  const [data, review] = await Promise.all([load(ref), loadReview(ref)]);
   if (!data) notFound();
   if ('error' in data) {
     return (
       <div className="page max-w-3xl py-10">
-        <ErrorState
-          title="This ticket could not be loaded"
-          message={data.error}
-          retryHref={`/trips/${ref}`}
-          reference={ref}
-        />
+        <OfflineTickets failed ticketRef={ref}>
+          <ErrorState
+            title="This ticket could not be loaded"
+            message={data.error}
+            retryHref={`/trips/${ref}`}
+            reference={ref}
+          />
+        </OfflineTickets>
       </div>
     );
   }
 
   const { trip } = data;
+  const bookingStatus =
+    data.kind === 'order'
+      ? data.order.status
+      : data.kind === 'reservation'
+        ? data.reservation.status
+        : data.kind === 'food'
+          ? data.food.status
+          : data.kind === 'photo'
+            ? data.job.status
+            : data.kind === 'activity'
+              ? data.booking.status
+              : data.ride.status;
   const meta = SERVICES[trip.service];
   const Icon = meta.icon;
 
@@ -193,6 +247,89 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
         />
       );
     }
+  } else if (data.kind === 'activity') {
+    const { booking } = data;
+    ticket = booking.ticket;
+    payments = booking.payments;
+    rows = [
+      { label: 'Activity', value: booking.listingTitle },
+      { label: 'Operator', value: booking.providerName },
+      { label: 'Schedule', value: trip.timeLabel },
+      ...booking.lines.map((line) => ({
+        label: `${line.quantity} × ${line.nameSnapshot}`,
+        value: formatMoney(line.lineTotalMinor, booking.currency),
+      })),
+      ...(booking.checkedInAt
+        ? [{ label: 'Checked in', value: formatDateTime(booking.checkedInAt) }]
+        : []),
+    ];
+    placeHref = listingHref(activityListingId(booking.listingSlug));
+    const startsAtMs = booking.lines[0]?.startsAt ? Date.parse(booking.lines[0].startsAt) : null;
+    if (booking.status === 'CONFIRMED' && (startsAtMs === null || startsAtMs > Date.now())) {
+      const policy = booking.cancellationPolicy;
+      cancel = (
+        <CancelBooking
+          path={`/bookings/${encodeURIComponent(booking.publicRef)}/cancel`}
+          label="Cancel booking"
+          result={`Your slot is released and refunded per the operator policy (${policy.freeUntilHours}h full refund, ${policy.lateRefundPercent}% inside window).`}
+          deadline={`Free cancellation until ${policy.freeUntilHours} hours before the start time.`}
+        />
+      );
+    }
+  } else if (data.kind === 'photo') {
+    const { job } = data;
+    if (
+      job.status === 'PENDING_PAYMENT' ||
+      (job.status === 'DELIVERED' &&
+        job.selectedCount !== null &&
+        (job.finalTotalMinor ?? 0) > job.depositMinor)
+    ) {
+      extra = (
+        <JobCheckoutButton
+          kind="photo"
+          jobRef={job.publicRef}
+          title={job.status === 'PENDING_PAYMENT' ? 'Photography deposit' : 'Photography balance'}
+          amountMinor={
+            job.status === 'PENDING_PAYMENT'
+              ? job.depositMinor
+              : Math.max(0, (job.finalTotalMinor ?? 0) - job.depositMinor)
+          }
+          when={`${job.shootDate} · ${job.timeSlot}`}
+        />
+      );
+    }
+    ticket = job.ticket ?? null;
+    payments = job.payments as unknown as PaymentDto[];
+    rows = [
+      { label: 'Photographer', value: job.photographerName },
+      { label: 'Shoot', value: `${job.shootDate} · ${job.timeSlot}` },
+      { label: 'Deposit paid', value: formatMoney(job.depositMinor, job.currency) },
+      {
+        label: job.finalTotalMinor !== null ? 'Final total' : 'Estimated total',
+        value: formatMoney(job.finalTotalMinor ?? job.estimatedTotalMinor, job.currency),
+      },
+      ...(job.deliveredCount !== null
+        ? [{ label: 'Delivered previews', value: `${job.deliveredCount} photos` }]
+        : []),
+      ...(job.deliveryLink
+        ? [
+            {
+              label: 'Gallery link',
+              value: (
+                <a
+                  href={job.deliveryLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary underline"
+                >
+                  Open gallery
+                </a>
+              ),
+            },
+          ]
+        : []),
+    ];
+    placeHref = '/photographers';
   } else if (data.kind === 'reservation') {
     const { reservation } = data;
     ticket = reservation.ticket;
@@ -218,6 +355,35 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
         />
       );
     }
+  } else if (data.kind === 'ride') {
+    const { ride } = data;
+    if (ride.status === 'PENDING_DEPOSIT' || ride.status === 'COMPLETED') {
+      extra = (
+        <JobCheckoutButton
+          kind="ride"
+          jobRef={ride.publicRef}
+          title={ride.status === 'PENDING_DEPOSIT' ? 'Ride deposit' : 'Ride balance'}
+          amountMinor={
+            ride.status === 'PENDING_DEPOSIT' ? ride.depositMinor : (ride.balanceMinor ?? 0)
+          }
+          when={`${ride.rideDate} · ${ride.timeWindow}`}
+        />
+      );
+    }
+    ticket = ride.ticket ?? null;
+    payments = ride.payments ?? [];
+    rows = [
+      { label: 'Driver', value: ride.providerName },
+      { label: 'Vehicle', value: ride.vehicleLabel },
+      { label: 'Route', value: `${ride.pickupPoint} → ${ride.dropoffPoint}` },
+      { label: 'When', value: trip.timeLabel },
+      { label: 'Deposit paid', value: formatMoney(ride.depositPaidMinor, ride.currency) },
+      {
+        label: ride.finalTotalMinor !== null ? 'Final fare' : 'Estimated fare',
+        value: formatMoney(ride.finalTotalMinor ?? ride.estimatedTotalMinor, ride.currency),
+      },
+    ];
+    placeHref = '/rides';
   } else {
     const { food } = data;
     payments = food.payments;
@@ -260,109 +426,134 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
 
   return (
     <div className="page max-w-3xl pb-20">
-      <PageHeader
-        title="Digital Boarding Pass"
-        subtitle={`${meta.label} · Reference ${trip.ref}`}
-        backHref="/trips"
-        backLabel="Back to Trips"
-        className="no-print lg:pt-6"
-      />
-      <div className="space-y-5">
-        {/* 2026 Boarding Pass Card */}
-        <div className="relative overflow-hidden rounded-3xl border border-line bg-surface shadow-xl">
-          {/* Airline-style pass header */}
-          <div className="flex items-center justify-between border-b border-line bg-surface-alt/60 px-6 py-4">
-            <div className="flex items-center gap-3">
-              <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
-                <Icon aria-hidden className="size-5" />
-              </span>
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-muted">
-                  Coastline Pass · {meta.label}
+      <OfflineTickets
+        tickets={[
+          {
+            trip,
+            ticket,
+            payments,
+            status: bookingStatus,
+          },
+        ]}
+        ticketRef={ref}
+      >
+        <PageHeader
+          title="Digital Boarding Pass"
+          subtitle={`${meta.label} · Reference ${trip.ref}`}
+          backHref="/trips"
+          backLabel="Back to Trips"
+          className="no-print lg:pt-6"
+        />
+        <div className="space-y-5">
+          {/* 2026 Boarding Pass Card */}
+          <div className="relative overflow-hidden rounded-3xl border border-line bg-surface shadow-xl">
+            {/* Airline-style pass header */}
+            <div className="flex items-center justify-between border-b border-line bg-surface-alt/60 px-6 py-4">
+              <div className="flex items-center gap-3">
+                <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+                  <Icon aria-hidden className="size-5" />
                 </span>
-                <p className="font-mono text-xs font-bold text-fg">{trip.ref}</p>
-              </div>
-            </div>
-            <StatusBadge tone={trip.status.tone} label={trip.status.label} />
-          </div>
-
-          {/* Main title & subtitle */}
-          <div className="p-6">
-            <h1 className="text-2xl font-extrabold text-fg">{trip.title}</h1>
-            <p className="mt-1 text-sm text-muted">{trip.subtitle}</p>
-          </div>
-
-          {/* QR Code Section with Tear Line */}
-          {ticket && trip.phase !== 'CANCELLED' ? (
-            <div className="relative border-y border-dashed border-line bg-surface-alt/40 px-6 py-8">
-              {/* Left and Right Notches */}
-              <div className="absolute -left-3 top-1/2 size-6 -translate-y-1/2 rounded-full border border-line bg-bg shadow-inner" />
-              <div className="absolute -right-3 top-1/2 size-6 -translate-y-1/2 rounded-full border border-line bg-bg shadow-inner" />
-
-              <div className="mx-auto max-w-xs text-center">
-                <div className="inline-block rounded-2xl bg-white p-4 shadow-md border border-black/5">
-                  <TicketQr payload={ticket.payload} code={ticket.code} />
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-muted">
+                    Coastline Pass · {meta.label}
+                  </span>
+                  <p className="font-mono text-xs font-bold text-fg">{trip.ref}</p>
                 </div>
-                <p className="mt-3 text-xs font-medium text-muted">
-                  Present this QR code to the on-site attendant for check-in.
-                </p>
-                {ticket.code ? (
-                  <p className="mt-1.5 font-mono text-xs tracking-wider text-fg bg-surface inline-block px-3 py-1 rounded-full border border-line">
-                    PASS CODE: <span className="font-bold">{ticket.code}</span>
-                  </p>
-                ) : null}
               </div>
+              <StatusBadge tone={trip.status.tone} label={trip.status.label} />
             </div>
-          ) : (
-            <div className="border-b border-line px-6 py-3">
-              <p className="text-xs text-muted">
-                Reference ID: <span className="font-mono font-bold text-fg">{trip.ref}</span>
-              </p>
-            </div>
-          )}
 
-          {/* Details breakdown */}
-          <div className="p-6">
-            <DetailRows rows={rows} />
+            {/* Main title & subtitle */}
+            <div className="p-6">
+              <h1 className="text-2xl font-extrabold text-fg">{trip.title}</h1>
+              <p className="mt-1 text-sm text-muted">{trip.subtitle}</p>
+            </div>
+
+            {/* QR Code Section with Tear Line */}
+            {ticket && trip.phase !== 'CANCELLED' ? (
+              <div className="relative border-y border-dashed border-line bg-surface-alt/40 px-6 py-8">
+                {/* Left and Right Notches */}
+                <div className="absolute -left-3 top-1/2 size-6 -translate-y-1/2 rounded-full border border-line bg-bg shadow-inner" />
+                <div className="absolute -right-3 top-1/2 size-6 -translate-y-1/2 rounded-full border border-line bg-bg shadow-inner" />
+
+                <div className="mx-auto max-w-xs text-center">
+                  <div className="inline-block rounded-2xl bg-white p-4 shadow-md border border-black/5">
+                    <TicketQr payload={ticket.payload} code={ticket.code} />
+                  </div>
+                  <p className="mt-3 text-xs font-medium text-muted">
+                    Present this QR code to the on-site attendant for check-in.
+                  </p>
+                  {ticket.code ? (
+                    <p className="mt-1.5 font-mono text-xs tracking-wider text-fg bg-surface inline-block px-3 py-1 rounded-full border border-line">
+                      PASS CODE: <span className="font-bold">{ticket.code}</span>
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            ) : (
+              <div className="border-b border-line px-6 py-3">
+                <p className="text-xs text-muted">
+                  Reference ID: <span className="font-mono font-bold text-fg">{trip.ref}</span>
+                </p>
+              </div>
+            )}
+
+            {/* Details breakdown */}
+            <div className="p-6">
+              <DetailRows rows={rows} />
+            </div>
           </div>
-        </div>
 
-        {extra}
+          {extra}
 
-        <div className="no-print grid gap-2.5 sm:grid-cols-2">
-          {placeHref ? (
-            <Link href={placeHref} className={buttonClass('secondary', 'md', 'w-full justify-center rounded-xl')}>
-              <MapPin aria-hidden className="size-4 mr-2" /> View place
-            </Link>
-          ) : null}
-          {directions ? (
-            <a
-              href={directions}
-              target="_blank"
-              rel="noreferrer"
-              className={buttonClass('secondary', 'md', 'w-full justify-center rounded-xl')}
+          <div className="no-print grid gap-2.5 sm:grid-cols-2">
+            {placeHref ? (
+              <Link
+                href={placeHref}
+                className={buttonClass('secondary', 'md', 'w-full justify-center rounded-xl')}
+              >
+                <MapPin aria-hidden className="size-4 mr-2" /> View place
+              </Link>
+            ) : null}
+            {directions ? (
+              <a
+                href={directions}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonClass('secondary', 'md', 'w-full justify-center rounded-xl')}
+              >
+                <Navigation aria-hidden className="size-4 mr-2" /> Directions
+              </a>
+            ) : null}
+            {ticket ? <PrintButton /> : null}
+            <Link
+              href={`/help/report?ref=${encodeURIComponent(trip.ref)}`}
+              className={buttonClass(
+                'text',
+                'md',
+                'w-full justify-center text-muted hover:text-fg',
+              )}
             >
-              <Navigation aria-hidden className="size-4 mr-2" /> Directions
-            </a>
-          ) : null}
-          {ticket ? <PrintButton /> : null}
-          <Link
-            href={`/help/report?ref=${encodeURIComponent(trip.ref)}`}
-            className={buttonClass('text', 'md', 'w-full justify-center text-muted hover:text-fg')}
-          >
-            <Flag aria-hidden className="size-4 mr-2" /> Report a problem
-          </Link>
-        </div>
-
-        <Card className="rounded-2xl p-6 shadow-sm">
-          <h2 className="text-base font-bold text-fg">Payment & Receipts</h2>
-          <div className="mt-2">
-            <Receipt payments={payments} />
+              <Flag aria-hidden className="size-4 mr-2" /> Report a problem
+            </Link>
           </div>
-        </Card>
 
-        {cancel ? <div className="no-print">{cancel}</div> : null}
-      </div>
+          <Card className="rounded-2xl p-6 shadow-sm">
+            <h2 className="text-base font-bold text-fg">Payment & Receipts</h2>
+            <div className="mt-2">
+              <Receipt payments={payments} />
+            </div>
+          </Card>
+
+          {review ? (
+            <div className="no-print">
+              <TripReview eligibility={review} />
+            </div>
+          ) : null}
+
+          {cancel ? <div className="no-print">{cancel}</div> : null}
+        </div>
+      </OfflineTickets>
     </div>
   );
 }

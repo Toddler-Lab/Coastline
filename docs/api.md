@@ -24,23 +24,41 @@ shared types in `packages/api-contracts`
 
 ## 2. Implemented endpoints (on `dev`)
 
+Verified against the NestJS controllers on 2026-12-05. Sections 3–8 describe the full target API;
+where they differ, this table is what runs today.
+
 | Area | Endpoints |
 |---|---|
 | Identity | `GET /session`, `GET /demo/users` |
 | Places | `GET /destinations`, `GET /destinations/{destination}`, `GET /destinations/{destination}/spots/{spot}` |
+| Listings & search | `GET /listings`, `GET /listings/{slugOrId}`, `GET /providers/{publicId}`, `GET /search`, `GET /nearby` |
+| Media | `POST /media` (image upload, rate-limited per user), `GET /media/{id}` |
 | Sunbeds | `GET /beach-points?date=&destination=`, `GET /beach-points/{code}?date=` |
-| Sunbed orders | `POST /orders`, `GET /orders`, `GET /orders/me`, `GET /orders/{ref}`, `POST /orders/{ref}/cancel` |
-| Hotels | `GET /hotels?destination=&spot=`, `GET /hotels/{slug}`, `POST /hotels/bookings` |
-| Dining | `GET /dining/venues?destination=&spot=&kind=&beachPointCode=&reservable=&delivers=`, `GET /dining/venues/{code}`, `GET /dining/venues/{code}/availability?date=`, `POST /dining/reservations`, `GET /dining/reservations/me`, `GET /dining/reservations/{ref}`, `POST /dining/reservations/{ref}/cancel`, `GET /dining/delivery/beds`, `POST /dining/food-orders`, `GET /dining/food-orders/me`, `GET /dining/food-orders/{ref}`, `POST /dining/food-orders/{ref}/cancel` |
-| Checkout & Payments | `POST /checkout/quote`, `GET /payments/methods` |
+| Sunbed orders | `GET /orders`, `GET /orders/me`, `GET /orders/{ref}`, `POST /orders/{ref}/cancel` |
+| Hotels | `GET /hotels?destination=&spot=`, `GET /hotels/{slug}` |
+| Dining | `GET /dining/venues?destination=&spot=&kind=&beachPointCode=&reservable=&delivers=`, `GET /dining/venues/{code}`, `GET /dining/venues/{code}/availability?date=`, `GET /dining/reservations/me`, `GET /dining/reservations/{ref}`, `POST /dining/reservations/{ref}/cancel`, `GET /dining/delivery/beds`, `GET /dining/food-orders/me`, `GET /dining/food-orders/{ref}`, `POST /dining/food-orders/{ref}/cancel` |
+| Offerings (activities, boats, tours, tickets) | `GET /listings/{slugOrId}/availability`, `POST /bookings`, `POST /bookings/{publicRef}/cancel`, `GET /bookings/me`, `GET /bookings/{publicRef}` |
+| Photographers | `GET /photographers`, `GET /photographers/{publicId}`, `POST /photographers/{publicId}/book`, `POST /quote-requests`, `GET /quote-requests/me`, `GET /quote-requests/{ref}`, `POST /quote-requests/{ref}/cancel`, `POST /bids/{id}/counter`, `POST /bids/{id}/accept`, `GET /photo-jobs/me`, `GET /photo-jobs/{ref}`, `POST /photo-jobs/{ref}/selection\|dispute\|review\|messages` |
+| Rides | `POST /rides/requests`, `GET /rides/requests/me`, `POST /rides/requests/{ref}/cancel`, `POST /rides/bids/{bidId}/counter`, `POST /rides/bids/{bidId}/accept`, `POST /rides/offers`, `GET /rides/offers/me`, `GET /rides/jobs/me`, `POST /rides/jobs/{ref}/attach-route`, `POST /rides/jobs/{ref}/settle` (see [rides.md](rides.md)) |
+| Tour planner | `GET /tour-planner/catalog?destination=`, `GET /tour-planner/presets`, `GET /tour-planner/geocode?q=`, `POST /tour-planner/route`, `POST /tour-planner/routes`, `GET /tour-planner/routes/{shareCode}` (section 4.1) |
+| Virtual guide | `GET /virtual-guide/status`, `POST /virtual-guide/chat` (section 4.2) |
+| Checkout & Payments | `POST /checkout/quote`, `GET /payments/methods`; held checkout for sunbeds, stays, tables (deposit), food orders and offerings: `POST /checkout` (`{ kind: sunbed|stay|table|food|activity|photo|ride, request }`, holds 10 minutes; a table without a deposit is confirmed at once, `Idempotency-Key`), `GET /checkout/{ref}`, `POST /checkout/{ref}/pay` (`{ method }`, `Idempotency-Key`; returns the gateway step), `POST /payments/sandbox/{externalRef}/approve|decline` (sandbox adapter only) |
+| Lost and found | `GET /lost-found?destination=`, `GET /lost-found/me`, `POST /lost-found`, `GET /lost-found/{ref}`, `POST /lost-found/{ref}/claims\|close\|renew`, `POST /lost-found/claims/{ref}/cancel`; desk: `GET/POST /desk/lost-found`, `GET /desk/lost-found/{ref}`, `POST /desk/lost-found/{ref}/receive\|dispose`, `POST /desk/matches/{id}/confirm\|dismiss`, `GET /desk/claims`, `POST /desk/claims/{ref}/verify\|reject\|handover`; provider: `GET/POST /provider/lost-found`; admin: `GET /admin/lost-found`, `GET /admin/lost-found/{ref}` |
+| Complaints | `POST /complaints` (`Idempotency-Key`), `GET /complaints/me`, `GET /complaints/{ref}`, `POST /complaints/{ref}/reopen`; desk: `GET /desk/complaints?status=&q=` (`status` may be `ACTIVE`), `GET /desk/complaints/{ref}`, `POST /desk/complaints/{ref}/acknowledge\|note\|escalate\|resolve`; admin: `GET /admin/complaints?status=&destination=&category=&q=&assigned=me\|unassigned`, `GET /admin/complaints/{ref}`, `POST /admin/complaints/{ref}/assign\|note\|resolve` |
+| Inbox & Notifications | `POST /conversations`, `GET /inbox`, `GET /inbox/{conversationId}`, `POST /inbox/{conversationId}/messages`, `POST /notifications/read` |
 | Saved | `GET /saved`, `POST /saved`, `DELETE /saved` |
-| Provider (scoped) | `GET /provider/today`, `GET /provider/venues`, `PATCH /provider/venues/{code}`, `PATCH /provider/menu-items/{id}`, `GET /provider/reservations`, `POST /provider/reservations/{ref}/check-in`, `POST /provider/reservations/{ref}/cancel`, `GET /provider/food-orders`, `POST /provider/food-orders/{ref}/status` |
-| Desk (scoped) | `GET /desk/arrivals`, `POST /desk/lookup`, `POST /desk/bookings/{ref}/check-in` |
-| Admin (current) | `GET /admin/overview`, `GET /admin/beach-points`, `GET /admin/orders`, `POST /admin/orders/{ref}/cancel`, `POST /admin/orders/{ref}/check-in`, `POST /admin/tickets/validate`, `/admin/dining/*` |
+| Provider (scoped by `provider_members` & `ProviderServiceType`) | `POST /provider/applications`, `GET /provider/me`, `PATCH /provider/me/{providerId}`, `GET /provider/dashboard`, `GET /provider/bookings`, `POST /provider/bookings/{engine}/{ref}/{check-in\|cancel\|no-show}`, `POST /provider/tickets/validate`, `GET/POST /provider/listings`, `GET/PATCH /provider/listings/{id}`, `POST /provider/listings/{id}/{submit\|archive\|offerings}`, `PATCH /provider/offerings/{id}`, `GET /provider/listings/{id}/slots`, `POST /provider/slots/{id}/block`, `PATCH /provider/room-types/{id}`, `PATCH /provider/hotel-rooms/{id}`, `PATCH /provider/beach-points/{code}`, `PATCH /provider/sunbeds/{id}`, `PATCH /provider/dining-tables/{id}`; `DINING`-gated `GET /provider/today`, `GET /provider/venues`, `PATCH /provider/venues/{code}`, `PATCH /provider/menu-items/{id}`, `GET /provider/reservations`, `POST /provider/reservations/{ref}/check-in\|cancel`, `GET /provider/food-orders`, `POST /provider/food-orders/{ref}/status`; `RIDE`-gated `GET /provider/rides/requests`, `POST /provider/rides/requests/{ref}/bids`, `POST /provider/rides/bids/{bidId}/withdraw`, `POST /provider/rides/counters/{counterId}/respond`, `GET /provider/rides/offers`, `POST /provider/rides/offers/{ref}/respond`, `GET /provider/rides/jobs`, `POST /provider/rides/jobs/{ref}/start\|complete`; `PHOTOGRAPHER`-gated `GET/PATCH /provider/photographer/profile`, `GET /provider/requests`, `POST /provider/requests/{ref}/bids`, `PATCH /provider/bids/{id}`, `POST /provider/bids/{id}/withdraw`, `POST /provider/counters/{id}/accept\|decline`, `GET /provider/jobs`, `POST /provider/jobs/{ref}/approve\|decline\|start\|deliver` |
+| Desk (scoped by `desk_assignments`) | `GET /desk/destinations`, `GET /desk/arrivals`, `GET /desk/unified-arrivals`, `POST /desk/lookup` (`BK`/`HTL`/`RS`/`ACT`/`PJ`), `POST /desk/bookings/{ref}/check-in`, `GET/POST /desk/alerts`, `POST /desk/alerts/{id}/end` |
+| Admin (operational console) | `GET /admin/platform-overview`; places: `GET/POST /admin/destinations`, `GET /admin/destinations/{idOrSlug}`, `PATCH /admin/destinations/{id}`, `POST /admin/destinations/{id}/spots`, `POST /admin/destinations/{id}/spots/reorder`, `PATCH /admin/spots/{id}`, `POST /admin/destinations/{id}/emergency-contacts`, `PATCH/DELETE /admin/emergency-contacts/{id}`, `GET/POST /admin/alerts`, `POST /admin/alerts/{id}/end`; providers: `GET /admin/providers`, `GET /admin/providers/{id}`, `POST /admin/providers/{id}/decision\|service-types\|members`, `DELETE /admin/providers/{id}/members/{userId}`; listings: `GET /admin/listings`, `GET /admin/listings/{id}`, `POST /admin/listings/{id}/decision`, `GET /admin/revisions`, `POST /admin/revisions/{id}/decision`; bookings: `GET /admin/bookings`, `POST /admin/bookings/{engine}/{ref}/check-in\|cancel`, `POST /admin/jobs/{ref}/resolve-dispute`, `POST /admin/photographers/sweep-timeouts`; platform: `GET /admin/users`, `PATCH /admin/users/{id}/role\|status`, `POST /admin/desk-assignments`, `DELETE /admin/desk-assignments/{id}`, `GET/PATCH /admin/settings`, `GET /admin/audit-events`; finance: `GET/POST /admin/commission-rules` (`?listingType=&providerId=&includeClosed=`), `GET /admin/ledger?providerId=&sourceId=&cursor=&limit=`, `GET /admin/ledger/balances`; legacy: `GET /admin/overview`, `GET /admin/beach-points`, `GET /admin/orders`, `POST /admin/orders/{ref}/cancel\|check-in`, `POST /admin/tickets/validate`, `/admin/dining/*` |
 | Health | `GET /health/live`, `GET /health/ready` |
 
-Planned transition (WP-10): create endpoints will stop accepting `paymentMethod` directly and
-return a booking in `PENDING_PAYMENT` paid through `POST /checkout` + `POST /checkout/{id}/pay`.
+Checkout (WP-10): sunbeds, stays, tables, food orders and offerings are booked only through `POST /checkout`
+(hold) and paid through `POST /checkout/{ref}/pay` and the gateway result. `POST /checkout` takes
+the engine's create request rather than `{ kind, ref }` of an existing booking, so a hold and its
+booking are one step; the request carries no `paymentMethod` (400), which is chosen at pay. The
+pay-at-once create endpoints `POST /orders`, `POST /hotels/bookings`, `POST /dining/reservations`
+and `POST /dining/food-orders` were removed on 2026-12-06. Photographer and ride deposits and
+offering bookings still charge on their own endpoints.
 Old `/admin/dining/*` routes stay until the web app no longer uses them.
 
 ## 3. Public
@@ -53,8 +71,9 @@ Old `/admin/dining/*` routes stay until the web app no longer uses them.
 | `GET /listings?destination=&spot=&type=&q=&priceMin=&priceMax=&rating=&sort=&cursor=` | Listing cards |
 | `GET /listings/{publicId}` | Listing detail with media, offerings, policy, rating, provider card |
 | `GET /listings/{publicId}/availability?date=&offering=` | Slots or departures with remaining capacity |
-| `GET /listings/{publicId}/reviews?cursor=` | Reviews |
-| `GET /providers/{publicId}` | Public provider profile (photographer portfolio and packages) |
+| `GET /listings/{publicId}/reviews?cursor=&limit=` | Published reviews, newest first, with the listing rating; `nextCursor` pages. Also accepts the listing slug and the visitor ids `hotel-<slug>` / `dining-<code>` |
+| `GET /providers/{publicId}` | Public provider profile (photographer portfolio and packages) with `ratingAvg`/`ratingCount` |
+| `GET /providers/{publicId}/reviews?cursor=&limit=` | Published reviews of the provider across every booking type, with its rating |
 | `GET /search?q=&destination=&type=` | Grouped results: destinations, spots, listings, providers |
 | `GET /nearby?lat=&lng=&type=&radius=` | Facilities and listings by distance |
 | `GET /lost-found?destination=&category=&spot=&cursor=` | Public board of found items (public fields only) |
@@ -68,8 +87,8 @@ Old `/admin/dining/*` routes stay until the web app no longer uses them.
 | `GET /trips?tab=upcoming\|past\|requests\|reports` | One timeline across all engines |
 | `GET /trips/{ref}` | Ticket or order detail for any engine |
 | `POST /bookings/{ref}/cancel` | Cancel with the snapshotted policy |
-| `POST /checkout` | Create a checkout for a pending booking of any engine (`{ kind, ref }`); returns totals, fee lines and allowed methods |
-| `POST /checkout/{id}/pay` | `{ method }` with `Idempotency-Key`; returns the gateway step |
+| `POST /checkout` | Create a checkout for a pending booking (`{ kind, request }`; job requests carry `{ ref }`); returns totals, fee lines and allowed methods |
+| `POST /checkout/{ref}/pay` | `{ method }` with `Idempotency-Key`; returns the gateway step |
 | `POST /payments/sandbox/{externalRef}/approve` and `/decline` | Sandbox gateway result (sandbox adapter only) |
 | `GET /payments/{id}/receipt` | Receipt |
 | `POST /quote-requests` | Post a photographer, guide or charter request |
@@ -81,13 +100,88 @@ Old `/admin/dining/*` routes stay until the web app no longer uses them.
 | `POST /jobs/{id}/dispute` | Open a dispute |
 | `GET /inbox`, `GET /inbox/{conversationId}`, `POST /inbox/{conversationId}/messages`, `POST /conversations` | Messages and notifications |
 | `POST /notifications/read` | Mark read |
-| `POST /reviews` | Review a completed booking |
+| `POST /reviews` | Review any completed booking (stays, dining, sunbeds, activities, settled photo jobs, completed rides): `{ bookingRef, rating, body? }` (text optional, 10-2,000 characters when given); listing and provider come from the booking. `422` (with `details.reason`) when not completed, void or past 14 days; `409` when already reviewed |
+| `GET /reviews/bookings/{ref}` | Whether the caller can review this booking now, the deadline and any existing own review |
 | `GET/POST/DELETE /saved` | Saved items |
 | `POST /lost-found` | Report a lost item or a found item |
 | `GET /lost-found/me`, `GET /lost-found/{ref}` | Own reports and matches |
 | `POST /lost-found/{ref}/claims` | Claim with verification answers and pickup time |
 | `POST /complaints`, `GET /complaints/me`, `GET /complaints/{ref}`, `POST /complaints/{ref}/reopen` | Complaints |
 | `POST /media` | Upload an image (multipart, purpose required) |
+
+### 4.1 Tour planner (WP-32–34, as built)
+
+A visual route builder: the visitor picks an origin and a destination (preset, Coastline spot,
+place search or map pin), adds up to ten checkpoints, and gets a road route plus stop suggestions
+along it. There is no chat and no AI guide; the `GuideModel` step from the original design is not
+implemented. All endpoints are `@AllowAnonymous`.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /tour-planner/catalog?destination=` | Active destinations and up to 150 active spots (with coordinates, category and hub link) for the picker |
+| `GET /tour-planner/presets` | Preset routes: `laboni-to-inani`, `ratargul-to-jaflong`, `rangamati-to-coxs-bazar` |
+| `GET /tour-planner/geocode?q=` | Place search (`q` ≤ 120 chars): Coastline places and fixtures first, then OpenStreetMap Nominatim bounded to Bangladesh when fewer than six local matches |
+| `POST /tour-planner/route` | Compute a route and stop candidates |
+| `POST /tour-planner/routes` | Save a route and return a share code (`RT-XXXXXX`) |
+| `GET /tour-planner/routes/{shareCode}` | Load a shared route (case-insensitive code) |
+
+`POST /tour-planner/route` request: `origin` and `destination` (`TourPlacePoint`: `name`,
+optional `nameBn`/`subtitle`/`placeRef`, `latitude`/`longitude` within Bangladesh bounds
+20.3–26.7 N, 88.0–92.8 E, `source` of `COASTLINE`/`OSM`/`FIXTURE`/`MAP_PIN`); optional
+`checkpoints` (≤ 10); optional `categories` (≤ 6 of `FOOD`, `TOURIST_SPOT`, `VIEWPOINT`, `NATURE`,
+`CULTURE`, `FACILITY`); optional `corridorMeters` (integer 200–5000; default 1000 m for spans under
+15 km, 2800 m under 60 km, otherwise 3500 m).
+
+Response `data`: `geometry` (GeoJSON LineString), `geometrySource`, `attribution`,
+`isDemoGeometry`, nullable `distanceMeters`/`durationSeconds`, `candidates[]`
+(`TourStopCandidateDto`: `candidateId`, `kind` `COASTLINE_LISTING`|`GENERAL_PLACE`, `category`,
+coordinates, nullable `description`, `distanceFromRouteMeters`, `routeProgress`,
+`source { name, ref, url, attribution, retrievedAt }`, `freshness`, `listingPublicId`),
+`limitations[]` (plain-language notes when a provider failed or was skipped), and
+`externalNavigationUrl` (a Google Maps directions link; Coastline gives no turn-by-turn guidance).
+
+Behaviour:
+
+1. **Routing** uses OSRM (`TOUR_PLANNER_OSRM_URL`, default the public demo server) with a 6 s
+   timeout, at most one request per second and a 24-hour in-memory cache. In `fixture` mode, when
+   throttled, or on any failure it returns a straight waypoint line with `isDemoGeometry=true`,
+   null distance/duration and a limitation message. Distance and duration are only ever reported
+   from OSRM output.
+2. **Stop discovery** merges Coastline places first, then OpenStreetMap places from Overpass
+   (`TOUR_PLANNER_OVERPASS_URL`; 8 s timeout, 6-hour cache; skipped in `fixture` mode), then fixture
+   candidates. A failed lookup adds a limitation and keeps the Coastline and fixture results.
+3. **Geocoding** uses Nominatim (`TOUR_PLANNER_NOMINATIM_URL`), 4.5 s timeout, ≥ 1.05 s between
+   requests, 24-hour cache.
+4. **Sharing:** `POST /tour-planner/routes` takes `title` (optional, ≤ 160), `origin`,
+   `destination`, `checkpoints` (≤ 10), `geometry` (2–5000 coordinates), `geometrySource`,
+   `isDemoGeometry` and optional non-negative `distanceMeters`/`durationSeconds`, stores a
+   `tour_routes` row with the current user as creator when there is one, and retries share-code
+   collisions up to three times.
+5. **Rides:** a ride request can carry `tourRouteId`, and a tourist can attach a shared route to an
+   active ride job with `POST /rides/jobs/{ref}/attach-route`; both show the route summary to the
+   operator.
+
+Known gaps against the original specification, tracked in [security.md](security.md) section 10:
+no per-IP rate limit on the planner endpoints; shared-route geometry, distance and duration are
+client-supplied and stored as sent; no AI or template guide; external providers are on by default
+outside tests (`TOUR_PLANNER_PROVIDER_MODE=hybrid`).
+
+### 4.2 Virtual guide chatbot (`/guide`)
+
+A standalone conversational travel assistant separate from the `/planner` route builder. Both
+endpoints are `@AllowAnonymous`.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /virtual-guide/status` | Returns whether Gemini AI is configured (`AI` vs `FALLBACK`), active model name, and bilingual starter prompts |
+| `POST /virtual-guide/chat` | Accepts `{ message, history?, destinationSlug?, locale? }`, grounds answers in active Coastline destinations, spots, listings and alerts, and returns `{ reply, mode, model, suggestedLinks, disclaimer, notice? }` |
+
+When `GEMINI_API_KEY` is configured (outside `NODE_ENV=test`), `GeminiChatProvider` calls the
+Google AI Studio Gemini Developer API (`VIRTUAL_GUIDE_MODEL`, default `gemini-flash-lite-latest`). If the
+key is unset, the daily server-wide AI budget (`VIRTUAL_GUIDE_DAILY_AI_BUDGET`) is exhausted, or
+Gemini returns `429`/times out, `VirtualGuideService` falls back cleanly to a deterministic
+Coastline catalog-grounded response (`mode: 'FALLBACK'`). `POST /virtual-guide/chat` is rate-limited
+per IP (`VIRTUAL_GUIDE_RATE_LIMIT_PER_MIN`, default `12`/min, returning `429 RATE_LIMITED`).
 
 ## 5. Provider (`/provider`, scoped by membership)
 
@@ -105,17 +199,18 @@ Old `/admin/dining/*` routes stay until the web app no longer uses them.
 | `GET /provider/requests`, `POST /provider/requests/{ref}/bids`, `PATCH /provider/bids/{id}`, `POST /provider/bids/{id}/withdraw`, `POST /provider/counters/{id}/accept\|decline` | Bidding |
 | `GET /provider/jobs`, `POST /provider/jobs/{id}/deliver` | Photographer jobs |
 | `GET /provider/earnings?from=&to=`, `GET /provider/payouts` | Money |
-| `POST /provider/reviews/{id}/reply` | Reply |
+| `GET /provider/reviews?status=`, `POST /provider/reviews/{id}/reply` | The caller's providers with their ratings, and their reviews (photo jobs and rides included); one reply per review (`409` on a second); other providers' reviews `404` |
 | `POST /provider/lost-found` | Log a found item at the business |
 
 ## 6. Desk (`/desk`, scoped by destination assignment)
 
-`GET /desk/arrivals`, `POST /desk/lookup`, `POST /desk/bookings/{ref}/check-in` *(implemented)*;
-planned: `GET/POST /desk/lost-found`, `GET /desk/lost-found/{ref}`, `POST /desk/lost-found/{ref}/receive`,
+`GET /desk/destinations`, `GET /desk/arrivals`, `GET /desk/unified-arrivals`, `POST /desk/lookup`,
+`POST /desk/bookings/{ref}/check-in`, `GET/POST /desk/alerts`, `POST /desk/alerts/{id}/end`
+*(implemented)*; planned: `GET/POST /desk/lost-found`, `GET /desk/lost-found/{ref}`, `POST /desk/lost-found/{ref}/receive`,
 `POST /desk/matches/{id}/confirm|dismiss`, `GET /desk/claims`, `POST /desk/claims/{ref}/verify|reject`,
 `POST /desk/claims/{ref}/handover`, `POST /desk/lost-found/{ref}/dispose`,
-`GET /desk/complaints`, `POST /desk/complaints/{ref}/acknowledge|note|escalate|resolve`,
-`GET/POST /desk/alerts`, `POST /desk/alerts/{id}/end`.
+`GET /desk/complaints`, `GET /desk/complaints/{ref}`, `POST /desk/complaints/{ref}/acknowledge|note|escalate|resolve`
+*(lost and found and complaints implemented, see section 2)*.
 
 ## 7. Admin (`/admin`)
 
@@ -127,14 +222,17 @@ planned: `GET/POST /desk/lost-found`, `GET /desk/lost-found/{ref}`, `POST /desk/
 | Listings | `GET /admin/listings?status=`, `GET /admin/revisions?status=`, `POST /admin/listings/{id}/approve\|request-changes\|reject\|suspend`, `POST /admin/revisions/{id}/approve\|reject` |
 | Bookings | `GET /admin/bookings?engine=&destination=&status=&q=`, `POST /admin/bookings/{ref}/cancel`, `POST /admin/jobs/{id}/resolve-dispute` |
 | Money | `GET /admin/payments`, `POST /admin/payments/{id}/refund`, `GET /admin/ledger`, `GET /admin/finance/summary`, `GET/POST /admin/commission-rules`, `GET/POST /admin/payouts`, `POST /admin/payouts/{id}/approve\|mark-paid`, `GET /admin/reports/export.csv` |
-| Help | `GET /admin/lost-found`, `GET /admin/complaints`, `POST /admin/complaints/{ref}/assign\|resolve`, `GET/POST /admin/desk-assignments` |
-| Platform | `GET /admin/users`, `PATCH /admin/users/{id}/role`, `GET/PATCH /admin/settings`, `GET /admin/audit-events`, `POST /admin/reviews/{id}/hide` |
+| Help | `GET /admin/lost-found`, `GET /admin/complaints`, `GET /admin/complaints/{ref}`, `POST /admin/complaints/{ref}/assign\|note\|resolve`, `GET/POST /admin/desk-assignments` |
+| Platform | `GET /admin/users`, `PATCH /admin/users/{id}/role`, `GET/PATCH /admin/settings`, `GET /admin/audit-events`, `GET /admin/reviews?status=`, `POST /admin/reviews/{id}/hide` and `POST /admin/reviews/{id}/restore` (`{ reason }`; audited; recalculate listing and provider ratings) |
 
-## 8. Sign-in (last phase)
+## 8. Sign-in (WP-35)
 
-`POST /auth/otp/request`, `POST /auth/otp/verify`, `POST /auth/logout`, `GET /auth/me`. The
-`/demo/users` endpoint and the `x-demo-user-id` header are then disabled outside local
-development.
+`POST /auth/register`, `POST /auth/login` (accepts `username` or `email`), `POST /auth/logout`,
+`POST /auth/logout-all`, `GET /auth/me`, `GET /auth/username-available`, `PATCH /auth/profile`,
+`POST /auth/change-password`, and `POST /admin/users/{id}/reset-password` (issues a one-time
+temporary password and revokes active sessions). Cookie-authenticated writes require `x-csrf-token`
+matching the session's `coastline_csrf` cookie. The `/demo/users` endpoint and the `x-demo-user-id`
+header are disabled outside local/staging (`DEMO_AUTH_ENABLED=false` in production).
 
 ## 9. Representative responses
 
@@ -150,3 +248,25 @@ development.
   `providerNet`, `externalRef`, `createdAt`. Tourist responses omit `commission` and `providerNet`.
 - **Found item (public):** `ref`, `category`, `title`, `publicDescription`, `spot`, `foundOn`,
   `desk`. Never private details, private photos or questions' answers.
+
+### WP-10/11 job checkout completion (2026-12-06)
+
+- Photographer direct booking and bid acceptance create an unpaid `PENDING_PAYMENT` job;
+  ride bid acceptance creates `PENDING_DEPOSIT` with `depositPaidMinor: 0`. These calls do not charge.
+- `POST /checkout` accepts `{ kind: "photo" | "ride", request: { ref } }` for an owned job.
+  It resumes the initial deposit hold or opens a ten-minute balance checkout after photo selection
+  or ride completion. Amount, purpose, provider and commission come from the server.
+- Photo selection saves the priced selection; a positive balance awaits checkout approval.
+  A zero balance settles immediately and excess deposit is refunded. Admin resolution and the
+  48-hour photo sweep prepare a positive balance for visitor approval rather than silently charging.
+  `POST /rides/jobs/{ref}/settle` validates and returns the job for checkout handoff without charging.
+- Both job kinds use the existing pay and sandbox approve/decline endpoints. Approval and retries
+  post payment allocations, balanced ledger entries and paid audit events exactly once. Expired
+  deposits cancel the unpaid job; balance expiry preserves the delivered/completed job for retry.
+- Payments in receipts, admin payments, ledger and payment CSV include `purpose` (`FULL`, `DEPOSIT`,
+  `BALANCE`) alongside the actual gateway `provider`. Refunds retain the reversed charge purpose
+  (parent-level refunds use the latest succeeded charge unless explicitly specified by the server).
+- Confirmed photo/ride job DTOs include signed tickets; ride DTOs also include payment receipts.
+  Browser ticket summaries are account-scoped, refreshed on Trips/detail/checkout completion and
+  removed on cancellation or account switch. A public service-worker shell opens saved QR tickets
+  on full offline reload; it caches no authenticated HTML or API responses.

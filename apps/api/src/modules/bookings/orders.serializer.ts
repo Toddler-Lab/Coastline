@@ -92,6 +92,7 @@ export function serializePayment(payment: PrismaPayment): PaymentDto {
   return {
     id: payment.id,
     type: payment.type,
+    purpose: payment.purpose,
     provider: payment.provider,
     method: payment.method,
     status: payment.status,
@@ -148,4 +149,3 @@ export function serializeAdminOrder(
     },
   };
 }
-

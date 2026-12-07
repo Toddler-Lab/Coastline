@@ -1,3 +1,4 @@
+import type { Language } from '../i18n';
 import type {
   ReservationDto,
   ReservationStatus,
@@ -13,17 +14,21 @@ export function reservationHref(publicRef: string): string {
   return `/trips/${encodeURIComponent(publicRef)}`;
 }
 
-export function reservationStatusPresentation(status: ReservationStatus): {
+export function reservationStatusPresentation(
+  status: ReservationStatus,
+  lang: Language = 'en',
+): {
   label: string;
   tone: ReservationTone;
 } {
+  const bn = lang === 'bn';
   switch (status) {
     case 'CHECKED_IN':
-      return { label: 'Checked in', tone: 'success' };
+      return { label: bn ? 'চেক-ইন হয়েছে' : 'Checked in', tone: 'success' };
     case 'CANCELLED':
-      return { label: 'Cancelled', tone: 'danger' };
+      return { label: bn ? 'বাতিল' : 'Cancelled', tone: 'danger' };
     default:
-      return { label: 'Confirmed', tone: 'info' };
+      return { label: bn ? 'নিশ্চিত' : 'Confirmed', tone: 'info' };
   }
 }
 

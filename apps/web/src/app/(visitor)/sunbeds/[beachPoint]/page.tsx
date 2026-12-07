@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { MAX_ADVANCE_DAYS, type BeachPointSummary } from '@coastline/api-contracts';
-import { serverApi } from '@/lib/api';
+import { serverApi } from '@/lib/server-api';
 import { getViewer } from '@/lib/session';
 import { apiErrorMessage } from '@/lib/places-server';
 import { addDays, dhakaDateKey, isDateKey } from '@/lib/format';
@@ -41,20 +41,17 @@ export default async function SunbedPickerPage({
       </div>
     );
   }
-  const current = points.find((point) => point.code === code && point.isActive && point.totalBeds > 0);
+  const current = points.find(
+    (point) => point.code === code && point.isActive && point.totalBeds > 0,
+  );
   if (!current) notFound();
   // Beach chips switch between the sunbed rows of the same destination.
   const active = points
-    .filter((point) => point.isActive && point.totalBeds > 0 && point.destinationSlug === current.destinationSlug)
+    .filter(
+      (point) =>
+        point.isActive && point.totalBeds > 0 && point.destinationSlug === current.destinationSlug,
+    )
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
-  return (
-    <SunbedPicker
-      key={code}
-      points={active}
-      code={code}
-      initialDate={date}
-      today={today}
-    />
-  );
+  return <SunbedPicker key={code} points={active} code={code} initialDate={date} today={today} />;
 }

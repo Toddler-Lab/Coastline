@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CloudOff, LoaderCircle, type LucideIcon } from 'lucide-react';
+import { CloudOff, LoaderCircle, type LucideIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { buttonClass } from './button';
 
@@ -73,10 +73,13 @@ export function ErrorState({
   onRetry,
   reference,
   className,
+  retryLabel = 'Try again',
 }: {
   title?: string;
   message: string;
   retryHref?: string;
+  /** Localised label for the retry action. */
+  retryLabel?: string;
   onRetry?: () => void;
   reference?: string;
   className?: string;
@@ -102,11 +105,11 @@ export function ErrorState({
               onClick={onRetry}
               className={buttonClass('secondary', 'md', 'mt-4')}
             >
-              Try again
+              {retryLabel}
             </button>
           ) : retryHref ? (
             <a href={retryHref} className={buttonClass('secondary', 'md', 'mt-4')}>
-              Try again
+              {retryLabel}
             </a>
           ) : null}
         </div>

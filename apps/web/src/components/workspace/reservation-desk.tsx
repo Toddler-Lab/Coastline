@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LogIn, Users } from 'lucide-react';
+import { LogIn, Users } from '@/components/ui/icons';
 import type { AdminReservationDto } from '@coastline/api-contracts';
 import { clientApi } from '@/lib/api';
 import {
@@ -36,7 +36,7 @@ export function ReservationDesk({
     setErrors((current) => ({ ...current, [ref]: '' }));
     try {
       const updated = await clientApi<AdminReservationDto>(
-        `/admin/dining/reservations/${encodeURIComponent(ref)}/${action}`,
+        `/provider/reservations/${encodeURIComponent(ref)}/${action}`,
         {
           method: 'POST',
           body: JSON.stringify(action === 'cancel' ? { reason } : {}),

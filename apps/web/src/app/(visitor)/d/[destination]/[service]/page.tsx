@@ -1,16 +1,37 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { Umbrella } from '@/components/ui/icons';
+import { MAX_ADVANCE_DAYS, type BeachPointSummary } from '@coastline/api-contracts';
+import { serverApi } from '@/lib/server-api';
 import { getViewer } from '@/lib/session';
 import { apiErrorMessage, loadDestination, loadInventory } from '@/lib/places-server';
+import { addDays, dhakaDateKey, isDateKey } from '@/lib/format';
 import { SERVICES, isServiceKey } from '@/lib/services';
-import { ErrorState } from '@/components/ui/feedback-states';
+import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 import { ServiceListView, type ListParams } from '@/components/patterns/service-list';
+import { DestinationServiceShell } from '@/components/patterns/destination-service-shell';
+import { getLanguage } from '@/lib/i18n-server';
+import { DestinationDroneView } from '@/components/landing/destination-scenic-view';
+import { PhotographerMarketplace } from '@/components/photographers/marketplace';
+import { ActivitiesMarketplace } from '@/components/activities/marketplace';
+import { RidesDirectory } from '@/components/rides/rides-directory';
+import { SunbedPicker } from '@/components/flows/sunbed-picker';
 
 type Params = { destination: string; service: string };
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { service } = await params;
-  return { title: isServiceKey(service) ? SERVICES[service].label : 'Not found' };
+  return {
+    title: isServiceKey(service)
+      ? SERVICES[service].label
+      : service === 'spots'
+        ? 'Spots'
+        : service === 'know'
+          ? 'Know before you go'
+          : service === 'help'
+            ? 'Help'
+            : 'Not found',
+  };
 }
 
 export default async function DestinationServicePage({
@@ -21,7 +42,8 @@ export default async function DestinationServicePage({
   searchParams: Promise<ListParams>;
 }) {
   const { destination: slug, service } = await params;
-  if (!isServiceKey(service)) notFound();
+  const section = service === 'spots' || service === 'know' || service === 'help' ? service : null;
+  if (!section && !isServiceKey(service)) notFound();
   const viewer = await getViewer();
   let destination;
   try {
@@ -34,9 +56,133 @@ export default async function DestinationServicePage({
     );
   }
   if (!destination) notFound();
+  if (service === 'activities')
+    return (
+      <DestinationServiceShell
+        destination={destination}
+        service="activities"
+        subtitle={`Boats, guided tours, coastal rentals and passes in ${destination.name}.`}
+      >
+        <ActivitiesMarketplace
+          key={destination.slug}
+          destination={{ slug: destination.slug, name: destination.name }}
+          embeddedInShell
+        />
+      </DestinationServiceShell>
+    );
+  if (service === 'photographers')
+    return (
+      <DestinationServiceShell
+        destination={destination}
+        service="photographers"
+        subtitle={`Book verified local photographers in ${destination.name}, or post a shoot brief for sealed bids.`}
+      >
+        <PhotographerMarketplace
+          key={destination.slug}
+          destination={{ slug: destination.slug, name: destination.name }}
+          embeddedInShell
+        />
+      </DestinationServiceShell>
+    );
+  if (service === 'rides')
+    return (
+      <DestinationServiceShell
+        destination={destination}
+        service="rides"
+        subtitle={`Hire bikes, TomToms, cars, Hiace & jeeps in ${destination.name} with clear fares or custom bids.`}
+      >
+        <RidesDirectory
+          key={destination.slug}
+          destination={{ slug: destination.slug, name: destination.name, accent: destination.accent }}
+          embeddedInShell
+        />
+      </DestinationServiceShell>
+    );
+  if (service === 'sunbeds') {
+    const query = await searchParams;
+    const today = dhakaDateKey();
+    const requestedDate = Array.isArray(query.date) ? query.date[0] : query.date;
+    const last = addDays(today, MAX_ADVANCE_DAYS);
+    const date =
+      isDateKey(requestedDate) && requestedDate >= today && requestedDate <= last
+        ? requestedDate
+        : today;
+    const requestedPoint = Array.isArray(query.point) ? query.point[0] : query.point;
+
+    let points: BeachPointSummary[];
+    try {
+      points = await serverApi<BeachPointSummary[]>(`/beach-points?date=${date}`, viewer.userId);
+    } catch (error) {
+      return (
+        <div className="page py-10">
+          <ErrorState
+            title="Sunbeds could not be loaded"
+            message={apiErrorMessage(error)}
+            retryHref={`/d/${destination.slug}/sunbeds`}
+          />
+        </div>
+      );
+    }
+
+    const active = points
+      .filter(
+        (point) =>
+          point.isActive && point.totalBeds > 0 && point.destinationSlug === destination.slug,
+      )
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+
+    if (active.length === 0) {
+      return (
+        <div className="page py-12" data-accent={destination.accent}>
+          <EmptyState
+            icon={Umbrella}
+            title={`No sunbeds in ${destination.name} yet`}
+            body="Beach sunbeds are currently available across Cox's Bazar shoreline points."
+            action={{ label: `Back to ${destination.name}`, href: `/d/${destination.slug}` }}
+          />
+        </div>
+      );
+    }
+
+    const matched = requestedPoint
+      ? active.find((point) => point.code.toLowerCase() === requestedPoint.toLowerCase())
+      : undefined;
+    const selectedCode = matched?.code ?? active[0].code;
+
+    return (
+      <DestinationServiceShell
+        destination={destination}
+        service="sunbeds"
+        countLabel={`${active.length} beach ${active.length === 1 ? 'point' : 'points'}`}
+        subtitle={`Pick exact shoreline sunbeds by the hour across ${destination.name}.`}
+      >
+        <SunbedPicker
+          key={`${destination.slug}-${selectedCode}`}
+          points={active}
+          code={selectedCode}
+          initialDate={date}
+          today={today}
+          destination={{ slug: destination.slug, name: destination.name, accent: destination.accent }}
+          routeMode="destination"
+          embeddedInShell
+        />
+      </DestinationServiceShell>
+    );
+  }
   const inventory = await loadInventory(viewer.userId, destination.slug);
+  if (section)
+    return (
+      <DestinationDroneView
+        destination={destination}
+        inventory={inventory}
+        slug={destination.slug}
+        section={section}
+      />
+    );
+  if (!isServiceKey(service)) notFound();
   return (
     <ServiceListView
+      lang={await getLanguage()}
       destination={destination}
       spot={null}
       service={service}
