@@ -240,9 +240,11 @@ type Booking = {
 export function ActivitiesMarketplace({
   destination,
   spotSlug,
+  embeddedInShell = false,
 }: {
   destination?: { slug: string; name: string };
   spotSlug?: string;
+  embeddedInShell?: boolean;
 } = {}) {
   const visual = DRONE_DESTINATIONS.find((item) => item.id === destination?.slug);
   const catalog = destination
@@ -392,66 +394,84 @@ export function ActivitiesMarketplace({
   }
 
   return (
-    <div className="page space-y-8 pb-16 text-fg">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-body-sm text-muted">
-        <span className="flex items-center gap-2">
-          <Compass aria-hidden className="size-4 text-primary" /> Coastline experiences /{' '}
-          {destination ? `${destination.name} / Activities` : 'Activities'}
-        </span>
-        <Badge tone="info">Interactive UI preview</Badge>
-      </div>
-      <section
-        className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12"
-        aria-labelledby="activities-title"
-      >
-        <div className="py-3 lg:py-8">
-          <p className="text-label text-primary">The day is yours to make</p>
-          <h1
-            id="activities-title"
-            className="mt-4 max-w-xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl"
+    <div className={embeddedInShell ? 'space-y-6 text-fg' : 'page space-y-8 pb-16 text-fg'}>
+      {!embeddedInShell ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-body-sm text-muted">
+            <span className="flex items-center gap-2">
+              <Compass aria-hidden className="size-4 text-primary" /> Coastline experiences /{' '}
+              {destination ? `${destination.name} / Activities` : 'Activities'}
+            </span>
+            <Badge tone="success">Live booking</Badge>
+          </div>
+          <section
+            className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12"
+            aria-labelledby="activities-title"
           >
-            A little more <span className="text-primary">adventure.</span>
-          </h1>
-          <p className="mt-5 max-w-lg text-body leading-relaxed text-muted">
-            From a quick jet ski ride to a quiet boat trip, discover ways to see a place
-            differently. Browse packages or share a plan and compare offers.
+            <div className="py-3 lg:py-8">
+              <p className="text-label text-primary">The day is yours to make</p>
+              <h1
+                id="activities-title"
+                className="mt-4 max-w-xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl"
+              >
+                A little more <span className="text-primary">adventure.</span>
+              </h1>
+              <p className="mt-5 max-w-lg text-body leading-relaxed text-muted">
+                From a quick jet ski ride to a quiet boat trip, discover ways to see a place
+                differently. Browse packages or share a plan and compare offers.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Button
+                  size="lg"
+                  onClick={() => document.getElementById('activities-market')?.scrollIntoView()}
+                >
+                  Explore activities <ArrowRight aria-hidden className="size-4" />
+                </Button>
+                <Button size="lg" variant="secondary" onClick={() => setRequestOpen(true)}>
+                  Plan a custom ride
+                </Button>
+              </div>
+              <p className="mt-6 flex items-center gap-2 text-body-sm text-muted">
+                <CloudSun aria-hidden className="size-5 text-primary" /> Sea, weather and operator
+                availability must be checked before any real ride.
+              </p>
+            </div>
+            <div className="overflow-hidden rounded-lg border border-line">
+              <div className="relative h-72 sm:h-96 lg:h-[420px]">
+                <Image
+                  fill
+                  sizes="(min-width: 1024px) 50vw, 100vw"
+                  src={photo(visual?.hero ?? 'coxs_inani')}
+                  alt={
+                    destination
+                      ? `${destination.name} activity inspiration`
+                      : 'Coastline at Inani Beach, an illustrative activity destination'
+                  }
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="bg-surface p-6 text-fg">
+                <span className="text-body-sm">
+                  {destination?.name ?? 'Inani Beach · Cox’s Bazar'}
+                </span>
+                <p className="mt-1 text-title-lg">Go where the water takes you.</p>
+              </div>
+            </div>
+          </section>
+        </>
+      ) : (
+        <div className="glass-tile flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--glass-edge)] px-4 py-3">
+          <p className="flex items-center gap-2 text-body-sm text-muted">
+            <CloudSun aria-hidden className="size-4 shrink-0 text-primary" />
+            <span>
+              Browse fixed-slot activities below or post a custom ride/experience plan for offers.
+            </span>
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button
-              size="lg"
-              onClick={() => document.getElementById('activities-market')?.scrollIntoView()}
-            >
-              Explore activities <ArrowRight aria-hidden className="size-4" />
-            </Button>
-            <Button size="lg" variant="secondary" onClick={() => setRequestOpen(true)}>
-              Plan a custom ride
-            </Button>
-          </div>
-          <p className="mt-6 flex items-center gap-2 text-body-sm text-muted">
-            <CloudSun aria-hidden className="size-5 text-primary" /> Sea, weather and operator
-            availability must be checked before any real ride.
-          </p>
+          <Button size="sm" variant="secondary" onClick={() => setRequestOpen(true)}>
+            Plan a custom ride
+          </Button>
         </div>
-        <div className="overflow-hidden rounded-lg border border-line">
-          <div className="relative h-72 sm:h-96 lg:h-[420px]">
-            <Image
-              fill
-              sizes="(min-width: 1024px) 50vw, 100vw"
-              src={photo(visual?.hero ?? 'coxs_inani')}
-              alt={
-                destination
-                  ? `${destination.name} activity inspiration`
-                  : 'Coastline at Inani Beach, an illustrative activity destination'
-              }
-              className="h-full w-full object-cover"
-            />
-          </div>
-          <div className="bg-surface p-6 text-fg">
-            <span className="text-body-sm">{destination?.name ?? 'Inani Beach · Cox’s Bazar'}</span>
-            <p className="mt-1 text-title-lg">Go where the water takes you.</p>
-          </div>
-        </div>
-      </section>
+      )}
       <div className="grid gap-4 md:grid-cols-3">
         {[
           {

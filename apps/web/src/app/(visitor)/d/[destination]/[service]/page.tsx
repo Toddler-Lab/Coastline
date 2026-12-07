@@ -9,6 +9,7 @@ import { addDays, dhakaDateKey, isDateKey } from '@/lib/format';
 import { SERVICES, isServiceKey } from '@/lib/services';
 import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 import { ServiceListView, type ListParams } from '@/components/patterns/service-list';
+import { DestinationServiceShell } from '@/components/patterns/destination-service-shell';
 import { getLanguage } from '@/lib/i18n-server';
 import { DestinationDroneView } from '@/components/landing/destination-scenic-view';
 import { PhotographerMarketplace } from '@/components/photographers/marketplace';
@@ -57,24 +58,45 @@ export default async function DestinationServicePage({
   if (!destination) notFound();
   if (service === 'activities')
     return (
-      <ActivitiesMarketplace
-        key={destination.slug}
-        destination={{ slug: destination.slug, name: destination.name }}
-      />
+      <DestinationServiceShell
+        destination={destination}
+        service="activities"
+        subtitle={`Boats, guided tours, coastal rentals and passes in ${destination.name}.`}
+      >
+        <ActivitiesMarketplace
+          key={destination.slug}
+          destination={{ slug: destination.slug, name: destination.name }}
+          embeddedInShell
+        />
+      </DestinationServiceShell>
     );
   if (service === 'photographers')
     return (
-      <PhotographerMarketplace
-        key={destination.slug}
-        destination={{ slug: destination.slug, name: destination.name }}
-      />
+      <DestinationServiceShell
+        destination={destination}
+        service="photographers"
+        subtitle={`Book verified local photographers in ${destination.name}, or post a shoot brief for sealed bids.`}
+      >
+        <PhotographerMarketplace
+          key={destination.slug}
+          destination={{ slug: destination.slug, name: destination.name }}
+          embeddedInShell
+        />
+      </DestinationServiceShell>
     );
   if (service === 'rides')
     return (
-      <RidesDirectory
-        key={destination.slug}
-        destination={{ slug: destination.slug, name: destination.name, accent: destination.accent }}
-      />
+      <DestinationServiceShell
+        destination={destination}
+        service="rides"
+        subtitle={`Hire bikes, TomToms, cars, Hiace & jeeps in ${destination.name} with clear fares or custom bids.`}
+      >
+        <RidesDirectory
+          key={destination.slug}
+          destination={{ slug: destination.slug, name: destination.name, accent: destination.accent }}
+          embeddedInShell
+        />
+      </DestinationServiceShell>
     );
   if (service === 'sunbeds') {
     const query = await searchParams;
@@ -128,15 +150,23 @@ export default async function DestinationServicePage({
     const selectedCode = matched?.code ?? active[0].code;
 
     return (
-      <SunbedPicker
-        key={`${destination.slug}-${selectedCode}`}
-        points={active}
-        code={selectedCode}
-        initialDate={date}
-        today={today}
-        destination={{ slug: destination.slug, name: destination.name, accent: destination.accent }}
-        routeMode="destination"
-      />
+      <DestinationServiceShell
+        destination={destination}
+        service="sunbeds"
+        countLabel={`${active.length} beach ${active.length === 1 ? 'point' : 'points'}`}
+        subtitle={`Pick exact shoreline sunbeds by the hour across ${destination.name}.`}
+      >
+        <SunbedPicker
+          key={`${destination.slug}-${selectedCode}`}
+          points={active}
+          code={selectedCode}
+          initialDate={date}
+          today={today}
+          destination={{ slug: destination.slug, name: destination.name, accent: destination.accent }}
+          routeMode="destination"
+          embeddedInShell
+        />
+      </DestinationServiceShell>
     );
   }
   const inventory = await loadInventory(viewer.userId, destination.slug);

@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { motion, useScroll, useTransform } from 'motion/react';
 import {
   ArrowRight,
   CalendarDays,
@@ -16,6 +17,7 @@ import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import type { SearchEntry } from '@/lib/search';
 import { DRONE_DESTINATIONS } from '@/lib/scenic-places-data';
 import { useSession } from '@/components/patterns/session';
+import { TIDAL_EASE, TIDAL_SPRING } from '@/components/motion/primitives';
 import { AmbientAudioControl } from './ambient-audio-control';
 
 const DEFAULT_SEEDED = new Set(['coxs-bazar', 'sylhet', 'rangamati', 'bandarban', 'sundarbans']);
@@ -29,6 +31,22 @@ const LAUNCHER_SERVICES = [
   { key: 'rides', en: 'Rides & Hire', bn: 'রাইড ও গাড়ি' },
   { key: 'photographers', en: 'Photographers', bn: 'ফটোগ্রাফার' },
 ] as const;
+
+const heroContainer = {
+  hidden: {},
+  visible: {
+    transition: { staggerChildren: 0.08, delayChildren: 0.05 },
+  },
+};
+
+const heroItem = {
+  hidden: { opacity: 0, y: 18 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.52, ease: TIDAL_EASE },
+  },
+};
 
 export function DroneStage({
   lang = 'en',
@@ -45,6 +63,14 @@ export function DroneStage({
 }) {
   const router = useRouter();
   const { user } = useSession();
+  const stageRef = useRef<HTMLElement>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: stageRef,
+    offset: ['start start', 'end start'],
+  });
+  const heroY = useTransform(scrollYProgress, [0, 1], [0, -56]);
+  const heroOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.25]);
 
   const seededSlugs =
     destinations.length > 0 ? new Set(destinations.map((d) => d.slug)) : DEFAULT_SEEDED;
@@ -75,28 +101,37 @@ export function DroneStage({
 
   return (
     <section
+      ref={stageRef}
       id="hero"
       className="dl-stage dl-stage-transparent"
       aria-label="Scenic views of Bangladesh"
     >
-      {/* Hero headline + Destination/Service launcher */}
-      <div className="dl-hero-copy">
-        <div className="dl-kicker">
+      {/* Hero headline + Destination/Service launcher with scroll parallax */}
+      <motion.div
+        className="dl-hero-copy"
+        style={liteMode ? undefined : { y: heroY, opacity: heroOpacity }}
+        variants={liteMode ? undefined : heroContainer}
+        initial={liteMode ? false : 'hidden'}
+        animate={liteMode ? undefined : 'visible'}
+      >
+        <motion.div variants={liteMode ? undefined : heroItem} className="dl-kicker">
           {lang === 'bn' ? 'কোস্টলাইন · বাংলাদেশ' : 'Coastline · Bangladesh'}
-        </div>
-        <h1 className="dl-hero-title">
+        </motion.div>
+
+        <motion.h1 variants={liteMode ? undefined : heroItem} className="dl-hero-title">
           <span>{lang === 'bn' ? 'বাংলাদেশ,' : 'Bangladesh,'}</span>
           <br />
           <span className="serif">{lang === 'bn' ? 'নতুন চোখে।' : 'from above.'}</span>
-        </h1>
+        </motion.h1>
 
-        <p className="dl-hero-sub">
+        <motion.p variants={liteMode ? undefined : heroItem} className="dl-hero-sub">
           {lang === 'bn'
             ? 'গন্তব্য বেছে নিন এবং থাকা, খাবার, সানবেড, নৌকা, রাইড ও ফটোগ্রাফার বুক করুন এক জায়গায়।'
             : 'Pick a destination and book stays, dining, beach sunbeds, boats, rides & local photographers in one place.'}
-        </p>
+        </motion.p>
 
-        <form
+        <motion.form
+          variants={liteMode ? undefined : heroItem}
           className="dl-search"
           id="search"
           role="search"
@@ -127,24 +162,36 @@ export function DroneStage({
             <span>{lang === 'bn' ? 'ঘুরে দেখুন' : 'Explore'}</span>
             <ArrowRight aria-hidden className="size-4" />
           </button>
-        </form>
+        </motion.form>
 
         {/* 1-click destination chips (seeded only) */}
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <motion.div
+          variants={liteMode ? undefined : heroItem}
+          className="mt-4 flex flex-wrap items-center gap-2"
+        >
           {destOptions.map((d) => (
-            <Link
+            <motion.div
               key={d.id}
-              href={`/d/${d.id}`}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/20 bg-black/25 px-3.5 py-1.5 text-caption font-semibold text-white/90 backdrop-blur-md transition-colors hover:border-white/40 hover:bg-black/45 hover:text-white"
+              whileHover={liteMode ? undefined : { y: -2, scale: 1.03 }}
+              whileTap={liteMode ? undefined : { scale: 0.96 }}
+              transition={TIDAL_SPRING}
             >
-              <MapPin aria-hidden className="size-3.5 text-primary" />
-              <span>{lang === 'bn' && d.bn ? d.bn : d.name}</span>
-            </Link>
+              <Link
+                href={`/d/${d.id}`}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/20 bg-black/25 px-3.5 py-1.5 text-caption font-semibold text-white/90 backdrop-blur-md transition-colors hover:border-white/45 hover:bg-black/45 hover:text-white"
+              >
+                <MapPin aria-hidden className="size-3.5 text-primary" />
+                <span>{lang === 'bn' && d.bn ? d.bn : d.name}</span>
+              </Link>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
 
         {/* Subtle secondary action bar: Sign in / Trips + Tour Planner */}
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-body-sm text-white/85">
+        <motion.div
+          variants={liteMode ? undefined : heroItem}
+          className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-body-sm text-white/85"
+        >
           {user ? (
             <Link
               href="/trips"
@@ -176,8 +223,8 @@ export function DroneStage({
             <Compass aria-hidden className="size-4 text-primary" />
             <span>{lang === 'bn' ? 'ইন্টারেক্টিভ ট্যুর প্ল্যানার' : 'Interactive Tour Planner'}</span>
           </Link>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
       {/* Ambient Sound + High-Res / Lite Mode Switcher */}
       <div className="dl-hero-controls">
@@ -213,7 +260,10 @@ export function DroneStage({
       </div>
 
       {/* Scroll cue */}
-      <a href="#destinations" className="dl-scroll-cue">
+      <a
+        href="#destinations"
+        className={`dl-scroll-cue ${liteMode ? '' : 'animate-float-y'}`}
+      >
         {lang === 'bn' ? 'নিচে দেখুন' : 'Scroll'}
       </a>
     </section>

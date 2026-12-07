@@ -12,6 +12,7 @@ import { LogoMark } from '@/components/patterns/logo';
 import { VISITOR_NAV, hidesBottomBar } from '@/components/patterns/visitor-nav';
 import { useHubNavigation } from '@/components/patterns/hub-navigation';
 import { useUnreadCount } from '@/lib/messaging';
+import { ScrollProgressBar } from '@/components/motion/primitives';
 
 interface LandingNavProps {
   lang?: 'en' | 'bn';
@@ -145,6 +146,7 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
 
         <AccountMenuButton current="visitor" />
       </div>
+      {isSolid ? <ScrollProgressBar /> : null}
     </header>
   );
 }

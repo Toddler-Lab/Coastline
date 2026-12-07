@@ -49,11 +49,15 @@ describe('SERVICES catalogue', () => {
       'boats',
       'tours',
       'tickets',
+      'photographers',
     ]);
   });
 
-  it('separates preview services from live services', () => {
-    expect(getPreviewServices().map((s) => s.key)).toEqual(['photographers']);
+  it('marks all active marketplace services as live', () => {
+    expect(getPreviewServices()).toEqual([]);
+    expect(getLiveServices().map((s) => s.key)).toContain('photographers');
+    expect(getLiveServices().map((s) => s.key)).toContain('rides');
+    expect(getLiveServices().map((s) => s.key)).toContain('activities');
   });
 
   it('builds destination-scoped, spot-scoped, and global service links', () => {

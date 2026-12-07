@@ -33,6 +33,7 @@ import {
 import { HotelCard, VenueCard } from './listing-cards';
 import type { Language } from '@/lib/i18n';
 import { AerialImage, PageHeader } from './spot-hub-sections';
+import { DestinationServiceShell } from './destination-service-shell';
 
 export type ListParams = Record<string, string | string[] | undefined>;
 
@@ -425,37 +426,8 @@ export function ServiceListView({
       service === 'tickets') &&
     count > 1;
 
-  return (
-    <div className="page pb-24" data-accent={destination.accent}>
-      {/* 2026 Navigation Header */}
-      <div className="flex items-center gap-2 py-2 text-xs text-muted">
-        <Link href="/" className="hover:text-fg">
-          Bangladesh
-        </Link>
-        <span>/</span>
-        <Link href={`/d/${destination.slug}`} className="hover:text-fg">
-          {destination.name}
-        </Link>
-        {spot ? (
-          <>
-            <span>/</span>
-            <Link href={`/d/${destination.slug}/s/${spot.slug}`} className="hover:text-fg">
-              {spot.name}
-            </Link>
-          </>
-        ) : null}
-        <span>/</span>
-        <span className="font-semibold text-fg">{meta.label}</span>
-      </div>
-
-      <PageHeader
-        title={`${meta.label} ${spot ? 'at' : 'in'} ${placeName}`}
-        subtitle={count > 0 ? `${count} ${count === 1 ? 'place' : 'places'} available` : undefined}
-        backHref={backHref}
-        backLabel={`Back to ${placeName}`}
-        className="lg:pt-4"
-      />
-
+  const content = (
+    <>
       {filters.length > 0 ? (
         <div className="mt-2">
           <ChipRow label="Filters" className="min-w-0">
@@ -596,6 +568,48 @@ export function ServiceListView({
           />
         )}
       </div>
+    </>
+  );
+
+  if (!spot) {
+    return (
+      <DestinationServiceShell
+        destination={destination}
+        service={service}
+        countLabel={count > 0 ? `${count} ${count === 1 ? 'place' : 'places'}` : undefined}
+      >
+        {content}
+      </DestinationServiceShell>
+    );
+  }
+
+  return (
+    <div className="page pb-24" data-accent={destination.accent}>
+      {/* Spot-level Navigation Header */}
+      <div className="flex items-center gap-2 py-2 text-xs text-muted">
+        <Link href="/" className="hover:text-fg">
+          Bangladesh
+        </Link>
+        <span>/</span>
+        <Link href={`/d/${destination.slug}`} className="hover:text-fg">
+          {destination.name}
+        </Link>
+        <span>/</span>
+        <Link href={`/d/${destination.slug}/s/${spot.slug}`} className="hover:text-fg">
+          {spot.name}
+        </Link>
+        <span>/</span>
+        <span className="font-semibold text-fg">{meta.label}</span>
+      </div>
+
+      <PageHeader
+        title={`${meta.label} at ${placeName}`}
+        subtitle={count > 0 ? `${count} ${count === 1 ? 'place' : 'places'} available` : undefined}
+        backHref={backHref}
+        backLabel={`Back to ${placeName}`}
+        className="lg:pt-4"
+      />
+      {content}
     </div>
   );
 }

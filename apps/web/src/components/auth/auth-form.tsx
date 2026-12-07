@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { motion } from 'motion/react';
 import type { SessionUser } from '@coastline/api-contracts';
 import {
   PASSWORD_MIN_LENGTH,
@@ -22,6 +23,7 @@ import { Avatar } from '@/components/ui/display';
 import { Field, Input } from '@/components/ui/field';
 import { Check, LockKeyhole, LogIn, UserPlus, X } from '@/components/ui/icons';
 import { useLanguage } from '@/components/patterns/language';
+import { TIDAL_SPRING } from '@/components/motion/primitives';
 import {
   defaultLandingForRole,
   useSession,
@@ -44,6 +46,7 @@ export function AuthForm({
   onSuccess,
 }: AuthFormProps) {
   const router = useRouter();
+  const tabGroupId = useId();
   const { lang } = useLanguage();
   const { accounts } = useSession();
   const switchAccount = useSwitchAccount();
@@ -226,11 +229,18 @@ export function AuthForm({
             setError(null);
           }}
           className={cn(
-            'min-h-10 rounded-full px-3 text-label transition-colors',
-            mode === 'sign-in' ? 'bg-surface text-fg shadow-sm' : 'text-muted hover:text-fg',
+            'relative min-h-10 rounded-full px-3 text-label transition-colors',
+            mode === 'sign-in' ? 'text-fg' : 'text-muted hover:text-fg',
           )}
         >
-          {bn ? 'সাইন ইন' : 'Sign in'}
+          {mode === 'sign-in' ? (
+            <motion.span
+              layoutId={`auth-tab-${tabGroupId}`}
+              transition={TIDAL_SPRING}
+              className="absolute inset-0 rounded-full bg-surface shadow-sm"
+            />
+          ) : null}
+          <span className="relative z-10">{bn ? 'সাইন ইন' : 'Sign in'}</span>
         </button>
         <button
           type="button"
@@ -241,11 +251,18 @@ export function AuthForm({
             setError(null);
           }}
           className={cn(
-            'min-h-10 rounded-full px-3 text-label transition-colors',
-            mode === 'sign-up' ? 'bg-surface text-fg shadow-sm' : 'text-muted hover:text-fg',
+            'relative min-h-10 rounded-full px-3 text-label transition-colors',
+            mode === 'sign-up' ? 'text-fg' : 'text-muted hover:text-fg',
           )}
         >
-          {bn ? 'নতুন অ্যাকাউন্ট' : 'Create account'}
+          {mode === 'sign-up' ? (
+            <motion.span
+              layoutId={`auth-tab-${tabGroupId}`}
+              transition={TIDAL_SPRING}
+              className="absolute inset-0 rounded-full bg-surface shadow-sm"
+            />
+          ) : null}
+          <span className="relative z-10">{bn ? 'নতুন অ্যাকাউন্ট' : 'Create account'}</span>
         </button>
       </div>
 

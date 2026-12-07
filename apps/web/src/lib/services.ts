@@ -153,7 +153,7 @@ export const SERVICES: Record<ServiceKey, ServiceMeta> = {
     icon: Camera,
     blurb: 'Packages and bids',
     blurbBn: 'প্যাকেজ ও বিডিং',
-    status: 'preview',
+    status: 'live',
     globalHref: '/photographers',
   },
   shopping: {

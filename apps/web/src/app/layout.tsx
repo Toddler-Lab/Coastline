@@ -5,6 +5,7 @@ import './globals.css';
 import { SessionProvider } from '@/components/patterns/session';
 import { LanguageProvider, LanguageRefresh } from '@/components/patterns/language';
 import { ToastProvider } from '@/components/ui/toast';
+import { MotionProvider } from '@/components/motion/motion-provider';
 import { LANG_COOKIE, parseLanguage, translate } from '@/lib/i18n';
 import { getDemoUsers, getViewer } from '@/lib/session';
 
@@ -74,7 +75,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <LanguageProvider initial={lang}>
           <LanguageRefresh />
           <SessionProvider value={{ user: viewer.user, userId: viewer.userId, accounts }}>
-            <ToastProvider>{children}</ToastProvider>
+            <MotionProvider>
+              <ToastProvider>{children}</ToastProvider>
+            </MotionProvider>
           </SessionProvider>
         </LanguageProvider>
       </body>

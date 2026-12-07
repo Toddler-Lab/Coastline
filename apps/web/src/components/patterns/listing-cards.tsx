@@ -17,6 +17,7 @@ import { venueFallbackImage } from '@/lib/imagery';
 import { Badge } from '@/components/ui/badge';
 import { PriceUnit } from '@/components/ui/display';
 import { AerialImage, Photo } from './spot-hub-sections';
+import { SpotlightLinkCard } from '@/components/motion/primitives';
 
 function CardShell({
   href,
@@ -28,15 +29,9 @@ function CardShell({
   className?: string;
 }) {
   return (
-    <Link
-      href={href}
-      className={cn(
-        'glass-card group flex h-full flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl',
-        className,
-      )}
-    >
+    <SpotlightLinkCard href={href} className={className}>
       {children}
-    </Link>
+    </SpotlightLinkCard>
   );
 }
 

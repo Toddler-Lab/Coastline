@@ -1,6 +1,7 @@
 'use client';
 
 import useSWR from 'swr';
+import { motion } from 'motion/react';
 import { Heart } from '@/components/ui/icons';
 import type { SavedItemDto, SavedItemType } from '@coastline/api-contracts';
 import { clientApi } from '@/lib/api';
@@ -99,7 +100,15 @@ export function SaveButton({
         className,
       )}
     >
-      <Heart aria-hidden className={cn('size-6', saved && 'fill-current')} />
+      <motion.span
+        key={saved ? 'saved' : 'unsaved'}
+        initial={false}
+        animate={saved ? { scale: [1, 1.35, 0.92, 1] } : { scale: 1 }}
+        transition={{ duration: 0.34 }}
+        className="inline-flex"
+      >
+        <Heart aria-hidden className={cn('size-6', saved && 'fill-current')} />
+      </motion.span>
     </button>
   );
 }
