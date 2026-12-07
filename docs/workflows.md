@@ -278,7 +278,7 @@ As built (WP-22/23):
 
 1. **File.** Tourists only: destination, optional spot, category, description, optional own
    booking reference (any engine) and up to four private photos. `acknowledge_due_at` is set from
-   the `complaint_ack_hours` setting (desk hours are not modelled yet). Five per tourist per hour.
+   the `complaint_ack_hours` setting, counting only daily Asia/Dhaka desk operating hours (`desk_open_hour`/`desk_close_hour`, default 09:00–17:00 every day). Overnight shifts are supported; use 0–24 for a continuously open desk. Filing outside hours starts the clock at the next opening; unfinished service time carries to the next shift. Existing deadlines stay snapshotted; reopening uses current settings. Five per tourist per hour.
 2. **Acknowledge.** Desk staff of the destination (or admin): `OPEN -> ACKNOWLEDGED`.
 3. **Note.** Internal or visible to the tourist. The first note after acknowledgement moves the
    complaint to `IN_PROGRESS`. Notes are allowed until `CLOSED`.
