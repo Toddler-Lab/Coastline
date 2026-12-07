@@ -267,3 +267,14 @@ development.
   Browser ticket summaries are account-scoped, refreshed on Trips/detail/checkout completion and
   removed on cancellation or account switch. A public service-worker shell opens saved QR tickets
   on full offline reload; it caches no authenticated HTML or API responses.
+
+### Engine-wide staff scope (2026-12-07, WP-04)
+
+Provider operational reads/writes require both membership and the owning provider's explicit
+approved service type. Linked assets cannot grant a missing or revoked capability. Photography
+profile/quote pricing and ride quote/fare decisions require OWNER membership. Unknown and foreign
+job/bid records return 404. Whole-order operations require every line to fall within the caller's
+provider/destination scope; mixed-scope orders are handled by admins. Desk `PJOB-*` lookups omit
+previews, original delivery URLs and messages. Desk/provider `RIDE-*` lookups return
+`{ kind: "ride_job", booking: UnifiedPortalBookingDto }`; check-in starts a confirmed ride once
+inside a transaction with an audit event.

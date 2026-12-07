@@ -4,6 +4,7 @@ import type {
   CancellationPolicyDto,
   DeskLookupDto,
   PaymentMethod,
+  ListingType,
   PortalBookingEngine,
   ProviderDashboardDto,
   UnifiedPortalBookingDto,
@@ -259,6 +260,22 @@ export class PortalBookingsService {
     if (mode === 'provider' && providerScope && providerScope.length === 0) return [];
     if (mode === 'desk' && deskScope && deskScope.length === 0) return [];
 
+    const serviceProviders =
+      mode === 'provider' && providerScope !== null
+        ? await this.prisma.provider.findMany({
+            where: { id: { in: providerScope } },
+            select: {
+              id: true,
+              serviceTypes: { where: { status: 'APPROVED' }, select: { listingType: true } },
+            },
+          })
+        : null;
+    const providersFor = (type: ListingType) =>
+      serviceProviders === null
+        ? providerScope
+        : serviceProviders
+            .filter((p) => p.serviceTypes.some((st) => st.listingType === type))
+            .map((p) => p.id);
     let allowedEngines: Set<PortalBookingEngine> | null = null;
     if (mode === 'provider' && actor.role !== 'ADMIN') {
       const types = (await this.scope.approvedServiceTypes(actor)) ?? [];
@@ -347,8 +364,23 @@ export class PortalBookingsService {
         const spotName = hb ? (hb.hotel.spot?.name ?? null) : oi!.sunbed.beachPoint.spot.name;
         const provider = hb ? hb.hotel.provider : oi!.sunbed.beachPoint.provider;
 
-        if (deskScope !== null && !deskScope.includes(destination.id)) continue;
-        if (providerScope !== null && (!provider || !providerScope.includes(provider.id))) continue;
+        const destinations = [
+          ...order.items.map((i) => i.sunbed.beachPoint.spot.destination.id),
+          ...order.hotelBookings.map((b) => b.hotel.destination.id),
+        ];
+        if (deskScope !== null && !destinations.every((id) => deskScope.includes(id))) continue;
+        if (
+          providerScope !== null &&
+          (!order.items.every(
+            (i) =>
+              i.sunbed.beachPoint.provider &&
+              providersFor('SUNBED')!.includes(i.sunbed.beachPoint.provider.id),
+          ) ||
+            !order.hotelBookings.every(
+              (b) => b.hotel.provider && providersFor('STAY')!.includes(b.hotel.provider.id),
+            ))
+        )
+          continue;
 
         const rowDateKey = hb ? hb.checkInDate : toDhakaDateKey(oi!.startAt);
         if (dateKey && rowDateKey !== dateKey) continue;
@@ -399,7 +431,9 @@ export class PortalBookingsService {
           status: { in: [...PLACED_RESERVATION_STATUSES] },
           ...(dayRange ? { startAt: { gte: dayRange.start, lt: dayRange.end } } : {}),
           ...(deskScope !== null ? { venue: { destinationId: { in: deskScope } } } : {}),
-          ...(providerScope !== null ? { venue: { providerId: { in: providerScope } } } : {}),
+          ...(providerScope !== null
+            ? { venue: { providerId: { in: providersFor('DINING')! } } }
+            : {}),
         },
         orderBy: { startAt: 'desc' },
         take: 150,
@@ -453,7 +487,9 @@ export class PortalBookingsService {
         where: {
           status: { in: [...PLACED_FOOD_ORDER_STATUSES] },
           ...(dayRange ? { placedAt: { gte: dayRange.start, lt: dayRange.end } } : {}),
-          ...(providerScope !== null ? { venue: { providerId: { in: providerScope } } } : {}),
+          ...(providerScope !== null
+            ? { venue: { providerId: { in: providersFor('DINING')! } } }
+            : {}),
         },
         orderBy: { placedAt: 'desc' },
         take: 150,
@@ -523,6 +559,8 @@ export class PortalBookingsService {
         },
       });
       for (const b of bookings) {
+        if (providerScope !== null && !providersFor(b.listing.type)!.includes(b.providerId))
+          continue;
         const line = b.lines[0];
         const startDate = line?.slot?.startsAt ?? b.createdAt;
         const rowDateKey = toDhakaDateKey(startDate);
@@ -565,7 +603,7 @@ export class PortalBookingsService {
         where: {
           ...(dateKey ? { shootDate: dateKey } : {}),
           ...(deskScope !== null ? { provider: { destinationId: { in: deskScope } } } : {}),
-          ...(providerScope !== null ? { providerId: { in: providerScope } } : {}),
+          ...(providerScope !== null ? { providerId: { in: providersFor('PHOTOGRAPHER')! } } : {}),
         },
         orderBy: { createdAt: 'desc' },
         take: 100,
@@ -614,15 +652,24 @@ export class PortalBookingsService {
     }
 
     // 6. RIDE_JOB bookings
-    if (wantEngine('RIDE_JOB') && mode !== 'desk') {
+    if (wantEngine('RIDE_JOB')) {
       const rides = await this.prisma.rideJob.findMany({
         where: {
+          ...(deskScope !== null
+            ? {
+                OR: [
+                  { request: { destinationId: { in: deskScope } } },
+                  { requestId: null, provider: { destinationId: { in: deskScope } } },
+                ],
+              }
+            : {}),
           ...(dateKey ? { rideDate: dateKey } : {}),
-          ...(providerScope !== null ? { providerId: { in: providerScope } } : {}),
+          ...(providerScope !== null ? { providerId: { in: providersFor('RIDE')! } } : {}),
         },
         orderBy: { createdAt: 'desc' },
         take: 100,
         include: {
+          request: { select: { destination: { select: { slug: true, name: true } } } },
           tourist: { select: { id: true, name: true, email: true } },
           provider: {
             include: { destination: { select: { slug: true, name: true } } },
@@ -637,8 +684,8 @@ export class PortalBookingsService {
           publicRef: r.publicRef,
           engine: 'RIDE_JOB',
           status: r.status,
-          destinationSlug: r.provider.destination.slug,
-          destinationName: r.provider.destination.name,
+          destinationSlug: r.request?.destination.slug ?? r.provider.destination.slug,
+          destinationName: r.request?.destination.name ?? r.provider.destination.name,
           spotName: r.pickupPoint,
           providerId: r.providerId,
           providerName: r.provider.name,
@@ -653,7 +700,7 @@ export class PortalBookingsService {
           paymentProvider: payment?.provider ?? 'SANDBOX',
           paymentMethod: (payment?.method as PaymentMethod | null) ?? null,
           canCheckIn: r.status === 'CONFIRMED',
-          canCancel: ['CONFIRMED', 'PENDING_DEPOSIT'].includes(r.status),
+          canCancel: mode !== 'desk' && ['CONFIRMED', 'PENDING_DEPOSIT'].includes(r.status),
           canMarkNoShow: false,
           isDisputed: r.status === 'DISPUTED',
           disputeReason: null,
@@ -753,7 +800,24 @@ export class PortalBookingsService {
       if (job.status !== 'CONFIRMED') {
         throw conflict(`Cannot start ride job in ${job.status} status.`);
       }
-      await this.prisma.rideJob.update({ where: { id: job.id }, data: { status: 'IN_PROGRESS' } });
+      await this.prisma.$transaction(async (tx) => {
+        const moved = await tx.rideJob.updateMany({
+          where: { id: job.id, status: 'CONFIRMED' },
+          data: { status: 'IN_PROGRESS', startedAt: new Date() },
+        });
+        if (moved.count !== 1) throw conflict('This ride has already moved from confirmed.');
+        await this.audit.record(
+          {
+            actorUserId: actor.id,
+            action: 'ride.job.started',
+            entityType: 'ride_job',
+            entityId: job.id,
+            details: { publicRef, mode },
+            requestId,
+          },
+          tx,
+        );
+      });
       return { publicRef: job.publicRef, engine, status: 'IN_PROGRESS' };
     }
     throw unprocessable(`Check-in is not supported for ${engine}.`);
@@ -974,6 +1038,13 @@ export class PortalBookingsService {
     ref: string,
   ): Promise<DeskLookupDto> {
     const upper = ref.trim().toUpperCase();
+    if (/^RIDE-/i.test(upper)) {
+      await this.assertBookingScope(actor, mode, 'RIDE_JOB', upper);
+      const rows = await this.listUnifiedBookings(actor, mode, { engine: 'RIDE_JOB', q: upper });
+      const booking = rows.find((row) => row.publicRef.toUpperCase() === upper);
+      if (!booking) throw notFound('Ride job not found.');
+      return { kind: 'ride_job', booking };
+    }
     if (/^ACT-/i.test(upper)) {
       await this.assertBookingScope(actor, mode, 'OFFERING', upper);
       const row = await this.prisma.offeringBooking.findFirst({
@@ -1034,7 +1105,7 @@ export class PortalBookingsService {
       };
     }
 
-    if (/^(PJ|PH)-/i.test(upper)) {
+    if (/^(PJOB|PJ|PH)-/i.test(upper)) {
       await this.assertBookingScope(actor, mode, 'PHOTO_JOB', upper);
       const job = await this.prisma.photoJob.findFirst({
         where: { publicRef: { equals: upper, mode: 'insensitive' } },
@@ -1075,7 +1146,7 @@ export class PortalBookingsService {
           deliveredCount: job.deliveredCount,
           selectedCount: job.selectedCount,
           finalTotalMinor: job.finalTotalMinor,
-          deliveryLink: job.deliveryLink,
+          deliveryLink: mode === 'desk' ? null : job.deliveryLink,
           deliveredAt: job.deliveredAt?.toISOString() ?? null,
           settledAt: job.settledAt?.toISOString() ?? null,
           disputeReason: job.disputeReason,
@@ -1084,14 +1155,14 @@ export class PortalBookingsService {
           reviewComment: job.reviewComment,
           reviewedAt: job.reviewedAt?.toISOString() ?? null,
           currency: job.currency.trim(),
-          previews: job.previews.map((p) => ({
+          previews: (mode === 'desk' ? [] : job.previews).map((p) => ({
             id: p.id,
             imageUrl: p.imageUrl,
             caption: p.caption,
             sortOrder: p.sortOrder,
             selected: p.selected,
           })),
-          messages: job.messages.map((m) => ({
+          messages: (mode === 'desk' ? [] : job.messages).map((m) => ({
             id: m.id,
             senderUserId: m.senderUserId,
             senderName: m.sender.name,
@@ -1139,6 +1210,8 @@ export class PortalBookingsService {
         destId = await this.scope.offeringBookingDestinationId(publicRef);
       } else if (engine === 'PHOTO_JOB') {
         destId = await this.scope.photoJobDestinationId(publicRef);
+      } else if (engine === 'RIDE_JOB') {
+        destId = await this.scope.rideJobDestinationId(publicRef);
       }
       if (!this.scope.inScope(deskScope, destId)) {
         throw notFound(`Booking ${publicRef} was not found.`);
@@ -1147,7 +1220,20 @@ export class PortalBookingsService {
     }
 
     // Provider scope
-    const providerIds = await this.scope.providerScope(actor);
+    const providerIds = await this.scope.providerScope(actor, {
+      serviceType:
+        engine === 'SUNBED'
+          ? 'SUNBED'
+          : engine === 'STAY'
+            ? 'STAY'
+            : engine === 'TABLE' || engine === 'FOOD'
+              ? 'DINING'
+              : engine === 'PHOTO_JOB'
+                ? 'PHOTOGRAPHER'
+                : engine === 'RIDE_JOB'
+                  ? 'RIDE'
+                  : undefined,
+    });
     if (!providerIds || providerIds.length === 0) {
       throw notFound(`Booking ${publicRef} was not found.`);
     }
@@ -1157,17 +1243,18 @@ export class PortalBookingsService {
         where: { publicRef: { equals: publicRef, mode: 'insensitive' } },
         select: {
           items: {
-            take: 1,
             select: { sunbed: { select: { beachPoint: { select: { providerId: true } } } } },
           },
-          hotelBookings: { take: 1, select: { hotel: { select: { providerId: true } } } },
+          hotelBookings: { select: { hotel: { select: { providerId: true } } } },
         },
       });
-      const ownerId =
-        order?.hotelBookings[0]?.hotel.providerId ??
-        order?.items[0]?.sunbed.beachPoint.providerId ??
-        null;
-      if (!ownerId || !providerIds.includes(ownerId)) {
+      const owners = order
+        ? [
+            ...order.items.map((i) => i.sunbed.beachPoint.providerId),
+            ...order.hotelBookings.map((b) => b.hotel.providerId),
+          ]
+        : [];
+      if (!owners.length || !owners.every((id) => id !== null && providerIds.includes(id))) {
         throw notFound(`Booking ${publicRef} was not found.`);
       }
       return;
@@ -1186,11 +1273,12 @@ export class PortalBookingsService {
     if (engine === 'OFFERING') {
       const b = await this.prisma.offeringBooking.findFirst({
         where: { publicRef: { equals: publicRef, mode: 'insensitive' } },
-        select: { providerId: true },
+        select: { providerId: true, listing: { select: { type: true } } },
       });
       if (!b || !providerIds.includes(b.providerId)) {
         throw notFound(`Booking ${publicRef} was not found.`);
       }
+      await this.scope.assertProvider(actor, b.providerId, { serviceType: b.listing.type });
       return;
     }
 
