@@ -3,8 +3,17 @@ import type { PrismaClient } from '../src/index';
 import { COXS_BAZAR_ID } from './seed-places';
 
 const DINING_PROVIDER_ID = '50000000-0000-4000-8000-000000000001';
-const STAY_PROVIDER_ID = '50000000-0000-4000-8000-000000000002';
-const SUNBED_PROVIDER_ID = '50000000-0000-4000-8000-000000000003';
+// ...002 to ...005 belong to the photographer providers in seed-photographers.ts.
+const STAY_PROVIDER_ID = '50000000-0000-4000-8000-000000000006';
+const SUNBED_PROVIDER_ID = '50000000-0000-4000-8000-000000000007';
+/**
+ * Rafi's and Nila's photographer providers. Seeds before this fix upserted the stay and sunbed
+ * providers onto these ids, renaming them and adding the stay and sunbed owners as members.
+ */
+const COLLIDED_PHOTOGRAPHER_PROVIDER_IDS = [
+  '50000000-0000-4000-8000-000000000002',
+  '50000000-0000-4000-8000-000000000003',
+];
 const OFFERINGS_OWNER_USER_ID = '00000000-0000-4000-8000-000000000012';
 const APPLICANT_USER_ID = '00000000-0000-4000-8000-000000000013';
 const STAY_OWNER_USER_ID = '00000000-0000-4000-8000-000000000014';
@@ -19,7 +28,10 @@ const PENDING_PROVIDER_ID = '50000000-0000-4000-8000-000000000099';
  * review items so /admin, /provider, and /desk are immediately demonstrable.
  */
 function seedPasswordHash(username: string): string {
-  const salt = createHash('sha256').update(`coastline-seed-salt:${username}`).digest('hex').slice(0, 32);
+  const salt = createHash('sha256')
+    .update(`coastline-seed-salt:${username}`)
+    .digest('hex')
+    .slice(0, 32);
   const derived = scryptSync('Coastline123!', salt, 64, { N: 16384, r: 8, p: 1 }).toString('hex');
   return `scrypt$${salt}$${derived}`;
 }
@@ -101,6 +113,22 @@ export async function syncEngineListingsAndProviders(prisma: PrismaClient): Prom
     where: { providerId_listingType: { providerId: DINING_PROVIDER_ID, listingType: 'DINING' } },
     update: { status: 'APPROVED' },
     create: { providerId: DINING_PROVIDER_ID, listingType: 'DINING', status: 'APPROVED' },
+  });
+
+  // Repair databases seeded while the stay and sunbed providers shared the photographers' ids:
+  // the stay and sunbed owners must not stay members of a photographer business, and those
+  // businesses offer photography only. seedPhotographers has already restored their names.
+  await prisma.providerMember.deleteMany({
+    where: {
+      providerId: { in: COLLIDED_PHOTOGRAPHER_PROVIDER_IDS },
+      userId: { in: [STAY_OWNER_USER_ID, SUNBED_OWNER_USER_ID] },
+    },
+  });
+  await prisma.providerServiceType.deleteMany({
+    where: {
+      providerId: { in: COLLIDED_PHOTOGRAPHER_PROVIDER_IDS },
+      listingType: { in: ['STAY', 'SUNBED'] },
+    },
   });
 
   // 1b. Sayeman Beach Resort (STAY only — Nadia OWNER)
