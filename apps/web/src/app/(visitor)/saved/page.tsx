@@ -115,7 +115,7 @@ export default function SavedPage() {
               {tab.label}
               <span
                 className={`rounded-full px-1.5 py-0.5 text-xs ${
-                  isSelected ? 'bg-white/20 text-white' : 'bg-surface-alt text-muted'
+                  isSelected ? 'bg-action-fg text-action-bg' : 'bg-surface-alt text-muted'
                 }`}
               >
                 {localizeDigits(count, lang)}

@@ -441,7 +441,7 @@ export function TourPlannerStudio({
                     type="button"
                     aria-selected={active}
                     onClick={() => handleFlyRegion(region)}
-                    className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    className={`inline-flex min-h-11 items-center rounded-full px-3 text-xs font-semibold transition ${
                       active ? 'bg-primary text-on-primary shadow-sm' : 'text-muted hover:text-fg'
                     }`}
                   >
@@ -455,14 +455,14 @@ export function TourPlannerStudio({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/guide"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface-alt px-3.5 text-xs font-semibold text-fg transition hover:border-primary/40 hover:text-primary"
+              className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line bg-surface-alt px-3.5 text-xs font-semibold text-fg transition hover:border-primary/40 hover:text-primary"
             >
               <Sparkles className="size-3.5 text-primary" aria-hidden />
               {lang === 'bn' ? 'ভার্চুয়াল গাইড' : 'Ask Virtual Guide'}
             </Link>
             <Button
               variant="primary"
-              size="sm"
+              size="md"
               disabled={!origin || !destination || !routeData}
               onClick={() => setShareOpen(true)}
             >
