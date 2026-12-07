@@ -284,3 +284,7 @@ inside a transaction with an audit event.
 Destination and spot summaries expose nullable `heroMediaId` for the public media endpoint. Visitor discovery uses active API destinations and spots, including new regions without district shapes. An empty or unavailable catalogue never restores static demo offers. Service maps use the same filtered inventory as lists; where exact coordinates are absent, pins explicitly identify the associated spot.
 
 The emergency page requests `/nearby?type=FACILITY` within 5 km and selects explicit `attributes.facilityKind` values `HOSPITAL`, `FIRST_AID[_POST]`, `LIFEGUARD[_POST]`. Destination-centred results are scoped to that destination; the visitor may explicitly use their current location instead. Public listings and directions do not promise availability or dispatch.
+
+### Complaint acknowledgement hours
+
+`ComplaintOwnSummaryDto` and staff responses include `acknowledgeDueAt`, snapshotted when filed or reopened. Admin settings `desk_open_hour` (0–23) and `desk_close_hour` (0–24) set a daily Asia/Dhaka shift, default 09:00–17:00. Earlier closing hours represent an overnight shift; 0–24 represents all day; identical hours and fractional hours are rejected. `complaint_ack_hours` counts only open hours. Existing complaint targets are unchanged by configuration edits.

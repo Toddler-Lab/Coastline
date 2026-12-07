@@ -298,3 +298,7 @@ provider-net and allocation data remain unknown and are not fabricated or made e
 Existing ledger entries, payments and allocations are unchanged. Future refunds of these historical
 charges also post balanced gross entries. Admin route refresh replaces cached ledger pages so the
 new refund and updated balances are visible together.
+
+### Desk service hours
+
+Migration `20261207090000_desk_service_hours` inserts `settings.desk_open_hour=9` and `desk_close_hour=17` without replacing operator values. These daily Asia/Dhaka settings drive new/reopened complaint acknowledgement deadlines; historic `complaints.acknowledge_due_at` values remain unchanged. To restore elapsed-hour behaviour, configure 0–24; retain settings and historic deadlines when rolling application code back.
