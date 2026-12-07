@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Clock, MapPin, Sparkles, UtensilsCrossed, ArrowRight } from '@/components/ui/icons';
 import type { DiningVenueSummary } from '@coastline/api-contracts';
-import { serverApi } from '@/lib/api';
+import { serverApi } from '@/lib/server-api';
 import { getViewer } from '@/lib/session';
 import { apiErrorMessage } from '@/lib/places-server';
 import { formatMoney, hoursRange } from '@/lib/format';

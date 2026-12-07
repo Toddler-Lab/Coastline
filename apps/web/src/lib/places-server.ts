@@ -12,7 +12,8 @@ import type {
   SearchResponseDto,
   SpotDetailDto,
 } from '@coastline/api-contracts';
-import { ApiError, serverApi } from './api';
+import { ApiError } from './api';
+import { serverApi } from './server-api';
 import { DESTINATION_COOKIE, type PlaceInventory } from './places';
 
 export interface InventoryResult extends PlaceInventory {

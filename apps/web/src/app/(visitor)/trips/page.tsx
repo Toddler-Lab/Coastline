@@ -11,6 +11,7 @@ import { getI18n } from '@/lib/i18n-server';
 import { translate, type MessageKey } from '@/lib/i18n';
 import { EmptyState, Notice } from '@/components/ui/feedback-states';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
+import { SignInPrompt } from '@/components/auth/sign-in-prompt';
 import { TripCard } from '@/components/patterns/trip-card';
 import { TripsReports } from '@/components/lost-found/trips-reports';
 
@@ -47,6 +48,24 @@ export default async function TripsPage({
   const tab: TabId = TABS.some((item) => item.id === query.tab) ? (query.tab as TabId) : 'upcoming';
   const viewer = await getViewer();
   const { lang, m } = await getI18n();
+  if (!viewer.user) {
+    return (
+      <div className="page max-w-4xl pb-16">
+        <PageHeader title={m('trips.title')} className="lg:pt-6" />
+        <SignInPrompt
+          title={lang === 'bn' ? 'আপনার ট্রিপ দেখতে সাইন ইন করুন' : 'Sign in to view your trips'}
+          body={
+            lang === 'bn'
+              ? 'আপনার বুকিং, কিউআর টিকিট, ছবি বা রাইড রিকোয়েস্ট এবং রিপোর্ট দেখতে সাইন ইন করুন।'
+              : 'View your bookings, offline QR tickets, photo and ride requests, and support reports.'
+          }
+          nextPath="/trips"
+          signInLabel={lang === 'bn' ? 'সাইন ইন' : 'Sign in'}
+          signUpLabel={lang === 'bn' ? 'নতুন অ্যাকাউন্ট' : 'Create account'}
+        />
+      </div>
+    );
+  }
   const { trips, tickets, failed } = await loadTrips(viewer.userId, lang);
   const today = dhakaDateKey();
 

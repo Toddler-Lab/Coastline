@@ -5,6 +5,7 @@
  * Catalogue records are upserted by their stable codes. Orders are demo-only and
  * are cleared on every seed run.
  */
+import { createHash, scryptSync } from 'node:crypto';
 import process from 'node:process';
 import { PrismaClient, type PaymentMethod } from '../src/index';
 import { beachPointImageFor } from './beach-point-images';
@@ -35,27 +36,37 @@ function addHours(date: Date, hours: number): Date {
   return new Date(date.getTime() + hours * HOUR_MS);
 }
 
+function seedPasswordHash(username: string): string {
+  const salt = createHash('sha256').update(`coastline-seed-salt:${username}`).digest('hex').slice(0, 32);
+  const derived = scryptSync('Coastline123!', salt, 64, { N: 16384, r: 8, p: 1 }).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
 const USERS = [
   {
     id: '00000000-0000-4000-8000-000000000001',
+    username: 'admin',
     name: 'Coastline Admin',
     email: 'admin@coastline.demo',
     role: 'ADMIN' as const,
   },
   {
     id: '00000000-0000-4000-8000-000000000002',
+    username: 'rafiq',
     name: 'Rafiq Hasan',
     email: 'rafiq@coastline.demo',
     role: 'TOURIST' as const,
   },
   {
     id: '00000000-0000-4000-8000-000000000003',
+    username: 'nusrat',
     name: 'Nusrat Jahan',
     email: 'nusrat@coastline.demo',
     role: 'TOURIST' as const,
   },
   {
     id: '00000000-0000-4000-8000-000000000004',
+    username: 'tanvir',
     name: 'Tanvir Ahmed',
     email: 'tanvir@coastline.demo',
     role: 'TOURIST' as const,
@@ -233,10 +244,18 @@ const ORDERS: SeedOrder[] = [
 
 async function main(): Promise<void> {
   for (const user of USERS) {
+    const passwordHash = seedPasswordHash(user.username);
     await prisma.user.upsert({
       where: { id: user.id },
-      update: { name: user.name, email: user.email, role: user.role, isActive: true },
-      create: user,
+      update: {
+        username: user.username,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isActive: true,
+        passwordHash,
+      },
+      create: { ...user, passwordHash },
     });
   }
 

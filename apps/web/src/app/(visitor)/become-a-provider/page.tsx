@@ -5,12 +5,28 @@ import { getViewer } from '@/lib/session';
 import { loadDestinations } from '@/lib/places-server';
 import { buttonClass } from '@/components/ui/button';
 import { ProviderOnboardingForm } from '@/components/workspace/provider-onboarding-form';
-import { serverApi } from '@/lib/api';
+import { SignInPrompt } from '@/components/auth/sign-in-prompt';
+import { serverApi } from '@/lib/server-api';
 
 export const metadata: Metadata = { title: 'Become a provider · Coastline' };
 
 export default async function BecomeAProviderPage() {
   const viewer = await getViewer();
+  if (!viewer.user) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-8">
+        <Link href="/" className={buttonClass('text', 'sm', 'mb-4')}>
+          <ArrowLeft aria-hidden className="size-4" /> Back to Explore
+        </Link>
+        <h1 className="mb-6 text-title-lg">Become a Coastline service provider</h1>
+        <SignInPrompt
+          title="Sign in to apply as a provider"
+          body="Create or sign in to your Coastline account first so we can link your provider application."
+          nextPath="/become-a-provider"
+        />
+      </div>
+    );
+  }
   const { destinations } = await loadDestinations(viewer.userId);
   // Fetch destination IDs from public/admin places or map slugs via Prisma-backed list
   let destOptions: Array<{ id: string; name: string }> = [];

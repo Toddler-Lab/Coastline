@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Umbrella } from '@/components/ui/icons';
 import { MAX_ADVANCE_DAYS, type BeachPointSummary } from '@coastline/api-contracts';
-import { serverApi } from '@/lib/api';
+import { serverApi } from '@/lib/server-api';
 import { getViewer } from '@/lib/session';
 import { apiErrorMessage, loadDestination, loadInventory } from '@/lib/places-server';
 import { addDays, dhakaDateKey, isDateKey } from '@/lib/format';

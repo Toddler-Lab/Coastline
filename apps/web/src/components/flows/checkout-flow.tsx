@@ -32,7 +32,7 @@ import { formatIsoTime, formatMoney } from '@/lib/format';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Card, DetailRows } from '@/components/ui/display';
 import { EmptyState, Notice, Skeleton } from '@/components/ui/feedback-states';
-import { useSession } from '@/components/patterns/session';
+import { useAuthPrompt, useSession } from '@/components/patterns/session';
 import { FlowShell } from '@/components/patterns/booking-flow-shell';
 import { OrderSummary } from '@/components/patterns/order-summary';
 import { useOnline } from '@/components/patterns/visitor-nav';
@@ -66,6 +66,7 @@ function errorText(error: unknown, t: Pick): string {
 
 export function CheckoutFlow({ draftId }: { draftId: string }) {
   const { user } = useSession();
+  const { requireAuth } = useAuthPrompt();
   const online = useOnline();
   const [draft, setDraft] = useState<CheckoutDraft | null | undefined>(undefined);
   const [phase, setPhase] = useState<Phase>('review');
@@ -125,6 +126,10 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
   /** Nothing to pay (a table without a deposit): the hold confirms at once. */
   async function submit() {
     if (!draft) return;
+    if (!user) {
+      requireAuth(() => void submit(), t('Sign in to complete your booking.', 'বুকিং সম্পন্ন করতে সাইন ইন করুন।'));
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -148,6 +153,13 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
   /** Hold once, then open the charge on the gateway. */
   async function startHeldPayment() {
     if (!draft) return;
+    if (!user) {
+      requireAuth(
+        () => void startHeldPayment(),
+        t('Sign in to complete your booking.', 'বুকিং সম্পন্ন করতে সাইন ইন করুন।'),
+      );
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setDeclined(false);

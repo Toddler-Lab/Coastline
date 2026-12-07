@@ -19,6 +19,7 @@ describe('OrdersService (unit)', () => {
 
   const touristActor: Actor = {
     id: '10000000-0000-4000-8000-000000000001',
+    username: 'test_tourist_unit',
     name: 'Test Tourist',
     email: 'tourist@test.example',
     role: 'TOURIST',
@@ -26,6 +27,7 @@ describe('OrdersService (unit)', () => {
 
   const adminActor: Actor = {
     id: '10000000-0000-4000-8000-000000000002',
+    username: 'test_admin_unit',
     name: 'Test Admin',
     email: 'admin@test.example',
     role: 'ADMIN',

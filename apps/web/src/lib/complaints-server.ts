@@ -5,7 +5,7 @@ import type {
   ComplaintStaffQuery,
   ComplaintStaffRowDto,
 } from '@coastline/api-contracts';
-import { serverApi } from './api';
+import { serverApi } from './server-api';
 import type { StaffBase } from './complaints';
 import { isNotFound } from './places-server';
 

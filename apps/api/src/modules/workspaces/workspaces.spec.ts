@@ -66,11 +66,11 @@ describeDb('provider and desk workspaces', () => {
     });
     await prisma.user.createMany({
       data: [
-        { id: USERS.owner, name: 'Owner', role: 'PROVIDER' },
-        { id: USERS.staff, name: 'Staff', role: 'PROVIDER' },
-        { id: USERS.otherOwner, name: 'Other Owner', role: 'PROVIDER' },
-        { id: USERS.desk, name: 'Desk', role: 'DESK' },
-        { id: USERS.otherDesk, name: 'Other Desk', role: 'DESK' },
+        { id: USERS.owner, username: 'ws_owner', name: 'Owner', role: 'PROVIDER' },
+        { id: USERS.staff, username: 'ws_staff', name: 'Staff', role: 'PROVIDER' },
+        { id: USERS.otherOwner, username: 'ws_other_owner', name: 'Other Owner', role: 'PROVIDER' },
+        { id: USERS.desk, username: 'ws_desk', name: 'Desk', role: 'DESK' },
+        { id: USERS.otherDesk, username: 'ws_other_desk', name: 'Other Desk', role: 'DESK' },
       ],
     });
     await prisma.provider.createMany({

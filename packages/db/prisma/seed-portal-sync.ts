@@ -1,3 +1,4 @@
+import { createHash, scryptSync } from 'node:crypto';
 import type { PrismaClient } from '../src/index';
 import { COXS_BAZAR_ID } from './seed-places';
 
@@ -17,45 +18,64 @@ const PENDING_PROVIDER_ID = '50000000-0000-4000-8000-000000000099';
  * Listing, and populates realistic single-vertical provider personas and pending
  * review items so /admin, /provider, and /desk are immediately demonstrable.
  */
+function seedPasswordHash(username: string): string {
+  const salt = createHash('sha256').update(`coastline-seed-salt:${username}`).digest('hex').slice(0, 32);
+  const derived = scryptSync('Coastline123!', salt, 64, { N: 16384, r: 8, p: 1 }).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
 export async function syncEngineListingsAndProviders(prisma: PrismaClient): Promise<void> {
   // 1. Seed distinct single-vertical provider accounts
   const extraUsers = [
     {
       id: OFFERINGS_OWNER_USER_ID,
+      username: 'tarek',
       name: 'Tarek Adventures',
       email: 'tarek@coastline.demo',
       role: 'PROVIDER' as const,
     },
     {
       id: STAY_OWNER_USER_ID,
+      username: 'nadia.stay',
       name: 'Nadia Resort Manager',
       email: 'nadia.stay@coastline.demo',
       role: 'PROVIDER' as const,
     },
     {
       id: SUNBED_OWNER_USER_ID,
+      username: 'kamal.sunbed',
       name: 'Kamal Beach Ops',
       email: 'kamal.sunbed@coastline.demo',
       role: 'PROVIDER' as const,
     },
     {
       id: RIDE_OWNER_USER_ID,
+      username: 'rafiq.rides',
       name: 'Rafiq Rides',
       email: 'rafiq.rides@coastline.demo',
       role: 'PROVIDER' as const,
     },
     {
       id: APPLICANT_USER_ID,
+      username: 'farhana',
       name: 'Farhana Tea Resort',
       email: 'farhana@coastline.demo',
       role: 'PROVIDER' as const,
     },
   ];
   for (const u of extraUsers) {
+    const passwordHash = seedPasswordHash(u.username);
     await prisma.user.upsert({
       where: { id: u.id },
-      update: { name: u.name, email: u.email, role: u.role, isActive: true },
-      create: { ...u, isActive: true },
+      update: {
+        username: u.username,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        isActive: true,
+        passwordHash,
+      },
+      create: { ...u, isActive: true, passwordHash },
     });
   }
 

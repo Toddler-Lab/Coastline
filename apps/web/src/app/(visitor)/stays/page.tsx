@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BedDouble, MapPin, Sparkles, Star, ArrowRight } from '@/components/ui/icons';
 import type { HotelSummaryDto } from '@coastline/api-contracts';
-import { serverApi } from '@/lib/api';
+import { serverApi } from '@/lib/server-api';
 import { getViewer } from '@/lib/session';
 import { apiErrorMessage } from '@/lib/places-server';
 import { formatDistance, formatMoney } from '@/lib/format';

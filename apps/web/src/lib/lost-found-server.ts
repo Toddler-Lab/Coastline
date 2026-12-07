@@ -9,7 +9,7 @@ import type {
   LostFoundStatus,
   MyLostFoundDto,
 } from '@coastline/api-contracts';
-import { serverApi } from './api';
+import { serverApi } from './server-api';
 import { isNotFound, loadDestination, loadDestinations } from './places-server';
 
 export interface PlaceOption {

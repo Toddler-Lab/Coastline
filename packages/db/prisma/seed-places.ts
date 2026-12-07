@@ -6,6 +6,7 @@
  * because a beach point needs its spot. Everything here is synthetic demo data;
  * the only phone number is the national emergency number 999.
  */
+import { createHash, scryptSync } from 'node:crypto';
 import type { PrismaClient } from '../src/index';
 
 export const COXS_BAZAR_ID = '30000000-0000-4000-8000-000000000001';
@@ -295,21 +296,30 @@ export const BEACH_SPOT_CONTENT = {
   ],
 };
 
+function seedPasswordHash(username: string): string {
+  const salt = createHash('sha256').update(`coastline-seed-salt:${username}`).digest('hex').slice(0, 32);
+  const derived = scryptSync('Coastline123!', salt, 64, { N: 16384, r: 8, p: 1 }).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
 export const STAFF_USERS = [
   {
     id: '00000000-0000-4000-8000-000000000005',
+    username: 'karim',
     name: 'Karim Uddin',
     email: 'karim@coastline.demo',
     role: 'PROVIDER' as const,
   },
   {
     id: '00000000-0000-4000-8000-000000000006',
+    username: 'shila',
     name: 'Shila Akter',
     email: 'shila@coastline.demo',
     role: 'PROVIDER' as const,
   },
   {
     id: '00000000-0000-4000-8000-000000000007',
+    username: 'rana',
     name: 'Rana Desk',
     email: 'rana@coastline.demo',
     role: 'DESK' as const,
@@ -407,10 +417,18 @@ export async function seedPlaces(prisma: PrismaClient): Promise<void> {
 /** Provider and desk accounts, membership and assignments (WP-04). */
 export async function seedWorkspaces(prisma: PrismaClient): Promise<void> {
   for (const user of STAFF_USERS) {
+    const passwordHash = seedPasswordHash(user.username);
     await prisma.user.upsert({
       where: { id: user.id },
-      update: { name: user.name, email: user.email, role: user.role, isActive: true },
-      create: user,
+      update: {
+        username: user.username,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isActive: true,
+        passwordHash,
+      },
+      create: { ...user, passwordHash },
     });
   }
   for (const provider of PROVIDERS) {

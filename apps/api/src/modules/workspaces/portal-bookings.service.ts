@@ -70,7 +70,7 @@ export class PortalBookingsService {
       destinations,
     ] = await Promise.all([
       this.listUnifiedBookings(
-        { id: 'system', name: 'Admin', email: null, role: 'ADMIN' },
+        { id: 'system', username: 'system', name: 'Admin', email: null, role: 'ADMIN' },
         'admin',
         { date: dateKey },
       ),

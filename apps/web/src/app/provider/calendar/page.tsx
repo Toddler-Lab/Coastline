@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import type { PortalListingSummaryDto } from '@coastline/api-contracts';
-import { serverApi } from '@/lib/api';
+import { serverApi } from '@/lib/server-api';
 import { getViewer } from '@/lib/session';
 import { apiErrorMessage } from '@/lib/places-server';
 import { dhakaDateKey } from '@/lib/format';

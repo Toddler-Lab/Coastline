@@ -7,21 +7,13 @@ import type {
   TourPlacePoint,
   TourRoutePresetDto,
 } from '@coastline/api-contracts';
-import { clientApi, serverApi } from './api';
+import { clientApi } from './api';
 
 export async function getPlannerCatalogClient(
   destination?: string,
 ): Promise<PlannerCatalogResponse> {
   const query = destination ? `?destination=${encodeURIComponent(destination)}` : '';
   return clientApi<PlannerCatalogResponse>(`/tour-planner/catalog${query}`);
-}
-
-export async function getPlannerCatalogServer(
-  userId: string,
-  destination?: string,
-): Promise<PlannerCatalogResponse> {
-  const query = destination ? `?destination=${encodeURIComponent(destination)}` : '';
-  return serverApi<PlannerCatalogResponse>(`/tour-planner/catalog${query}`, userId);
 }
 
 export async function getTourPlannerPresets(): Promise<TourRoutePresetDto[]> {
@@ -54,14 +46,4 @@ export async function createSharedTourRoute(
 
 export async function getSharedTourRouteClient(shareCode: string): Promise<SharedTourRouteDto> {
   return clientApi<SharedTourRouteDto>(`/tour-planner/routes/${encodeURIComponent(shareCode)}`);
-}
-
-export async function getSharedTourRouteServer(
-  shareCode: string,
-  userId: string,
-): Promise<SharedTourRouteDto> {
-  return serverApi<SharedTourRouteDto>(
-    `/tour-planner/routes/${encodeURIComponent(shareCode)}`,
-    userId,
-  );
 }

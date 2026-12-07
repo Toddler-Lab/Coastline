@@ -66,8 +66,11 @@ export interface MetaEnvelope<T, M> {
 
 export interface SessionUser {
   id: string;
+  username: string;
   name: string;
   email: string | null;
+  phone?: string | null;
+  mustChangePassword?: boolean;
   role: Role;
   /** Providers this account belongs to (PROVIDER role). Empty for others. */
   providers?: ProviderMembershipDto[];
@@ -1043,3 +1046,5 @@ export * from './messaging';
 export * from './virtual-guide';
 
 export * from './reviews';
+
+export * from './auth';

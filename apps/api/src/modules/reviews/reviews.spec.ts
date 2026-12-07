@@ -91,8 +91,8 @@ describeDb('reviews (WP-25)', () => {
     await reseedTestDatabase(prisma);
     await prisma.user.createMany({
       data: [
-        { id: USERS.ownerA, name: 'Owner A', role: 'PROVIDER' },
-        { id: USERS.ownerB, name: 'Owner B', role: 'PROVIDER' },
+        { id: USERS.ownerA, username: 'rev_owner_a', name: 'Owner A', role: 'PROVIDER' },
+        { id: USERS.ownerB, username: 'rev_owner_b', name: 'Owner B', role: 'PROVIDER' },
       ],
     });
     await prisma.provider.createMany({

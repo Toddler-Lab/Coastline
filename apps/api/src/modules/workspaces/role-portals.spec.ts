@@ -94,12 +94,12 @@ describeDb('Role-scoped operational portals (Admin, Provider, Desk)', () => {
     });
     await prisma.user.createMany({
       data: [
-        { id: USERS.applicant, name: 'Applicant Tourist', role: 'TOURIST' },
-        { id: USERS.owner, name: 'Owner A', role: 'PROVIDER' },
-        { id: USERS.staff, name: 'Staff A', role: 'PROVIDER' },
-        { id: USERS.otherOwner, name: 'Owner B', role: 'PROVIDER' },
-        { id: USERS.desk, name: 'Desk Cox', role: 'DESK' },
-        { id: USERS.otherDesk, name: 'Desk Sylhet', role: 'DESK' },
+        { id: USERS.applicant, username: 'rp_applicant', name: 'Applicant Tourist', role: 'TOURIST' },
+        { id: USERS.owner, username: 'rp_owner', name: 'Owner A', role: 'PROVIDER' },
+        { id: USERS.staff, username: 'rp_staff', name: 'Staff A', role: 'PROVIDER' },
+        { id: USERS.otherOwner, username: 'rp_other_owner', name: 'Owner B', role: 'PROVIDER' },
+        { id: USERS.desk, username: 'rp_desk_cox', name: 'Desk Cox', role: 'DESK' },
+        { id: USERS.otherDesk, username: 'rp_desk_sylhet', name: 'Desk Sylhet', role: 'DESK' },
       ],
     });
     await prisma.provider.createMany({
@@ -448,12 +448,14 @@ describeDb('Role-scoped operational portals (Admin, Provider, Desk)', () => {
         data: [
           {
             id: diningUserId,
+            username: 'rp_pure_dining',
             name: 'Pure Dining Owner',
             email: 'pure.dining@test.demo',
             role: 'PROVIDER',
           },
           {
             id: rideUserId,
+            username: 'rp_pure_ride',
             name: 'Pure Ride Owner',
             email: 'pure.ride@test.demo',
             role: 'PROVIDER',

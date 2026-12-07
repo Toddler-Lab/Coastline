@@ -31,6 +31,7 @@ import { HelpModule } from './modules/help/help.module';
 import { MessagingModule } from './modules/messaging/messaging.module';
 import { VirtualGuideModule } from './modules/virtual-guide/virtual-guide.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
+import { AuthModule as UserAuthModule } from './modules/auth/auth.module';
 
 @Module({
   imports: [
@@ -66,6 +67,7 @@ import { ReviewsModule } from './modules/reviews/reviews.module';
     MessagingModule,
     VirtualGuideModule,
     ReviewsModule,
+    UserAuthModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: DemoAuthGuard },

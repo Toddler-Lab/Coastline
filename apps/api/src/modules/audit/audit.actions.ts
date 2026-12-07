@@ -83,8 +83,14 @@ export const AuditActions = {
   // Platform Users, Scopes & Settings (WP-18)
   USER_ROLE_CHANGED: 'user.role.changed',
   USER_STATUS_CHANGED: 'user.status.changed',
+  USER_PASSWORD_RESET: 'user.password.reset',
   DESK_ASSIGNMENT_ADDED: 'user.desk_assignment.added',
   DESK_ASSIGNMENT_REMOVED: 'user.desk_assignment.removed',
+  // Authentication (WP-35)
+  AUTH_REGISTERED: 'auth.registered',
+  AUTH_SIGNED_IN: 'auth.signed_in',
+  AUTH_SIGNED_OUT: 'auth.signed_out',
+  AUTH_PASSWORD_CHANGED: 'auth.password.changed',
   SETTINGS_UPDATED: 'platform.settings.updated',
   COMMISSION_RULE_CREATED: 'finance.commission_rule.created',
   PAYMENT_REFUNDED: 'finance.payment.refunded',

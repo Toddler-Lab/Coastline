@@ -668,8 +668,10 @@ export interface ProviderDashboardDto {
 
 export interface AdminUserDto {
   id: string;
+  username: string;
   name: string;
   email: string | null;
+  phone?: string | null;
   role: Role;
   isActive: boolean;
   createdAt: string;

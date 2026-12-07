@@ -46,8 +46,11 @@ describeDb(
 
         expect(tourist.body.data as SessionUser).toEqual({
           id: TEST_USERS.tourist,
+          username: 'test_tourist',
           name: 'Test Tourist',
           email: 'tourist@test.example',
+          phone: null,
+          mustChangePassword: false,
           role: 'TOURIST',
           providers: [],
           deskDestinations: [],

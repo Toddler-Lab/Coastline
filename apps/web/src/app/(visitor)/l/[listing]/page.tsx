@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/icons';
 import type { DiningVenueDetail, HotelDetailDto, ListingDetailDto } from '@coastline/api-contracts';
 import { CANCEL_CUTOFF_MINUTES, RESERVATION_CANCEL_CUTOFF_MINUTES } from '@coastline/api-contracts';
-import { serverApi } from '@/lib/api';
+import { serverApi } from '@/lib/server-api';
 import { getViewer } from '@/lib/session';
 import { apiErrorMessage, isNotFound } from '@/lib/places-server';
 import { listingHref, parseListingId } from '@/lib/places';

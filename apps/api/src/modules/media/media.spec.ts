@@ -41,6 +41,7 @@ describe('MediaService (WP-07)', () => {
 
   const ownerActor: Actor = {
     id: '00000000-0000-4000-8000-000000000001',
+    username: 'media_owner',
     name: 'Owner',
     email: 'owner@coastline.demo',
     role: 'PROVIDER',
@@ -48,6 +49,7 @@ describe('MediaService (WP-07)', () => {
 
   const otherActor: Actor = {
     id: '00000000-0000-4000-8000-000000000002',
+    username: 'media_other',
     name: 'Other',
     email: 'other@coastline.demo',
     role: 'TOURIST',
@@ -55,6 +57,7 @@ describe('MediaService (WP-07)', () => {
 
   const adminActor: Actor = {
     id: '00000000-0000-4000-8000-000000000009',
+    username: 'media_admin',
     name: 'Admin',
     email: 'admin@coastline.demo',
     role: 'ADMIN',

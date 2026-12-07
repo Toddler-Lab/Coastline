@@ -33,6 +33,7 @@ Eighteen applied migrations (as of 2026-12-05). Tables by the migration that cre
 | `20261202120000_role_portals_and_settings` | `settings`; adds `providers.review_note`, `providers.document_media_ids`, `listings.status_reason`, `beach_points.provider_id` |
 | `20261204205000_tour_planner_routes` | `tour_routes`; adds nullable `tour_route_id` to `ride_quote_requests` and `ride_jobs` |
 | `20261206090000_commission_and_ledger` | `commission_rules`, `payment_allocations`, `ledger_entries`, `ledger_lines`, `LedgerAccount`; adds `payments.commission_minor`/`provider_net_minor`; balance and append-only triggers; relabels `MOCK` payments `SANDBOX` |
+| `20261207193000_user_auth_sessions_username` | `user_sessions`; adds `users.username` (unique immutable), `phone`, `password_hash`, `must_change_password`, `locale` |
 | `20261206100000_checkout_pending_states` | Adds `PENDING_PAYMENT`/`EXPIRED` to `OrderStatus`, `PENDING` to `PaymentStatus`, `orders.hold_expires_at` |
 | `20261206100100_checkout_pending_constraints` | Hold and pending-commission checks; one pending charge per booking |
 | `20261206110000_dining_checkout_states` | `PENDING_PAYMENT`/`EXPIRED` for reservations and food orders; `hold_expires_at` on both |
@@ -196,7 +197,8 @@ Posting rules are in [workflows.md](workflows.md) section 6.
 
 | Table | Key fields | Rules |
 |---|---|---|
-| `users` (extended) | `phone` unique nullable, `email`, `name`, `locale`, `role` (`TOURIST`, `PROVIDER`, `DESK`, `ADMIN`) | Sign-in tables (`sessions`, `otp_codes`) arrive in the last phase |
+| `users` (extended) | `username` unique immutable, `phone` unique nullable, `email` unique nullable, `password_hash`, `must_change_password`, `name`, `locale`, `role` (`TOURIST`, `PROVIDER`, `DESK`, `ADMIN`) | Lowercase `username` enforced by check constraint |
+| `user_sessions` | `user_id`, `token_hash` unique, `csrf_token`, `expires_at`, `idle_expires_at`, `last_seen_at`, `revoked_at`, `user_agent`, `ip_address` | Opaque HttpOnly session tokens; only SHA-256 hashes stored |
 | `media` | `owner_user_id`, `storage_key`, `mime`, `bytes`, `width`, `height`, `purpose` (`LISTING`, `DESTINATION`, `SPOT`, `PORTFOLIO`, `LOST_FOUND`, `COMPLAINT`, `JOB_PREVIEW`, `PROVIDER_DOC`), `visibility` (`PUBLIC`, `PRIVATE`), `credit`, `created_at` | Images only; private media served through an authorised endpoint |
 | `settings` | `key`, `value` JSONB, `updated_by` | Commission default, deposit percent, hold minutes, lost-and-found holding days |
 | `idempotency_keys` | `scope`, `key`, `request_hash`, `response`, `expires_at` | Required on every payment and booking-creating call |

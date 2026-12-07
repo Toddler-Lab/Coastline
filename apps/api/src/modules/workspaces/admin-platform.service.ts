@@ -1,7 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import type { AdminUserDto, AuditEventPageDto, PlatformSettingDto } from '@coastline/api-contracts';
+import type {
+  AdminResetPasswordResponse,
+  AdminUserDto,
+  AuditEventPageDto,
+  PlatformSettingDto,
+} from '@coastline/api-contracts';
 import type { Prisma } from '@coastline/db';
 import type { Actor } from '../../common/auth/actor';
+import { generateTemporaryPassword, hashPassword } from '../../common/auth/password.util';
 import { conflict, notFound, unprocessable } from '../../common/errors/api-errors';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditActions } from '../audit/audit.actions';
@@ -39,6 +45,7 @@ export class AdminPlatformService {
         ? {
             OR: [
               { name: { contains: query.q, mode: 'insensitive' } },
+              { username: { contains: query.q, mode: 'insensitive' } },
               { email: { contains: query.q, mode: 'insensitive' } },
             ],
           }
@@ -87,6 +94,12 @@ export class AdminPlatformService {
           },
         },
       });
+      if (existing.role !== dto.role) {
+        await tx.userSession.updateMany({
+          where: { userId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+      }
       await this.audit.record(
         {
           actorUserId: actor.id,
@@ -130,6 +143,12 @@ export class AdminPlatformService {
           },
         },
       });
+      if (!dto.isActive) {
+        await tx.userSession.updateMany({
+          where: { userId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+      }
       await this.audit.record(
         {
           actorUserId: actor.id,
@@ -145,6 +164,49 @@ export class AdminPlatformService {
     });
 
     return this.serializeUser(updated);
+  }
+
+  async resetUserPassword(
+    actor: Actor,
+    userId: string,
+    requestId?: string,
+  ): Promise<AdminResetPasswordResponse> {
+    if (!UUID_RE.test(userId)) throw notFound('User not found.');
+    const existing = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, username: true },
+    });
+    if (!existing) throw notFound('User not found.');
+    if (existing.id === actor.id) {
+      throw conflict('Use Change password in your profile to update your own password.');
+    }
+
+    const temporaryPassword = generateTemporaryPassword();
+    const passwordHash = await hashPassword(temporaryPassword);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: { passwordHash, mustChangePassword: true },
+      });
+      await tx.userSession.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      await this.audit.record(
+        {
+          actorUserId: actor.id,
+          action: AuditActions.USER_PASSWORD_RESET,
+          entityType: 'User',
+          entityId: userId,
+          details: { username: existing.username },
+          requestId,
+        },
+        tx,
+      );
+    });
+
+    return { userId: existing.id, username: existing.username, temporaryPassword };
   }
 
   async addDeskAssignment(
@@ -325,8 +387,10 @@ export class AdminPlatformService {
 
   private serializeUser(u: {
     id: string;
+    username: string;
     name: string;
     email: string | null;
+    phone: string | null;
     role: AdminUserDto['role'];
     isActive: boolean;
     createdAt: Date;
@@ -347,8 +411,10 @@ export class AdminPlatformService {
   }): AdminUserDto {
     return {
       id: u.id,
+      username: u.username,
       name: u.name,
       email: u.email,
+      phone: u.phone,
       role: u.role,
       isActive: u.isActive,
       createdAt: u.createdAt.toISOString(),
