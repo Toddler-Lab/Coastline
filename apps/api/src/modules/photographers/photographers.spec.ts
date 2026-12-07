@@ -37,9 +37,10 @@ const day = (n: number) =>
 async function seedTestPhotographers(prisma: PrismaService) {
   await prisma.user.createMany({
     data: [
-      { id: RAFI_USER_ID, name: 'Rafi Hasan', email: 'rafi.test@coastline.demo', role: 'PROVIDER' },
+      { id: RAFI_USER_ID, username: 'rafi_test', name: 'Rafi Hasan', email: 'rafi.test@coastline.demo', role: 'PROVIDER' },
       {
         id: NILA_USER_ID,
+        username: 'nila_test',
         name: 'Nila Rahman',
         email: 'nila.test@coastline.demo',
         role: 'PROVIDER',

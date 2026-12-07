@@ -7,18 +7,24 @@ import {
   Check,
   Compass,
   LayoutDashboard,
+  LockKeyhole,
+  LogIn,
   ScanLine,
   Store,
+  UserRound,
   type LucideIcon,
 } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Avatar } from '@/components/ui/display';
 import { Sheet } from '@/components/ui/sheet';
+import { useLanguage } from '@/components/patterns/language';
 import {
   WORKSPACE_HOME,
   WORKSPACE_LABEL,
   canUseWorkspace,
   useSession,
+  useSignOut,
   useSwitchAccount,
   type Workspace,
 } from './session';
@@ -124,12 +130,13 @@ export function WorkspaceSwitcher({
       </section>
 
       {accounts.length > 0 ? (
-        <section aria-labelledby="acct-title">
-          <h3 id="acct-title" className="mb-1 text-label text-muted">
-            Seeded accounts
-          </h3>
-          <p className="mb-2 text-body-sm text-muted">
-            Local demo sign-in. Switch personas to inspect role-scoped portals.
+        <details className="rounded-xl border border-line bg-surface-alt/50 p-3">
+          <summary className="cursor-pointer select-none text-label text-fg flex items-center gap-2">
+            <LockKeyhole aria-hidden className="size-4 text-primary" />
+            Local Demo Personas (dev only)
+          </summary>
+          <p className="mt-1.5 mb-2.5 text-body-sm text-muted">
+            Switch personas to inspect role-scoped portals, or sign in with password Coastline123!.
           </p>
           <ul className="grid gap-2">
             {accounts.map((account) => {
@@ -154,11 +161,12 @@ export function WorkspaceSwitcher({
                     <span className="flex-1 min-w-0">
                       <span className="block truncate text-label">{account.name}</span>
                       <span className="block truncate text-caption text-muted">
+                        @{account.username} ·{' '}
                         {account.role === 'PROVIDER' && account.providers?.length
                           ? `${providerVerticalSummary(account.providers) ?? 'Pending Provider'} · ${account.providers[0].role} · ${account.providers[0].name}`
                           : account.role === 'DESK' && account.deskDestinations?.length
                             ? `Spot Desk · ${account.deskDestinations.join(', ')}`
-                            : `${ROLE_LABEL[account.role] ?? account.role}${account.email ? ` · ${account.email}` : ''}`}
+                            : `${ROLE_LABEL[account.role] ?? account.role}`}
                       </span>
                     </span>
                     {active ? <Check aria-hidden className="size-5 text-primary" /> : null}
@@ -167,34 +175,71 @@ export function WorkspaceSwitcher({
               );
             })}
           </ul>
-        </section>
+        </details>
       ) : null}
     </div>
   );
 }
 
-/** Avatar button that opens the account and workspace menu. */
+/** Avatar button (signed in) or Sign in pill (Guest) in the top bar. */
 export function AccountMenuButton({ current }: { current: Workspace }) {
   const { user } = useSession();
+  const signOut = useSignOut();
+  const { lang } = useLanguage();
   const [open, setOpen] = useState(false);
+
+  if (!user) {
+    return (
+      <Link
+        href="/sign-in"
+        className="dl-help-btn inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-line px-3.5 text-label transition-colors hover:bg-surface-alt"
+      >
+        <LogIn aria-hidden className="size-4 text-primary" />
+        <span>{lang === 'bn' ? 'সাইন ইন' : 'Sign in'}</span>
+      </Link>
+    );
+  }
+
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        aria-label={`Account and workspaces${user ? `, signed in as ${user.name}` : ''}`}
+        aria-label={`Account and workspaces, signed in as ${user.name}`}
         className="inline-flex size-11 items-center justify-center rounded-full hover:bg-surface-alt"
       >
-        <Avatar name={user?.name ?? 'Guest'} className="size-9" />
+        <Avatar name={user.name} className="size-9" />
       </button>
       <Sheet
         open={open}
         onClose={() => setOpen(false)}
-        title={user ? user.name : 'Account'}
-        description={user?.email ?? undefined}
+        title={user.name}
+        description={`@${user.username}${user.email ? ` · ${user.email}` : ''}`}
       >
-        <WorkspaceSwitcher current={current} onNavigate={() => setOpen(false)} />
+        <div className="space-y-6">
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/profile"
+              onClick={() => setOpen(false)}
+              className={cn(buttonClass('secondary'), 'flex-1')}
+            >
+              <UserRound aria-hidden className="size-4" />
+              {lang === 'bn' ? 'প্রোফাইল ও সেটিংস' : 'Profile & Settings'}
+            </Link>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setOpen(false);
+                void signOut();
+              }}
+            >
+              {lang === 'bn' ? 'সাইন আউট' : 'Sign out'}
+            </Button>
+          </div>
+          <WorkspaceSwitcher current={current} onNavigate={() => setOpen(false)} />
+        </div>
       </Sheet>
     </>
   );

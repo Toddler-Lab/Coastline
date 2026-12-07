@@ -404,13 +404,20 @@ model SavedItem {
 }
 
 model User {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String
-  email     String?  @unique
-  role      UserRole @default(TOURIST)
-  isActive  Boolean  @default(true) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                 String   @id @default(uuid()) @db.Uuid
+  username           String   @unique
+  name               String
+  email              String?  @unique
+  phone              String?  @unique
+  passwordHash       String?  @map("password_hash")
+  mustChangePassword Boolean  @default(false) @map("must_change_password")
+  locale             String   @default("en")
+  role               UserRole @default(TOURIST)
+  isActive           Boolean  @default(true) @map("is_active")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sessions               UserSession[]
 
   orders                 Order[]        @relation("OrderTourist")
   cancelledOrders        Order[]        @relation("OrderCancelledBy")
@@ -2412,4 +2419,28 @@ model Review {
   @@index([touristId, createdAt])
   @@index([status, createdAt])
   @@map("reviews")
+}
+
+// ---------------------------------------------------------------------------
+// Authentication Sessions (WP-35). Opaque token hashes only; never raw tokens.
+// ---------------------------------------------------------------------------
+
+model UserSession {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  tokenHash     String    @unique @map("token_hash")
+  csrfToken     String    @map("csrf_token")
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(6)
+  idleExpiresAt DateTime  @map("idle_expires_at") @db.Timestamptz(6)
+  lastSeenAt    DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(6)
+  userAgent     String?   @map("user_agent")
+  ipAddress     String?   @map("ip_address")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("user_sessions")
 }

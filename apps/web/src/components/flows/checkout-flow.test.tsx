@@ -10,7 +10,13 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('@/components/patterns/session', () => ({
-  useSession: () => ({ user: { id: 'u1', role: 'TOURIST', name: 'Rafiq' } }),
+  useSession: () => ({ user: { id: 'u1', username: 'rafiq', role: 'TOURIST', name: 'Rafiq' } }),
+  useAuthPrompt: () => ({
+    requireAuth: (cb?: () => void) => {
+      cb?.();
+      return true;
+    },
+  }),
 }));
 
 const DRAFT: CheckoutDraft = {

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ChevronRight } from '@/components/ui/icons';
 import type { ProviderDashboardDto } from '@coastline/api-contracts';
-import { serverApi } from '@/lib/api';
+import { serverApi } from '@/lib/server-api';
 import { getViewer } from '@/lib/session';
 import { apiErrorMessage } from '@/lib/places-server';
 import { dhakaDateKey, formatLongDateKey, formatMoney } from '@/lib/format';

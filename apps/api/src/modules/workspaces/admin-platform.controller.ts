@@ -1,6 +1,11 @@
 import { Body, Controller, Delete, Get, Headers, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { AdminUserDto, AuditEventPageDto, PlatformSettingDto } from '@coastline/api-contracts';
+import type {
+  AdminResetPasswordResponse,
+  AdminUserDto,
+  AuditEventPageDto,
+  PlatformSettingDto,
+} from '@coastline/api-contracts';
 import type { Actor } from '../../common/auth/actor';
 import { Roles } from '../../common/auth/auth.decorators';
 import { CurrentActor } from '../../common/auth/current-actor.decorator';
@@ -43,6 +48,15 @@ export class AdminPlatformController {
     @Headers('x-request-id') requestId?: string,
   ): Promise<{ data: AdminUserDto }> {
     return { data: await this.service.updateUserStatus(actor, id, dto, requestId) };
+  }
+
+  @Post('users/:id/reset-password')
+  async resetUserPassword(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Headers('x-request-id') requestId?: string,
+  ): Promise<{ data: AdminResetPasswordResponse }> {
+    return { data: await this.service.resetUserPassword(actor, id, requestId) };
   }
 
   @Post('desk-assignments')

@@ -5,6 +5,7 @@ import { RidesService } from './rides.service';
 
 const TOURIST_A: Actor = {
   id: '00000000-0000-4000-8000-000000000002',
+  username: 'rafiq',
   role: 'TOURIST',
   name: 'Rafiq Hasan',
   email: 'rafiq@coastline.demo',
@@ -12,6 +13,7 @@ const TOURIST_A: Actor = {
 
 const TOURIST_B: Actor = {
   id: '00000000-0000-4000-8000-000000000003',
+  username: 'nusrat',
   role: 'TOURIST',
   name: 'Nusrat Jahan',
   email: 'nusrat@coastline.demo',

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { PlannerCatalogResponse } from '@coastline/api-contracts';
 import { getViewer } from '@/lib/session';
-import { getPlannerCatalogServer } from '@/lib/tour-planner-api';
+import { getPlannerCatalogServer } from '@/lib/tour-planner-server';
 import { TourPlannerStudio } from '@/components/planner/tour-planner-studio';
 
 export const metadata: Metadata = {

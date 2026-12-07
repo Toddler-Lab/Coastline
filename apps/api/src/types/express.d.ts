@@ -4,6 +4,9 @@ declare global {
   namespace Express {
     interface Request {
       actor?: Actor;
+      sessionId?: string;
+      csrfToken?: string;
+      authMethod?: 'session' | 'demo';
       requestId?: string;
     }
   }

@@ -328,6 +328,7 @@ describeDb('admin finance: payments, refunds, summary, csv (WP-19)', () => {
       await prisma.user.create({
         data: {
           id: providerUser,
+          username: 'fin_prov',
           name: 'Finance Provider User',
           email: 'fin.prov@test.example',
           role: 'PROVIDER',

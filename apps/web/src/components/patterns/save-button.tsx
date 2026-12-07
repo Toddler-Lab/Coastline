@@ -6,7 +6,7 @@ import type { SavedItemDto, SavedItemType } from '@coastline/api-contracts';
 import { clientApi } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/components/ui/toast';
-import { useSession } from './session';
+import { useAuthPrompt, useSession } from './session';
 
 const SAVED_KEY = '/saved';
 
@@ -35,13 +35,18 @@ export function SaveButton({
   className?: string;
 }) {
   const { user } = useSession();
+  const { requireAuth } = useAuthPrompt();
   const toast = useToast();
   const { data, mutate } = useSaved();
-  if (user?.role !== 'TOURIST') return null;
+  if (user && user.role !== 'TOURIST') return null;
 
   const saved = Boolean(data?.some((item) => item.type === type && item.key === itemKey));
 
   async function setSaved(next: boolean) {
+    if (!user) {
+      requireAuth(() => void setSaved(true), `Sign in to save ${label}.`);
+      return;
+    }
     const previous = data ?? [];
     const optimistic = next
       ? [

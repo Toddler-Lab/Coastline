@@ -15,7 +15,7 @@ import {
   rideTicket,
   type SavedTicket,
 } from './offline-tickets';
-import { serverApi } from './api';
+import { serverApi } from './server-api';
 import type { Language } from './i18n';
 import {
   foodOrderToTrip,

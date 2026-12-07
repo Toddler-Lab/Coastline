@@ -17,10 +17,7 @@ only when `DEMO_AUTH_ENABLED=true` and `APP_ENV` is `local` or `staging`; the AP
 with it enabled in production. Every guard and scope check below runs exactly as it will after
 sign-in, so authorization is real from day one.
 
-**Sign-in phase:** phone number with a one-time code (email optional). Database-backed opaque
-sessions in Secure, HttpOnly, SameSite=Lax cookies; only token hashes stored; rotation on sign-in
-and role change; idle and absolute expiry; CSRF protection for cookie-authenticated writes; rate
-limits on code requests and verification; codes hashed, single-use, short-lived.
+**Sign-in phase (WP-35):** Username or email + password (`scrypt` with per-user 16-byte random salt) and optional international phone, with an immutable unique `@username` (`^[a-z0-9][a-z0-9._-]{2,29}$`). Database-backed opaque sessions (`user_sessions`) in `HttpOnly`, `SameSite=Lax`, `Secure` (in production) cookies; only SHA-256 token hashes stored; rotation on sign-in and password change; revocation on role change, deactivation, and admin password reset; 30-day absolute and 7-day sliding idle expiry; `x-csrf-token` validation for cookie-authenticated writes; sliding-window rate limits on registration, login, and username checks; admin-assisted one-time temporary password reset (`must_change_password = true`, never logged).
 
 ## 3. Roles and scope
 

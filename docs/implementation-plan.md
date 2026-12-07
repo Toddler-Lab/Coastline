@@ -442,7 +442,7 @@ Status key: `☑` Done · `◐` Partial · `☐` Open
 | 32 | Route catalogue and place discovery adapters | ◐ |
 | 33 | Tour planning and grounded guide API | ◐ |
 | 34 | Visual planner UI and end-to-end journey | ◐ |
-| 35 | Sign-in | ☐ |
+| 35 | Sign-in | ☑ |
 
 ## 7. Risks
 

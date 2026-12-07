@@ -29,8 +29,11 @@ export class IdentityController {
     return {
       data: {
         id: actor.id,
+        username: actor.username,
         name: actor.name,
         email: actor.email,
+        phone: actor.phone ?? null,
+        mustChangePassword: actor.mustChangePassword ?? false,
         role: actor.role,
         providers,
         deskDestinations,
@@ -49,7 +52,7 @@ export class IdentityController {
     const users = await this.prisma.user.findMany({
       where: { isActive: true },
       orderBy: [{ role: 'asc' }, { name: 'asc' }],
-      select: { id: true, name: true, email: true, role: true },
+      select: { id: true, username: true, name: true, email: true, phone: true, role: true },
     });
 
     const data: SessionUser[] = await Promise.all(
@@ -60,8 +63,10 @@ export class IdentityController {
         ]);
         return {
           id: user.id,
+          username: user.username,
           name: user.name,
           email: user.email,
+          phone: user.phone,
           role: user.role,
           ...(user.role === 'PROVIDER' ? { providers } : {}),
           ...(user.role === 'DESK' ? { deskDestinations } : {}),

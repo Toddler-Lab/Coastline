@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, Search, X } from '@/components/ui/icons';
+import { LockKeyhole, Plus, Search, X } from '@/components/ui/icons';
 import type {
   AdminDestinationDto,
+  AdminResetPasswordResponse,
   AdminUserDto,
   AuditEventPageDto,
   PlatformSettingDto,
@@ -38,11 +39,12 @@ export function AdminUsersClient({
   const [roleFilter, setRoleFilter] = useState<Role | 'ALL'>('ALL');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selectedDestByUser, setSelectedDestByUser] = useState<Record<string, string>>({});
+  const [resetResult, setResetResult] = useState<AdminResetPasswordResponse | null>(null);
 
   const filtered = users.filter((u) => {
     if (roleFilter !== 'ALL' && u.role !== roleFilter) return false;
     if (query.trim()) {
-      const hay = `${u.name} ${u.email ?? ''} ${u.role}`.toLowerCase();
+      const hay = `${u.name} ${u.username} ${u.email ?? ''} ${u.role}`.toLowerCase();
       if (!hay.includes(query.trim().toLowerCase())) return false;
     }
     return true;
@@ -135,8 +137,60 @@ export function AdminUsersClient({
     }
   }
 
+  async function resetPassword(user: AdminUserDto) {
+    setBusyId(user.id);
+    try {
+      const res = await clientApi<AdminResetPasswordResponse>(
+        `/admin/users/${encodeURIComponent(user.id)}/reset-password`,
+        { method: 'POST' },
+      );
+      setResetResult(res);
+      toast.push(`Temporary password issued for @${res.username}.`, 'success');
+    } catch (caught) {
+      toast.push(
+        caught instanceof ApiError ? caught.message : 'Could not reset password.',
+        'danger',
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <div className="space-y-4">
+      {resetResult ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/40 bg-primary-soft px-4 py-3 text-body-sm"
+        >
+          <div>
+            <p className="font-semibold text-fg">
+              One-time temporary password for @{resetResult.username}
+            </p>
+            <p className="mt-0.5 text-muted">
+              Share this once with the user; their active sessions have been signed out:{' '}
+              <code className="rounded bg-surface px-2 py-0.5 font-mono font-bold text-fg">
+                {resetResult.temporaryPassword}
+              </code>
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                void navigator.clipboard?.writeText(resetResult.temporaryPassword);
+                toast.push('Temporary password copied.', 'success');
+              }}
+            >
+              Copy
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setResetResult(null)}>
+              Dismiss
+            </Button>
+          </div>
+        </div>
+      ) : null}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-2">
           <Button
@@ -165,7 +219,7 @@ export function AdminUsersClient({
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search name or email..."
+            placeholder="Search name, @username, or email..."
             className="pl-9"
             aria-label="Search users"
           />
@@ -181,12 +235,18 @@ export function AdminUsersClient({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-title-sm">{user.name}</span>
+                    <span className="rounded-full bg-surface-alt px-2 py-0.5 font-mono text-caption text-muted">
+                      @{user.username}
+                    </span>
                     <StatusBadge
                       tone={user.isActive ? 'success' : 'danger'}
                       label={user.isActive ? 'Active' : 'Disabled'}
                     />
                   </div>
-                  <p className="text-body-sm text-muted">{user.email ?? user.id}</p>
+                  <p className="text-body-sm text-muted">
+                    {user.email ?? user.id}
+                    {user.phone ? ` · ${user.phone}` : ''}
+                  </p>
                   {user.providerMemberships.length > 0 ? (
                     <p className="mt-1 text-caption text-muted">
                       Providers:{' '}
@@ -216,6 +276,15 @@ export function AdminUsersClient({
                     onClick={() => void toggleActive(user)}
                   >
                     {user.isActive ? 'Deactivate' : 'Activate'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => void resetPassword(user)}
+                  >
+                    <LockKeyhole aria-hidden className="size-3.5" />
+                    Reset password
                   </Button>
                 </div>
               </div>

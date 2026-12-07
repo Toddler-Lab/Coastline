@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getViewer } from '@/lib/session';
-import { getSharedTourRouteServer } from '@/lib/tour-planner-api';
+import { getSharedTourRouteServer } from '@/lib/tour-planner-server';
 import { SharedRouteView } from '@/components/planner/shared-route-view';
 
 export const metadata: Metadata = {

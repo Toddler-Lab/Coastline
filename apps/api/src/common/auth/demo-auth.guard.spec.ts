@@ -84,8 +84,11 @@ describe('DemoAuthGuard', () => {
     const config = { get: vi.fn().mockReturnValue('true') } as unknown as ConfigService;
     const user = {
       id: '00000000-0000-4000-8000-000000000002',
+      username: 'rafiq',
       name: 'Rafiq Hasan',
       email: 'rafiq@coastline.demo',
+      phone: null,
+      mustChangePassword: false,
       role: 'TOURIST',
       isActive: true,
     };
@@ -102,8 +105,11 @@ describe('DemoAuthGuard', () => {
     expect(allowed).toBe(true);
     expect(req.actor).toEqual({
       id: user.id,
+      username: user.username,
       name: user.name,
       email: user.email,
+      phone: null,
+      mustChangePassword: false,
       role: 'TOURIST',
     });
   });

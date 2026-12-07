@@ -1,11 +1,15 @@
+'use client';
+
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Construction, ShieldAlert } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { buttonClass } from '@/components/ui/button';
 import { Card } from '@/components/ui/display';
 import { EmptyState } from '@/components/ui/feedback-states';
 import { WorkspaceSwitcher } from '@/components/patterns/workspace-switcher';
-import type { Workspace } from '@/components/patterns/session';
+import { useSession, type Workspace } from '@/components/patterns/session';
+import { SignInPrompt } from '@/components/auth/sign-in-prompt';
 
 /** Staff pages are denser: 16 px side margins and a 1200 max width. */
 export function StaffPage({
@@ -86,6 +90,24 @@ export function ComingSoon({
 }
 
 export function WorkspaceDenied({ workspace }: { workspace: Workspace }) {
+  const { user } = useSession();
+  const pathname = usePathname();
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-12">
+        <SignInPrompt
+          title={`Sign in to open the ${workspace} workspace`}
+          body="This portal requires an authorized Coastline staff account."
+          nextPath={pathname || `/${workspace}`}
+        />
+        <div className="mt-8">
+          <WorkspaceSwitcher current="visitor" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-lg px-4 py-12">
       <ShieldAlert aria-hidden className="size-10 text-warn" />

@@ -109,10 +109,10 @@ describeDb('lost and found (WP-21)', () => {
     });
     await prisma.user.createMany({
       data: [
-        { id: USERS.desk, name: 'Desk', role: 'DESK' },
-        { id: USERS.otherDesk, name: 'Other Desk', role: 'DESK' },
-        { id: USERS.owner, name: 'Owner', role: 'PROVIDER' },
-        { id: USERS.third, name: 'Third Tourist', role: 'TOURIST' },
+        { id: USERS.desk, username: 'lf_desk', name: 'Desk', role: 'DESK' },
+        { id: USERS.otherDesk, username: 'lf_other_desk', name: 'Other Desk', role: 'DESK' },
+        { id: USERS.owner, username: 'lf_owner', name: 'Owner', role: 'PROVIDER' },
+        { id: USERS.third, username: 'lf_third', name: 'Third Tourist', role: 'TOURIST' },
       ],
     });
     await prisma.deskAssignment.createMany({

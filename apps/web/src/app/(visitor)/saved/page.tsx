@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { BedDouble, Heart, MapPin, Trash2, UtensilsCrossed } from '@/components/ui/icons';
 import type { SavedItemType } from '@coastline/api-contracts';
 import { useSaved } from '@/components/patterns/save-button';
+import { useSession } from '@/components/patterns/session';
+import { SignInPrompt } from '@/components/auth/sign-in-prompt';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 import { EmptyState, Skeleton } from '@/components/ui/feedback-states';
 import { clientApi } from '@/lib/api';
@@ -14,9 +16,35 @@ import { useLanguage } from '@/components/patterns/language';
 type FilterType = 'ALL' | SavedItemType;
 
 export default function SavedPage() {
+  const { user } = useSession();
   const { data: items, isLoading, mutate } = useSaved();
   const [filter, setFilter] = useState<FilterType>('ALL');
   const { lang, t } = useLanguage();
+
+  if (!user) {
+    return (
+      <div className="page max-w-4xl pb-16">
+        <PageHeader
+          title={t('Saved items', 'সংরক্ষিত তালিকা')}
+          subtitle={t(
+            'Stays, dining spots, and destinations you bookmarked for your trip.',
+            'আপনার ভ্রমণের জন্য সংরক্ষণ করা থাকার জায়গা, খাবারের জায়গা ও গন্তব্য।',
+          )}
+          className="lg:pt-6"
+        />
+        <SignInPrompt
+          title={t('Sign in to view saved places', 'সংরক্ষিত জায়গা দেখতে সাইন ইন করুন')}
+          body={t(
+            'Bookmark stays, dining venues, and beach spots across devices.',
+            'যেকোনো ডিভাইস থেকে আপনার পছন্দের থাকার জায়গা, খাবার ও স্পট সংরক্ষণ করুন।',
+          )}
+          nextPath="/saved"
+          signInLabel={t('Sign in', 'সাইন ইন')}
+          signUpLabel={t('Create account', 'নতুন অ্যাকাউন্ট')}
+        />
+      </div>
+    );
+  }
   const typeLabel = (type: SavedItemType) =>
     type === 'HOTEL'
       ? t('Stay', 'থাকার জায়গা')

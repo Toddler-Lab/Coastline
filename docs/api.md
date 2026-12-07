@@ -225,11 +225,14 @@ per IP (`VIRTUAL_GUIDE_RATE_LIMIT_PER_MIN`, default `12`/min, returning `429 RAT
 | Help | `GET /admin/lost-found`, `GET /admin/complaints`, `GET /admin/complaints/{ref}`, `POST /admin/complaints/{ref}/assign\|note\|resolve`, `GET/POST /admin/desk-assignments` |
 | Platform | `GET /admin/users`, `PATCH /admin/users/{id}/role`, `GET/PATCH /admin/settings`, `GET /admin/audit-events`, `GET /admin/reviews?status=`, `POST /admin/reviews/{id}/hide` and `POST /admin/reviews/{id}/restore` (`{ reason }`; audited; recalculate listing and provider ratings) |
 
-## 8. Sign-in (last phase)
+## 8. Sign-in (WP-35)
 
-`POST /auth/otp/request`, `POST /auth/otp/verify`, `POST /auth/logout`, `GET /auth/me`. The
-`/demo/users` endpoint and the `x-demo-user-id` header are then disabled outside local
-development.
+`POST /auth/register`, `POST /auth/login` (accepts `username` or `email`), `POST /auth/logout`,
+`POST /auth/logout-all`, `GET /auth/me`, `GET /auth/username-available`, `PATCH /auth/profile`,
+`POST /auth/change-password`, and `POST /admin/users/{id}/reset-password` (issues a one-time
+temporary password and revokes active sessions). Cookie-authenticated writes require `x-csrf-token`
+matching the session's `coastline_csrf` cookie. The `/demo/users` endpoint and the `x-demo-user-id`
+header are disabled outside local/staging (`DEMO_AUTH_ENABLED=false` in production).
 
 ## 9. Representative responses
 

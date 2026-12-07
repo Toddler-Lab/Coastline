@@ -7,7 +7,7 @@ import type {
   LedgerPageDto,
   PlatformSettingDto,
 } from '@coastline/api-contracts';
-import { serverApi } from '@/lib/api';
+import { serverApi } from '@/lib/server-api';
 import { apiErrorMessage } from '@/lib/places-server';
 import { getViewer } from '@/lib/session';
 import { ErrorState } from '@/components/ui/feedback-states';
