@@ -1014,7 +1014,8 @@ export type DeskLookupDto =
         tourist: { id: string; name: string; email: string | null };
       };
     }
-  | { kind: 'photo_job'; job: import('./photographers').PhotoJobDto };
+  | { kind: 'photo_job'; job: import('./photographers').PhotoJobDto }
+  | { kind: 'ride_job'; booking: import('./portals').UnifiedPortalBookingDto };
 
 export * from './photographers';
 

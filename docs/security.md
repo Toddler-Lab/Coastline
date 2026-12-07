@@ -33,8 +33,17 @@ limits on code requests and verification; codes hashed, single-use, short-lived.
 
 Rules:
 
-- Deny by default. Provider scope comes from `provider_members`, desk scope from
-  `desk_assignments`, never from request input.
+- Deny by default. Provider scope comes from `provider_members` plus explicit approved
+  `provider_service_types`; owning an asset never grants a missing or revoked vertical capability.
+  Desk scope comes from active destinations in `desk_assignments`, never from request input.
+  Aggregate order reads/check-in/cancellation require every line to be in scope; a single owned
+  line cannot disclose or mutate another provider or destination. Mixed-scope aggregate orders
+  require an admin rather than granting broader staff access.
+- Desk photographer tickets omit private previews, original delivery links and conversation
+  messages. `PJOB-*` and `RIDE-*` tickets follow the same scoped lookup/check-in boundary as
+  other bookings. Ride starts are conditional, transactional and audited once.
+- Photography profile/pricing and ride bid/fare decisions require OWNER membership; operational
+  check-in and delivery remain available to authorized STAFF.
 - Provider vertical capabilities come from `APPROVED` rows in `provider_service_types`. A provider
   can only access operational endpoints, UI sections, and booking engines for their approved
   service types (e.g. a `DINING`-only provider receives `403` on `/provider/rides/*` or

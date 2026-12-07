@@ -47,7 +47,7 @@ export class RidesService {
     private readonly audit: AuditService,
   ) {}
 
-  private async resolveActorProviderId(actor: Actor): Promise<string> {
+  private async resolveActorProviderId(actor: Actor, ownerOnly = false): Promise<string> {
     const rideMember = await this.prisma.providerMember.findFirst({
       where: {
         userId: actor.id,
@@ -56,9 +56,13 @@ export class RidesService {
           serviceTypes: { some: { listingType: 'RIDE', status: 'APPROVED' } },
         },
       },
-      select: { providerId: true },
+      select: { providerId: true, role: true },
     });
     if (rideMember) {
+      if (ownerOnly && rideMember.role === 'STAFF')
+        throw new ForbiddenException(
+          'Only the business owner can change ride prices or accept fare offers.',
+        );
       return rideMember.providerId;
     }
     if (actor.role === 'ADMIN') {
@@ -70,11 +74,6 @@ export class RidesService {
         select: { id: true },
       });
       if (rideProvider) return rideProvider.id;
-      const anyProvider = await this.prisma.provider.findFirst({
-        where: { status: 'APPROVED' },
-        select: { id: true },
-      });
-      if (anyProvider) return anyProvider.id;
     }
     throw new ForbiddenException('Your provider account is not approved for RIDE operations.');
   }
@@ -692,7 +691,7 @@ export class RidesService {
   }
 
   async submitBid(actor: Actor, requestRef: string, dto: SubmitRideBidDto): Promise<RideBidDto> {
-    const providerId = await this.resolveActorProviderId(actor);
+    const providerId = await this.resolveActorProviderId(actor, true);
     const req = await this.prisma.rideQuoteRequest.findUnique({
       where: { publicRef: requestRef },
     });
@@ -747,7 +746,7 @@ export class RidesService {
     const bid = await this.prisma.rideBid.findUnique({ where: { id: bidId } });
     if (!bid) throw new NotFoundException('Bid not found.');
     if (bid.providerId !== providerId && actor.role !== 'ADMIN') {
-      throw new ForbiddenException('Not allowed to withdraw another provider bid.');
+      throw new NotFoundException('Record not found.');
     }
     if (bid.status !== 'ACTIVE') {
       throw new ConflictException('Only active bids can be withdrawn.');
@@ -766,14 +765,14 @@ export class RidesService {
     counterId: string,
     dto: RespondRideCounterDto,
   ): Promise<RideBidDto> {
-    const providerId = await this.resolveActorProviderId(actor);
+    const providerId = await this.resolveActorProviderId(actor, true);
     const counter = await this.prisma.rideBidCounter.findUnique({
       where: { id: counterId },
       include: { bid: true },
     });
     if (!counter) throw new NotFoundException('Counter-offer not found.');
     if (counter.bid.providerId !== providerId && actor.role !== 'ADMIN') {
-      throw new ForbiddenException('Not allowed to respond to this counter-offer.');
+      throw new NotFoundException('Record not found.');
     }
     if (counter.status !== 'PENDING') {
       throw new ConflictException('Counter-offer already resolved.');
@@ -818,13 +817,13 @@ export class RidesService {
     offerRef: string,
     dto: RespondVehicleOfferDto,
   ): Promise<RideVehicleOfferDto> {
-    const providerId = await this.resolveActorProviderId(actor);
+    const providerId = await this.resolveActorProviderId(actor, true);
     const offer = await this.prisma.rideVehicleOffer.findUnique({
       where: { publicRef: offerRef },
     });
     if (!offer) throw new NotFoundException('Vehicle offer not found.');
     if (offer.providerId !== providerId && actor.role !== 'ADMIN') {
-      throw new ForbiddenException('Not allowed to respond to this offer.');
+      throw new NotFoundException('Record not found.');
     }
     if (offer.status !== 'PENDING') {
       throw new ConflictException(`Offer already in status ${offer.status}.`);
@@ -859,7 +858,7 @@ export class RidesService {
     const job = await this.prisma.rideJob.findUnique({ where: { publicRef: ref } });
     if (!job) throw new NotFoundException('Ride job not found.');
     if (job.providerId !== providerId && actor.role !== 'ADMIN') {
-      throw new ForbiddenException('Not allowed to start another provider ride.');
+      throw new NotFoundException('Record not found.');
     }
     if (job.status !== 'CONFIRMED') {
       throw new ConflictException(`Cannot start ride in status ${job.status}.`);
@@ -878,7 +877,7 @@ export class RidesService {
     const job = await this.prisma.rideJob.findUnique({ where: { publicRef: ref } });
     if (!job) throw new NotFoundException('Ride job not found.');
     if (job.providerId !== providerId && actor.role !== 'ADMIN') {
-      throw new ForbiddenException('Not allowed to complete another provider ride.');
+      throw new NotFoundException('Record not found.');
     }
     if (job.status !== 'IN_PROGRESS' && job.status !== 'CONFIRMED') {
       throw new ConflictException(`Cannot complete ride in status ${job.status}.`);
