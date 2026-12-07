@@ -12,7 +12,6 @@ import { ServiceListView, type ListParams } from '@/components/patterns/service-
 import { getLanguage } from '@/lib/i18n-server';
 import { DestinationDroneView } from '@/components/landing/destination-scenic-view';
 import { PhotographerMarketplace } from '@/components/photographers/marketplace';
-import { ActivitiesMarketplace } from '@/components/activities/marketplace';
 import { RidesDirectory } from '@/components/rides/rides-directory';
 import { SunbedPicker } from '@/components/flows/sunbed-picker';
 
@@ -55,13 +54,6 @@ export default async function DestinationServicePage({
     );
   }
   if (!destination) notFound();
-  if (service === 'activities')
-    return (
-      <ActivitiesMarketplace
-        key={destination.slug}
-        destination={{ slug: destination.slug, name: destination.name }}
-      />
-    );
   if (service === 'photographers')
     return (
       <PhotographerMarketplace
@@ -158,7 +150,15 @@ export default async function DestinationServicePage({
       service={service}
       inventory={inventory}
       params={await searchParams}
-      offline={inventory.offline}
+      offline={inventory.failed.includes(
+        service === 'stay'
+          ? 'hotels'
+          : service === 'food'
+            ? 'venues'
+            : service === 'sunbeds'
+              ? 'spots'
+              : 'offerings',
+      )}
     />
   );
 }

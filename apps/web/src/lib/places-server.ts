@@ -17,7 +17,7 @@ import { DESTINATION_COOKIE, type PlaceInventory } from './places';
 
 export interface InventoryResult extends PlaceInventory {
   /** Sections that failed to load; the page renders the rest. */
-  failed: Array<'spots' | 'hotels' | 'venues'>;
+  failed: Array<'spots' | 'hotels' | 'venues' | 'offerings'>;
   /** True when nothing loaded, which almost always means the API is down. */
   offline: boolean;
 }
@@ -115,6 +115,7 @@ export async function loadInventory(
   if (spots.status === 'rejected') failed.push('spots');
   if (hotels.status === 'rejected') failed.push('hotels');
   if (venues.status === 'rejected') failed.push('venues');
+  if (listings.status === 'rejected') failed.push('offerings');
 
   const offeringTypes = new Set<ListingType>(['ACTIVITY', 'BOAT', 'TOUR', 'TICKET', 'RIDE']);
   const offerings = settle(listings, [] as ListingSummaryDto[]).filter((l) =>
@@ -129,7 +130,7 @@ export async function loadInventory(
     venues: settle(venues, [] as DiningVenueSummary[]),
     offerings,
     failed,
-    offline: failed.length === 3,
+    offline: failed.length === 4,
   };
 }
 

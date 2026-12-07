@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Compass, Search, X } from '@/components/ui/icons';
 import type { ListingDetailDto, ListingSummaryDto, ListingType } from '@coastline/api-contracts';
 import {
-  ACTIVITIES_CATALOG,
   ACTIVITY_CATEGORY_META,
   listingSummaryToActivityItem,
   type ActivityCategory,
@@ -15,13 +14,6 @@ import { SERVICES } from '@/lib/services';
 import { cn } from '@/lib/cn';
 import { ActivityCard } from './activity-card';
 import { ActivityBookingPanel } from './activity-booking-sheet';
-
-const DESTINATIONS = [
-  { slug: 'all', label: 'All Destinations' },
-  { slug: 'coxs-bazar', label: "Cox's Bazar" },
-  { slug: 'sylhet', label: 'Sylhet' },
-  { slug: 'rangamati', label: 'Rangamati' },
-] as const;
 
 const CATEGORIES: Array<{ key: 'all' | ActivityCategory; label: string }> = [
   { key: 'all', label: 'All' },
@@ -35,6 +27,18 @@ const OFFERING_TYPES = new Set<ListingType>(['ACTIVITY', 'BOAT', 'TOUR', 'TICKET
 
 export function ActivitiesDirectory() {
   const [liveItems, setLiveItems] = useState<ActivityItem[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const DESTINATIONS = [
+    { slug: 'all', label: 'All destinations' },
+    ...Array.from(
+      new Map(
+        (liveItems ?? []).map((i) => [
+          i.destinationSlug,
+          { slug: i.destinationSlug, label: i.destinationName },
+        ]),
+      ).values(),
+    ),
+  ];
   const [destFilter, setDestFilter] = useState<string>('all');
   const [catFilter, setCatFilter] = useState<'all' | ActivityCategory>('all');
   const [query, setQuery] = useState('');
@@ -50,10 +54,13 @@ export function ActivitiesDirectory() {
         const mapped = rows
           .filter((r) => OFFERING_TYPES.has(r.type))
           .map(listingSummaryToActivityItem);
-        if (mapped.length > 0) setLiveItems(mapped);
+        setLiveItems(mapped);
       })
       .catch(() => {
-        /* Fallback to static catalog when offline */
+        if (!cancelled) {
+          setLoadError(true);
+          setLiveItems([]);
+        }
       });
     return () => {
       cancelled = true;
@@ -84,7 +91,7 @@ export function ActivitiesDirectory() {
   }, [quickBookItem]);
 
   const filtered = useMemo(() => {
-    const source = liveItems ?? ACTIVITIES_CATALOG;
+    const source = liveItems ?? [];
     const q = query.trim().toLowerCase();
     return source.filter((item) => {
       if (destFilter !== 'all' && item.destinationSlug !== destFilter) return false;
@@ -101,6 +108,16 @@ export function ActivitiesDirectory() {
 
   return (
     <div className="page py-8 pb-24 space-y-8">
+      {loadError && (
+        <p role="alert" className="text-danger">
+          Could not load activities. Please refresh to try again.
+        </p>
+      )}
+      {liveItems === null && (
+        <p role="status" className="text-muted">
+          Loading activities…
+        </p>
+      )}
       {/* Header */}
       <header className="glass-panel rounded-3xl p-6 md:p-8">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
