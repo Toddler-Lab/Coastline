@@ -10,8 +10,7 @@ interface PhotographerSeed {
   spotSlug: string;
   style: string;
   styles: string[];
-  rating: number;
-  reviewCount: number;
+
   responseMinutes: number;
   coverImage: string;
   secondaryImage: string;
@@ -32,8 +31,7 @@ const PHOTOGRAPHERS: PhotographerSeed[] = [
     spotSlug: 'laboni-beach',
     style: 'Couple',
     styles: ['Couple', 'Solo'],
-    rating: 4.9,
-    reviewCount: 126,
+
     responseMinutes: 10,
     coverImage: 'coxs_laboni',
     secondaryImage: 'coxs_beach_waves',
@@ -52,8 +50,7 @@ const PHOTOGRAPHERS: PhotographerSeed[] = [
     spotSlug: 'inani-beach',
     style: 'Family',
     styles: ['Family', 'Couple'],
-    rating: 4.9,
-    reviewCount: 84,
+
     responseMinutes: 15,
     coverImage: 'coxs_inani',
     secondaryImage: 'coxs_himchari_coast',
@@ -72,8 +69,7 @@ const PHOTOGRAPHERS: PhotographerSeed[] = [
     spotSlug: 'jaflong',
     style: 'Solo',
     styles: ['Solo', 'Couple'],
-    rating: 4.8,
-    reviewCount: 67,
+
     responseMinutes: 20,
     coverImage: 'sylhet_tea',
     secondaryImage: 'sylhet_jaflong',
@@ -92,8 +88,7 @@ const PHOTOGRAPHERS: PhotographerSeed[] = [
     spotSlug: 'kaptai-lake',
     style: 'Drone',
     styles: ['Drone', 'Couple'],
-    rating: 4.8,
-    reviewCount: 52,
+
     responseMinutes: 25,
     coverImage: 'rangamati_kaptai_lake',
     secondaryImage: 'rangamati_kaptai_islands',
@@ -207,8 +202,7 @@ export async function seedPhotographers(prisma: PrismaClient): Promise<void> {
         styles: p.styles,
         bookingMode: p.bookingMode,
         responseMinutes: p.responseMinutes,
-        rating: p.rating,
-        reviewCount: p.reviewCount,
+
         coverImage: p.coverImage,
         secondaryImage: p.secondaryImage,
         portfolioKeys: PORTFOLIO_KEYS,
@@ -224,8 +218,7 @@ export async function seedPhotographers(prisma: PrismaClient): Promise<void> {
         styles: p.styles,
         bookingMode: p.bookingMode,
         responseMinutes: p.responseMinutes,
-        rating: p.rating,
-        reviewCount: p.reviewCount,
+
         coverImage: p.coverImage,
         secondaryImage: p.secondaryImage,
         portfolioKeys: PORTFOLIO_KEYS,
