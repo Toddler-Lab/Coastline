@@ -802,6 +802,79 @@
   animation: card-swap-in 1.1s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* 2026 Tidal Glass: specular pointer-tracking glass refraction */
+.spotlight-glass {
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlight-glass::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  background: radial-gradient(
+    320px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    color-mix(in srgb, var(--primary) 16%, transparent),
+    transparent 70%
+  );
+}
+
+@media (hover: hover) {
+  .spotlight-glass:hover::before {
+    opacity: 1;
+  }
+}
+
+.spotlight-glass > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Infinite coastal spot marquee */
+@keyframes dl-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.dl-marquee-mask {
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+
+.dl-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: dl-marquee 38s linear infinite;
+  will-change: transform;
+}
+
+.dl-marquee-mask:hover .dl-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes dl-float-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+.animate-float-y {
+  animation: dl-float-y 2.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   *,

@@ -12,7 +12,9 @@ import {
   WifiOff,
   type LucideIcon,
 } from '@/components/ui/icons';
+import { motion } from 'motion/react';
 import { cn } from '@/lib/cn';
+import { TIDAL_SPRING } from '@/components/motion/primitives';
 import { useUnreadCount } from '@/lib/messaging';
 import { MESSAGES } from '@/lib/i18n';
 import { localizeDigits } from '@/lib/format';
@@ -111,17 +113,23 @@ export function BottomBar() {
                   active ? 'text-primary font-bold' : 'text-muted hover:text-fg',
                 )}
               >
-                <span
-                  className={cn(
-                    'relative grid h-8 w-14 place-items-center rounded-full transition-all duration-300',
-                    active && 'bg-primary-soft text-primary scale-105 shadow-sm',
-                  )}
-                >
-                  <item.icon aria-hidden className="size-5" strokeWidth={active ? 2.2 : 1.75} />
+                <span className="relative grid h-8 w-14 place-items-center rounded-full">
+                  {active ? (
+                    <motion.span
+                      layoutId="bottombar-active-pill"
+                      transition={TIDAL_SPRING}
+                      className="absolute inset-0 rounded-full bg-primary-soft shadow-sm"
+                    />
+                  ) : null}
+                  <item.icon
+                    aria-hidden
+                    className={cn('relative z-10 size-5', active && 'text-primary')}
+                    strokeWidth={active ? 2.2 : 1.75}
+                  />
                   {showBadge ? (
                     <span
                       aria-label={m('nav.unread', { count: unreadCount })}
-                      className="absolute right-2 top-0.5 min-w-4 rounded-full bg-action-bg px-1 text-center text-[10px] font-bold leading-4 text-action-fg tabular"
+                      className="absolute right-2 top-0.5 z-20 min-w-4 rounded-full bg-action-bg px-1 text-center text-[10px] font-bold leading-4 text-action-fg tabular"
                     >
                       {localizeDigits(unreadCount > 99 ? '99+' : unreadCount, lang)}
                     </span>

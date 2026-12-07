@@ -50,11 +50,13 @@ export function RidesDirectory({
   destination,
   spotSlug,
   initialRouteCode,
+  embeddedInShell = false,
 }: {
   initialDestination?: 'all' | 'coxs-bazar' | 'sylhet' | 'rangamati';
   destination?: { slug: string; name: string; accent?: string };
   spotSlug?: string;
   initialRouteCode?: string;
+  embeddedInShell?: boolean;
 } = {}) {
   const scopedDestSlug = destination?.slug;
   const [tab, setTab] = useState<TabMode>(initialRouteCode ? 'custom' : 'fixed');
@@ -93,54 +95,65 @@ export function RidesDirectory({
   }, [destFilter, vehicleFilter, driverFilter, unitFilter, query]);
 
   return (
-    <div className="page py-8 pb-24 space-y-8" data-accent={destination?.accent}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-body-sm text-muted">
-        <span className="flex flex-wrap items-center gap-1.5">
-          <Car aria-hidden className="size-4 text-primary" />
-          <span>Coastline rides</span>
-          <span aria-hidden>/</span>
-          {destination ? (
-            <>
-              <Link href={`/d/${destination.slug}`} className="hover:text-fg transition-colors">
-                {destination.name}
-              </Link>
-              {spotSlug ? (
-                <>
-                  <span aria-hidden>/</span>
-                  <Link
-                    href={`/d/${destination.slug}/s/${spotSlug}`}
-                    className="capitalize hover:text-fg transition-colors"
-                  >
-                    {spotSlug.replace(/-/g, ' ')}
-                  </Link>
-                </>
-              ) : null}
-              <span aria-hidden>/</span>
-              <span className="font-semibold text-fg">Rides</span>
-            </>
-          ) : (
-            <span className="font-semibold text-fg">All destinations</span>
-          )}
-        </span>
-        <Badge tone="info">Interactive UI preview</Badge>
-      </div>
+    <div
+      className={embeddedInShell ? 'space-y-6' : 'page py-8 pb-24 space-y-8'}
+      data-accent={embeddedInShell ? undefined : destination?.accent}
+    >
+      {!embeddedInShell ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-body-sm text-muted">
+          <span className="flex flex-wrap items-center gap-1.5">
+            <Car aria-hidden className="size-4 text-primary" />
+            <span>Coastline rides</span>
+            <span aria-hidden>/</span>
+            {destination ? (
+              <>
+                <Link href={`/d/${destination.slug}`} className="hover:text-fg transition-colors">
+                  {destination.name}
+                </Link>
+                {spotSlug ? (
+                  <>
+                    <span aria-hidden>/</span>
+                    <Link
+                      href={`/d/${destination.slug}/s/${spotSlug}`}
+                      className="capitalize hover:text-fg transition-colors"
+                    >
+                      {spotSlug.replace(/-/g, ' ')}
+                    </Link>
+                  </>
+                ) : null}
+                <span aria-hidden>/</span>
+                <span className="font-semibold text-fg">Rides</span>
+              </>
+            ) : (
+              <span className="font-semibold text-fg">All destinations</span>
+            )}
+          </span>
+          <Badge tone="success">Live booking</Badge>
+        </div>
+      ) : null}
 
       {/* Header & Fleet Quick-Fare Strip */}
-      <header className="glass-panel rounded-3xl p-6 md:p-8 space-y-6">
-        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-2xl space-y-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
-              <Car className="size-3.5" aria-hidden />
-              Ride Fares &amp; Vehicle Hire
-            </span>
-            <h1 className="text-3xl font-extrabold tracking-tight text-fg md:text-4xl">
-              Hire bikes, TomToms, cars, Hiace &amp; jeeps with clear fares
-            </h1>
-            <p className="text-sm leading-relaxed text-muted">
-              Book fixed-fare routes and hourly packages upfront, or post a custom trip for verified
-              local operators to bid on.
+      <header className="glass-panel rounded-3xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          {!embeddedInShell ? (
+            <div className="max-w-2xl space-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
+                <Car className="size-3.5" aria-hidden />
+                Ride Fares &amp; Vehicle Hire
+              </span>
+              <h1 className="text-3xl font-extrabold tracking-tight text-fg md:text-4xl">
+                Hire bikes, TomToms, cars, Hiace &amp; jeeps with clear fares
+              </h1>
+              <p className="text-sm leading-relaxed text-muted">
+                Book fixed-fare routes and hourly packages upfront, or post a custom trip for
+                verified local operators to bid on.
+              </p>
+            </div>
+          ) : (
+            <p className="text-body-sm text-muted">
+              Choose a vehicle class below or search routes and operators.
             </p>
-          </div>
+          )}
 
           {/* Search input */}
           <div className="relative w-full md:w-80">

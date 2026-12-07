@@ -15,6 +15,7 @@ import {
 import { buttonClass } from '@/components/ui/button';
 import { Avatar } from '@/components/ui/display';
 import { AuthForm } from '@/components/auth/auth-form';
+import { SpotlightCard } from '@/components/motion/primitives';
 import { useSession, WORKSPACE_HOME, WORKSPACE_LABEL } from '@/components/patterns/session';
 
 export function LandingAccountSection({ lang = 'en' }: { lang?: 'en' | 'bn' }) {
@@ -187,9 +188,12 @@ export function LandingAccountSection({ lang = 'en' }: { lang?: 'en' | 'bn' }) {
         </div>
 
         {/* Right: Embedded Sign in / Create account card */}
-        <div className="glass-card rounded-3xl border border-[var(--glass-edge)] p-6 sm:p-7 lg:col-span-6">
+        <SpotlightCard
+          lift={false}
+          className="glass-card rounded-3xl border border-[var(--glass-edge)] p-6 sm:p-7 lg:col-span-6"
+        >
           <AuthForm initialMode="sign-up" nextPath="/" />
-        </div>
+        </SpotlightCard>
       </div>
     </section>
   );

@@ -2,11 +2,18 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { motion } from 'motion/react';
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import { ArrowRight, MapPin, Navigation } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { buttonClass } from '@/components/ui/button';
 import { getLiveServices, getPreviewServices, type ServiceKey } from '@/lib/services';
+import {
+  SpotlightCard,
+  StaggerGrid,
+  StaggerItem,
+  TIDAL_SPRING,
+} from '@/components/motion/primitives';
 
 type ShowcaseDetails = {
   en: { description: string; features: string[] };
@@ -109,9 +116,11 @@ const SERVICE_DETAILS: Partial<Record<ServiceKey, ShowcaseDetails>> = {
 export function ExploreServicesSection({
   lang,
   destinations = [],
+  liteMode = false,
 }: {
   lang: 'en' | 'bn';
   destinations?: DestinationSummaryDto[];
+  liteMode?: boolean;
 }) {
   const services = [...getLiveServices(), ...getPreviewServices()];
   const destList =
@@ -161,64 +170,83 @@ export function ExploreServicesSection({
                 aria-pressed={active}
                 onClick={() => setSelectedSlug(dest.slug)}
                 className={cn(
-                  'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-caption font-semibold transition-colors',
+                  'relative inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-caption font-semibold transition-colors',
                   active
-                    ? 'border-primary bg-primary text-on-primary shadow-sm'
+                    ? 'border-transparent text-on-primary'
                     : 'border-line bg-surface-alt/70 text-fg hover:border-primary/50 hover:bg-surface-alt',
                 )}
               >
-                <MapPin aria-hidden className="size-3.5" />
-                <span>{lang === 'bn' && dest.nameBn ? dest.nameBn : dest.name}</span>
+                {active ? (
+                  <motion.span
+                    layoutId="services-dest-pill"
+                    transition={TIDAL_SPRING}
+                    className="absolute inset-0 rounded-full bg-primary shadow-sm"
+                  />
+                ) : null}
+                <MapPin aria-hidden className="relative z-10 size-3.5" />
+                <span className="relative z-10">
+                  {lang === 'bn' && dest.nameBn ? dest.nameBn : dest.name}
+                </span>
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <StaggerGrid
+        key={activeDest.slug}
+        lite={liteMode}
+        className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+      >
         {services.map((service) => {
           const Icon = service.icon;
           const details = SERVICE_DETAILS[service.key]?.[lang];
           return (
-            <Link
-              key={service.key}
-              href={`/d/${activeDest.slug}/${service.key}`}
-              className="glass-card group flex flex-col rounded-2xl border border-[var(--glass-edge)] p-5 transition-all hover:-translate-y-0.5 hover:border-primary/50 sm:p-6"
-            >
-              <div className="mb-3.5 flex items-center justify-between gap-3">
-                <span className="grid size-11 place-items-center rounded-xl bg-primary-soft text-primary">
-                  <Icon className="size-5" strokeWidth={1.75} aria-hidden />
-                </span>
-                <div className="flex items-center gap-2">
-                  {service.status === 'preview' ? (
-                    <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-caption font-semibold text-primary">
-                      {lang === 'bn' ? 'প্রিভিউ' : 'Preview'}
+            <StaggerItem key={service.key} lite={liteMode}>
+              <SpotlightCard
+                lift={!liteMode}
+                className="glass-card h-full rounded-2xl border border-[var(--glass-edge)] transition-colors hover:border-primary/50"
+              >
+                <Link
+                  href={`/d/${activeDest.slug}/${service.key}`}
+                  className="group flex h-full flex-col p-5 sm:p-6"
+                >
+                  <div className="mb-3.5 flex items-center justify-between gap-3">
+                    <span className="grid size-11 place-items-center rounded-xl bg-primary-soft text-primary transition-transform duration-300 group-hover:rotate-3 group-hover:scale-105">
+                      <Icon className="size-5" strokeWidth={1.75} aria-hidden />
                     </span>
+                    <div className="flex items-center gap-2">
+                      {service.status === 'preview' ? (
+                        <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-caption font-semibold text-primary">
+                          {lang === 'bn' ? 'প্রিভিউ' : 'Preview'}
+                        </span>
+                      ) : null}
+                      <ArrowRight
+                        aria-hidden
+                        className="size-4 text-muted transition-transform group-hover:translate-x-1 group-hover:text-primary"
+                      />
+                    </div>
+                  </div>
+                  <h3 className="text-h4 font-semibold text-fg">
+                    {lang === 'bn' ? service.labelBn : service.label}{' '}
+                    <span className="text-caption font-medium text-muted">· {activeDestLabel}</span>
+                  </h3>
+                  <p className="mt-1.5 text-body-sm text-muted">
+                    {details?.description ?? (lang === 'bn' ? service.blurbBn : service.blurb)}
+                  </p>
+                  {details ? (
+                    <ul className="mt-4 list-disc space-y-1.5 border-t border-[var(--glass-edge)] ps-5 pt-3.5 text-body-sm text-fg marker:text-primary">
+                      {details.features.map((feature) => (
+                        <li key={feature}>{feature}</li>
+                      ))}
+                    </ul>
                   ) : null}
-                  <ArrowRight
-                    aria-hidden
-                    className="size-4 text-muted transition-transform group-hover:translate-x-1 group-hover:text-primary"
-                  />
-                </div>
-              </div>
-              <h3 className="text-h4 font-semibold text-fg">
-                {lang === 'bn' ? service.labelBn : service.label}{' '}
-                <span className="text-caption font-medium text-muted">· {activeDestLabel}</span>
-              </h3>
-              <p className="mt-1.5 text-body-sm text-muted">
-                {details?.description ?? (lang === 'bn' ? service.blurbBn : service.blurb)}
-              </p>
-              {details ? (
-                <ul className="mt-4 list-disc space-y-1.5 border-t border-[var(--glass-edge)] ps-5 pt-3.5 text-body-sm text-fg marker:text-primary">
-                  {details.features.map((feature) => (
-                    <li key={feature}>{feature}</li>
-                  ))}
-                </ul>
-              ) : null}
-            </Link>
+                </Link>
+              </SpotlightCard>
+            </StaggerItem>
           );
         })}
-      </div>
+      </StaggerGrid>
 
       <div className="glass-tile mt-5 flex flex-col gap-4 rounded-2xl border border-primary/25 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="space-y-2">

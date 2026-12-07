@@ -3,6 +3,7 @@
 import React from 'react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/cn';
+import { PageEntrance } from '@/components/motion/primitives';
 
 export function VisitorMainShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -19,7 +20,7 @@ export function VisitorMainShell({ children }: { children: React.ReactNode }) {
         'pb-8 lg:pb-12',
       )}
     >
-      {children}
+      <PageEntrance>{children}</PageEntrance>
     </main>
   );
 }

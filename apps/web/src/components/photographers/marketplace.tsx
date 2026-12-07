@@ -131,7 +131,11 @@ function toUiPackage(p: {
 
 export function PhotographerMarketplace({
   destination,
-}: { destination?: { slug: string; name: string } } = {}) {
+  embeddedInShell = false,
+}: {
+  destination?: { slug: string; name: string };
+  embeddedInShell?: boolean;
+} = {}) {
   const checkoutRouter = useRouter();
   const [view, setView] = useState<View>('discover');
   const [livePhotographers, setLivePhotographers] = useState<Photographer[]>([...photographers]);
@@ -453,87 +457,109 @@ export function PhotographerMarketplace({
   }
 
   return (
-    <div className="page space-y-8 pb-12 text-fg">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-body-sm">
-        <span className="flex flex-wrap items-center gap-2 text-muted">
-          <Camera aria-hidden className="size-4 text-primary" /> Coastline experiences{' '}
-          <span aria-hidden>/</span>{' '}
-          <span className="text-fg">
-            {destination ? `${destination.name} · Photographers` : 'Photographers'}
-          </span>
-        </span>
-        <Badge tone="info">Interactive UI preview</Badge>
-      </div>
-
-      <section
-        className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12"
-        aria-labelledby="photography-title"
-      >
-        <div className="py-2 lg:py-6">
-          <span className="inline-flex items-center gap-2 text-label text-primary">
-            <span className="h-px w-8 bg-primary" /> A place. A moment. Your story.
-          </span>
-          <h1
-            id="photography-title"
-            className="mt-5 max-w-xl text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl"
-          >
-            Be in the moment.
-            <br />
-            <span className="text-primary">Keep it forever.</span>
-          </h1>
-          <p className="mt-5 max-w-md text-body leading-relaxed text-muted">
-            Find a local photographer who sees your kind of beautiful. Book a package, or tell us
-            your idea and compare offers.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button
-              size="lg"
-              onClick={() =>
-                document.getElementById('marketplace')?.scrollIntoView({ behavior: 'instant' })
-              }
-            >
-              <Search aria-hidden className="size-4" /> Find a photographer
-            </Button>
-            <Button size="lg" variant="secondary" onClick={() => setRequestOpen(true)}>
-              Post a shoot request
-            </Button>
-          </div>
-          <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-body-sm text-muted">
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck aria-hidden className="size-4 text-primary" /> Identity & portfolio
-              checks
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Heart aria-hidden className="size-4 text-primary" /> Choose your keepers
-            </span>
-          </div>
-        </div>
-        <div
-          className="relative grid h-72 grid-cols-[1.25fr_1fr] gap-3 sm:h-96 lg:h-[420px]"
-          aria-label="Destination inspiration"
-        >
-          <div className="relative overflow-hidden rounded-2xl">
-            <SamplePhoto name="coxs_inani" alt="Sunlight over the sandy shoreline at Inani Beach" />
-            <span className="glass-card absolute bottom-4 left-4 rounded-full px-3 py-1.5 text-body-sm">
-              <MapPin aria-hidden className="mr-1 inline size-3.5 text-primary" /> Inani Beach
-            </span>
-          </div>
-          <div className="grid min-h-0 grid-rows-2 gap-3">
-            <div className="overflow-hidden rounded-2xl">
-              <SamplePhoto name="sylhet_tea" alt="Rolling green tea gardens in Sylhet" />
-            </div>
-            <div className="relative overflow-hidden rounded-2xl">
-              <SamplePhoto
-                name="coxs_beach_waves"
-                alt="Waves washing over the Cox’s Bazar shoreline"
-              />
-              <span className="glass-card absolute bottom-3 left-2 rounded-full px-2.5 py-1.5 text-caption sm:text-body-sm">
-                <Sun aria-hidden className="mr-1 inline size-4 text-warn" /> Golden hour
+    <div className={embeddedInShell ? 'space-y-6 text-fg' : 'page space-y-8 pb-12 text-fg'}>
+      {!embeddedInShell ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-body-sm">
+            <span className="flex flex-wrap items-center gap-2 text-muted">
+              <Camera aria-hidden className="size-4 text-primary" /> Coastline experiences{' '}
+              <span aria-hidden>/</span>{' '}
+              <span className="text-fg">
+                {destination ? `${destination.name} · Photographers` : 'Photographers'}
               </span>
-            </div>
+            </span>
+            <Badge tone="success">Live booking</Badge>
           </div>
+
+          <section
+            className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12"
+            aria-labelledby="photography-title"
+          >
+            <div className="py-2 lg:py-6">
+              <span className="inline-flex items-center gap-2 text-label text-primary">
+                <span className="h-px w-8 bg-primary" /> A place. A moment. Your story.
+              </span>
+              <h1
+                id="photography-title"
+                className="mt-5 max-w-xl text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl"
+              >
+                Be in the moment.
+                <br />
+                <span className="text-primary">Keep it forever.</span>
+              </h1>
+              <p className="mt-5 max-w-md text-body leading-relaxed text-muted">
+                Find a local photographer who sees your kind of beautiful. Book a package, or tell
+                us your idea and compare offers.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Button
+                  size="lg"
+                  onClick={() =>
+                    document.getElementById('marketplace')?.scrollIntoView({ behavior: 'instant' })
+                  }
+                >
+                  <Search aria-hidden className="size-4" /> Find a photographer
+                </Button>
+                <Button size="lg" variant="secondary" onClick={() => setRequestOpen(true)}>
+                  Post a shoot request
+                </Button>
+              </div>
+              <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-body-sm text-muted">
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck aria-hidden className="size-4 text-primary" /> Identity & portfolio
+                  checks
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Heart aria-hidden className="size-4 text-primary" /> Choose your keepers
+                </span>
+              </div>
+            </div>
+            <div
+              className="relative grid h-72 grid-cols-[1.25fr_1fr] gap-3 sm:h-96 lg:h-[420px]"
+              aria-label="Destination inspiration"
+            >
+              <div className="relative overflow-hidden rounded-2xl">
+                <SamplePhoto
+                  name="coxs_inani"
+                  alt="Sunlight over the sandy shoreline at Inani Beach"
+                />
+                <span className="glass-card absolute bottom-4 left-4 rounded-full px-3 py-1.5 text-body-sm">
+                  <MapPin aria-hidden className="mr-1 inline size-3.5 text-primary" /> Inani Beach
+                </span>
+              </div>
+              <div className="grid min-h-0 grid-rows-2 gap-3">
+                <div className="overflow-hidden rounded-2xl">
+                  <SamplePhoto name="sylhet_tea" alt="Rolling green tea gardens in Sylhet" />
+                </div>
+                <div className="relative overflow-hidden rounded-2xl">
+                  <SamplePhoto
+                    name="coxs_beach_waves"
+                    alt="Waves washing over the Cox’s Bazar shoreline"
+                  />
+                  <span className="glass-card absolute bottom-3 left-2 rounded-full px-2.5 py-1.5 text-caption sm:text-body-sm">
+                    <Sun aria-hidden className="mr-1 inline size-4 text-warn" /> Golden hour
+                  </span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </>
+      ) : (
+        <div className="glass-tile flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--glass-edge)] px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-body-sm text-muted">
+            <span className="flex items-center gap-1.5">
+              <ShieldCheck aria-hidden className="size-4 text-primary" /> Verified portfolios
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Heart aria-hidden className="size-4 text-primary" /> Sealed bids &amp; choose your
+              keepers
+            </span>
+          </div>
+          <Button size="sm" variant="secondary" onClick={() => setRequestOpen(true)}>
+            Post a shoot request
+          </Button>
         </div>
-      </section>
+      )}
 
       <div className="glass-card grid gap-5 rounded-2xl p-5 md:grid-cols-3 md:gap-8">
         {[

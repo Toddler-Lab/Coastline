@@ -64,6 +64,7 @@ export interface SunbedPickerProps {
   destination?: { slug: string; name: string; accent?: string };
   spot?: { slug: string; name: string };
   routeMode?: SunbedRouteMode;
+  embeddedInShell?: boolean;
 }
 
 const STATE_LABEL_EN: Record<BedWindowState | 'selected', string> = {
@@ -92,6 +93,7 @@ export function SunbedPicker({
   destination,
   spot,
   routeMode = 'standalone',
+  embeddedInShell = false,
 }: SunbedPickerProps) {
   const router = useRouter();
   const toast = useToast();
@@ -308,56 +310,61 @@ export function SunbedPicker({
       : null;
 
   return (
-    <div className="page py-8 pb-36 space-y-6" data-accent={destination?.accent}>
-      {/* Scoped Context Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-body-sm text-muted">
-        <span className="flex flex-wrap items-center gap-1.5">
-          <Umbrella aria-hidden className="size-4 text-primary" />
-          <span>{bn ? 'কোস্টলাইন সানবেড' : 'Coastline sunbeds'}</span>
-          {destination ? (
-            <>
-              <span aria-hidden>/</span>
-              <Link href={`/d/${destination.slug}`} className="hover:text-fg transition-colors">
-                {destination.name}
-              </Link>
-            </>
-          ) : null}
-          {destination && spot ? (
-            <>
-              <span aria-hidden>/</span>
-              <Link
-                href={`/d/${destination.slug}/s/${spot.slug}`}
-                className="hover:text-fg transition-colors"
-              >
-                {spot.name}
-              </Link>
-            </>
-          ) : null}
-          <span aria-hidden>/</span>
-          <span className="font-semibold text-fg">{point.name}</span>
-        </span>
-        <Badge tone="success">
-          {freeCount !== null
-            ? bn
-              ? `${freeCount}টি খালি`
-              : `${freeCount} free for slot`
-            : bn
-              ? `${point.freeBeds}টি এখন খালি`
-              : `${point.freeBeds} free now`}
-        </Badge>
-      </div>
+    <div
+      className={embeddedInShell ? 'pb-28 space-y-6' : 'page py-8 pb-36 space-y-6'}
+      data-accent={embeddedInShell ? undefined : destination?.accent}
+    >
+      {/* Scoped Context Bar (hidden when inside DestinationServiceShell) */}
+      {!embeddedInShell ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-body-sm text-muted">
+          <span className="flex flex-wrap items-center gap-1.5">
+            <Umbrella aria-hidden className="size-4 text-primary" />
+            <span>{bn ? 'কোস্টলাইন সানবেড' : 'Coastline sunbeds'}</span>
+            {destination ? (
+              <>
+                <span aria-hidden>/</span>
+                <Link href={`/d/${destination.slug}`} className="hover:text-fg transition-colors">
+                  {destination.name}
+                </Link>
+              </>
+            ) : null}
+            {destination && spot ? (
+              <>
+                <span aria-hidden>/</span>
+                <Link
+                  href={`/d/${destination.slug}/s/${spot.slug}`}
+                  className="hover:text-fg transition-colors"
+                >
+                  {spot.name}
+                </Link>
+              </>
+            ) : null}
+            <span aria-hidden>/</span>
+            <span className="font-semibold text-fg">{point.name}</span>
+          </span>
+          <Badge tone="success">
+            {freeCount !== null
+              ? bn
+                ? `${freeCount}টি খালি`
+                : `${freeCount} free for slot`
+              : bn
+                ? `${point.freeBeds}টি এখন খালি`
+                : `${point.freeBeds} free now`}
+          </Badge>
+        </div>
+      ) : null}
 
-      {/* Glassmorphic Header & Beach Point Selector */}
-      <header className="glass-panel rounded-3xl p-6 md:p-8 space-y-6">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl space-y-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
-              <Umbrella className="size-3.5" aria-hidden />
-              {bn ? 'বিচ সানবেড ও ছাতা বুকিং' : 'Beach Sunbeds & Umbrellas'}
-            </span>
-            <h1 className="text-3xl font-extrabold tracking-tight text-fg md:text-4xl">
-              {point.name}
-            </h1>
+      {/* Beach Point Selector & Live Slot Bar */}
+      <header className="glass-panel rounded-3xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl space-y-1">
+            {!embeddedInShell ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
+                <Umbrella className="size-3.5" aria-hidden />
+                {bn ? 'বিচ সানবেড ও ছাতা বুকিং' : 'Beach Sunbeds & Umbrellas'}
+              </span>
+            ) : null}
+            <h2 className="text-xl font-bold tracking-tight text-fg sm:text-2xl">{point.name}</h2>
             <p className="text-sm leading-relaxed text-muted">
               {bn
                 ? `ঘণ্টাপ্রতি ${formatMoney(point.defaultHourlyPriceMinor, point.currency)} থেকে ফ্রন্ট-রো সানবেড বেছে নিন। শুরুর ${CANCEL_CUTOFF_MINUTES} মিনিট আগে পর্যন্ত বিনামূল্যে বাতিল করা যাবে।`

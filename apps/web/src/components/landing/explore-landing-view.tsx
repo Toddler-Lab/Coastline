@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 import { useLanguage } from '@/components/patterns/language';
 import { DroneStage } from './scenic-hero';
 import { FixedVideoBackdrop } from './fixed-video-backdrop';
+import { CoastalSpotMarquee } from './coastal-spot-marquee';
 import { LandingTrustStrip } from './landing-trust-strip';
 import { DestinationsSection } from './destinations-section';
 import { ExploreServicesSection } from './explore-services-section';
@@ -88,10 +89,13 @@ export function DroneLandingView({
 
         {/* Glassmorphism scrolling content over persistent background video */}
         <div className="dl-glass-feed">
+          {/* Iconic Bangladesh spot marquee */}
+          <CoastalSpotMarquee lang={lang} destinations={destinations} liteMode={liteMode} />
+
           {/* 2. Platform trust & capabilities strip */}
           <ScrollReveal lite={liteMode}>
             <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
-              <LandingTrustStrip lang={lang} />
+              <LandingTrustStrip lang={lang} liteMode={liteMode} />
             </div>
           </ScrollReveal>
 
@@ -105,7 +109,7 @@ export function DroneLandingView({
           {/* 4. Destination-scoped service showcase + Tour Planner */}
           <ScrollReveal lite={liteMode}>
             <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
-              <ExploreServicesSection lang={lang} destinations={destinations} />
+              <ExploreServicesSection lang={lang} destinations={destinations} liteMode={liteMode} />
             </div>
           </ScrollReveal>
 
