@@ -1,5 +1,14 @@
-import type { PlannerCatalogResponse, SharedTourRouteDto } from '@coastline/api-contracts';
+import type {
+  PlannerCatalogResponse,
+  SharedTourRouteDto,
+  TourRoutePresetDto,
+} from '@coastline/api-contracts';
 import { serverApi } from './server-api';
+
+/** Ready-made origin/destination pairs (design.md 7.17), such as Laboni -> Inani. */
+export async function getTourPlannerPresetsServer(userId: string): Promise<TourRoutePresetDto[]> {
+  return serverApi<TourRoutePresetDto[]>('/tour-planner/presets', userId);
+}
 
 export async function getPlannerCatalogServer(
   userId: string,

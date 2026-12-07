@@ -177,6 +177,12 @@ describeDb('checkout: hold, gateway, confirm, expire (WP-10)', () => {
       expect(done.status).toBe('CONFIRMED');
       expect(done.payments.map((p) => p.status)).toEqual(['FAILED', 'FAILED', 'SUCCEEDED']);
       expect(await prisma.ledgerEntry.count()).toBe(1);
+
+      // The order receipt lists the same payments in the order they happened.
+      const receipt = (
+        await http().get(`${API}/orders/${ref}`).set(auth(TEST_USERS.tourist)).expect(200)
+      ).body.data as OrderDto;
+      expect(receipt.payments.map((p) => p.status)).toEqual(['FAILED', 'FAILED', 'SUCCEEDED']);
     },
     TIMEOUT,
   );

@@ -9,6 +9,8 @@ build/
 coverage/
 playwright-report/
 test-results/
+# Signed-in Playwright browser state (apps/web/e2e/auth.setup.ts)
+apps/web/e2e/.auth/
 *.tsbuildinfo
 
 # Worktrees
