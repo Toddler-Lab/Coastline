@@ -282,3 +282,5 @@ inside a transaction with an audit event.
 ### Discovery data and maps
 
 Destination and spot summaries expose nullable `heroMediaId` for the public media endpoint. Visitor discovery uses active API destinations and spots, including new regions without district shapes. An empty or unavailable catalogue never restores static demo offers. Service maps use the same filtered inventory as lists; where exact coordinates are absent, pins explicitly identify the associated spot.
+
+The emergency page requests `/nearby?type=FACILITY` within 5 km and selects explicit `attributes.facilityKind` values `HOSPITAL`, `FIRST_AID[_POST]`, `LIFEGUARD[_POST]`. Destination-centred results are scoped to that destination; the visitor may explicitly use their current location instead. Public listings and directions do not promise availability or dispatch.
