@@ -8,8 +8,10 @@ import { cn } from '@/lib/cn';
 import { useLanguage } from '@/components/patterns/language';
 import { DroneStage } from './scenic-hero';
 import { FixedVideoBackdrop } from './fixed-video-backdrop';
+import { LandingTrustStrip } from './landing-trust-strip';
 import { DestinationsSection } from './destinations-section';
 import { ExploreServicesSection } from './explore-services-section';
+import { LandingAccountSection } from './landing-account-section';
 import { FlyTransitionListener } from './fly-transition';
 import { ScrollReveal } from './scroll-reveal';
 
@@ -75,7 +77,7 @@ export function DroneLandingView({
       {!liteMode ? <FlyTransitionListener /> : null}
 
       <div className="relative z-10">
-        {/* 1. Scenic hero stage: primary place & search entry */}
+        {/* 1. Scenic hero stage: Destination + Service launcher */}
         <DroneStage
           lang={lang}
           destinations={destinations}
@@ -86,17 +88,31 @@ export function DroneLandingView({
 
         {/* Glassmorphism scrolling content over persistent background video */}
         <div className="dl-glass-feed">
-          {/* 2. Destinations of Bangladesh */}
+          {/* 2. Platform trust & capabilities strip */}
+          <ScrollReveal lite={liteMode}>
+            <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
+              <LandingTrustStrip lang={lang} />
+            </div>
+          </ScrollReveal>
+
+          {/* 3. Destinations of Bangladesh */}
           <ScrollReveal lite={liteMode}>
             <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
               <DestinationsSection lang={lang} destinations={destinations} />
             </div>
           </ScrollReveal>
 
-          {/* 3. Detailed service showcase */}
+          {/* 4. Destination-scoped service showcase + Tour Planner */}
           <ScrollReveal lite={liteMode}>
             <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
-              <ExploreServicesSection lang={lang} />
+              <ExploreServicesSection lang={lang} destinations={destinations} />
+            </div>
+          </ScrollReveal>
+
+          {/* 5. Dedicated Sign in / Create account + Provider partner callout */}
+          <ScrollReveal lite={liteMode}>
+            <div className="dl-glass-panel mx-auto my-6 max-w-[1280px] rounded-3xl">
+              <LandingAccountSection lang={lang} />
             </div>
           </ScrollReveal>
         </div>
