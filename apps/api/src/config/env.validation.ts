@@ -99,9 +99,77 @@ class EnvironmentVariables {
   @IsString()
   TICKET_SECRET?: string;
 
+  /** HMAC key for lost-and-found verification answers. Required in production. */
+  @IsOptional()
+  @IsString()
+  @MinLength(16)
+  LOST_FOUND_ANSWER_SECRET?: string;
+
+  /** Days a found item is held (and a lost report stays open) before expiry. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(365)
+  LOST_FOUND_HOLDING_DAYS?: number;
+
   @IsOptional()
   @IsString()
   LOG_LEVEL?: string;
+
+  @IsOptional()
+  @IsIn(['hybrid', 'fixture'])
+  TOUR_PLANNER_PROVIDER_MODE?: 'hybrid' | 'fixture';
+
+  @IsOptional()
+  @IsUrl({ require_tld: false, require_protocol: true, protocols: ['http', 'https'] })
+  TOUR_PLANNER_OSRM_URL?: string;
+
+  @IsOptional()
+  @IsUrl({ require_tld: false, require_protocol: true, protocols: ['http', 'https'] })
+  TOUR_PLANNER_OVERPASS_URL?: string;
+
+  @IsOptional()
+  @IsUrl({ require_tld: false, require_protocol: true, protocols: ['http', 'https'] })
+  TOUR_PLANNER_NOMINATIM_URL?: string;
+
+  /** Server-only Google AI Studio (Gemini Developer API) key for /guide virtual guide. */
+  @IsOptional()
+  @IsString()
+  GEMINI_API_KEY?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  VIRTUAL_GUIDE_MODEL?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(2000)
+  @Max(30000)
+  VIRTUAL_GUIDE_TIMEOUT_MS?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(128)
+  @Max(1024)
+  VIRTUAL_GUIDE_MAX_OUTPUT_TOKENS?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(120)
+  VIRTUAL_GUIDE_RATE_LIMIT_PER_MIN?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(10000)
+  VIRTUAL_GUIDE_DAILY_AI_BUDGET?: number;
 }
 
 export function validateEnvironment(config: Record<string, unknown>): Record<string, unknown> {
@@ -137,11 +205,28 @@ export function validateEnvironment(config: Record<string, unknown>): Record<str
     );
   }
 
+  const tourPlannerMode =
+    validated.TOUR_PLANNER_PROVIDER_MODE ?? (validated.NODE_ENV === 'test' ? 'fixture' : 'hybrid');
+  if (isProduction && !validated.LOST_FOUND_ANSWER_SECRET) {
+    throw new Error('LOST_FOUND_ANSWER_SECRET must be set in production');
+  }
+
   return {
     ...config,
     ...validated,
     DEMO_AUTH_ENABLED: demoEnabled,
     PAYMENT_PROVIDER: paymentProvider,
     ALLOW_SANDBOX_PAYMENTS: validated.ALLOW_SANDBOX_PAYMENTS ?? false,
+    TOUR_PLANNER_PROVIDER_MODE: tourPlannerMode,
+    TOUR_PLANNER_OSRM_URL: validated.TOUR_PLANNER_OSRM_URL ?? 'https://router.project-osrm.org',
+    TOUR_PLANNER_OVERPASS_URL:
+      validated.TOUR_PLANNER_OVERPASS_URL ?? 'https://overpass-api.de/api/interpreter',
+    TOUR_PLANNER_NOMINATIM_URL:
+      validated.TOUR_PLANNER_NOMINATIM_URL ?? 'https://nominatim.openstreetmap.org',
+    VIRTUAL_GUIDE_MODEL: validated.VIRTUAL_GUIDE_MODEL ?? 'gemini-flash-lite-latest',
+    VIRTUAL_GUIDE_TIMEOUT_MS: validated.VIRTUAL_GUIDE_TIMEOUT_MS ?? 12000,
+    VIRTUAL_GUIDE_MAX_OUTPUT_TOKENS: validated.VIRTUAL_GUIDE_MAX_OUTPUT_TOKENS ?? 600,
+    VIRTUAL_GUIDE_RATE_LIMIT_PER_MIN: validated.VIRTUAL_GUIDE_RATE_LIMIT_PER_MIN ?? 12,
+    VIRTUAL_GUIDE_DAILY_AI_BUDGET: validated.VIRTUAL_GUIDE_DAILY_AI_BUDGET ?? 250,
   };
 }

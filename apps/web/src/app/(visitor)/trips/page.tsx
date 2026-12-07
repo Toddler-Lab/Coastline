@@ -1,23 +1,31 @@
+import { OfflineTickets } from '@/components/trips/offline-tickets';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CalendarDays, Camera, Flag } from 'lucide-react';
+import { CalendarDays, Camera } from '@/components/ui/icons';
 import { getViewer } from '@/lib/session';
 import { loadTrips } from '@/lib/trips-server';
 import { isUpcoming, type TripItem } from '@/lib/trips';
 import { cn } from '@/lib/cn';
-import { dhakaDateKey, relativeDateLabel } from '@/lib/format';
+import { dhakaDateKey, localizeDigits, relativeDateLabel } from '@/lib/format';
+import { getI18n } from '@/lib/i18n-server';
+import { translate, type MessageKey } from '@/lib/i18n';
 import { EmptyState, Notice } from '@/components/ui/feedback-states';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
+import { SignInPrompt } from '@/components/auth/sign-in-prompt';
 import { TripCard } from '@/components/patterns/trip-card';
+import { TripsReports } from '@/components/lost-found/trips-reports';
 
-export const metadata: Metadata = { title: 'Trips' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { lang } = await getI18n();
+  return { title: translate(lang, 'trips.title') };
+}
 
 const TABS = [
-  { id: 'upcoming', label: 'Upcoming' },
-  { id: 'past', label: 'Past' },
-  { id: 'requests', label: 'Requests' },
-  { id: 'reports', label: 'Reports' },
-] as const;
+  { id: 'upcoming', label: 'trips.upcoming' },
+  { id: 'past', label: 'trips.past' },
+  { id: 'requests', label: 'trips.requests' },
+  { id: 'reports', label: 'trips.reports' },
+] as const satisfies ReadonlyArray<{ id: string; label: MessageKey }>;
 
 type TabId = (typeof TABS)[number]['id'];
 
@@ -39,7 +47,26 @@ export default async function TripsPage({
   const query = await searchParams;
   const tab: TabId = TABS.some((item) => item.id === query.tab) ? (query.tab as TabId) : 'upcoming';
   const viewer = await getViewer();
-  const { trips, failed } = await loadTrips(viewer.userId);
+  const { lang, m } = await getI18n();
+  if (!viewer.user) {
+    return (
+      <div className="page max-w-4xl pb-16">
+        <PageHeader title={m('trips.title')} className="lg:pt-6" />
+        <SignInPrompt
+          title={lang === 'bn' ? 'আপনার ট্রিপ দেখতে সাইন ইন করুন' : 'Sign in to view your trips'}
+          body={
+            lang === 'bn'
+              ? 'আপনার বুকিং, কিউআর টিকিট, ছবি বা রাইড রিকোয়েস্ট এবং রিপোর্ট দেখতে সাইন ইন করুন।'
+              : 'View your bookings, offline QR tickets, photo and ride requests, and support reports.'
+          }
+          nextPath="/trips"
+          signInLabel={lang === 'bn' ? 'সাইন ইন' : 'Sign in'}
+          signUpLabel={lang === 'bn' ? 'নতুন অ্যাকাউন্ট' : 'Create account'}
+        />
+      </div>
+    );
+  }
+  const { trips, tickets, failed } = await loadTrips(viewer.userId, lang);
   const today = dhakaDateKey();
 
   const upcoming = trips
@@ -58,8 +85,12 @@ export default async function TripsPage({
 
   return (
     <div className="page max-w-3xl pb-24">
-      <PageHeader title="My Trips & Bookings" subtitle="Live tickets, reservations and past journeys" className="lg:pt-6" />
-      <nav aria-label="Trip types" className="mt-2 border-b border-line pb-3">
+      <PageHeader
+        title={m('trips.pageTitle')}
+        subtitle={m('trips.pageSubtitle')}
+        className="lg:pt-6"
+      />
+      <nav aria-label={m('trips.tabs')} className="mt-2 border-b border-line pb-3">
         <ul className="scrollbar-none flex gap-2 overflow-x-auto py-1">
           {TABS.map((item) => (
             <li key={item.id}>
@@ -73,7 +104,7 @@ export default async function TripsPage({
                     : 'glass-tile text-muted hover:bg-[var(--glass-tile-hover)] hover:text-fg',
                 )}
               >
-                {item.label}
+                {m(item.label)}
                 {counts[item.id] ? (
                   <span
                     className={cn(
@@ -81,7 +112,7 @@ export default async function TripsPage({
                       tab === item.id ? 'bg-white/20 text-white' : 'bg-line text-muted',
                     )}
                   >
-                    {counts[item.id]}
+                    {localizeDigits(counts[item.id] ?? 0, lang)}
                   </span>
                 ) : null}
               </Link>
@@ -90,70 +121,67 @@ export default async function TripsPage({
         </ul>
       </nav>
 
-      {failed ? (
-        <Notice tone="warn" className="mt-4" title="Some bookings did not load">
-          Refresh the page to try again.
-        </Notice>
-      ) : null}
+      <OfflineTickets tickets={tickets} failed={failed}>
+        {failed ? (
+          <Notice tone="warn" className="mt-4" title={m('trips.failed')}>
+            {m('trips.failedBody')}
+          </Notice>
+        ) : null}
 
-      <div className="mt-6">
-        {tab === 'upcoming' ? (
-          upcomingGroups.length === 0 ? (
+        <div className="mt-6">
+          {tab === 'upcoming' ? (
+            upcomingGroups.length === 0 ? (
+              <EmptyState
+                icon={CalendarDays}
+                title={m('trips.empty')}
+                body={m('trips.emptyBody')}
+                action={{ label: m('trips.emptyAction'), href: '/' }}
+              />
+            ) : (
+              <div className="space-y-8">
+                {upcomingGroups.map((group) => (
+                  <section key={group.dateKey} aria-labelledby={`day-${group.dateKey}`}>
+                    <h2 id={`day-${group.dateKey}`} className="mb-3 text-title-sm">
+                      {relativeDateLabel(group.dateKey, today, lang)}
+                    </h2>
+                    <ul className="space-y-3">
+                      {group.trips.map((trip) => (
+                        <li key={trip.ref}>
+                          <TripCard trip={trip} lang={lang} />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            )
+          ) : tab === 'past' ? (
+            past.length === 0 ? (
+              <EmptyState
+                icon={CalendarDays}
+                title={m('trips.pastEmpty')}
+                body={m('trips.pastEmptyBody')}
+              />
+            ) : (
+              <ul className="space-y-3">
+                {past.map((trip) => (
+                  <li key={trip.ref}>
+                    <TripCard trip={trip} lang={lang} />
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : tab === 'requests' ? (
             <EmptyState
-              icon={CalendarDays}
-              title="No upcoming trips"
-              body="Bookings you make appear here with their tickets."
-              action={{ label: 'Explore what to book', href: '/' }}
+              icon={Camera}
+              title={m('trips.requestsEmpty')}
+              body={m('trips.requestsEmptyBody')}
             />
           ) : (
-            <div className="space-y-8">
-              {upcomingGroups.map((group) => (
-                <section key={group.dateKey} aria-labelledby={`day-${group.dateKey}`}>
-                  <h2 id={`day-${group.dateKey}`} className="mb-3 text-title-sm">
-                    {relativeDateLabel(group.dateKey, today)}
-                  </h2>
-                  <ul className="space-y-3">
-                    {group.trips.map((trip) => (
-                      <li key={trip.ref}>
-                        <TripCard trip={trip} />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
-          )
-        ) : tab === 'past' ? (
-          past.length === 0 ? (
-            <EmptyState
-              icon={CalendarDays}
-              title="No past trips yet"
-              body="Completed and cancelled bookings move here."
-            />
-          ) : (
-            <ul className="space-y-3">
-              {past.map((trip) => (
-                <li key={trip.ref}>
-                  <TripCard trip={trip} />
-                </li>
-              ))}
-            </ul>
-          )
-        ) : tab === 'requests' ? (
-          <EmptyState
-            icon={Camera}
-            title="No requests"
-            body="Photographer and guide requests, with the bids you receive, will appear here once hiring opens."
-          />
-        ) : (
-          <EmptyState
-            icon={Flag}
-            title="No reports"
-            body="Lost-item reports, claims and problems you report will appear here with their status."
-            action={{ label: 'Get help', href: '/help' }}
-          />
-        )}
-      </div>
+            <TripsReports userId={viewer.userId} />
+          )}
+        </div>
+      </OfflineTickets>
     </div>
   );
 }

@@ -5,11 +5,17 @@
  * Catalogue records are upserted by their stable codes. Orders are demo-only and
  * are cleared on every seed run.
  */
+import { createHash, scryptSync } from 'node:crypto';
 import process from 'node:process';
 import { PrismaClient, type PaymentMethod } from '../src/index';
 import { beachPointImageFor } from './beach-point-images';
 import { HOTELS } from './seed-hotels';
 import { seedDining } from './seed-dining';
+import { seedComplaints } from './seed-complaints';
+import { seedLostFound } from './seed-lost-found';
+import { seedOfferings } from './seed-offerings';
+import { seedPhotographers } from './seed-photographers';
+import { syncEngineListingsAndProviders } from './seed-portal-sync';
 import { BEACH_SPOT_CONTENT, COXS_BAZAR_ID, seedPlaces, seedWorkspaces } from './seed-places';
 
 const prisma = new PrismaClient();
@@ -30,27 +36,37 @@ function addHours(date: Date, hours: number): Date {
   return new Date(date.getTime() + hours * HOUR_MS);
 }
 
+function seedPasswordHash(username: string): string {
+  const salt = createHash('sha256').update(`coastline-seed-salt:${username}`).digest('hex').slice(0, 32);
+  const derived = scryptSync('Coastline123!', salt, 64, { N: 16384, r: 8, p: 1 }).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
 const USERS = [
   {
     id: '00000000-0000-4000-8000-000000000001',
+    username: 'admin',
     name: 'Coastline Admin',
     email: 'admin@coastline.demo',
     role: 'ADMIN' as const,
   },
   {
     id: '00000000-0000-4000-8000-000000000002',
+    username: 'rafiq',
     name: 'Rafiq Hasan',
     email: 'rafiq@coastline.demo',
     role: 'TOURIST' as const,
   },
   {
     id: '00000000-0000-4000-8000-000000000003',
+    username: 'nusrat',
     name: 'Nusrat Jahan',
     email: 'nusrat@coastline.demo',
     role: 'TOURIST' as const,
   },
   {
     id: '00000000-0000-4000-8000-000000000004',
+    username: 'tanvir',
     name: 'Tanvir Ahmed',
     email: 'tanvir@coastline.demo',
     role: 'TOURIST' as const,
@@ -87,7 +103,7 @@ const POINTS: PointSeed[] = [
     code: 'KOL',
     name: 'Kolatoli Beach',
     description: 'Wide open sand with the main lifeguard tower and the busiest sunbed line.',
-    latitude: 21.4150,
+    latitude: 21.415,
     longitude: 91.9835,
     openHour: 8,
     closeHour: 18,
@@ -111,8 +127,8 @@ const POINTS: PointSeed[] = [
     code: 'HIM',
     name: 'Himchari',
     description: 'Cliff-backed beach south of town, where the hills meet the water.',
-    latitude: 21.3500,
-    longitude: 92.0280,
+    latitude: 21.35,
+    longitude: 92.028,
     openHour: 8,
     closeHour: 17,
     priceMinor: 15000,
@@ -124,7 +140,7 @@ const POINTS: PointSeed[] = [
     name: 'Inani Beach',
     description: 'Long, quiet coral-sand stretch on the marine drive; fewer beds, more space.',
     latitude: 21.2135,
-    longitude: 92.0480,
+    longitude: 92.048,
     openHour: 8,
     closeHour: 17,
     priceMinor: 15000,
@@ -136,7 +152,7 @@ const POINTS: PointSeed[] = [
     name: 'Teknaf',
     description: 'The far southern tip at the Naf river mouth, looking across to Myanmar.',
     latitude: 20.8462,
-    longitude: 92.2720,
+    longitude: 92.272,
     openHour: 8,
     closeHour: 17,
     priceMinor: 12000,
@@ -228,10 +244,18 @@ const ORDERS: SeedOrder[] = [
 
 async function main(): Promise<void> {
   for (const user of USERS) {
+    const passwordHash = seedPasswordHash(user.username);
     await prisma.user.upsert({
       where: { id: user.id },
-      update: { name: user.name, email: user.email, role: user.role, isActive: true },
-      create: user,
+      update: {
+        username: user.username,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isActive: true,
+        passwordHash,
+      },
+      create: { ...user, passwordHash },
     });
   }
 
@@ -241,7 +265,10 @@ async function main(): Promise<void> {
   const spotIds = new Map<string, string>();
   for (const point of POINTS) {
     // A beach point is the sunbed row of one BEACH spot (WP-05).
-    const spotSlug = point.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const spotSlug = point.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
     const spotData = {
       name: point.name,
       kind: 'BEACH' as const,
@@ -319,7 +346,6 @@ async function main(): Promise<void> {
       update: {
         name: hotel.name,
         banglaName: hotel.banglaName,
-        zone: hotel.zone,
         address: hotel.address,
         latitude: hotel.latitude,
         longitude: hotel.longitude,
@@ -344,7 +370,6 @@ async function main(): Promise<void> {
         slug: hotel.slug,
         name: hotel.name,
         banglaName: hotel.banglaName,
-        zone: hotel.zone,
         address: hotel.address,
         latitude: hotel.latitude,
         longitude: hotel.longitude,
@@ -425,12 +450,21 @@ async function main(): Promise<void> {
   }
   await seedDining(prisma, pointIds, { destinationId: COXS_BAZAR_ID, spotIds });
   await seedWorkspaces(prisma);
+  await seedPhotographers(prisma);
 
-  // Demo bookings are disposable; catalogue rows above are preserved.
-  // Food orders reference sunbed bookings (RESTRICT), so they go first.
-  await prisma.foodOrder.deleteMany();
-  await prisma.tableReservation.deleteMany();
-  await prisma.order.deleteMany();
+  // Demo bookings are created once by reference and then left alone. Nothing
+  // is deleted: bookings made in the app carry payments, allocations and
+  // ledger entries, which are append-only and never deleted (AGENTS.md).
+  // Run `pnpm db:reset` for demo bookings dated today.
+  const demoRefs = [...ORDERS.map((order) => order.ref), 'HOTEL-001'];
+  const existingDemoRefs = new Set(
+    (
+      await prisma.order.findMany({
+        where: { publicRef: { in: demoRefs } },
+        select: { publicRef: true },
+      })
+    ).map((row) => row.publicRef),
+  );
 
   const beds = await prisma.sunbed.findMany({
     select: { id: true, code: true, hourlyPriceMinor: true },
@@ -439,6 +473,7 @@ async function main(): Promise<void> {
   const today = dhakaDateKey();
 
   for (const order of ORDERS) {
+    if (existingDemoRefs.has(order.ref)) continue;
     const orderDate = new Date(Date.parse(`${today}T00:00:00.000Z`) + order.dayOffset * 86_400_000)
       .toISOString()
       .slice(0, 10);
@@ -531,11 +566,18 @@ async function main(): Promise<void> {
     },
   });
 
-  if (sayeman && sayeman.roomTypes[0] && sayeman.roomTypes[0].rooms[0]) {
+  if (
+    !existingDemoRefs.has('HOTEL-001') &&
+    sayeman &&
+    sayeman.roomTypes[0] &&
+    sayeman.roomTypes[0].rooms[0]
+  ) {
     const rt = sayeman.roomTypes[0];
     const room = rt.rooms[0];
     const checkIn = today;
-    const checkOut = new Date(Date.parse(`${today}T00:00:00.000Z`) + 2 * 86_400_000).toISOString().slice(0, 10);
+    const checkOut = new Date(Date.parse(`${today}T00:00:00.000Z`) + 2 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
     const nights = 2;
     const totalMinor = rt.basePriceMinor * nights;
 
@@ -580,7 +622,9 @@ async function main(): Promise<void> {
                 },
                 {
                   roomId: room.id,
-                  stayDate: new Date(Date.parse(`${today}T00:00:00.000Z`) + 1 * 86_400_000).toISOString().slice(0, 10),
+                  stayDate: new Date(Date.parse(`${today}T00:00:00.000Z`) + 1 * 86_400_000)
+                    .toISOString()
+                    .slice(0, 10),
                 },
               ],
             },
@@ -589,6 +633,11 @@ async function main(): Promise<void> {
       },
     });
   }
+
+  await seedOfferings(prisma);
+  await syncEngineListingsAndProviders(prisma);
+  await seedLostFound(prisma);
+  await seedComplaints(prisma);
 
   const counts = {
     users: await prisma.user.count(),

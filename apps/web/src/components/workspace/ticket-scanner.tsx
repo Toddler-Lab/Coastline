@@ -1,15 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Camera, CameraOff, LogIn, Search } from 'lucide-react';
-import type {
-  AdminOrderDto,
-  AdminOrderListDto,
-  AdminReservationDto,
-} from '@coastline/api-contracts';
+import { Camera, CameraOff, LogIn, Search } from '@/components/ui/icons';
+import type { DeskLookupDto, PortalBookingEngine } from '@coastline/api-contracts';
 import { ApiError, clientApi } from '@/lib/api';
 import { RESERVATION_STATUS_LABELS, reservationStatusTone } from '@/lib/dining/admin';
-import { formatDateKey, formatDateTime, formatTimeRange } from '@/lib/format';
+import { formatDateKey, formatDateTime, formatMoney, formatTimeRange } from '@/lib/format';
 import { orderToTrip } from '@/lib/trips';
 import { StatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,17 +13,6 @@ import { Card, DetailRows } from '@/components/ui/display';
 import { Field, Input } from '@/components/ui/field';
 import { Notice } from '@/components/ui/feedback-states';
 import { useToast } from '@/components/ui/toast';
-
-type Found =
-  | { kind: 'order'; order: AdminOrderDto }
-  | { kind: 'reservation'; reservation: AdminReservationDto };
-
-const REF = /^(BK|HTL|RS|FO)-(\d{8})-[A-Z0-9]{4}$/;
-
-function refFromPayload(payload: string): string | null {
-  const match = /^COASTLINE:([^:]+):/.exec(payload.trim());
-  return match ? match[1] : null;
-}
 
 function message(error: unknown): string {
   if (error instanceof ApiError) return error.message;
@@ -38,10 +23,10 @@ interface BarcodeDetectorLike {
   detect: (source: CanvasImageSource) => Promise<Array<{ rawValue: string }>>;
 }
 
-export function TicketScanner() {
+export function TicketScanner({ mode = 'desk' }: { mode?: 'desk' | 'provider' }) {
   const toast = useToast();
   const [reference, setReference] = useState('');
-  const [found, setFound] = useState<Found | null>(null);
+  const [found, setFound] = useState<DeskLookupDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -55,14 +40,6 @@ export function TicketScanner() {
     );
   }, []);
 
-  async function lookupReservation(ref: string): Promise<AdminReservationDto | null> {
-    const digits = REF.exec(ref)?.[2];
-    if (!digits) return null;
-    const date = `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
-    const list = await clientApi<AdminReservationDto[]>(`/admin/dining/reservations?date=${date}`);
-    return list.find((item) => item.publicRef === ref) ?? null;
-  }
-
   async function find(input: string) {
     const trimmed = input.trim();
     if (!trimmed) return;
@@ -70,33 +47,12 @@ export function TicketScanner() {
     setError(null);
     setFound(null);
     try {
-      const payloadRef = refFromPayload(trimmed);
-      const ref = (payloadRef ?? trimmed).toUpperCase();
-      if (ref.startsWith('BK-') || ref.startsWith('HTL-')) {
-        if (payloadRef) {
-          // The API verifies the ticket signature; an edited QR is refused.
-          const order = await clientApi<AdminOrderDto>('/admin/tickets/validate', {
-            method: 'POST',
-            body: JSON.stringify({ payload: trimmed }),
-          });
-          setFound({ kind: 'order', order });
-        } else {
-          const list = await clientApi<AdminOrderListDto>(
-            `/admin/orders?ref=${encodeURIComponent(ref)}`,
-          );
-          const order = list.orders.find((item) => item.publicRef === ref);
-          if (!order) throw new Error(`No booking ${ref}.`);
-          setFound({ kind: 'order', order });
-        }
-      } else if (ref.startsWith('RS-')) {
-        const reservation = await lookupReservation(ref);
-        if (!reservation) throw new Error(`No table reservation ${ref}.`);
-        setFound({ kind: 'reservation', reservation });
-      } else if (ref.startsWith('FO-')) {
-        throw new Error('Food orders are handled in the provider kitchen, not at the desk.');
-      } else {
-        throw new Error('References look like BK-20261117-AB12 or RS-20261117-AB12.');
-      }
+      const endpoint = mode === 'provider' ? '/provider/tickets/validate' : '/desk/lookup';
+      const result = await clientApi<DeskLookupDto>(endpoint, {
+        method: 'POST',
+        body: JSON.stringify({ query: trimmed }),
+      });
+      setFound(result);
     } catch (caught) {
       setError(
         caught instanceof Error && !(caught instanceof ApiError) ? caught.message : message(caught),
@@ -111,20 +67,50 @@ export function TicketScanner() {
     setChecking(true);
     setError(null);
     try {
-      if (found.kind === 'order') {
-        const order = await clientApi<AdminOrderDto>(
-          `/admin/orders/${encodeURIComponent(found.order.publicRef)}/check-in`,
+      if (mode === 'desk') {
+        const ref =
+          found.kind === 'order'
+            ? found.order.publicRef
+            : found.kind === 'reservation'
+              ? found.reservation.publicRef
+              : found.kind === 'offering'
+                ? found.booking.publicRef
+                : found.job.publicRef;
+        const updated = await clientApi<DeskLookupDto>(
+          `/desk/bookings/${encodeURIComponent(ref)}/check-in`,
           { method: 'POST', body: '{}' },
         );
-        setFound({ kind: 'order', order });
-        toast.push(`${order.publicRef} checked in.`, 'success');
+        setFound(updated);
+        toast.push(`${ref} checked in.`, 'success');
       } else {
-        const reservation = await clientApi<AdminReservationDto>(
-          `/admin/dining/reservations/${encodeURIComponent(found.reservation.publicRef)}/check-in`,
-          { method: 'POST', body: '{}' },
-        );
-        setFound({ kind: 'reservation', reservation });
-        toast.push(`${reservation.publicRef} checked in.`, 'success');
+        const engine: PortalBookingEngine =
+          found.kind === 'order'
+            ? (found.order.hotelBookings?.length ?? 0) > 0
+              ? 'STAY'
+              : 'SUNBED'
+            : found.kind === 'reservation'
+              ? 'TABLE'
+              : found.kind === 'offering'
+                ? 'OFFERING'
+                : 'PHOTO_JOB';
+        const ref =
+          found.kind === 'order'
+            ? found.order.publicRef
+            : found.kind === 'reservation'
+              ? found.reservation.publicRef
+              : found.kind === 'offering'
+                ? found.booking.publicRef
+                : found.job.publicRef;
+        await clientApi(`/provider/bookings/${engine}/${encodeURIComponent(ref)}/check-in`, {
+          method: 'POST',
+          body: '{}',
+        });
+        const refreshed = await clientApi<DeskLookupDto>('/provider/tickets/validate', {
+          method: 'POST',
+          body: JSON.stringify({ query: ref }),
+        });
+        setFound(refreshed);
+        toast.push(`${ref} checked in.`, 'success');
       }
     } catch (caught) {
       setError(message(caught));
@@ -133,7 +119,6 @@ export function TicketScanner() {
     }
   }
 
-  // Camera scanning where the browser has a barcode detector.
   useEffect(() => {
     if (!cameraOn) return;
     let stream: MediaStream | null = null;
@@ -162,7 +147,7 @@ export function TicketScanner() {
               return;
             }
           } catch {
-            // Keep scanning; a frame can fail while the camera warms up.
+            // Keep scanning while camera warms up.
           }
           timer = window.setTimeout(tick, 300);
         };
@@ -180,51 +165,105 @@ export function TicketScanner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cameraOn]);
 
-  const result = found
-    ? found.kind === 'order'
-      ? (() => {
-          const trip = orderToTrip(found.order);
-          const reserved =
-            found.order.items.filter((item) => item.status === 'RESERVED').length +
-            (found.order.hotelBookings ?? []).filter((item) => item.status === 'RESERVED').length;
-          return {
-            title: trip.title,
-            ref: found.order.publicRef,
-            status:
-              found.order.status === 'CANCELLED'
-                ? { tone: 'danger' as const, label: 'Cancelled' }
-                : reserved === 0
-                  ? { tone: 'success' as const, label: 'Checked in' }
-                  : { tone: 'info' as const, label: 'Ready to check in' },
-            canCheckIn: found.order.status === 'CONFIRMED' && reserved > 0,
-            rows: [
-              { label: 'Guest', value: found.order.tourist.name },
-              { label: 'What', value: trip.subtitle },
-              { label: 'When', value: `${formatDateKey(trip.dateKey)} · ${trip.timeLabel}` },
-            ],
-          };
-        })()
-      : {
-          title: found.reservation.venue.name,
-          ref: found.reservation.publicRef,
-          status: {
-            tone: reservationStatusTone(found.reservation.status),
-            label: RESERVATION_STATUS_LABELS[found.reservation.status],
+  const result = (() => {
+    if (!found) return null;
+    if (found.kind === 'order') {
+      const trip = orderToTrip(found.order);
+      const reserved =
+        found.order.items.filter((item) => item.status === 'RESERVED').length +
+        (found.order.hotelBookings ?? []).filter((item) => item.status === 'RESERVED').length;
+      return {
+        title: trip.title,
+        ref: found.order.publicRef,
+        status:
+          found.order.status === 'CANCELLED'
+            ? { tone: 'danger' as const, label: 'Cancelled' }
+            : reserved === 0
+              ? { tone: 'success' as const, label: 'Checked in' }
+              : { tone: 'info' as const, label: 'Ready to check in' },
+        canCheckIn: found.order.status === 'CONFIRMED' && reserved > 0,
+        rows: [
+          { label: 'Guest', value: found.order.tourist.name },
+          { label: 'What', value: trip.subtitle },
+          { label: 'When', value: `${formatDateKey(trip.dateKey)} · ${trip.timeLabel}` },
+          {
+            label: 'Paid',
+            value: `${formatMoney(found.order.totalMinor, found.order.currency)} (${found.order.payments[0]?.provider ?? 'SANDBOX'})`,
           },
-          canCheckIn: found.reservation.status === 'CONFIRMED',
-          rows: [
-            { label: 'Guest', value: found.reservation.tourist.name },
-            {
-              label: 'Table',
-              value: `${found.reservation.table.code} · ${found.reservation.partySize} guests`,
-            },
-            {
-              label: 'When',
-              value: `${formatDateTime(found.reservation.startAt)} · ${formatTimeRange(found.reservation.startAt, found.reservation.endAt)}`,
-            },
-          ],
-        }
-    : null;
+        ],
+      };
+    }
+    if (found.kind === 'reservation') {
+      return {
+        title: found.reservation.venue.name,
+        ref: found.reservation.publicRef,
+        status: {
+          tone: reservationStatusTone(found.reservation.status),
+          label: RESERVATION_STATUS_LABELS[found.reservation.status],
+        },
+        canCheckIn: found.reservation.status === 'CONFIRMED',
+        rows: [
+          { label: 'Guest', value: found.reservation.tourist.name },
+          {
+            label: 'Table',
+            value: `${found.reservation.table.code} · ${found.reservation.partySize} guests`,
+          },
+          {
+            label: 'When',
+            value: `${formatDateTime(found.reservation.startAt)} · ${formatTimeRange(found.reservation.startAt, found.reservation.endAt)}`,
+          },
+        ],
+      };
+    }
+    if (found.kind === 'offering') {
+      const b = found.booking;
+      const tone =
+        b.status === 'CHECKED_IN' || b.status === 'COMPLETED'
+          ? ('success' as const)
+          : b.status === 'CANCELLED' || b.status === 'NO_SHOW'
+            ? ('danger' as const)
+            : ('info' as const);
+      return {
+        title: b.listingTitle,
+        ref: b.publicRef,
+        status: { tone, label: b.status.replace(/_/g, ' ') },
+        canCheckIn: b.status === 'CONFIRMED',
+        rows: [
+          { label: 'Guest', value: b.tourist.name },
+          {
+            label: 'Items',
+            value: b.lines.map((l) => `${l.quantity}× ${l.nameSnapshot}`).join(', '),
+          },
+          {
+            label: 'Destination',
+            value: `${b.destinationName}${b.spotName ? ` · ${b.spotName}` : ''}`,
+          },
+          { label: 'Total', value: `${formatMoney(b.totalMinor, b.currency)} (SANDBOX)` },
+        ],
+      };
+    }
+    const j = found.job;
+    return {
+      title: `Photography · ${j.photographerName}`,
+      ref: j.publicRef,
+      status: {
+        tone:
+          j.status === 'IN_PROGRESS' || j.status === 'SETTLED'
+            ? ('success' as const)
+            : j.status === 'CANCELLED' || j.status === 'DISPUTED'
+              ? ('danger' as const)
+              : ('info' as const),
+        label: j.status.replace(/_/g, ' '),
+      },
+      canCheckIn: j.status === 'SCHEDULED',
+      rows: [
+        { label: 'Guest', value: j.touristName },
+        { label: 'Shoot', value: `${j.shootDate} · ${j.timeSlot}` },
+        { label: 'Location', value: `${j.destinationName}${j.spotName ? ` · ${j.spotName}` : ''}` },
+        { label: 'Deposit', value: `${formatMoney(j.depositMinor, j.currency)} (SANDBOX)` },
+      ],
+    };
+  })();
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -275,13 +314,13 @@ export function TicketScanner() {
           }}
           className="flex items-end gap-2"
         >
-          <Field label="Reference or ticket text" htmlFor="desk-ref" className="flex-1">
+          <Field label="Reference or QR payload" htmlFor="desk-ref" className="flex-1">
             <Input
               id="desk-ref"
               value={reference}
               autoCapitalize="characters"
               autoComplete="off"
-              placeholder="BK-20261117-AB12"
+              placeholder="BK-..., HTL-..., RS-..., ACT-... or PJ-..."
               className="font-mono"
               onChange={(event) => setReference(event.target.value)}
             />
@@ -322,7 +361,8 @@ export function TicketScanner() {
           </Card>
         ) : !error ? (
           <Card className="p-5 text-body-sm text-muted">
-            Scan a ticket or type a reference to see the booking here.
+            Scan a ticket QR or type a reference (`BK`, `HTL`, `RS`, `ACT`, `PJ`) to check guests in
+            within your assigned scope.
           </Card>
         ) : null}
       </div>

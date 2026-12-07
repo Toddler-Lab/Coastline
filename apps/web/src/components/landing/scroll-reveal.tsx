@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { cn } from '@/lib/cn';
+import React from 'react';
+import { motion } from 'motion/react';
+import { TIDAL_EASE } from '@/components/motion/primitives';
 
 /**
- * Fluid GPU-composited scroll reveal for High-Res showcase sections.
+ * GPU-composited viewport scroll reveal for High-Res showcase sections.
  * Renders immediately without animation in Lite mode or reduced-motion.
  */
 export function ScrollReveal({
@@ -18,64 +19,20 @@ export function ScrollReveal({
   lite?: boolean;
   delayMs?: number;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(lite);
-
-  useEffect(() => {
-    if (lite) {
-      setVisible(true);
-      return;
-    }
-    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
-      setVisible(true);
-      return;
-    }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setVisible(true);
-      return;
-    }
-    const el = ref.current;
-    if (!el) return;
-
-    // Immediately reveal elements already near or above the viewport.
-    const rect = el.getBoundingClientRect();
-    if (rect.top <= window.innerHeight + 160) {
-      setVisible(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight + 160) {
-            setVisible(true);
-            observer.disconnect();
-            break;
-          }
-        }
-      },
-      { threshold: 0.01, rootMargin: '160px 0px 160px 0px' },
-    );
-    observer.observe(el);
-
-    const fallback = window.setTimeout(() => setVisible(true), 1200);
-    return () => {
-      observer.disconnect();
-      window.clearTimeout(fallback);
-    };
-  }, [lite]);
+  const missingObserver = typeof window !== 'undefined' && !('IntersectionObserver' in window);
+  if (lite || missingObserver) {
+    return <div className={className}>{children}</div>;
+  }
 
   return (
-    <div
-      ref={ref}
-      className={cn(
-        !lite && 'dl-reveal',
-        (!lite && visible) || lite ? 'dl-reveal-in' : '',
-        className,
-      )}
-      style={!lite && delayMs > 0 ? { transitionDelay: `${delayMs}ms` } : undefined}
+    <motion.div
+      initial={{ opacity: 0, y: 28, scale: 0.985 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: 0.55, delay: delayMs / 1000, ease: TIDAL_EASE }}
+      className={className}
     >
       {children}
-    </div>
+    </motion.div>
   );
 }

@@ -10,14 +10,17 @@
     "build": "next build",
     "start": "next start",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@coastline/api-contracts": "workspace:*",
+    "@iconify/react": "^6.0.4",
     "@maplibre/maplibre-gl-style-spec": "^26.4.4",
     "clsx": "^2.1.1",
     "lucide-react": "^1.60.0",
     "maplibre-gl": "^6.15.0",
+    "motion": "^15.0.1",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -26,6 +29,8 @@
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
+    "@iconify-json/solar": "^1.2.18",
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^24.0.0",

@@ -11,7 +11,7 @@ import {
   Sparkles,
   Users,
   ArrowRight,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 
 export function AboutProjectSection({ lang = 'en' }: { lang?: 'en' | 'bn' }) {
   return (
@@ -48,7 +48,7 @@ export function AboutProjectSection({ lang = 'en' }: { lang?: 'en' | 'bn' }) {
               <p className="mt-2 text-xs text-muted leading-relaxed">
                 {lang === 'bn'
                   ? 'আমরা কোনো সরকারি প্রতিষ্ঠান নই; আমরা স্বাধীন বুকিং প্ল্যাটফর্ম যা স্বচ্ছ কমিশনের মাধ্যমে পরিচালিত হয়।'
-                  : 'An independent commission platform. Every host, hotel, and attendant is verified before being listed.'}
+                  : 'An independent commission platform. Every host, hotel, and attendant is listed before being shown.'}
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-line/50 text-[11px] font-semibold text-primary">
@@ -140,7 +140,8 @@ export function AboutProjectSection({ lang = 'en' }: { lang?: 'en' | 'bn' }) {
               href="/destinations"
               className="inline-flex items-center gap-1.5 rounded-xl bg-action-bg px-5 py-2.5 text-xs font-bold text-action-fg shadow-md hover:bg-[#148f85] transition-colors"
             >
-              {lang === 'bn' ? 'গন্তব্যগুলো দেখুন' : 'Explore Territories'} <ArrowRight className="size-3.5" />
+              {lang === 'bn' ? 'গন্তব্যগুলো দেখুন' : 'Explore Territories'}{' '}
+              <ArrowRight className="size-3.5" />
             </Link>
           </div>
         </div>

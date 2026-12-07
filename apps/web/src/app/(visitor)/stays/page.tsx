@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BedDouble, MapPin, Sparkles, Star, ArrowRight } from 'lucide-react';
+import { BedDouble, MapPin, Sparkles, Star, ArrowRight } from '@/components/ui/icons';
 import type { HotelSummaryDto } from '@coastline/api-contracts';
-import { serverApi } from '@/lib/api';
+import { serverApi } from '@/lib/server-api';
 import { getViewer } from '@/lib/session';
 import { apiErrorMessage } from '@/lib/places-server';
 import { formatDistance, formatMoney } from '@/lib/format';
@@ -12,7 +12,8 @@ import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 
 export const metadata: Metadata = {
   title: 'Hotels & Resorts in Bangladesh | Coastline',
-  description: 'Book verified beachfront resorts, heritage cottages and boutique hotels across Bangladesh with instant confirmation.',
+  description:
+    'Book beachfront resorts, heritage cottages and boutique hotels across Bangladesh with instant confirmation.',
 };
 
 const DEST_TABS = [
@@ -48,15 +49,14 @@ export default async function StaysPage({
     );
   }
 
-  const filteredHotels = selectedDest === 'all'
-    ? hotels
-    : hotels.filter((h) => h.destinationSlug === selectedDest);
+  const filteredHotels =
+    selectedDest === 'all' ? hotels : hotels.filter((h) => h.destinationSlug === selectedDest);
 
   return (
     <div className="page pb-24">
       <PageHeader
         title="Stays & Beach Resorts"
-        subtitle="Verified beachfront hotels, eco-cottages and resorts with instant booking"
+        subtitle="Beachfront hotels, eco-cottages and resorts with instant booking"
         className="lg:pt-6"
       />
 
@@ -116,8 +116,8 @@ export default async function StaysPage({
         <div className="mt-10">
           <EmptyState
             icon={BedDouble}
-            title={`No verified stays listed for this region yet`}
-            body="New boutique hotels and eco-cottages are verified and added regularly."
+            title={`No stays listed for this region yet`}
+            body="New boutique hotels and eco-cottages are added regularly."
             action={{ label: 'View all destinations', href: '/stays' }}
           />
         </div>
@@ -166,7 +166,9 @@ export default async function StaysPage({
 
                   <p className="mt-2 flex items-center gap-1 text-xs text-muted">
                     <MapPin className="size-3.5 flex-none" />
-                    <span className="truncate">{formatDistance(hotel.distanceMeters)} to beach</span>
+                    <span className="truncate">
+                      {formatDistance(hotel.distanceMeters)} to beach
+                    </span>
                   </p>
 
                   <p className="mt-1 text-xs text-success font-medium">

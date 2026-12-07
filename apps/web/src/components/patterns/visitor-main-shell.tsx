@@ -3,14 +3,13 @@
 import React from 'react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/cn';
+import { PageEntrance } from '@/components/motion/primitives';
 
 export function VisitorMainShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   // Hero pages have a full-bleed stage with fixed video/photo backdrop at the top.
   const hasHero =
-    pathname === '/' ||
-    /^\/d\/[^/]+$/.test(pathname) ||
-    /^\/d\/[^/]+\/s\/[^/]+$/.test(pathname);
+    pathname === '/' || /^\/d\/[^/]+$/.test(pathname) || /^\/d\/[^/]+\/s\/[^/]+$/.test(pathname);
 
   return (
     <main
@@ -21,7 +20,7 @@ export function VisitorMainShell({ children }: { children: React.ReactNode }) {
         'pb-8 lg:pb-12',
       )}
     >
-      {children}
+      <PageEntrance>{children}</PageEntrance>
     </main>
   );
 }

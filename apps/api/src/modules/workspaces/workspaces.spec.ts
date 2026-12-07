@@ -66,17 +66,27 @@ describeDb('provider and desk workspaces', () => {
     });
     await prisma.user.createMany({
       data: [
-        { id: USERS.owner, name: 'Owner', role: 'PROVIDER' },
-        { id: USERS.staff, name: 'Staff', role: 'PROVIDER' },
-        { id: USERS.otherOwner, name: 'Other Owner', role: 'PROVIDER' },
-        { id: USERS.desk, name: 'Desk', role: 'DESK' },
-        { id: USERS.otherDesk, name: 'Other Desk', role: 'DESK' },
+        { id: USERS.owner, username: 'ws_owner', name: 'Owner', role: 'PROVIDER' },
+        { id: USERS.staff, username: 'ws_staff', name: 'Staff', role: 'PROVIDER' },
+        { id: USERS.otherOwner, username: 'ws_other_owner', name: 'Other Owner', role: 'PROVIDER' },
+        { id: USERS.desk, username: 'ws_desk', name: 'Desk', role: 'DESK' },
+        { id: USERS.otherDesk, username: 'ws_other_desk', name: 'Other Desk', role: 'DESK' },
       ],
     });
     await prisma.provider.createMany({
       data: [
-        { id: PROVIDER_A, name: 'Provider A', destinationId: TEST_DESTINATION },
-        { id: PROVIDER_B, name: 'Provider B', destinationId: TEST_DESTINATION },
+        {
+          id: PROVIDER_A,
+          publicId: 'PRV-TEST-A',
+          name: 'Provider A',
+          destinationId: TEST_DESTINATION,
+        },
+        {
+          id: PROVIDER_B,
+          publicId: 'PRV-TEST-B',
+          name: 'Provider B',
+          destinationId: TEST_DESTINATION,
+        },
       ],
     });
     await prisma.providerMember.createMany({
@@ -184,7 +194,13 @@ describeDb('provider and desk workspaces', () => {
     const desk = (await request(server).get(`${API}/session`).set(auth(USERS.desk)).expect(200))
       .body.data as SessionUser;
     expect(owner.providers).toEqual([
-      { providerId: PROVIDER_A, name: 'Provider A', role: 'OWNER' },
+      {
+        providerId: PROVIDER_A,
+        name: 'Provider A',
+        role: 'OWNER',
+        status: 'APPROVED',
+        serviceTypes: [],
+      },
     ]);
     expect(desk.deskDestinations).toEqual(['coxs-bazar']);
   });

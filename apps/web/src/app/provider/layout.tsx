@@ -7,13 +7,12 @@ export const metadata: Metadata = {
   title: { default: 'Provider', template: '%s · Provider · Coastline' },
 };
 
-/**
- * Provider portal. Provider roles and membership arrive in WP-04/WP-16; until
- * then the operator account runs the dining venues here, and the API enforces
- * the same ADMIN guard it always has.
- */
+/** Provider portal: accessible to PROVIDER members (OWNER/STAFF) and platform ADMINs. */
 export default async function ProviderLayout({ children }: { children: React.ReactNode }) {
   const viewer = await getViewer();
-  if (viewer.user?.role !== 'ADMIN') return <WorkspaceDenied workspace="provider" />;
+  const role = viewer.user?.role;
+  if (role !== 'PROVIDER' && role !== 'ADMIN') {
+    return <WorkspaceDenied workspace="provider" />;
+  }
   return <WorkspaceShell workspace="provider">{children}</WorkspaceShell>;
 }

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Pencil } from 'lucide-react';
+import { Pencil } from '@/components/ui/icons';
 import type {
   AdminMenuItemDto,
   DiningAdminVenueDto,
@@ -27,7 +27,13 @@ import { useToast } from '@/components/ui/toast';
 
 const HOURS = Array.from({ length: 25 }, (_, hour) => hour);
 
-export function VenueSettingsForm({ venue }: { venue: DiningAdminVenueDto }) {
+export function VenueSettingsForm({
+  venue,
+  canEdit = true,
+}: {
+  venue: DiningAdminVenueDto;
+  canEdit?: boolean;
+}) {
   const router = useRouter();
   const toast = useToast();
   const [description, setDescription] = useState(venue.description ?? '');
@@ -43,6 +49,7 @@ export function VenueSettingsForm({ venue }: { venue: DiningAdminVenueDto }) {
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
+    if (!canEdit) return;
     const depositMinor = parseTaka(deposit);
     const local: Record<string, string> = {};
     if (depositMinor === null)
@@ -65,11 +72,11 @@ export function VenueSettingsForm({ venue }: { venue: DiningAdminVenueDto }) {
         reservationDepositMinor: depositMinor,
         isActive: active,
       };
-      await clientApi(`/admin/dining/venues/${encodeURIComponent(venue.code)}`, {
+      await clientApi(`/provider/venues/${encodeURIComponent(venue.code)}`, {
         method: 'PATCH',
         body: JSON.stringify(body),
       });
-      toast.push('Listing saved.', 'success');
+      toast.push('Venue settings saved.', 'success');
       router.refresh();
     } catch (caught) {
       setError(diningErrorMessage(caught));
@@ -82,7 +89,13 @@ export function VenueSettingsForm({ venue }: { venue: DiningAdminVenueDto }) {
   return (
     <form onSubmit={save} noValidate>
       <Card className="space-y-5 p-5">
-        <h2 className="text-title">Details</h2>
+        <h2 className="text-title">Venue settings</h2>
+        {!canEdit ? (
+          <Notice tone="info">
+            Signed in as STAFF. You can toggle sold-out menu items, but only the business owner can
+            edit venue hours, deposits, or prices.
+          </Notice>
+        ) : null}
         <Field
           label="Description"
           htmlFor="venue-description"
@@ -160,7 +173,7 @@ export function VenueSettingsForm({ venue }: { venue: DiningAdminVenueDto }) {
           />
         </Field>
         {error ? <Notice tone="danger">{error}</Notice> : null}
-        <Button type="submit" size="lg" block loading={pending}>
+        <Button type="submit" size="lg" block loading={pending} disabled={!canEdit}>
           Save details
         </Button>
       </Card>
@@ -168,7 +181,13 @@ export function VenueSettingsForm({ venue }: { venue: DiningAdminVenueDto }) {
   );
 }
 
-export function MenuEditor({ venue }: { venue: DiningAdminVenueDto }) {
+export function MenuEditor({
+  venue,
+  canEditPrices = true,
+}: {
+  venue: DiningAdminVenueDto;
+  canEditPrices?: boolean;
+}) {
   const toast = useToast();
   const [menu, setMenu] = useState(venue.menu);
   const [editing, setEditing] = useState<AdminMenuItemDto | null>(null);
@@ -186,7 +205,7 @@ export function MenuEditor({ venue }: { venue: DiningAdminVenueDto }) {
     item: AdminMenuItemDto,
     body: UpdateMenuItemRequest,
   ): Promise<AdminMenuItemDto> {
-    return clientApi<AdminMenuItemDto>(`/admin/dining/menu-items/${encodeURIComponent(item.id)}`, {
+    return clientApi<AdminMenuItemDto>(`/provider/menu-items/${encodeURIComponent(item.id)}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
     });
@@ -252,9 +271,11 @@ export function MenuEditor({ venue }: { venue: DiningAdminVenueDto }) {
                       </span>
                       <span className="sr-only">{item.name} available</span>
                     </label>
-                    <IconButton label={`Edit ${item.name}`} onClick={() => setEditing(item)}>
-                      <Pencil aria-hidden className="size-5" />
-                    </IconButton>
+                    {canEditPrices ? (
+                      <IconButton label={`Edit ${item.name}`} onClick={() => setEditing(item)}>
+                        <Pencil aria-hidden className="size-5" />
+                      </IconButton>
+                    ) : null}
                   </div>
                 ))}
               </Card>

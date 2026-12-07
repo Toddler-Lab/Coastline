@@ -1,62 +1,53 @@
 import type { Metadata } from 'next';
 import { CANCEL_CUTOFF_MINUTES } from '@coastline/api-contracts';
-import { ChevronDown, LifeBuoy, Phone, ShieldCheck } from 'lucide-react';
+import { ChevronDown, Phone } from '@/components/ui/icons';
 import { HelpMenu } from '@/components/patterns/help-drawer';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
+import { getI18n } from '@/lib/i18n-server';
+import { translate, type MessageKey } from '@/lib/i18n';
 
-export const metadata: Metadata = { title: 'Help & Support | Coastline' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { lang } = await getI18n();
+  return { title: translate(lang, 'help.title') };
+}
 
-const FAQ = [
-  {
-    q: 'Where is my ticket?',
-    a: 'Every booking has a ticket in Trips. Open it and show the QR code, or tell staff the code under it.',
-  },
-  {
-    q: 'How do I cancel?',
-    a: `Open the booking in Trips and choose Cancel. Sunbeds, rooms and tables cancel free until ${CANCEL_CUTOFF_MINUTES} minutes before the start; food orders until the kitchen starts preparing. Refunds go back to the original payment.`,
-  },
-  {
-    q: 'Who sets the prices?',
-    a: 'Each provider sets its own prices. Coastline is an independent platform and earns a commission from the provider on bookings; prices are not official tariffs.',
-  },
-  {
-    q: 'Is my payment real?',
-    a: 'Payments currently run through a sandbox gateway. Every payment and refund is recorded with its provider shown on the receipt, and no money moves.',
-  },
-  {
-    q: 'What times are shown?',
-    a: 'All dates and times are Bangladesh time.',
-  },
+const FAQ: Array<{ q: MessageKey; a: MessageKey }> = [
+  { q: 'help.faq.ticket.q', a: 'help.faq.ticket.a' },
+  { q: 'help.faq.cancel.q', a: 'help.faq.cancel.a' },
+  { q: 'help.faq.prices.q', a: 'help.faq.prices.a' },
+  { q: 'help.faq.payment.q', a: 'help.faq.payment.a' },
+  { q: 'help.faq.times.q', a: 'help.faq.times.a' },
 ];
 
-export default function HelpPage() {
+export default async function HelpPage() {
+  const { m } = await getI18n();
   return (
     <div className="page max-w-3xl pb-24">
       <PageHeader
-        title="Help Centre & Safety"
-        subtitle="24/7 emergency hotlines, booking policies, refunds and FAQs"
+        title={m('help.title')}
+        subtitle={m('help.subtitle')}
         backHref="/"
-        backLabel="Back to Explore"
+        backLabel={m('common.backToExplore')}
         className="lg:pt-6"
       />
 
       {/* Emergency banner */}
       <div className="mt-4 rounded-3xl border border-danger/35 bg-[var(--danger-deep)] p-5 shadow-sm backdrop-blur-xl">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-2xl bg-danger/15 text-danger">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid size-11 flex-none place-items-center rounded-2xl bg-danger/15 text-danger">
               <Phone className="size-5" />
             </span>
-            <div>
-              <h3 className="text-sm font-bold text-danger">Emergency Hotlines</h3>
-              <p className="text-xs text-muted">999 National Service · 01320-169999 Tourist Police</p>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-danger">{m('help.hotlines')}</h3>
+              <p className="text-xs text-white/80">{m('help.hotlinesBody')}</p>
             </div>
           </div>
           <a
             href="tel:999"
-            className="rounded-full bg-danger px-4 py-2 text-xs font-bold text-[#071316] shadow-md hover:brightness-110 transition-all"
+            className="inline-flex min-h-11 items-center rounded-full bg-danger px-4 py-2 text-xs font-bold text-[#071316] shadow-md hover:brightness-110 transition-all"
           >
-            Call 999
+            {m('help.call999')}
           </a>
         </div>
       </div>
@@ -67,16 +58,21 @@ export default function HelpPage() {
 
       <section aria-labelledby="faq-title" className="mt-10">
         <h2 id="faq-title" className="mb-4 text-lg font-bold text-fg">
-          Frequently Asked Questions
+          {m('help.faq')}
         </h2>
         <div className="space-y-3">
           {FAQ.map((item) => (
             <details key={item.q} className="glass-card group rounded-2xl p-4">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-sm text-fg">
-                {item.q}
-                <ChevronDown aria-hidden className="size-4 text-muted transition-transform group-open:rotate-180" />
+                {m(item.q)}
+                <ChevronDown
+                  aria-hidden
+                  className="size-4 flex-none text-muted transition-transform group-open:rotate-180"
+                />
               </summary>
-              <p className="mt-2.5 text-xs text-muted leading-relaxed">{item.a}</p>
+              <p className="mt-2.5 text-xs text-muted leading-relaxed">
+                {m(item.a, { minutes: CANCEL_CUTOFF_MINUTES })}
+              </p>
             </details>
           ))}
         </div>

@@ -19,6 +19,19 @@ import { WorkspacesModule } from './modules/workspaces/workspaces.module';
 import { CheckoutModule } from './modules/checkout/checkout.module';
 import { SavedModule } from './modules/saved/saved.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { PhotographersModule } from './modules/photographers/photographers.module';
+import { ListingsModule } from './modules/listings/listings.module';
+import { OfferingsModule } from './modules/offerings/offerings.module';
+import { MediaModule } from './modules/media/media.module';
+import { SearchModule } from './modules/search/search.module';
+import { RidesModule } from './modules/rides/rides.module';
+import { TourPlannerModule } from './modules/tour-planner/tour-planner.module';
+import { FinanceModule } from './modules/finance/finance.module';
+import { HelpModule } from './modules/help/help.module';
+import { MessagingModule } from './modules/messaging/messaging.module';
+import { VirtualGuideModule } from './modules/virtual-guide/virtual-guide.module';
+import { ReviewsModule } from './modules/reviews/reviews.module';
+import { AuthModule as UserAuthModule } from './modules/auth/auth.module';
 
 @Module({
   imports: [
@@ -42,6 +55,19 @@ import { PaymentsModule } from './modules/payments/payments.module';
     WorkspacesModule,
     CheckoutModule,
     SavedModule,
+    PhotographersModule,
+    ListingsModule,
+    OfferingsModule,
+    MediaModule,
+    SearchModule,
+    RidesModule,
+    TourPlannerModule,
+    HelpModule,
+    FinanceModule,
+    MessagingModule,
+    VirtualGuideModule,
+    ReviewsModule,
+    UserAuthModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: DemoAuthGuard },

@@ -1,14 +1,8 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { PaymentMethod, PaymentMethodDto } from '@coastline/api-contracts';
-import { PAYMENT_METHODS } from '@coastline/api-contracts';
+import type { PaymentMethodDto } from '@coastline/api-contracts';
 import { AllowAnonymous } from '../../common/auth/auth.decorators';
-
-const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  BKASH: 'bKash',
-  NAGAD: 'Nagad',
-  CARD: 'Card',
-};
+import { paymentMethodOptions } from './payment-methods';
 
 @ApiTags('payments')
 @Controller('payments')
@@ -17,8 +11,6 @@ export class PaymentsController {
   @Get('methods')
   @AllowAnonymous()
   methods(): { data: PaymentMethodDto[] } {
-    return {
-      data: PAYMENT_METHODS.map((code) => ({ code, label: PAYMENT_METHOD_LABELS[code] })),
-    };
+    return { data: paymentMethodOptions() };
   }
 }

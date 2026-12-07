@@ -1,0 +1,511 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import {
+  CheckCircle2,
+  Clock,
+  Gavel,
+  MapPin,
+  ShieldCheck,
+  UserCheck,
+  Users,
+} from '@/components/ui/icons';
+import {
+  PRICE_UNIT_LABELS,
+  VEHICLE_META_MAP,
+  computeRideDepositMinor,
+  computeRideTotalMinor,
+  formatBdtMinor,
+  type RidePackage,
+} from '@/lib/rides-data';
+import { createRideVehicleOffer } from '@/lib/rides-api';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { DetailRows } from '@/components/ui/display';
+import { Field, Input, TextArea } from '@/components/ui/field';
+import { Sheet } from '@/components/ui/sheet';
+import { VehicleIcon } from './vehicle-icon';
+
+function todayDhaka(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Dhaka',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+type HireMode = 'fixed' | 'bid';
+
+export function RideBookingSheet({
+  pkg,
+  open,
+  onClose,
+}: {
+  pkg: RidePackage | null;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const [hireMode, setHireMode] = useState<HireMode>('fixed');
+  const [date, setDate] = useState(todayDhaka);
+  const [pickupTime, setPickupTime] = useState('09:00');
+  const [pickupPoint, setPickupPoint] = useState('');
+  const [quantity, setQuantity] = useState(1);
+  const [withDriver, setWithDriver] = useState(true);
+  const [bidBdt, setBidBdt] = useState('');
+  const [bidNote, setBidNote] = useState('');
+  const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
+  const [confirmedMode, setConfirmedMode] = useState<HireMode>('fixed');
+  const [isDemoPreview, setIsDemoPreview] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  if (!pkg) return null;
+
+  const meta = VEHICLE_META_MAP[pkg.vehicleType];
+  const isPerSeat = pkg.priceUnit === 'PER_SEAT';
+  const isPerHour = pkg.priceUnit === 'PER_HOUR';
+  const effectiveHours = isPerHour ? Math.max(pkg.includedHours, quantity) : pkg.includedHours;
+  const effectiveSeats = isPerSeat ? quantity : 1;
+
+  const totalMinor = computeRideTotalMinor(
+    pkg.priceUnit,
+    pkg.fareMinor,
+    pkg.includedHours,
+    pkg.extraHourRateMinor,
+    effectiveHours,
+    effectiveSeats,
+  );
+
+  const defaultBidBdt = Math.max(100, Math.round((totalMinor * 0.9) / 100));
+  const parsedBidBdt = Number(bidBdt);
+  const effectiveBidMinor =
+    Number.isFinite(parsedBidBdt) && parsedBidBdt > 0
+      ? Math.round(parsedBidBdt * 100)
+      : defaultBidBdt * 100;
+  const bidDepositMinor = computeRideDepositMinor(effectiveBidMinor, 20);
+
+  const handleConfirm = async () => {
+    setSubmitting(true);
+    try {
+      if (hireMode === 'bid') {
+        try {
+          const created = await createRideVehicleOffer({
+            packageSlug: pkg.slug,
+            packageTitle: pkg.title,
+            vehicleType: pkg.vehicleType,
+            vehicleModel: pkg.vehicleModel,
+            withDriver: pkg.selfDriveAvailable ? withDriver : true,
+            destinationSlug: pkg.destinationSlug,
+            listedFareMinor: totalMinor,
+            offeredFareMinor: effectiveBidMinor,
+            rideDate: date,
+            pickupTime,
+            pickupPoint: pickupPoint.trim() || pkg.routeOrigin,
+            message: bidNote.trim() || undefined,
+          });
+          setConfirmedMode('bid');
+          setIsDemoPreview(false);
+          setConfirmedRef(created.publicRef);
+          return;
+        } catch {
+          setIsDemoPreview(true);
+        }
+      } else {
+        setIsDemoPreview(true);
+      }
+      const token = Math.random().toString(16).slice(2, 8).toUpperCase();
+      setConfirmedMode(hireMode);
+      setConfirmedRef(hireMode === 'bid' ? `OFFR-${token}` : `RD-${token}`);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleClose = () => {
+    setConfirmedRef(null);
+    setHireMode('fixed');
+    setBidBdt('');
+    setBidNote('');
+    setQuantity(isPerHour ? pkg.includedHours : 1);
+    setWithDriver(pkg.withDriver);
+    onClose();
+  };
+
+  return (
+    <Sheet
+      open={open}
+      onClose={handleClose}
+      title={
+        confirmedRef
+          ? confirmedMode === 'bid'
+            ? 'Fare offer sent to operator'
+            : 'Ride reservation ready'
+          : pkg.title
+      }
+      description={`${pkg.destinationName} · ${meta.label} · ${pkg.providerName}`}
+    >
+      {confirmedRef ? (
+        <div className="space-y-5 py-2">
+          <div className="flex items-start gap-3 rounded-2xl border border-ok/30 bg-ok/10 p-4">
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-ok" aria-hidden />
+            <div className="space-y-1">
+              <p className="text-sm font-bold text-fg">
+                {confirmedMode === 'bid'
+                  ? `Offer ${confirmedRef} sent to ${pkg.providerName}`
+                  : `Reservation held (${confirmedRef})`}
+              </p>
+              <p className="text-xs leading-relaxed text-muted">
+                {confirmedMode === 'bid'
+                  ? 'The fleet operator can accept or send one counter-offer. Once accepted, you pay the 20% deposit to lock the vehicle.'
+                  : 'Proceed to checkout with the Coastline Sandbox gateway (bKash, Nagad, or Card) to issue your QR boarding pass.'}
+              </p>
+              {isDemoPreview && (
+                <p className="text-[11px] font-medium text-warn">
+                  Demo preview: sign in with a tourist account to save this offer to your account.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <DetailRows
+            rows={[
+              { label: 'Vehicle', value: pkg.vehicleModel },
+              { label: 'Date & pickup', value: `${date} at ${pickupTime}` },
+              {
+                label: 'Pickup point',
+                value: pickupPoint.trim() || pkg.routeOrigin,
+              },
+              {
+                label: 'Driver mode',
+                value:
+                  pkg.selfDriveAvailable && !withDriver
+                    ? 'Self-drive (NID/license required)'
+                    : 'With verified driver',
+              },
+              ...(confirmedMode === 'bid'
+                ? [
+                    {
+                      label: 'Listed fare',
+                      value: (
+                        <span className="text-muted line-through tabular">
+                          {formatBdtMinor(totalMinor)}
+                        </span>
+                      ),
+                    },
+                    {
+                      label: 'Your proposed bid',
+                      value: (
+                        <span className="font-bold text-primary tabular">
+                          {formatBdtMinor(effectiveBidMinor)}
+                        </span>
+                      ),
+                    },
+                  ]
+                : [
+                    {
+                      label: 'Total fare',
+                      value: (
+                        <span className="font-bold text-fg tabular">
+                          {formatBdtMinor(totalMinor)}
+                        </span>
+                      ),
+                    },
+                  ]),
+            ]}
+          />
+
+          <div className="flex flex-wrap gap-2.5 pt-2">
+            <Link
+              href="/trips"
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-action-bg px-4 text-sm font-bold text-action-fg transition-colors hover:bg-primary-hover"
+            >
+              View in Trips
+            </Link>
+            <Button variant="secondary" onClick={handleClose}>
+              Done
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {/* Hire Mode Switcher: Book Fixed Fare vs Bid Your Fare */}
+          <div
+            className="grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-surface-alt/70 p-1"
+            role="tablist"
+            aria-label="Booking or bidding mode"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={hireMode === 'fixed'}
+              onClick={() => setHireMode('fixed')}
+              className={`min-h-10 rounded-xl px-3 text-xs font-bold transition-all ${
+                hireMode === 'fixed'
+                  ? 'bg-action-bg text-action-fg shadow-sm'
+                  : 'text-muted hover:text-fg'
+              }`}
+            >
+              Book Fixed ({formatBdtMinor(totalMinor)})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={hireMode === 'bid'}
+              onClick={() => {
+                setHireMode('bid');
+                if (!bidBdt) setBidBdt(String(defaultBidBdt));
+              }}
+              className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-all ${
+                hireMode === 'bid'
+                  ? 'bg-action-bg text-action-fg shadow-sm'
+                  : 'text-muted hover:text-fg'
+              }`}
+            >
+              <Gavel className="size-3.5" aria-hidden />
+              Bid Your Fare
+            </button>
+          </div>
+
+          {/* Vehicle summary strip */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="primary">
+              <VehicleIcon type={pkg.vehicleType} className="size-3.5" />
+              {meta.label}
+            </Badge>
+            <Badge tone="neutral">
+              <Users className="size-3.5" aria-hidden />
+              Up to {pkg.seats} seats
+            </Badge>
+            <Badge tone="neutral">{PRICE_UNIT_LABELS[pkg.priceUnit]}</Badge>
+            {pkg.acIncluded && <Badge tone="success">AC</Badge>}
+          </div>
+
+          {/* Route & inclusions */}
+          <div className="rounded-2xl border border-line bg-surface-alt/60 p-4 text-xs space-y-2">
+            <div className="flex items-start gap-2 text-fg">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+              <div>
+                <span className="font-semibold">{pkg.routeOrigin}</span>
+                <span className="mx-1.5 text-muted">to</span>
+                <span className="font-semibold">{pkg.routeDestination}</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-muted">
+              <Clock className="size-3.5 shrink-0 text-primary/80" aria-hidden />
+              <span>
+                {pkg.durationLabel} · Overtime {formatBdtMinor(pkg.extraHourRateMinor)}/hr
+              </span>
+            </div>
+          </div>
+
+          {/* Driver mode toggle for Bike/Scooter */}
+          {pkg.selfDriveAvailable && (
+            <div className="space-y-1.5">
+              <span className="text-xs font-semibold text-fg">Driver preference</span>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setWithDriver(false)}
+                  className={`min-h-11 rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                    !withDriver
+                      ? 'border-primary bg-primary-soft text-primary'
+                      : 'border-line bg-surface text-muted hover:text-fg'
+                  }`}
+                >
+                  Self-drive (license req.)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWithDriver(true)}
+                  className={`min-h-11 rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                    withDriver
+                      ? 'border-primary bg-primary-soft text-primary'
+                      : 'border-line bg-surface text-muted hover:text-fg'
+                  }`}
+                >
+                  With local rider
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Date, Time, Pickup */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Ride date" htmlFor="ride-date">
+              <Input
+                id="ride-date"
+                type="date"
+                min={todayDhaka()}
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </Field>
+            <Field label="Pickup time (BST)" htmlFor="ride-time">
+              <Input
+                id="ride-time"
+                type="time"
+                value={pickupTime}
+                onChange={(e) => setPickupTime(e.target.value)}
+              />
+            </Field>
+          </div>
+
+          <Field
+            label="Pickup hotel or landmark"
+            htmlFor="ride-pickup"
+            hint={`Default: ${pkg.routeOrigin}`}
+          >
+            <Input
+              id="ride-pickup"
+              value={pickupPoint}
+              onChange={(e) => setPickupPoint(e.target.value)}
+              placeholder={`e.g. ${pkg.routeOrigin}`}
+            />
+          </Field>
+
+          {/* Stepper for Seats or Hours */}
+          {(isPerSeat || isPerHour) && (
+            <div className="flex items-center justify-between rounded-2xl border border-line bg-surface p-3.5">
+              <div>
+                <p className="text-sm font-semibold text-fg">
+                  {isPerSeat ? 'Number of seats' : 'Booked hours'}
+                </p>
+                <p className="text-xs text-muted">
+                  {isPerSeat
+                    ? `Max ${pkg.seats} seats on this vehicle`
+                    : `Minimum ${pkg.includedHours} hrs`}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  aria-label="Decrease"
+                  onClick={() =>
+                    setQuantity((q) => Math.max(isPerHour ? pkg.includedHours : 1, q - 1))
+                  }
+                >
+                  -
+                </Button>
+                <span className="w-8 text-center text-sm font-bold text-fg tabular">
+                  {isPerHour ? effectiveHours : effectiveSeats}
+                </span>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  aria-label="Increase"
+                  onClick={() => setQuantity((q) => Math.min(isPerSeat ? pkg.seats : 14, q + 1))}
+                >
+                  +
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Bid Your Fare inputs */}
+          {hireMode === 'bid' && (
+            <div className="space-y-3 rounded-2xl border border-primary/30 bg-primary-soft/25 p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-fg">Your fare offer (Tk)</span>
+                <div className="flex gap-1.5">
+                  {[0.9, 0.85, 0.8].map((pct) => {
+                    const suggested = Math.max(100, Math.round((totalMinor * pct) / 100 / 50) * 50);
+                    return (
+                      <button
+                        key={pct}
+                        type="button"
+                        onClick={() => setBidBdt(String(suggested))}
+                        className="rounded-lg border border-line bg-surface px-2 py-1 text-[11px] font-semibold text-fg hover:border-primary"
+                      >
+                        Tk {suggested.toLocaleString('en-US')}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <Field label="Proposed fare (BDT)" htmlFor="tourist-bid-amount">
+                <Input
+                  id="tourist-bid-amount"
+                  type="number"
+                  min={100}
+                  step={50}
+                  value={bidBdt}
+                  onChange={(e) => setBidBdt(e.target.value)}
+                  placeholder={String(defaultBidBdt)}
+                />
+              </Field>
+
+              <Field label="Note for operator (optional)" htmlFor="tourist-bid-note">
+                <TextArea
+                  id="tourist-bid-note"
+                  rows={2}
+                  value={bidNote}
+                  onChange={(e) => setBidNote(e.target.value)}
+                  placeholder="e.g. Light luggage, flexible pickup time, round trip..."
+                />
+              </Field>
+            </div>
+          )}
+
+          {/* Safety note */}
+          <div className="flex items-start gap-2 rounded-xl bg-surface-alt/70 px-3.5 py-2.5 text-xs text-muted">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            <span>{pkg.safetyNote}</span>
+          </div>
+
+          {/* Transparent Fare Breakdown */}
+          <div className="rounded-2xl border border-line bg-surface p-4 space-y-2">
+            <div className="flex items-center justify-between text-xs text-muted">
+              <span>Listed {PRICE_UNIT_LABELS[pkg.priceUnit].toLowerCase()} fare</span>
+              <span className={hireMode === 'bid' ? 'line-through tabular' : 'tabular'}>
+                {formatBdtMinor(totalMinor)}
+              </span>
+            </div>
+            {hireMode === 'bid' ? (
+              <>
+                <div className="flex items-center justify-between text-xs text-muted">
+                  <span>20% deposit if accepted</span>
+                  <span className="tabular font-semibold text-fg">
+                    {formatBdtMinor(bidDepositMinor)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between border-t border-line/60 pt-2 text-sm font-bold text-fg">
+                  <span>Your proposed bid</span>
+                  <span className="text-lg text-primary tabular">
+                    {formatBdtMinor(effectiveBidMinor)}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <div className="flex items-center justify-between border-t border-line/60 pt-2 text-sm font-bold text-fg">
+                <span>Total due at checkout</span>
+                <span className="text-lg text-primary tabular">{formatBdtMinor(totalMinor)}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <Button className="flex-1" size="lg" disabled={submitting} onClick={handleConfirm}>
+              {hireMode === 'bid' ? (
+                <>
+                  <Gavel className="size-4" aria-hidden />
+                  Send Bid ({formatBdtMinor(effectiveBidMinor)})
+                </>
+              ) : (
+                <>
+                  <UserCheck className="size-4" aria-hidden />
+                  Confirm &amp; Pay {formatBdtMinor(totalMinor)}
+                </>
+              )}
+            </Button>
+            <Button variant="ghost" size="lg" onClick={handleClose}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+    </Sheet>
+  );
+}

@@ -2,27 +2,67 @@
 
 ## Overview
 
-Ride operators (jet ski, speedboat, banana boat, ATV, buggy, horse, boat trips,
-jeep tours) publish ride packages and a profile. Tourists either book a ride
-directly or post a request that verified operators bid on. Both paths end in the
-same booking, so deposit, ride, completion, and settlement are built once and
-shared. Bids are sealed, each bid allows one counter-offer, acceptance requires a
-deposit, and the final amount is settled on the actual ride time or distance used.
+Coastline's rides marketplace covers getting around a destination: hiring a bike, tomtom/CNG,
+car, microbus or jeep, with or without a driver. A tourist either posts a ride request that
+approved `RIDE` providers bid on, or makes a fare offer on a listed vehicle. Bids are sealed,
+each bid allows one counter-offer, acceptance takes a deposit, and the final amount is settled on
+the actual hours used.
 
 ```
-Direct book ─────────────┐
-                         ├─► Booking ─► Deposit ─► Ride ─► Completion ─► Settlement ─► Review
-Request ─► Bids ─► Accept┘
+Request ─► Sealed bids ─► (one counter) ─► Accept + deposit ─► Ride job ─► Start ─► Complete ─► Settle
+Listed vehicle ─► Fare offer ─► Provider accepts / counters / declines
 ```
 
-## Current Scope
+## Implemented on `dev` (since 2026-12-01)
 
-- Planned as a second service type on the same engine as photographers.
-- Pricing models: per ride, per person, per hour, per group.
-- Package fields: duration, group size, included time, extra-time price,
-  safety gear, age and weight limits.
-- Settlement rule: actual time or distance used (photographers settle on
-  selected photo count).
+- **Module and data:** `RidesModule` (`apps/api/src/modules/rides`), contracts in
+  `packages/api-contracts/src/rides.ts`, tables `ride_quote_requests`, `ride_bids`,
+  `ride_bid_counters`, `ride_vehicle_offers`, `ride_jobs` (migration
+  `20261201221200_add_ride_marketplace`). Endpoints are listed in [api.md](api.md) section 2.
+- **Vehicles and pricing:** `VehicleType` `BIKE`, `TOMTOM_CNG`, `CAR`, `MICROBUS`, `JEEP`;
+  `RidePriceUnit` `PER_TRIP`, `PER_HOUR`, `FULL_DAY`, `PER_SEAT`. Estimated total: per seat ×
+  passengers; per hour × max(1, included hours) plus extra hours × extra-hour price; otherwise unit
+  price plus extra hours × extra-hour price.
+- **Requests and bids:** a tourist posts destination, vehicle type, driver option, date, time
+  window, pickup/drop-off, passengers, price unit, estimated hours, optional budget and notes, and
+  optionally a shared tour route. Bidding closes after 24 hours. Only providers approved for `RIDE`
+  can bid; one active sealed bid per provider per request; bids can be withdrawn while active.
+- **Counter-offer:** one round per bid; the provider accepts or declines it.
+- **Acceptance:** creates an unpaid `PENDING_DEPOSIT` job with a 20 % deposit (minimum Tk 1);
+  shared checkout and the SANDBOX Approve/Decline gateway confirm payment; audited.
+- **Job lifecycle:** `PENDING_DEPOSIT` → `CONFIRMED` on checkout approval →
+  `IN_PROGRESS` (provider starts) → `COMPLETED` (provider records actual hours; final total and
+  balance are computed server-side and `autoSettleAt` is set 48 h ahead) → `SETTLED` (tourist pays
+  the balance through shared checkout and sandbox approval; audited). Unpaid deposit holds expire
+  to `CANCELLED`; balance expiry retains `COMPLETED` for retry. `DISPUTED` remains a future flow.
+- **Fare offers:** a tourist offers a fare on a listed vehicle package; the provider accepts,
+  counters (with a counter fare) or declines.
+- **Tour routes:** a shared route from the planner can be attached to a request or to an active job
+  (`POST /rides/jobs/{ref}/attach-route`); see [workflows.md](workflows.md) section 11.
+- **UI:** `/d/[destination]/rides` (`/rides` redirects there) for tourists; `/provider/rides` for
+  `RIDE`-approved providers.
+
+### Known gaps
+
+1. Listed vehicle packages are static web data (`apps/web/src/lib/rides-data.ts`), not provider
+   listings.
+2. `POST /rides/offers` trusts client-supplied `providerId`, package fields and `listedFareMinor`.
+   Without `providerId` it falls back to any approved provider, even one not approved for `RIDE`.
+   This conflicts with the rule that the server derives prices and provider IDs (see
+   [AGENTS.md](../AGENTS.md)).
+3. An accepted fare offer does not create a ride job or take a deposit.
+4. No background job yet closes requests after `bidsCloseAt` or auto-settles at `autoSettleAt`.
+5. Cancellation tiers, disputes UI and messaging remain separate work. WP-10/19 now posts
+   commissions, allocations and balanced ledger entries for deposits and balance charges.
+
+The sections below describe the full target design. Where they differ from the list above, the
+list above is what runs today.
+
+## Target Scope
+
+- Pricing models: per trip, per hour, full day, per seat.
+- Package fields: vehicle, driver option, included time, extra-time price, capacity.
+- Settlement rule: actual time used (photographers settle on selected photo count).
 
 ---
 

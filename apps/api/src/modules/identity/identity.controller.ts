@@ -29,8 +29,11 @@ export class IdentityController {
     return {
       data: {
         id: actor.id,
+        username: actor.username,
         name: actor.name,
         email: actor.email,
+        phone: actor.phone ?? null,
+        mustChangePassword: actor.mustChangePassword ?? false,
         role: actor.role,
         providers,
         deskDestinations,
@@ -49,17 +52,29 @@ export class IdentityController {
     const users = await this.prisma.user.findMany({
       where: { isActive: true },
       orderBy: [{ role: 'asc' }, { name: 'asc' }],
-      select: { id: true, name: true, email: true, role: true },
+      select: { id: true, username: true, name: true, email: true, phone: true, role: true },
     });
 
-    return {
-      data: users.map((user) => ({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      })),
-    };
+    const data: SessionUser[] = await Promise.all(
+      users.map(async (user) => {
+        const [providers, deskDestinations] = await Promise.all([
+          user.role === 'PROVIDER' ? this.scope.memberships(user.id) : Promise.resolve([]),
+          user.role === 'DESK' ? this.scope.deskDestinationSlugs(user.id) : Promise.resolve([]),
+        ]);
+        return {
+          id: user.id,
+          username: user.username,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          role: user.role,
+          ...(user.role === 'PROVIDER' ? { providers } : {}),
+          ...(user.role === 'DESK' ? { deskDestinations } : {}),
+        };
+      }),
+    );
+
+    return { data };
   }
 
   private demoEnabled(): boolean {

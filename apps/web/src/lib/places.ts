@@ -2,6 +2,7 @@ import type {
   BeachPointSummary,
   DiningVenueSummary,
   HotelSummaryDto,
+  ListingSummaryDto,
   ServiceCountsDto,
   SpotKind,
 } from '@coastline/api-contracts';
@@ -24,7 +25,19 @@ export function spotHref(destinationSlug: string, spotSlug: string): string {
   return `/d/${destinationSlug}/s/${spotSlug}`;
 }
 
-export function sunbedPickerHref(point: Pick<BeachPointSummary, 'code'>, date?: string): string {
+export function sunbedPickerHref(
+  point: Pick<BeachPointSummary, 'code'> & { destinationSlug?: string; spotSlug?: string },
+  date?: string,
+): string {
+  if (point.destinationSlug && point.spotSlug) {
+    const base = `/d/${point.destinationSlug}/s/${point.spotSlug}/sunbeds`;
+    return date ? `${base}?date=${date}` : base;
+  }
+  if (point.destinationSlug) {
+    const params = new URLSearchParams({ point: point.code.toLowerCase() });
+    if (date) params.set('date', date);
+    return `/d/${point.destinationSlug}/sunbeds?${params.toString()}`;
+  }
   const base = `/sunbeds/${point.code.toLowerCase()}`;
   return date ? `${base}?date=${date}` : base;
 }
@@ -44,9 +57,31 @@ export const SPOT_KIND_LABELS: Record<SpotKind, string> = {
   OTHER: 'Place',
 };
 
+export const SPOT_KIND_LABELS_BN: Record<SpotKind, string> = {
+  BEACH: 'সৈকত',
+  HILL: 'পাহাড়',
+  LAKE: 'হ্রদ',
+  RIVER: 'নদী',
+  WATERFALL: 'ঝরনা',
+  FOREST: 'বন',
+  TEA_GARDEN: 'চা বাগান',
+  ISLAND: 'দ্বীপ',
+  HERITAGE: 'ঐতিহ্যবাহী স্থান',
+  PARK: 'পার্ক',
+  MARKET: 'বাজার',
+  OTHER: 'স্থান',
+};
+
+export function spotKindLabel(kind: SpotKind, lang: 'en' | 'bn' = 'en'): string {
+  return (lang === 'bn' ? SPOT_KIND_LABELS_BN : SPOT_KIND_LABELS)[kind];
+}
+
 /* Listings --------------------------------------------------------------- */
 
-export type ListingRef = { kind: 'hotel'; slug: string } | { kind: 'dining'; code: string };
+export type ListingRef =
+  | { kind: 'hotel'; slug: string }
+  | { kind: 'dining'; code: string }
+  | { kind: 'activity'; slug: string };
 
 export function hotelListingId(hotel: Pick<HotelSummaryDto, 'slug'>): string {
   return `hotel-${hotel.slug}`;
@@ -54,6 +89,10 @@ export function hotelListingId(hotel: Pick<HotelSummaryDto, 'slug'>): string {
 
 export function venueListingId(venue: Pick<DiningVenueSummary, 'code'>): string {
   return `dining-${venue.code.toLowerCase()}`;
+}
+
+export function activityListingId(slug: string): string {
+  return `activity-${slug}`;
 }
 
 export function listingHref(id: string): string {
@@ -68,6 +107,9 @@ export function parseListingId(id: string): ListingRef | null {
   if (decoded.startsWith('dining-') && decoded.length > 7) {
     return { kind: 'dining', code: decoded.slice(7).toUpperCase() };
   }
+  if (decoded.startsWith('activity-') && decoded.length > 9) {
+    return { kind: 'activity', slug: decoded.slice(9) };
+  }
   return null;
 }
 
@@ -78,6 +120,7 @@ export interface PlaceInventory {
   spots: BeachPointSummary[];
   hotels: HotelSummaryDto[];
   venues: DiningVenueSummary[];
+  offerings?: ListingSummaryDto[];
 }
 
 /** The service types that have engines today; each is also a `ServiceKey`. */
@@ -87,7 +130,7 @@ const SERVICE_ORDER: CountedService[] = ['stay', 'food', 'sunbeds'];
 
 /** Service types with at least one active listing; tiles show only these. */
 export function servicesPresent(counts: ServiceCountsDto): CountedService[] {
-  return SERVICE_ORDER.filter((key) => counts[key] > 0);
+  return SERVICE_ORDER.filter((key) => (counts[key] ?? 0) > 0);
 }
 
 export function inventoryCounts(inventory: PlaceInventory): ServiceCountsDto {
@@ -103,5 +146,6 @@ export function spotInventory(inventory: PlaceInventory, spotSlug: string): Plac
     spots: inventory.spots.filter((point) => point.spotSlug === spotSlug),
     hotels: inventory.hotels.filter((hotel) => hotel.spotSlug === spotSlug),
     venues: inventory.venues.filter((venue) => venue.spotSlug === spotSlug),
+    offerings: inventory.offerings?.filter((item) => item.spotSlug === spotSlug),
   };
 }

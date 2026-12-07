@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { PaymentAccountingService } from './payment-accounting.service';
 import { PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
@@ -25,8 +26,9 @@ export function createPaymentProvider(name: string | undefined): PaymentProvider
       useFactory: (config: ConfigService): PaymentProvider =>
         createPaymentProvider(config.get<string>('PAYMENT_PROVIDER')),
     },
+    PaymentAccountingService,
     PaymentsService,
   ],
-  exports: [PaymentsService],
+  exports: [PaymentsService, PaymentAccountingService],
 })
 export class PaymentsModule {}

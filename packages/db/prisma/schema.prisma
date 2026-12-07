@@ -31,24 +31,18 @@ enum SunbedStatus {
   RETIRED
 }
 
-enum HotelZone {
-  KOLATOLI
-  SUGANDHA
-  LABONI
-  HIMCHARI
-  PECHARDWIP
-  INANI
-}
-
 enum HotelRoomStatus {
   AVAILABLE
   MAINTENANCE
   RETIRED
 }
 
+/// PENDING_PAYMENT holds inventory until hold_expires_at; EXPIRED released it unpaid.
 enum OrderStatus {
+  PENDING_PAYMENT
   CONFIRMED
   CANCELLED
+  EXPIRED
 }
 
 enum OrderItemStatus {
@@ -62,7 +56,9 @@ enum PaymentType {
   REFUND
 }
 
+/// PENDING: sent to the gateway, awaiting its result (checkout).
 enum PaymentStatus {
+  PENDING
   SUCCEEDED
   FAILED
 }
@@ -72,6 +68,13 @@ enum PaymentMethod {
   BKASH
   NAGAD
   CARD
+  PAY_AT_VENUE
+}
+
+enum PayoutStatus {
+  DRAFT
+  APPROVED
+  PAID
 }
 
 enum DiningVenueKind {
@@ -80,18 +83,24 @@ enum DiningVenueKind {
   BEACH_STALL
 }
 
+/// PENDING_PAYMENT holds the table until hold_expires_at while the deposit is paid.
 enum ReservationStatus {
+  PENDING_PAYMENT
   CONFIRMED
   CHECKED_IN
   CANCELLED
+  EXPIRED
 }
 
+/// PENDING_PAYMENT is not sent to the kitchen; payment moves it to PLACED.
 enum FoodOrderStatus {
+  PENDING_PAYMENT
   PLACED
   PREPARING
   READY
   DELIVERED
   CANCELLED
+  EXPIRED
 }
 
 // ---------------------------------------------------------------------------
@@ -154,6 +163,7 @@ model Destination {
   nameBn      String?           @map("name_bn")
   tagline     String
   description String?
+  heroMediaId String?           @map("hero_media_id") @db.Uuid
   accent      DestinationAccent @default(NEUTRAL)
   latitude    Float
   longitude   Float
@@ -172,6 +182,12 @@ model Destination {
   diningVenues      DiningVenue[]
   providers         Provider[]
   deskAssignments   DeskAssignment[]
+  quoteRequests     QuoteRequest[]
+  rideQuoteRequests RideQuoteRequest[]
+  listings          Listing[]
+  offeringBookings  OfferingBooking[]
+  lostFoundItems    LostFoundItem[]
+  complaints        Complaint[]
 
   @@index([isActive, sortOrder])
   @@map("destinations")
@@ -185,6 +201,7 @@ model Spot {
   nameBn        String?  @map("name_bn")
   kind          SpotKind
   description   String?
+  heroMediaId   String?  @map("hero_media_id") @db.Uuid
   latitude      Float
   longitude     Float
   /// { open: hour, close: hour } in Asia/Dhaka, or null when always open
@@ -197,11 +214,18 @@ model Spot {
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  destination  Destination   @relation(fields: [destinationId], references: [id], onDelete: Restrict)
-  beachPoint   BeachPoint?
-  hotels       Hotel[]
-  diningVenues DiningVenue[]
-  alerts       SpotAlert[]
+  destination       Destination           @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  beachPoint        BeachPoint?
+  hotels            Hotel[]
+  diningVenues      DiningVenue[]
+  alerts            SpotAlert[]
+  photographers     PhotographerProfile[]
+  quoteRequests     QuoteRequest[]
+  rideQuoteRequests RideQuoteRequest[]
+  listings          Listing[]
+  offeringBookings  OfferingBooking[]
+  lostFoundItems    LostFoundItem[]
+  complaints        Complaint[]
 
   @@unique([destinationId, slug])
   @@index([destinationId, isActive, sortOrder])
@@ -266,23 +290,67 @@ enum ProviderMemberRole {
 }
 
 model Provider {
-  id            String         @id @default(uuid()) @db.Uuid
-  name          String
-  nameBn        String?        @map("name_bn")
-  destinationId String         @map("destination_id") @db.Uuid
-  phone         String?
-  email         String?
-  status        ProviderStatus @default(APPROVED)
-  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                    String         @id @default(uuid()) @db.Uuid
+  publicId              String         @unique @map("public_id")
+  name                  String
+  nameBn                String?        @map("name_bn")
+  kindSummary           String?        @map("kind_summary")
+  destinationId         String         @map("destination_id") @db.Uuid
+  phone                 String?
+  email                 String?
+  about                 String?
+  logoMediaId           String?        @map("logo_media_id") @db.Uuid
+  status                ProviderStatus @default(APPROVED)
+  reviewNote            String?        @map("review_note")
+  documentMediaIds      String[]       @default([]) @map("document_media_ids") @db.Uuid
+  payoutMethodLabel     String?        @map("payout_method_label")
+  verifiedAt            DateTime?      @map("verified_at") @db.Timestamptz(6)
+  commissionOverrideBps Int?           @map("commission_override_bps")
+  /// Recalculated from published reviews of every booking type (WP-25).
+  ratingAvg             Float          @default(0) @map("rating_avg")
+  ratingCount           Int            @default(0) @map("rating_count")
+  createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  destination  Destination      @relation(fields: [destinationId], references: [id], onDelete: Restrict)
-  members      ProviderMember[]
-  hotels       Hotel[]
-  diningVenues DiningVenue[]
+  destination         Destination           @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  members             ProviderMember[]
+  serviceTypes        ProviderServiceType[]
+  hotels              Hotel[]
+  diningVenues        DiningVenue[]
+  beachPoints         BeachPoint[]
+  photographerProfile PhotographerProfile?
+  bids                Bid[]
+  photoJobs           PhotoJob[]
+  rideBids            RideBid[]
+  rideVehicleOffers   RideVehicleOffer[]
+  rideJobs            RideJob[]
+  listings            Listing[]
+  offeringBookings    OfferingBooking[]
+  lostFoundItems      LostFoundItem[]
+  complaints          Complaint[]
+  commissionRules     CommissionRule[]
+  paymentAllocations  PaymentAllocation[]
+  ledgerLines         LedgerLine[]
+  payouts             Payout[]
+  conversations       Conversation[]
+  reviews             Review[]
 
   @@index([destinationId, status])
   @@map("providers")
+}
+
+model ProviderServiceType {
+  id          String         @id @default(uuid()) @db.Uuid
+  providerId  String         @map("provider_id") @db.Uuid
+  listingType ListingType    @map("listing_type")
+  status      ProviderStatus @default(APPROVED)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, listingType])
+  @@index([listingType, status])
+  @@map("provider_service_types")
 }
 
 model ProviderMember {
@@ -336,13 +404,20 @@ model SavedItem {
 }
 
 model User {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String
-  email     String?  @unique
-  role      UserRole @default(TOURIST)
-  isActive  Boolean  @default(true) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                 String   @id @default(uuid()) @db.Uuid
+  username           String   @unique
+  name               String
+  email              String?  @unique
+  phone              String?  @unique
+  passwordHash       String?  @map("password_hash")
+  mustChangePassword Boolean  @default(false) @map("must_change_password")
+  locale             String   @default("en")
+  role               UserRole @default(TOURIST)
+  isActive           Boolean  @default(true) @map("is_active")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sessions               UserSession[]
 
   orders                 Order[]        @relation("OrderTourist")
   cancelledOrders        Order[]        @relation("OrderCancelledBy")
@@ -364,12 +439,66 @@ model User {
   deskAssignments DeskAssignment[]
   savedItems      SavedItem[]
 
+  // Photography
+  quoteRequests QuoteRequest[] @relation("QuoteRequestTourist")
+  photoJobs     PhotoJob[]     @relation("PhotoJobTourist")
+
+  // Rides Marketplace
+  rideQuoteRequests RideQuoteRequest[] @relation("RideQuoteRequestTourist")
+  rideVehicleOffers RideVehicleOffer[] @relation("RideVehicleOfferTourist")
+  rideJobs          RideJob[]          @relation("RideJobTourist")
+
+  // Generic Offering Engine
+  offeringBookings OfferingBooking[] @relation("OfferingBookingTourist")
+  sentJobMessages  JobMessage[]      @relation("JobMessageSender")
+
+  // Media & Settings
+  media           Media[]
+  updatedSettings Setting[] @relation("SettingUpdatedBy")
+
+  // Tour Planner
+  tourRoutes TourRoute[] @relation("TourRouteCreator")
+
+  lostFoundReports       LostFoundItem[]  @relation("LostFoundReportedBy")
+  lostFoundReceived      LostFoundItem[]  @relation("LostFoundReceivedBy")
+  lostFoundDisposed      LostFoundItem[]  @relation("LostFoundDisposedBy")
+  lostFoundDecisions     LostFoundMatch[] @relation("LostFoundMatchDecidedBy")
+  claims                 Claim[]          @relation("ClaimClaimant")
+  claimsDecided          Claim[]          @relation("ClaimDecidedBy")
+  claimsHandedOver       Claim[]          @relation("ClaimHandedOverBy")
+  claimAttempts          ClaimAttempt[]
+  createdCommissionRules CommissionRule[] @relation("CommissionRuleCreatedBy")
+  createdPayouts         Payout[]         @relation("PayoutCreatedBy")
+  approvedPayouts        Payout[]         @relation("PayoutApprovedBy")
+  paidPayouts            Payout[]         @relation("PayoutPaidBy")
+  complaints             Complaint[]      @relation("ComplaintTourist")
+  complaintsAssigned     Complaint[]      @relation("ComplaintAssignee")
+  complaintEvents        ComplaintEvent[] @relation("ComplaintEventActor")
+  conversations          Conversation[]   @relation("ConversationTourist")
+  sentMessages           Message[]        @relation("MessageSender")
+  notifications          Notification[]   @relation("UserNotifications")
+  reviews                Review[]         @relation("ReviewTourist")
+
   @@map("users")
+}
+
+model Setting {
+  key         String   @id
+  value       Json     @db.JsonB
+  description String?
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy User? @relation("SettingUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("settings")
 }
 
 model BeachPoint {
   id                      String   @id @default(uuid()) @db.Uuid
   spotId                  String   @unique @map("spot_id") @db.Uuid
+  providerId              String?  @map("provider_id") @db.Uuid
+  listingId               String?  @unique @map("listing_id") @db.Uuid
   code                    String   @unique
   name                    String
   description             String?
@@ -389,9 +518,12 @@ model BeachPoint {
   updatedAt               DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   spot         Spot          @relation(fields: [spotId], references: [id], onDelete: Restrict)
+  provider     Provider?     @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  listing      Listing?      @relation(fields: [listingId], references: [id], onDelete: SetNull)
   sunbeds      Sunbed[]
   diningVenues DiningVenue[]
 
+  @@index([providerId])
   @@map("beach_points")
 }
 
@@ -428,6 +560,7 @@ model Order {
   cancelledAt   DateTime?   @map("cancelled_at") @db.Timestamptz(6)
   cancelReason  String?     @map("cancel_reason")
   cancelledById String?     @map("cancelled_by_id") @db.Uuid
+  holdExpiresAt DateTime?   @map("hold_expires_at") @db.Timestamptz(6)
 
   tourist       User           @relation("OrderTourist", fields: [touristId], references: [id], onDelete: Restrict)
   cancelledBy   User?          @relation("OrderCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
@@ -437,6 +570,7 @@ model Order {
 
   @@index([touristId, placedAt])
   @@index([status, placedAt])
+  @@index([status, holdExpiresAt])
   @@map("orders")
 }
 
@@ -485,30 +619,52 @@ model BookingSlot {
   @@map("booking_slots")
 }
 
-model Payment {
-  id            String         @id @default(uuid()) @db.Uuid
-  // Exactly one parent is set (CHECK payments_single_parent_check in SQL).
-  orderId       String?        @map("order_id") @db.Uuid
-  reservationId String?        @map("reservation_id") @db.Uuid
-  foodOrderId   String?        @map("food_order_id") @db.Uuid
-  type          PaymentType
-  // Chosen by the server (PAYMENT_PROVIDER), never by the client.
-  provider      String         @default("SANDBOX")
-  // Null for records created before methods existed or without a method.
-  method        PaymentMethod?
-  status        PaymentStatus  @default(SUCCEEDED)
-  amountMinor   Int            @map("amount_minor")
-  currency      String         @default("BDT") @db.Char(3)
-  externalRef   String?        @unique @map("external_ref")
-  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+enum PaymentPurpose {
+  FULL
+  DEPOSIT
+  BALANCE
+}
 
-  order       Order?            @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  reservation TableReservation? @relation(fields: [reservationId], references: [id], onDelete: Cascade)
-  foodOrder   FoodOrder?        @relation(fields: [foodOrderId], references: [id], onDelete: Cascade)
+model Payment {
+  id               String         @id @default(uuid()) @db.Uuid
+  // Exactly one parent is set (CHECK payments_single_parent_check in SQL).
+  orderId          String?        @map("order_id") @db.Uuid
+  reservationId    String?        @map("reservation_id") @db.Uuid
+  foodOrderId      String?        @map("food_order_id") @db.Uuid
+  photoJobId       String?        @map("photo_job_id") @db.Uuid
+  rideJobId        String?        @map("ride_job_id") @db.Uuid
+  bookingId        String?        @map("booking_id") @db.Uuid
+  purpose          PaymentPurpose @default(FULL)
+  type             PaymentType
+  // Chosen by the server (PAYMENT_PROVIDER), never by the client.
+  provider         String         @default("SANDBOX")
+  // Null for records created before methods existed or without a method.
+  method           PaymentMethod?
+  status           PaymentStatus  @default(SUCCEEDED)
+  amountMinor      Int            @map("amount_minor")
+  currency         String         @default("BDT") @db.Char(3)
+  externalRef      String?        @unique @map("external_ref")
+  // Gross = commission + provider net. Null on rows recorded before the ledger
+  // (WP-10), which have no allocations; their gross uses LEGACY_CLEARING.
+  commissionMinor  Int?           @map("commission_minor")
+  providerNetMinor Int?           @map("provider_net_minor")
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  allocations     PaymentAllocation[]
+  payoutItems     PayoutItem[]
+  order           Order?              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reservation     TableReservation?   @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  foodOrder       FoodOrder?          @relation(fields: [foodOrderId], references: [id], onDelete: Cascade)
+  photoJob        PhotoJob?           @relation(fields: [photoJobId], references: [id], onDelete: Cascade)
+  rideJob         RideJob?            @relation(fields: [rideJobId], references: [id], onDelete: Cascade)
+  offeringBooking OfferingBooking?    @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
   @@index([orderId, createdAt])
   @@index([reservationId, createdAt])
   @@index([foodOrderId, createdAt])
+  @@index([photoJobId, createdAt])
+  @@index([rideJobId, createdAt])
+  @@index([bookingId, createdAt])
   @@map("payments")
 }
 
@@ -549,43 +705,43 @@ model IdempotencyKey {
 }
 
 model Hotel {
-  id               String    @id @default(uuid()) @db.Uuid
-  slug             String    @unique
+  id               String   @id @default(uuid()) @db.Uuid
+  slug             String   @unique
   name             String
-  banglaName       String?   @map("bangla_name")
-  zone             HotelZone
+  banglaName       String?  @map("bangla_name")
   address          String
   latitude         Float
   longitude        Float
-  starRating       Int       @default(3) @map("star_rating")
-  featuredImage    String    @map("featured_image")
-  galleryImages    Json      @default("[]") @map("gallery_images")
+  starRating       Int      @default(3) @map("star_rating")
+  featuredImage    String   @map("featured_image")
+  galleryImages    Json     @default("[]") @map("gallery_images")
   description      String
   phone            String
   email            String?
-  checkInTime      String    @default("14:00") @map("check_in_time")
-  checkOutTime     String    @default("11:00") @map("check_out_time")
-  amenities        Json      @default("[]")
-  nearestBeachCode String    @map("nearest_beach_code")
-  distanceMeters   Int       @map("distance_meters")
-  destinationId    String    @map("destination_id") @db.Uuid
-  spotId           String?   @map("spot_id") @db.Uuid
-  providerId       String?   @map("provider_id") @db.Uuid
-  /// Free-text neighbourhood; replaces the Cox's Bazar-only `zone` for new destinations.
-  area             String?
-  isFeatured       Boolean   @default(false) @map("is_featured")
-  isActive         Boolean   @default(true) @map("is_active")
-  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  checkInTime      String   @default("14:00") @map("check_in_time")
+  checkOutTime     String   @default("11:00") @map("check_out_time")
+  amenities        Json     @default("[]")
+  nearestBeachCode String   @map("nearest_beach_code")
+  distanceMeters   Int      @map("distance_meters")
+  destinationId    String   @map("destination_id") @db.Uuid
+  spotId           String?  @map("spot_id") @db.Uuid
+  providerId       String?  @map("provider_id") @db.Uuid
+  listingId        String?  @unique @map("listing_id") @db.Uuid
+  /// Free-text neighbourhood; replaces the Cox's Bazar-only `zone`.
+  area             String
+  isFeatured       Boolean  @default(false) @map("is_featured")
+  isActive         Boolean  @default(true) @map("is_active")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   destination   Destination    @relation(fields: [destinationId], references: [id], onDelete: Restrict)
   spot          Spot?          @relation(fields: [spotId], references: [id], onDelete: Restrict)
   provider      Provider?      @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  listing       Listing?       @relation(fields: [listingId], references: [id], onDelete: SetNull)
   roomTypes     RoomType[]
   hotelRooms    HotelRoom[]
   hotelBookings HotelBooking[]
 
-  @@index([zone, isActive])
   @@index([destinationId, isActive])
   @@index([spotId])
   @@index([providerId])
@@ -727,6 +883,7 @@ model DiningVenue {
   destinationId           String          @map("destination_id") @db.Uuid
   spotId                  String?         @map("spot_id") @db.Uuid
   providerId              String?         @map("provider_id") @db.Uuid
+  listingId               String?         @unique @map("listing_id") @db.Uuid
   createdAt               DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt               DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -735,6 +892,7 @@ model DiningVenue {
   destination  Destination        @relation(fields: [destinationId], references: [id], onDelete: Restrict)
   spot         Spot?              @relation(fields: [spotId], references: [id], onDelete: Restrict)
   provider     Provider?          @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  listing      Listing?           @relation(fields: [listingId], references: [id], onDelete: SetNull)
   categories   MenuCategory[]
   menuItems    MenuItem[]
   tables       DiningTable[]
@@ -830,6 +988,7 @@ model TableReservation {
   cancelledById String?           @map("cancelled_by_id") @db.Uuid
   checkedInAt   DateTime?         @map("checked_in_at") @db.Timestamptz(6)
   checkedInById String?           @map("checked_in_by_id") @db.Uuid
+  holdExpiresAt DateTime?         @map("hold_expires_at") @db.Timestamptz(6)
 
   tourist     User        @relation("ReservationTourist", fields: [touristId], references: [id], onDelete: Restrict)
   venue       DiningVenue @relation(fields: [venueId], references: [id], onDelete: Restrict)
@@ -843,6 +1002,7 @@ model TableReservation {
   @@index([venueId, startAt])
   @@index([tableId, startAt])
   @@index([status, startAt])
+  @@index([status, holdExpiresAt])
   @@map("table_reservations")
 }
 
@@ -887,6 +1047,7 @@ model FoodOrder {
   cancelReason   String?         @map("cancel_reason")
   cancelledById  String?         @map("cancelled_by_id") @db.Uuid
   updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  holdExpiresAt  DateTime?       @map("hold_expires_at") @db.Timestamptz(6)
 
   tourist     User            @relation("FoodOrderTourist", fields: [touristId], references: [id], onDelete: Restrict)
   venue       DiningVenue     @relation(fields: [venueId], references: [id], onDelete: Restrict)
@@ -898,6 +1059,7 @@ model FoodOrder {
   @@index([touristId, placedAt])
   @@index([venueId, status, placedAt])
   @@index([orderItemId])
+  @@index([status, holdExpiresAt])
   @@map("food_orders")
 }
 
@@ -917,4 +1079,1368 @@ model FoodOrderItem {
   @@index([foodOrderId])
   @@index([menuItemId])
   @@map("food_order_items")
+}
+
+// ---------------------------------------------------------------------------
+// Photography marketplace (WP-26, WP-27, WP-28)
+// ---------------------------------------------------------------------------
+
+enum PhotographerBookingMode {
+  INSTANT_BOOK
+  REQUEST_ONLY
+}
+
+enum PhotoPriceUnit {
+  PER_PACKAGE
+  PER_PHOTO
+  PER_HOUR
+}
+
+enum QuoteRequestStatus {
+  OPEN
+  ACCEPTED
+  CANCELLED
+  EXPIRED
+}
+
+enum BidStatus {
+  ACTIVE
+  COUNTERED
+  WITHDRAWN
+  ACCEPTED
+  DECLINED
+  CLOSED
+}
+
+enum BidCounterStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum PhotoJobStatus {
+  PENDING_PAYMENT
+  AWAITING_APPROVAL
+  SCHEDULED
+  IN_PROGRESS
+  DELIVERED
+  SETTLED
+  DISPUTED
+  CANCELLED
+}
+
+model PhotographerProfile {
+  id              String                  @id @default(uuid()) @db.Uuid
+  publicId        String                  @unique @map("public_id")
+  providerId      String                  @unique @map("provider_id") @db.Uuid
+  spotId          String?                 @map("spot_id") @db.Uuid
+  specialty       String
+  bio             String
+  languages       String[]                @default([])
+  styles          String[]                @default([])
+  bookingMode     PhotographerBookingMode @default(INSTANT_BOOK) @map("booking_mode")
+  responseMinutes Int                     @default(15) @map("response_minutes")
+  /// Mirrors the provider rating from published reviews (WP-25); 0 until the first review.
+  rating          Float                   @default(0)
+  reviewCount     Int                     @default(0) @map("review_count")
+  coverImage      String                  @map("cover_image")
+  secondaryImage  String?                 @map("secondary_image")
+  portfolioKeys   String[]                @default([]) @map("portfolio_keys")
+  isPublished     Boolean                 @default(true) @map("is_published")
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  provider Provider              @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  spot     Spot?                 @relation(fields: [spotId], references: [id], onDelete: SetNull)
+  packages PhotographerPackage[]
+  jobs     PhotoJob[]
+
+  @@index([isPublished, rating])
+  @@index([spotId])
+  @@map("photographer_profiles")
+}
+
+model PhotographerPackage {
+  id                  String         @id @default(uuid()) @db.Uuid
+  photographerId      String         @map("photographer_id") @db.Uuid
+  code                String
+  name                String
+  priceUnit           PhotoPriceUnit @map("price_unit")
+  unitPriceMinor      Int            @map("unit_price_minor")
+  includedCount       Int            @map("included_count")
+  extraUnitPriceMinor Int            @default(0) @map("extra_unit_price_minor")
+  durationMinutes     Int            @default(30) @map("duration_minutes")
+  deliveryHours       Int            @default(24) @map("delivery_hours")
+  format              String         @default("Edited JPEG")
+  currency            String         @default("BDT") @db.Char(3)
+  sortOrder           Int            @default(0) @map("sort_order")
+  isActive            Boolean        @default(true) @map("is_active")
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  photographer PhotographerProfile @relation(fields: [photographerId], references: [id], onDelete: Cascade)
+  bids         Bid[]
+  jobs         PhotoJob[]
+
+  @@unique([photographerId, code])
+  @@index([photographerId, isActive, sortOrder])
+  @@map("photographer_packages")
+}
+
+model QuoteRequest {
+  id            String             @id @default(uuid()) @db.Uuid
+  publicRef     String             @unique @map("public_ref")
+  touristId     String             @map("tourist_id") @db.Uuid
+  destinationId String             @map("destination_id") @db.Uuid
+  spotId        String?            @map("spot_id") @db.Uuid
+  shootDate     String             @map("shoot_date")
+  timeWindow    String             @map("time_window")
+  partySize     String             @map("party_size")
+  style         String
+  expectedCount Int                @default(20) @map("expected_count")
+  budgetMinor   Int?               @map("budget_minor")
+  currency      String             @default("BDT") @db.Char(3)
+  notes         String?
+  bidsCloseAt   DateTime           @map("bids_close_at") @db.Timestamptz(6)
+  status        QuoteRequestStatus @default(OPEN)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tourist     User        @relation("QuoteRequestTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  destination Destination @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  spot        Spot?       @relation(fields: [spotId], references: [id], onDelete: SetNull)
+  bids        Bid[]
+  job         PhotoJob?
+
+  @@index([status, bidsCloseAt])
+  @@index([destinationId, status])
+  @@index([touristId, createdAt])
+  @@map("quote_requests")
+}
+
+model Bid {
+  id                  String         @id @default(uuid()) @db.Uuid
+  requestId           String         @map("request_id") @db.Uuid
+  providerId          String         @map("provider_id") @db.Uuid
+  packageId           String?        @map("package_id") @db.Uuid
+  priceUnit           PhotoPriceUnit @map("price_unit")
+  unitPriceMinor      Int            @map("unit_price_minor")
+  includedCount       Int            @map("included_count")
+  extraUnitPriceMinor Int            @default(0) @map("extra_unit_price_minor")
+  estimatedTotalMinor Int            @map("estimated_total_minor")
+  deliveryHours       Int            @default(24) @map("delivery_hours")
+  message             String?
+  status              BidStatus      @default(ACTIVE)
+  revision            Int            @default(1)
+  currency            String         @default("BDT") @db.Char(3)
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  request  QuoteRequest         @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  provider Provider             @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  package  PhotographerPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  counter  BidCounter?
+  job      PhotoJob?
+
+  @@index([requestId, status])
+  @@index([providerId, createdAt])
+  @@map("bids")
+}
+
+model BidCounter {
+  id                     String           @id @default(uuid()) @db.Uuid
+  bidId                  String           @unique @map("bid_id") @db.Uuid
+  proposedUnitPriceMinor Int              @map("proposed_unit_price_minor")
+  proposedTotalMinor     Int              @map("proposed_total_minor")
+  message                String?
+  status                 BidCounterStatus @default(PENDING)
+  createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  bid Bid @relation(fields: [bidId], references: [id], onDelete: Cascade)
+
+  @@map("bid_counters")
+}
+
+model PhotoJob {
+  holdExpiresAt DateTime? @map("hold_expires_at") @db.Timestamptz(6)
+  checkoutPurpose PaymentPurpose? @map("checkout_purpose")
+  id                  String         @id @default(uuid()) @db.Uuid
+  publicRef           String         @unique @map("public_ref")
+  touristId           String         @map("tourist_id") @db.Uuid
+  providerId          String         @map("provider_id") @db.Uuid
+  photographerId      String         @map("photographer_id") @db.Uuid
+  requestId           String?        @unique @map("request_id") @db.Uuid
+  bidId               String?        @unique @map("bid_id") @db.Uuid
+  packageId           String?        @map("package_id") @db.Uuid
+  shootDate           String         @map("shoot_date")
+  timeSlot            String         @map("time_slot")
+  priceUnit           PhotoPriceUnit @map("price_unit")
+  unitPriceMinor      Int            @map("unit_price_minor")
+  includedCount       Int            @map("included_count")
+  extraUnitPriceMinor Int            @default(0) @map("extra_unit_price_minor")
+  depositMinor        Int            @map("deposit_minor")
+  estimatedTotalMinor Int            @map("estimated_total_minor")
+  deliveredCount      Int?           @map("delivered_count")
+  selectedCount       Int?           @map("selected_count")
+  finalTotalMinor     Int?           @map("final_total_minor")
+  deliveryLink        String?        @map("delivery_link")
+  deliveredAt         DateTime?      @map("delivered_at") @db.Timestamptz(6)
+  settledAt           DateTime?      @map("settled_at") @db.Timestamptz(6)
+  disputeReason       String?        @map("dispute_reason")
+  disputeResolution   String?        @map("dispute_resolution")
+  rating              Int?
+  reviewComment       String?        @map("review_comment")
+  reviewedAt          DateTime?      @map("reviewed_at") @db.Timestamptz(6)
+  status              PhotoJobStatus @default(SCHEDULED)
+  currency            String         @default("BDT") @db.Char(3)
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tourist      User                 @relation("PhotoJobTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  provider     Provider             @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  photographer PhotographerProfile  @relation(fields: [photographerId], references: [id], onDelete: Restrict)
+  request      QuoteRequest?        @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  bid          Bid?                 @relation(fields: [bidId], references: [id], onDelete: SetNull)
+  package      PhotographerPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  previews     JobPreview[]
+  messages     JobMessage[]
+  payments     Payment[]
+
+  @@index([touristId, createdAt])
+  @@index([providerId, status, shootDate])
+  @@index([status, deliveredAt])
+  @@map("photo_jobs")
+}
+
+model JobPreview {
+  id        String   @id @default(uuid()) @db.Uuid
+  jobId     String   @map("job_id") @db.Uuid
+  imageUrl  String   @map("image_url")
+  caption   String?
+  sortOrder Int      @default(0) @map("sort_order")
+  selected  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  job PhotoJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId, sortOrder])
+  @@map("job_previews")
+}
+
+model JobMessage {
+  id           String   @id @default(uuid()) @db.Uuid
+  jobId        String   @map("job_id") @db.Uuid
+  senderUserId String   @map("sender_user_id") @db.Uuid
+  body         String
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  job    PhotoJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  sender User     @relation("JobMessageSender", fields: [senderUserId], references: [id], onDelete: Restrict)
+
+  @@index([jobId, createdAt])
+  @@map("job_messages")
+}
+
+// ---------------------------------------------------------------------------
+// Generic Offering Engine (WP-14 + WP-15)
+// ---------------------------------------------------------------------------
+
+enum ListingType {
+  STAY
+  DINING
+  SUNBED
+  RIDE
+  BOAT
+  TOUR
+  ACTIVITY
+  TICKET
+  PHOTOGRAPHER
+  GUIDE
+  SHOPPING
+  FACILITY
+}
+
+enum BookingMode {
+  NIGHTS
+  TIME_SLOT
+  DEPARTURE
+  ENTRY
+  ORDER
+  QUOTE
+  INFO
+}
+
+enum ListingRevisionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ListingStatus {
+  DRAFT
+  PENDING_REVIEW
+  ACTIVE
+  CHANGES_REQUESTED
+  REJECTED
+  SUSPENDED
+  ARCHIVED
+}
+
+enum OfferingPriceUnit {
+  PER_BOOKING
+  PER_PERSON
+  PER_SEAT
+  PER_HOUR
+  PER_PACKAGE
+  PER_TICKET
+}
+
+enum OfferingBookingStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  CANCELLED
+  EXPIRED
+  NO_SHOW
+}
+
+model Listing {
+  id                 String        @id @default(uuid()) @db.Uuid
+  publicId           String        @unique @map("public_id")
+  slug               String        @unique
+  providerId         String        @map("provider_id") @db.Uuid
+  destinationId      String        @map("destination_id") @db.Uuid
+  spotId             String?       @map("spot_id") @db.Uuid
+  type               ListingType
+  bookingMode        BookingMode   @map("booking_mode")
+  status             ListingStatus @default(ACTIVE)
+  statusReason       String?       @map("status_reason")
+  title              String
+  titleBn            String?       @map("title_bn")
+  summary            String
+  description        String
+  latitude           Float?
+  longitude          Float?
+  attributes         Json          @default("{}") @db.JsonB
+  cancellationPolicy Json          @default("{}") @map("cancellation_policy") @db.JsonB
+  fromPriceMinor     Int           @map("from_price_minor")
+  currency           String        @default("BDT") @db.Char(3)
+  /// From published reviews only (WP-25); 0 until the first review.
+  ratingAvg          Float         @default(0) @map("rating_avg")
+  ratingCount        Int           @default(0) @map("rating_count")
+  publishedAt        DateTime?     @map("published_at") @db.Timestamptz(6)
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  provider    Provider          @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  destination Destination       @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  spot        Spot?             @relation(fields: [spotId], references: [id], onDelete: SetNull)
+  hotel       Hotel?
+  diningVenue DiningVenue?
+  beachPoint  BeachPoint?
+  media       ListingMedia[]
+  revisions   ListingRevision[]
+  offerings   Offering[]
+  bookings    OfferingBooking[]
+  reviews     Review[]
+
+  @@index([destinationId, type, status])
+  @@index([spotId, status])
+  @@index([providerId, status])
+  @@map("listings")
+}
+
+model ListingMedia {
+  id        String  @id @default(uuid()) @db.Uuid
+  listingId String  @map("listing_id") @db.Uuid
+  mediaId   String? @map("media_id") @db.Uuid
+  url       String
+  sortOrder Int     @default(0) @map("sort_order")
+  alt       String?
+  altBn     String? @map("alt_bn")
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  media   Media?  @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+
+  @@index([listingId, sortOrder])
+  @@map("listing_media")
+}
+
+model ListingRevision {
+  id          String                @id @default(uuid()) @db.Uuid
+  listingId   String                @map("listing_id") @db.Uuid
+  payload     Json                  @db.JsonB
+  status      ListingRevisionStatus @default(PENDING)
+  submittedBy String                @map("submitted_by") @db.Uuid
+  reviewedBy  String?               @map("reviewed_by") @db.Uuid
+  reason      String?
+  createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, status])
+  @@map("listing_revisions")
+}
+
+enum MediaPurpose {
+  LISTING
+  DESTINATION
+  SPOT
+  PORTFOLIO
+  LOST_FOUND
+  COMPLAINT
+  JOB_PREVIEW
+  PROVIDER_DOC
+}
+
+enum MediaVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+model Media {
+  id          String          @id @default(uuid()) @db.Uuid
+  ownerUserId String          @map("owner_user_id") @db.Uuid
+  storageKey  String          @unique @map("storage_key")
+  mime        String
+  bytes       Int
+  width       Int
+  height      Int
+  purpose     MediaPurpose
+  visibility  MediaVisibility @default(PUBLIC)
+  credit      String?
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  owner          User            @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  listingMedia   ListingMedia[]
+  lostFoundMedia LostFoundMedia?
+  complaintMedia ComplaintMedia?
+
+  @@index([ownerUserId, purpose])
+  @@map("media")
+}
+
+model Offering {
+  id                  String            @id @default(uuid()) @db.Uuid
+  listingId           String            @map("listing_id") @db.Uuid
+  name                String
+  nameBn              String?           @map("name_bn")
+  description         String?
+  priceMinor          Int               @map("price_minor")
+  currency            String            @default("BDT") @db.Char(3)
+  priceUnit           OfferingPriceUnit @default(PER_PERSON) @map("price_unit")
+  includedCount       Int?              @map("included_count")
+  extraUnitPriceMinor Int?              @map("extra_unit_price_minor")
+  durationMinutes     Int?              @map("duration_minutes")
+  capacity            Int               @default(10)
+  minQty              Int               @default(1) @map("min_qty")
+  maxQty              Int               @default(8) @map("max_qty")
+  isActive            Boolean           @default(true) @map("is_active")
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing   Listing               @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  schedules OfferingSchedule[]
+  slots     OfferingSlot[]
+  lines     OfferingBookingLine[]
+
+  @@index([listingId, isActive])
+  @@map("offerings")
+}
+
+model OfferingSchedule {
+  id         String   @id @default(uuid()) @db.Uuid
+  offeringId String   @map("offering_id") @db.Uuid
+  daysOfWeek Int[]    @map("days_of_week")
+  startTimes String[] @map("start_times")
+  validFrom  DateTime @map("valid_from") @db.Date
+  validTo    DateTime @map("valid_to") @db.Date
+  isActive   Boolean  @default(true) @map("is_active")
+
+  offering Offering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+
+  @@index([offeringId, isActive])
+  @@map("offering_schedules")
+}
+
+model OfferingSlot {
+  id         String   @id @default(uuid()) @db.Uuid
+  offeringId String   @map("offering_id") @db.Uuid
+  startsAt   DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt     DateTime @map("ends_at") @db.Timestamptz(6)
+  capacity   Int
+  booked     Int      @default(0)
+  isBlocked  Boolean  @default(false) @map("is_blocked")
+
+  offering Offering              @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  lines    OfferingBookingLine[]
+
+  @@unique([offeringId, startsAt])
+  @@index([offeringId, startsAt])
+  @@map("offering_slots")
+}
+
+model OfferingBooking {
+  id                 String                @id @default(uuid()) @db.Uuid
+  publicRef          String                @unique @map("public_ref")
+  touristId          String                @map("tourist_id") @db.Uuid
+  listingId          String                @map("listing_id") @db.Uuid
+  providerId         String                @map("provider_id") @db.Uuid
+  destinationId      String                @map("destination_id") @db.Uuid
+  spotId             String?               @map("spot_id") @db.Uuid
+  status             OfferingBookingStatus @default(PENDING_PAYMENT)
+  totalMinor         Int                   @map("total_minor")
+  currency           String                @default("BDT") @db.Char(3)
+  commissionBps      Int                   @default(1000) @map("commission_bps")
+  cancellationPolicy Json                  @default("{}") @map("cancellation_policy") @db.JsonB
+  snapshot           Json                  @default("{}") @db.JsonB
+  holdExpiresAt      DateTime?             @map("hold_expires_at") @db.Timestamptz(6)
+  checkedInAt        DateTime?             @map("checked_in_at") @db.Timestamptz(6)
+  cancelledAt        DateTime?             @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason       String?               @map("cancel_reason")
+  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tourist     User                  @relation("OfferingBookingTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  listing     Listing               @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  provider    Provider              @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  destination Destination           @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  spot        Spot?                 @relation(fields: [spotId], references: [id], onDelete: SetNull)
+  lines       OfferingBookingLine[]
+  payments    Payment[]
+
+  @@index([touristId, createdAt])
+  @@index([providerId, status, createdAt])
+  @@index([status, holdExpiresAt])
+  @@map("bookings")
+}
+
+model OfferingBookingLine {
+  id             String  @id @default(uuid()) @db.Uuid
+  bookingId      String  @map("booking_id") @db.Uuid
+  offeringId     String  @map("offering_id") @db.Uuid
+  slotId         String? @map("slot_id") @db.Uuid
+  quantity       Int
+  unitPriceMinor Int     @map("unit_price_minor")
+  lineTotalMinor Int     @map("line_total_minor")
+  nameSnapshot   String  @map("name_snapshot")
+
+  booking  OfferingBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  offering Offering        @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  slot     OfferingSlot?   @relation(fields: [slotId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId])
+  @@map("booking_lines")
+}
+
+// ---------------------------------------------------------------------------
+// Ride Fare & Vehicle Hire Marketplace
+// ---------------------------------------------------------------------------
+
+enum VehicleType {
+  BIKE
+  TOMTOM_CNG
+  CAR
+  MICROBUS
+  JEEP
+}
+
+enum RidePriceUnit {
+  PER_TRIP
+  PER_HOUR
+  FULL_DAY
+  PER_SEAT
+}
+
+enum RideJobStatus {
+  PENDING_DEPOSIT
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  SETTLED
+  CANCELLED
+  DISPUTED
+}
+
+enum TouristOfferStatus {
+  PENDING
+  ACCEPTED
+  COUNTERED
+  DECLINED
+}
+
+model RideQuoteRequest {
+  id             String             @id @default(uuid()) @db.Uuid
+  publicRef      String             @unique @map("public_ref")
+  touristId      String             @map("tourist_id") @db.Uuid
+  destinationId  String             @map("destination_id") @db.Uuid
+  spotId         String?            @map("spot_id") @db.Uuid
+  vehicleType    VehicleType        @map("vehicle_type")
+  withDriver     Boolean            @default(true) @map("with_driver")
+  rideDate       String             @map("ride_date")
+  timeWindow     String             @map("time_window")
+  pickupPoint    String             @map("pickup_point")
+  dropoffPoint   String             @map("dropoff_point")
+  passengerCount Int                @default(1) @map("passenger_count")
+  priceUnit      RidePriceUnit      @default(FULL_DAY) @map("price_unit")
+  estimatedHours Int                @default(8) @map("estimated_hours")
+  budgetMinor    Int?               @map("budget_minor")
+  currency       String             @default("BDT") @db.Char(3)
+  notes          String?
+  tourRouteId    String?            @map("tour_route_id") @db.Uuid
+  bidsCloseAt    DateTime           @map("bids_close_at") @db.Timestamptz(6)
+  status         QuoteRequestStatus @default(OPEN)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tourist     User        @relation("RideQuoteRequestTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  destination Destination @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  spot        Spot?       @relation(fields: [spotId], references: [id], onDelete: SetNull)
+  tourRoute   TourRoute?  @relation(fields: [tourRouteId], references: [id], onDelete: SetNull)
+  bids        RideBid[]
+  job         RideJob?
+
+  @@index([status, bidsCloseAt])
+  @@index([destinationId, status])
+  @@index([touristId, createdAt])
+  @@index([tourRouteId])
+  @@map("ride_quote_requests")
+}
+
+model RideBid {
+  id                  String        @id @default(uuid()) @db.Uuid
+  requestId           String        @map("request_id") @db.Uuid
+  providerId          String        @map("provider_id") @db.Uuid
+  vehicleType         VehicleType   @map("vehicle_type")
+  vehicleLabel        String        @map("vehicle_label")
+  withDriver          Boolean       @default(true) @map("with_driver")
+  priceUnit           RidePriceUnit @map("price_unit")
+  unitPriceMinor      Int           @map("unit_price_minor")
+  includedHours       Int           @default(8) @map("included_hours")
+  extraHourPriceMinor Int           @default(0) @map("extra_hour_price_minor")
+  estimatedTotalMinor Int           @map("estimated_total_minor")
+  message             String?
+  status              BidStatus     @default(ACTIVE)
+  revision            Int           @default(1)
+  currency            String        @default("BDT") @db.Char(3)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  request  RideQuoteRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  provider Provider         @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  counter  RideBidCounter?
+  job      RideJob?
+
+  @@index([requestId, status])
+  @@index([providerId, createdAt])
+  @@map("ride_bids")
+}
+
+model RideBidCounter {
+  id                     String           @id @default(uuid()) @db.Uuid
+  bidId                  String           @unique @map("bid_id") @db.Uuid
+  proposedUnitPriceMinor Int              @map("proposed_unit_price_minor")
+  proposedTotalMinor     Int              @map("proposed_total_minor")
+  message                String?
+  status                 BidCounterStatus @default(PENDING)
+  createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  bid RideBid @relation(fields: [bidId], references: [id], onDelete: Cascade)
+
+  @@map("ride_bid_counters")
+}
+
+model RideVehicleOffer {
+  id               String             @id @default(uuid()) @db.Uuid
+  publicRef        String             @unique @map("public_ref")
+  touristId        String             @map("tourist_id") @db.Uuid
+  providerId       String             @map("provider_id") @db.Uuid
+  packageSlug      String             @map("package_slug")
+  packageTitle     String             @map("package_title")
+  vehicleType      VehicleType        @map("vehicle_type")
+  vehicleModel     String             @map("vehicle_model")
+  withDriver       Boolean            @default(true) @map("with_driver")
+  destinationSlug  String             @map("destination_slug")
+  listedFareMinor  Int                @map("listed_fare_minor")
+  offeredFareMinor Int                @map("offered_fare_minor")
+  counterFareMinor Int?               @map("counter_fare_minor")
+  rideDate         String             @map("ride_date")
+  pickupTime       String             @map("pickup_time")
+  pickupPoint      String             @map("pickup_point")
+  message          String?
+  currency         String             @default("BDT") @db.Char(3)
+  status           TouristOfferStatus @default(PENDING)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tourist  User     @relation("RideVehicleOfferTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Restrict)
+
+  @@index([touristId, createdAt])
+  @@index([providerId, status, createdAt])
+  @@map("ride_vehicle_offers")
+}
+
+model RideJob {
+  holdExpiresAt DateTime? @map("hold_expires_at") @db.Timestamptz(6)
+  checkoutPurpose PaymentPurpose? @map("checkout_purpose")
+  id                  String        @id @default(uuid()) @db.Uuid
+  publicRef           String        @unique @map("public_ref")
+  touristId           String        @map("tourist_id") @db.Uuid
+  providerId          String        @map("provider_id") @db.Uuid
+  requestId           String?       @unique @map("request_id") @db.Uuid
+  bidId               String?       @unique @map("bid_id") @db.Uuid
+  tourRouteId         String?       @map("tour_route_id") @db.Uuid
+  vehicleType         VehicleType   @map("vehicle_type")
+  vehicleLabel        String        @map("vehicle_label")
+  withDriver          Boolean       @default(true) @map("with_driver")
+  destinationName     String        @map("destination_name")
+  pickupPoint         String        @map("pickup_point")
+  dropoffPoint        String        @map("dropoff_point")
+  rideDate            String        @map("ride_date")
+  timeWindow          String        @map("time_window")
+  passengerCount      Int           @default(1) @map("passenger_count")
+  priceUnit           RidePriceUnit @map("price_unit")
+  unitPriceMinor      Int           @map("unit_price_minor")
+  includedHours       Int           @default(8) @map("included_hours")
+  extraHourPriceMinor Int           @default(0) @map("extra_hour_price_minor")
+  estimatedTotalMinor Int           @map("estimated_total_minor")
+  depositMinor        Int           @map("deposit_minor")
+  depositPaidMinor    Int           @default(0) @map("deposit_paid_minor")
+  actualHours         Int?          @map("actual_hours")
+  finalTotalMinor     Int?          @map("final_total_minor")
+  balanceMinor        Int?          @map("balance_minor")
+  balancePaidMinor    Int           @default(0) @map("balance_paid_minor")
+  depositPaymentId    String?       @map("deposit_payment_id") @db.Uuid
+  balancePaymentId    String?       @map("balance_payment_id") @db.Uuid
+  currency            String        @default("BDT") @db.Char(3)
+  status              RideJobStatus @default(PENDING_DEPOSIT)
+  startedAt           DateTime?     @map("started_at") @db.Timestamptz(6)
+  completedAt         DateTime?     @map("completed_at") @db.Timestamptz(6)
+  settledAt           DateTime?     @map("settled_at") @db.Timestamptz(6)
+  autoSettleAt        DateTime?     @map("auto_settle_at") @db.Timestamptz(6)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tourist   User              @relation("RideJobTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  provider  Provider          @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  request   RideQuoteRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  bid       RideBid?          @relation(fields: [bidId], references: [id], onDelete: SetNull)
+  tourRoute TourRoute?        @relation(fields: [tourRouteId], references: [id], onDelete: SetNull)
+  payments  Payment[]
+
+  @@index([touristId, createdAt])
+  @@index([providerId, status, createdAt])
+  @@index([tourRouteId])
+  @@map("ride_jobs")
+}
+
+// ---------------------------------------------------------------------------
+// Tour Planner: shareable routes with ordered checkpoints.
+// ---------------------------------------------------------------------------
+
+model TourRoute {
+  id              String   @id @default(uuid()) @db.Uuid
+  shareCode       String   @unique @map("share_code")
+  creatorId       String?  @map("creator_id") @db.Uuid
+  title           String
+  origin          Json     @db.JsonB
+  destination     Json     @db.JsonB
+  checkpoints     Json     @default("[]") @db.JsonB
+  geometry        Json     @db.JsonB
+  geometrySource  String   @map("geometry_source")
+  isDemoGeometry  Boolean  @default(false) @map("is_demo_geometry")
+  distanceMeters  Int?     @map("distance_meters")
+  durationSeconds Int?     @map("duration_seconds")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  creator           User?              @relation("TourRouteCreator", fields: [creatorId], references: [id], onDelete: SetNull)
+  rideQuoteRequests RideQuoteRequest[]
+  rideJobs          RideJob[]
+
+  @@index([creatorId, createdAt])
+  @@map("tour_routes")
+}
+
+// ---------------------------------------------------------------------------
+// Help: lost and found (WP-21, data-model.md section 7)
+// ---------------------------------------------------------------------------
+
+enum LostFoundKind {
+  LOST
+  FOUND
+}
+
+enum LostFoundCategory {
+  PHONE
+  WALLET
+  BAG
+  DOCUMENT
+  KEYS
+  JEWELLERY
+  ELECTRONICS
+  CLOTHING
+  CHILD_ITEM
+  OTHER
+}
+
+/// AWAITING_DROPOFF: a tourist reported a found item and has not yet handed it to the desk.
+enum LostFoundStatus {
+  AWAITING_DROPOFF
+  OPEN
+  MATCHED
+  CLAIM_PENDING
+  RETURNED
+  EXPIRED
+  DISPOSED
+  CLOSED
+}
+
+enum LostFoundMatchStatus {
+  SUGGESTED
+  CONFIRMED
+  DISMISSED
+}
+
+enum ClaimStatus {
+  SUBMITTED
+  VERIFIED
+  REJECTED
+  HANDED_OVER
+  CANCELLED
+}
+
+enum LostFoundDisposal {
+  DONATED
+  DESTROYED
+  RETURNED_TO_FINDER
+}
+
+/// `private_details`, `contact_phone`, `storage_location`, private photos and
+/// verification answers are never part of a public response.
+model LostFoundItem {
+  id                String             @id @default(uuid()) @db.Uuid
+  publicRef         String             @unique @map("public_ref")
+  kind              LostFoundKind
+  destinationId     String             @map("destination_id") @db.Uuid
+  spotId            String?            @map("spot_id") @db.Uuid
+  category          LostFoundCategory
+  title             String
+  publicDescription String             @map("public_description")
+  privateDetails    String?            @map("private_details")
+  occurredFrom      DateTime           @map("occurred_from") @db.Timestamptz(6)
+  occurredTo        DateTime           @map("occurred_to") @db.Timestamptz(6)
+  reportedById      String             @map("reported_by") @db.Uuid
+  /// Set when a provider member logged the found item at their business.
+  providerId        String?            @map("provider_id") @db.Uuid
+  contactPhone      String?            @map("contact_phone")
+  storageLocation   String?            @map("storage_location")
+  status            LostFoundStatus    @default(OPEN)
+  expiresAt         DateTime           @map("expires_at") @db.Timestamptz(6)
+  receivedAt        DateTime?          @map("received_at") @db.Timestamptz(6)
+  receivedById      String?            @map("received_by") @db.Uuid
+  returnedAt        DateTime?          @map("returned_at") @db.Timestamptz(6)
+  disposal          LostFoundDisposal?
+  disposalNote      String?            @map("disposal_note")
+  disposedAt        DateTime?          @map("disposed_at") @db.Timestamptz(6)
+  disposedById      String?            @map("disposed_by") @db.Uuid
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  destination  Destination            @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  spot         Spot?                  @relation(fields: [spotId], references: [id], onDelete: SetNull)
+  reportedBy   User                   @relation("LostFoundReportedBy", fields: [reportedById], references: [id], onDelete: Restrict)
+  receivedBy   User?                  @relation("LostFoundReceivedBy", fields: [receivedById], references: [id], onDelete: Restrict)
+  disposedBy   User?                  @relation("LostFoundDisposedBy", fields: [disposedById], references: [id], onDelete: Restrict)
+  provider     Provider?              @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  media        LostFoundMedia[]
+  questions    VerificationQuestion[]
+  lostMatches  LostFoundMatch[]       @relation("MatchLostItem")
+  foundMatches LostFoundMatch[]       @relation("MatchFoundItem")
+  claims       Claim[]                @relation("ClaimFoundItem")
+  claimsAsLost Claim[]                @relation("ClaimLostItem")
+  attempts     ClaimAttempt[]
+
+  @@index([destinationId, kind, status, category])
+  @@index([reportedById, createdAt])
+  @@index([status, expiresAt])
+  @@map("lost_found_items")
+}
+
+model LostFoundMedia {
+  id        String  @id @default(uuid()) @db.Uuid
+  itemId    String  @map("item_id") @db.Uuid
+  mediaId   String  @unique @map("media_id") @db.Uuid
+  isPrivate Boolean @default(true) @map("is_private")
+  sortOrder Int     @default(0) @map("sort_order")
+
+  item  LostFoundItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  media Media         @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@index([itemId, sortOrder])
+  @@map("lost_found_media")
+}
+
+/// Answers are normalised and stored as an HMAC, never in clear text.
+model VerificationQuestion {
+  id         String @id @default(uuid()) @db.Uuid
+  itemId     String @map("item_id") @db.Uuid
+  question   String
+  answerHash String @map("answer_hash")
+  sortOrder  Int    @default(0) @map("sort_order")
+
+  item LostFoundItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@index([itemId, sortOrder])
+  @@map("verification_questions")
+}
+
+model LostFoundMatch {
+  id          String               @id @default(uuid()) @db.Uuid
+  lostItemId  String               @map("lost_item_id") @db.Uuid
+  foundItemId String               @map("found_item_id") @db.Uuid
+  score       Int
+  status      LostFoundMatchStatus @default(SUGGESTED)
+  decidedById String?              @map("decided_by") @db.Uuid
+  decidedAt   DateTime?            @map("decided_at") @db.Timestamptz(6)
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  lostItem  LostFoundItem @relation("MatchLostItem", fields: [lostItemId], references: [id], onDelete: Restrict)
+  foundItem LostFoundItem @relation("MatchFoundItem", fields: [foundItemId], references: [id], onDelete: Restrict)
+  decidedBy User?         @relation("LostFoundMatchDecidedBy", fields: [decidedById], references: [id], onDelete: Restrict)
+
+  @@unique([lostItemId, foundItemId])
+  @@index([foundItemId, status])
+  @@map("lost_found_matches")
+}
+
+/// One open (SUBMITTED or VERIFIED) claim per claimant per item, and at most
+/// one HANDED_OVER claim per item: partial unique indexes in the migration.
+model Claim {
+  id             String      @id @default(uuid()) @db.Uuid
+  publicRef      String      @unique @map("public_ref")
+  foundItemId    String      @map("found_item_id") @db.Uuid
+  claimantId     String      @map("claimant_id") @db.Uuid
+  /// The claimant's own lost report, when they link one.
+  lostItemId     String?     @map("lost_item_id") @db.Uuid
+  answersPassed  Boolean     @map("answers_passed")
+  pickupAt       DateTime    @map("pickup_at") @db.Timestamptz(6)
+  contactPhone   String?     @map("contact_phone")
+  status         ClaimStatus @default(SUBMITTED)
+  decidedById    String?     @map("decided_by") @db.Uuid
+  decidedAt      DateTime?   @map("decided_at") @db.Timestamptz(6)
+  rejectReason   String?     @map("reject_reason")
+  idChecked      Boolean     @default(false) @map("id_checked")
+  handedOverById String?     @map("handed_over_by") @db.Uuid
+  handedOverAt   DateTime?   @map("handed_over_at") @db.Timestamptz(6)
+  handoverNote   String?     @map("handover_note")
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  foundItem    LostFoundItem  @relation("ClaimFoundItem", fields: [foundItemId], references: [id], onDelete: Restrict)
+  lostItem     LostFoundItem? @relation("ClaimLostItem", fields: [lostItemId], references: [id], onDelete: Restrict)
+  claimant     User           @relation("ClaimClaimant", fields: [claimantId], references: [id], onDelete: Restrict)
+  decidedBy    User?          @relation("ClaimDecidedBy", fields: [decidedById], references: [id], onDelete: Restrict)
+  handedOverBy User?          @relation("ClaimHandedOverBy", fields: [handedOverById], references: [id], onDelete: Restrict)
+
+  @@index([foundItemId, status])
+  @@index([claimantId, createdAt])
+  @@map("claims")
+}
+
+/// Append-only record of every claim attempt; three failures lock claims on
+/// that item for that claimant.
+model ClaimAttempt {
+  id           String   @id @default(uuid()) @db.Uuid
+  foundItemId  String   @map("found_item_id") @db.Uuid
+  claimantId   String   @map("claimant_id") @db.Uuid
+  passed       Boolean
+  correctCount Int      @map("correct_count")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  foundItem LostFoundItem @relation(fields: [foundItemId], references: [id], onDelete: Restrict)
+  claimant  User          @relation(fields: [claimantId], references: [id], onDelete: Restrict)
+
+  @@index([foundItemId, claimantId, passed])
+  @@map("claim_attempts")
+}
+
+// ---------------------------------------------------------------------------
+// Commission and ledger (WP-10, workflows.md section 6). Allocations, ledger
+// entries and ledger lines are append-only (triggers in the migration); each
+// ledger entry balances per currency (deferred constraint trigger).
+// ---------------------------------------------------------------------------
+
+enum LedgerAccount {
+  LEGACY_CLEARING
+  GATEWAY_CLEARING
+  PROVIDER_PAYABLE
+  COMMISSION_REVENUE
+  PAYOUTS_CLEARING
+}
+
+/// Provider override (provider_id set), else service-type rule, else the
+/// `default_commission_bps` setting. At most one open rule per (type, provider).
+model CommissionRule {
+  id            String      @id @default(uuid()) @db.Uuid
+  listingType   ListingType @map("listing_type")
+  providerId    String?     @map("provider_id") @db.Uuid
+  rateBps       Int         @map("rate_bps")
+  effectiveFrom DateTime    @default(now()) @map("effective_from") @db.Timestamptz(6)
+  effectiveTo   DateTime?   @map("effective_to") @db.Timestamptz(6)
+  createdById   String?     @map("created_by") @db.Uuid
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  provider  Provider? @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  createdBy User?     @relation("CommissionRuleCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([listingType, providerId, effectiveFrom])
+  @@map("commission_rules")
+}
+
+/// One payment's share for one provider and service type, with the commission
+/// rate snapshotted when it was charged.
+model PaymentAllocation {
+  id               String      @id @default(uuid()) @db.Uuid
+  paymentId        String      @map("payment_id") @db.Uuid
+  providerId       String?     @map("provider_id") @db.Uuid
+  listingType      ListingType @map("listing_type")
+  rateBps          Int         @map("rate_bps")
+  grossMinor       Int         @map("gross_minor")
+  commissionMinor  Int         @map("commission_minor")
+  providerNetMinor Int         @map("provider_net_minor")
+  currency         String      @db.Char(3)
+  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  payment    Payment     @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  provider   Provider?   @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  payoutItem PayoutItem?
+
+  @@index([paymentId])
+  @@index([providerId, createdAt])
+  @@map("payment_allocations")
+}
+
+model LedgerEntry {
+  id              String   @id @default(uuid()) @db.Uuid
+  sourceType      String   @map("source_type")
+  sourceId        String   @map("source_id") @db.Uuid
+  memo            String
+  postedAt        DateTime @default(now()) @map("posted_at") @db.Timestamptz(6)
+  reversesEntryId String?  @unique @map("reverses_entry_id") @db.Uuid
+
+  reverses   LedgerEntry? @relation("LedgerReversal", fields: [reversesEntryId], references: [id], onDelete: Restrict)
+  reversedBy LedgerEntry? @relation("LedgerReversal")
+  lines      LedgerLine[]
+
+  @@index([sourceType, sourceId])
+  @@index([postedAt])
+  @@map("ledger_entries")
+}
+
+model LedgerLine {
+  id          String        @id @default(uuid()) @db.Uuid
+  entryId     String        @map("entry_id") @db.Uuid
+  account     LedgerAccount
+  providerId  String?       @map("provider_id") @db.Uuid
+  debitMinor  Int           @default(0) @map("debit_minor")
+  creditMinor Int           @default(0) @map("credit_minor")
+  currency    String        @db.Char(3)
+
+  entry    LedgerEntry @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  provider Provider?   @relation(fields: [providerId], references: [id], onDelete: Restrict)
+
+  @@index([entryId])
+  @@index([account, providerId, currency])
+  @@map("ledger_lines")
+}
+
+model Payout {
+  id           String       @id @default(uuid()) @db.Uuid
+  publicRef    String       @unique @map("public_ref")
+  providerId   String       @map("provider_id") @db.Uuid
+  periodStart  DateTime     @map("period_start") @db.Timestamptz(6)
+  periodEnd    DateTime     @map("period_end") @db.Timestamptz(6)
+  amountMinor  Int          @map("amount_minor")
+  currency     String       @default("BDT") @db.Char(3)
+  status       PayoutStatus @default(DRAFT)
+  methodLabel  String?      @map("method_label")
+  reference    String?
+  paidAt       DateTime?    @map("paid_at") @db.Timestamptz(6)
+  createdById  String?      @map("created_by_id") @db.Uuid
+  approvedById String?      @map("approved_by_id") @db.Uuid
+  approvedAt   DateTime?    @map("approved_at") @db.Timestamptz(6)
+  paidById     String?      @map("paid_by_id") @db.Uuid
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  provider   Provider     @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  createdBy  User?        @relation("PayoutCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedBy User?        @relation("PayoutApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  paidBy     User?        @relation("PayoutPaidBy", fields: [paidById], references: [id], onDelete: SetNull)
+  items      PayoutItem[]
+
+  @@index([providerId, status])
+  @@index([createdAt])
+  @@map("payouts")
+}
+
+model PayoutItem {
+  id                  String   @id @default(uuid()) @db.Uuid
+  payoutId            String   @map("payout_id") @db.Uuid
+  paymentId           String   @map("payment_id") @db.Uuid
+  paymentAllocationId String   @unique @map("payment_allocation_id") @db.Uuid
+  amountMinor         Int      @map("amount_minor")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  payout            Payout            @relation(fields: [payoutId], references: [id], onDelete: Cascade)
+  payment           Payment           @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  paymentAllocation PaymentAllocation @relation(fields: [paymentAllocationId], references: [id], onDelete: Restrict)
+
+  @@index([payoutId])
+  @@index([paymentId])
+  @@map("payout_items")
+}
+
+// ---------------------------------------------------------------------------
+// Complaints (WP-22, data-model.md section 7, workflows.md section 8).
+// `complaint_events` is append-only (trigger in the migration); internal notes
+// carry `visible_to_tourist = false` and are never sent to the tourist.
+// ---------------------------------------------------------------------------
+
+enum ComplaintCategory {
+  OVERCHARGING
+  SAFETY
+  CLEANLINESS
+  LISTING_WRONG
+  PROVIDER_CONDUCT
+  PAYMENT
+  OTHER
+}
+
+enum ComplaintStatus {
+  OPEN
+  ACKNOWLEDGED
+  IN_PROGRESS
+  ESCALATED
+  RESOLVED
+  CLOSED
+}
+
+enum ComplaintAction {
+  CREATED
+  ACKNOWLEDGED
+  NOTE
+  ESCALATED
+  ASSIGNED
+  RESOLVED
+  REOPENED
+  CLOSED
+}
+
+model Complaint {
+  id               String            @id @default(uuid()) @db.Uuid
+  publicRef        String            @unique @map("public_ref")
+  touristId        String            @map("tourist_id") @db.Uuid
+  destinationId    String            @map("destination_id") @db.Uuid
+  spotId           String?           @map("spot_id") @db.Uuid
+  /// Reference of one of the tourist's own bookings, checked on create.
+  bookingRef       String?           @map("booking_ref")
+  /// Derived from the linked booking, never from request input.
+  providerId       String?           @map("provider_id") @db.Uuid
+  category         ComplaintCategory
+  description      String
+  status           ComplaintStatus   @default(OPEN)
+  assignedToId     String?           @map("assigned_to") @db.Uuid
+  /// Service target for desk acknowledgement (setting `complaint_ack_hours`).
+  acknowledgeDueAt DateTime          @map("acknowledge_due_at") @db.Timestamptz(6)
+  acknowledgedAt   DateTime?         @map("acknowledged_at") @db.Timestamptz(6)
+  escalatedAt      DateTime?         @map("escalated_at") @db.Timestamptz(6)
+  resolvedAt       DateTime?         @map("resolved_at") @db.Timestamptz(6)
+  closedAt         DateTime?         @map("closed_at") @db.Timestamptz(6)
+  /// The tourist may reopen a resolved complaint once.
+  reopenCount      Int               @default(0) @map("reopen_count")
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tourist     User             @relation("ComplaintTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  destination Destination      @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  spot        Spot?            @relation(fields: [spotId], references: [id], onDelete: SetNull)
+  provider    Provider?        @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  assignedTo  User?            @relation("ComplaintAssignee", fields: [assignedToId], references: [id], onDelete: Restrict)
+  events      ComplaintEvent[]
+  media       ComplaintMedia[]
+
+  @@index([destinationId, status, createdAt])
+  @@index([touristId, createdAt])
+  @@index([status, resolvedAt])
+  @@index([assignedToId, status])
+  @@map("complaints")
+}
+
+/// Append-only history. `actor_id` is null for system transitions (auto-close).
+model ComplaintEvent {
+  id               String           @id @default(uuid()) @db.Uuid
+  complaintId      String           @map("complaint_id") @db.Uuid
+  actorId          String?          @map("actor_id") @db.Uuid
+  action           ComplaintAction
+  note             String?
+  visibleToTourist Boolean          @map("visible_to_tourist")
+  fromStatus       ComplaintStatus? @map("from_status")
+  toStatus         ComplaintStatus? @map("to_status")
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  actor     User?     @relation("ComplaintEventActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([complaintId, createdAt])
+  @@map("complaint_events")
+}
+
+/// Private complaint photos, served only through the authorised media endpoint.
+model ComplaintMedia {
+  id          String @id @default(uuid()) @db.Uuid
+  complaintId String @map("complaint_id") @db.Uuid
+  mediaId     String @unique @map("media_id") @db.Uuid
+  sortOrder   Int    @default(0) @map("sort_order")
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  media     Media     @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@index([complaintId, sortOrder])
+  @@map("complaint_media")
+}
+
+// ---------------------------------------------------------------------------
+// Communication and engagement (WP-24, data-model.md section 8).
+// One conversation per subject and (tourist, provider) pair; text-only
+// messages (<= 2000 chars); in-app notifications.
+// ---------------------------------------------------------------------------
+
+enum ConversationSubjectType {
+  BOOKING
+  REQUEST
+  COMPLAINT
+  CLAIM
+}
+
+model Conversation {
+  id          String                  @id @default(uuid()) @db.Uuid
+  subjectType ConversationSubjectType @map("subject_type")
+  subjectId   String                  @map("subject_id")
+  touristId   String                  @map("tourist_id") @db.Uuid
+  providerId  String?                 @map("provider_id") @db.Uuid
+  createdAt   DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tourist  User      @relation("ConversationTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  provider Provider? @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  messages Message[]
+
+  @@index([touristId, updatedAt])
+  @@index([providerId, updatedAt])
+  @@index([subjectType, subjectId])
+  @@map("conversations")
+}
+
+model Message {
+  id             String    @id @default(uuid()) @db.Uuid
+  conversationId String    @map("conversation_id") @db.Uuid
+  senderId       String    @map("sender_id") @db.Uuid
+  body           String
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  readAt         DateTime? @map("read_at") @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([conversationId, createdAt])
+  @@index([conversationId, readAt])
+  @@map("messages")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  kind      String
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+// ---------------------------------------------------------------------------
+// Reviews (WP-25, workflows.md section 9). One per completed booking; the
+// provider replies once; the operator hides, never deletes. Rating 1-5 and
+// text lengths are also enforced by CHECK constraints in the migration.
+// ---------------------------------------------------------------------------
+
+enum ReviewStatus {
+  PUBLISHED
+  HIDDEN
+}
+
+model Review {
+  id           String       @id @default(uuid()) @db.Uuid
+  bookingRef   String       @unique @map("booking_ref")
+  /// Null for bookings without a listing (photo jobs, rides): the review rates the provider.
+  listingId    String?      @map("listing_id") @db.Uuid
+  providerId   String       @map("provider_id") @db.Uuid
+  touristId    String       @map("tourist_id") @db.Uuid
+  rating       Int
+  /// Optional text: a rating alone counts toward the averages.
+  body         String?      @db.VarChar(2000)
+  reply        String?      @db.VarChar(1000)
+  repliedAt    DateTime?    @map("replied_at") @db.Timestamptz(6)
+  status       ReviewStatus @default(PUBLISHED)
+  hiddenReason String?      @map("hidden_reason") @db.VarChar(500)
+  hiddenAt     DateTime?    @map("hidden_at") @db.Timestamptz(6)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing  Listing? @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  tourist  User     @relation("ReviewTourist", fields: [touristId], references: [id], onDelete: Restrict)
+
+  @@index([listingId, status, createdAt])
+  @@index([providerId, createdAt])
+  @@index([touristId, createdAt])
+  @@index([status, createdAt])
+  @@map("reviews")
+}
+
+// ---------------------------------------------------------------------------
+// Authentication Sessions (WP-35). Opaque token hashes only; never raw tokens.
+// ---------------------------------------------------------------------------
+
+model UserSession {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  tokenHash     String    @unique @map("token_hash")
+  csrfToken     String    @map("csrf_token")
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(6)
+  idleExpiresAt DateTime  @map("idle_expires_at") @db.Timestamptz(6)
+  lastSeenAt    DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(6)
+  userAgent     String?   @map("user_agent")
+  ipAddress     String?   @map("ip_address")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("user_sessions")
 }

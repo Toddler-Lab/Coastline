@@ -43,7 +43,8 @@ export const HOTELS: SeedHotel[] = [
     latitude: 21.4143,
     longitude: 91.9843,
     starRating: 5,
-    featuredImage: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
+    featuredImage:
+      'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
     galleryImages: [
       'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80',
       'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80',
@@ -75,7 +76,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King Bed',
         basePriceMinor: 1250000, // 12,500 BDT
         amenities: ['Sea View Balcony', 'King Bed', 'AC', 'Mini Bar', 'Bathtub'],
-        images: ['https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['301', '302', '303', '304', '305'],
       },
       {
@@ -86,7 +89,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King Bed + Sofa Bed',
         basePriceMinor: 2200000, // 22,000 BDT
         amenities: ['Panoramic Sunset Balcony', 'Living Room', 'Espresso Machine', 'Jacuzzi'],
-        images: ['https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['401', '402', '403'],
       },
       {
@@ -97,7 +102,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '2 Queen Beds',
         basePriceMinor: 950000, // 9,500 BDT
         amenities: ['Hill View Balcony', 'Double Queen Beds', 'Work Desk', 'Free Wi-Fi'],
-        images: ['https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['201', '202', '203'],
       },
     ],
@@ -111,8 +118,11 @@ export const HOTELS: SeedHotel[] = [
     latitude: 21.4192,
     longitude: 91.9821,
     starRating: 5,
-    featuredImage: 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80',
-    galleryImages: ['https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1200&q=80'],
+    featuredImage:
+      'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80',
+    galleryImages: [
+      'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1200&q=80',
+    ],
     description:
       'International 5-star standard hotel offering modern upscale suites, rooftop infinity pool, panoramic sunset views, and easy walking access to Kolatoli point.',
     phone: '+880 1987-123456',
@@ -139,7 +149,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King Bed',
         basePriceMinor: 900000,
         amenities: ['Balcony', 'AC', 'Rain Shower', 'Smart TV'],
-        images: ['https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['501', '502', '503', '504'],
       },
       {
@@ -150,7 +162,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King Bed',
         basePriceMinor: 1650000,
         amenities: ['Ocean Panorama', 'Bathtub', 'Espresso Maker', 'Lounge Access'],
-        images: ['https://images.unsplash.com/photo-1598598795009-f80c5072e66c?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1598598795009-f80c5072e66c?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['601', '602'],
       },
     ],
@@ -164,8 +178,11 @@ export const HOTELS: SeedHotel[] = [
     latitude: 21.4255,
     longitude: 91.977,
     starRating: 5,
-    featuredImage: 'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80',
-    galleryImages: ['https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80'],
+    featuredImage:
+      'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80',
+    galleryImages: [
+      'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80',
+    ],
     description:
       'One of the most established 5-star resorts in Cox’s Bazar, surrounded by landscaped gardens with direct pathway access to Sugandha and Laboni beach.',
     phone: '+880 341-62480',
@@ -192,7 +209,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King or 2 Twin Beds',
         basePriceMinor: 850000,
         amenities: ['Sea Facing', 'Balcony', 'AC', 'Free Breakfast'],
-        images: ['https://images.unsplash.com/photo-1584132967334-10e028bd69f7?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1584132967334-10e028bd69f7?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['210', '211', '212', '214'],
       },
       {
@@ -203,7 +222,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King Bed',
         basePriceMinor: 1800000,
         amenities: ['Royal Parlor', 'Jacuzzi', 'VIP Amenities'],
-        images: ['https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['510', '511'],
       },
     ],
@@ -217,8 +238,11 @@ export const HOTELS: SeedHotel[] = [
     latitude: 21.4285,
     longitude: 91.9774,
     starRating: 5,
-    featuredImage: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80',
-    galleryImages: ['https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80'],
+    featuredImage:
+      'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80',
+    galleryImages: [
+      'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
+    ],
     description:
       'Premier luxury resort featuring lavish interior architecture, renowned Kolabati restaurant, family entertainment zone, and close proximity to Sugandha.',
     phone: '+880 1938-846761',
@@ -239,12 +263,15 @@ export const HOTELS: SeedHotel[] = [
       {
         code: 'OP-PREM-SEA',
         name: 'Premium Sea View',
-        description: 'Elegantly appointed bedroom with floor-to-ceiling glass looking out at the bay.',
+        description:
+          'Elegantly appointed bedroom with floor-to-ceiling glass looking out at the bay.',
         maxGuests: 2,
         bedConfig: '1 King Bed',
         basePriceMinor: 950000,
         amenities: ['Floor-to-Ceiling Windows', 'AC', 'Free Buffet Breakfast'],
-        images: ['https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['315', '316', '317', '318'],
       },
       {
@@ -255,7 +282,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King Bed',
         basePriceMinor: 2000000,
         amenities: ['Jacuzzi Bath', 'Romantic Decor', 'Sunset Balcony'],
-        images: ['https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['701', '702'],
       },
     ],
@@ -269,8 +298,11 @@ export const HOTELS: SeedHotel[] = [
     latitude: 21.423,
     longitude: 91.9745,
     starRating: 5,
-    featuredImage: 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80',
-    galleryImages: ['https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80'],
+    featuredImage:
+      'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80',
+    galleryImages: [
+      'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80',
+    ],
     description:
       'Premier 5-star hotel offering temperature-controlled swimming pool, Thai spa, soundproof rooms, and vibrant rooftop barbeque dining.',
     phone: '+880 1755-598449',
@@ -291,23 +323,29 @@ export const HOTELS: SeedHotel[] = [
       {
         code: 'COX-EXEC-PREM',
         name: 'Executive Premier',
-        description: 'Comfortable executive room equipped with work station and ergonomic amenities.',
+        description:
+          'Comfortable executive room equipped with work station and ergonomic amenities.',
         maxGuests: 2,
         bedConfig: '1 King Bed',
         basePriceMinor: 800000,
         amenities: ['AC', 'Work Desk', 'Mini Bar', 'Free Breakfast'],
-        images: ['https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['405', '406', '407'],
       },
       {
         code: 'COX-PRES-STE',
         name: 'Presidential Suite',
-        description: 'Expansive 2-bedroom suite designed for VIP dignitaries and luxury family vacations.',
+        description:
+          'Expansive 2-bedroom suite designed for VIP dignitaries and luxury family vacations.',
         maxGuests: 4,
         bedConfig: '2 King Beds',
         basePriceMinor: 2200000,
         amenities: ['2 Master Bedrooms', 'Dining Table', 'Butler Service'],
-        images: ['https://images.unsplash.com/photo-1598598795009-f80c5072e66c?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1598598795009-f80c5072e66c?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['801'],
       },
     ],
@@ -321,8 +359,11 @@ export const HOTELS: SeedHotel[] = [
     latitude: 21.4261,
     longitude: 91.9782,
     starRating: 4,
-    featuredImage: 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1200&q=80',
-    galleryImages: ['https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80'],
+    featuredImage:
+      'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1200&q=80',
+    galleryImages: [
+      'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
+    ],
     description:
       'Popular upscale hotel recognized for its indoor heated pool, state-of-the-art fitness club, and famous Cozy Sizzler buffet spreads.',
     phone: '+880 1730-338906',
@@ -348,7 +389,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King Bed',
         basePriceMinor: 650000,
         amenities: ['AC', 'Free Breakfast', 'Smart TV', 'Tea Maker'],
-        images: ['https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['301', '302', '303'],
       },
       {
@@ -359,7 +402,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King Bed',
         basePriceMinor: 1400000,
         amenities: ['Living Room', 'Bathtub', 'Spa Pass Included'],
-        images: ['https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['601', '602'],
       },
     ],
@@ -373,8 +418,11 @@ export const HOTELS: SeedHotel[] = [
     latitude: 21.4205,
     longitude: 91.975,
     starRating: 3,
-    featuredImage: 'https://images.unsplash.com/photo-1584132967334-10e028bd69f7?auto=format&fit=crop&w=1200&q=80',
-    galleryImages: ['https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=1200&q=80'],
+    featuredImage:
+      'https://images.unsplash.com/photo-1584132967334-10e028bd69f7?auto=format&fit=crop&w=1200&q=80',
+    galleryImages: [
+      'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=1200&q=80',
+    ],
     description:
       'High-value modern 3-star property offering clean, air-conditioned rooms, reliable generator backup, and warm hospitality near Kolatoli circle.',
     phone: '+880 1776-888999',
@@ -400,7 +448,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 Double Bed',
         basePriceMinor: 380000,
         amenities: ['AC', 'Free Wi-Fi', 'Complimentary Breakfast'],
-        images: ['https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['101', '102', '103', '104'],
       },
       {
@@ -411,7 +461,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 Queen + 1 Single Bed',
         basePriceMinor: 550000,
         amenities: ['Balcony', 'AC', 'Free Breakfast', 'Smart TV'],
-        images: ['https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['201', '202'],
       },
     ],
@@ -425,8 +477,11 @@ export const HOTELS: SeedHotel[] = [
     latitude: 21.4312,
     longitude: 91.9715,
     starRating: 3,
-    featuredImage: 'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80',
-    galleryImages: ['https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80'],
+    featuredImage:
+      'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80',
+    galleryImages: [
+      'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80',
+    ],
     description:
       'The pioneer Bangladesh Parjatan Corporation heritage hotel nestled among tranquil pine trees and a sprawling golf course next to Laboni Beach.',
     phone: '+880 341-63274',
@@ -452,7 +507,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '2 Twin Beds',
         basePriceMinor: 350000,
         amenities: ['AC', 'Garden View', 'Desk'],
-        images: ['https://images.unsplash.com/photo-1584132967334-10e028bd69f7?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1584132967334-10e028bd69f7?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['11', '12', '14', '15'],
       },
       {
@@ -463,7 +520,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King + 1 Twin',
         basePriceMinor: 750000,
         amenities: ['Private Veranda', 'Pine Grove View', 'Living Space'],
-        images: ['https://images.unsplash.com/photo-1598598795009-f80c5072e66c?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1598598795009-f80c5072e66c?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['21', '22'],
       },
     ],
@@ -477,8 +536,11 @@ export const HOTELS: SeedHotel[] = [
     latitude: 21.4298,
     longitude: 91.972,
     starRating: 3,
-    featuredImage: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80',
-    galleryImages: ['https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80'],
+    featuredImage:
+      'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80',
+    galleryImages: [
+      'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80',
+    ],
     description:
       'Beloved family-oriented hotel steps away from the Laboni beach market, featuring the famed Kasundi Restaurant and direct beach views.',
     phone: '+880 1714-044181',
@@ -504,7 +566,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 Queen Bed',
         basePriceMinor: 450000,
         amenities: ['Direct Sea View', 'Balcony', 'AC'],
-        images: ['https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['201', '202', '203'],
       },
       {
@@ -515,7 +579,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '2 Double Beds',
         basePriceMinor: 700000,
         amenities: ['Family Setup', 'AC', 'Mini Fridge'],
-        images: ['https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['301', '302'],
       },
     ],
@@ -529,8 +595,11 @@ export const HOTELS: SeedHotel[] = [
     latitude: 21.405,
     longitude: 91.9775,
     starRating: 4,
-    featuredImage: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
-    galleryImages: ['https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80'],
+    featuredImage:
+      'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
+    galleryImages: [
+      'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80',
+    ],
     description:
       'Spectacular boutique cliff resort where lush green hills converge with the blue sea. Known for dramatic 360-degree vistas and a glass rooftop infinity pool.',
     phone: '+880 1819-012345',
@@ -556,7 +625,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King Bed',
         basePriceMinor: 750000,
         amenities: ['Cliff & Ocean Panorama', 'Balcony', 'AC', 'Free Breakfast'],
-        images: ['https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['301', '302', '303'],
       },
       {
@@ -567,7 +638,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King Bed',
         basePriceMinor: 1450000,
         amenities: ['Penthouse Terrace', 'Jacuzzi', 'Express VIP Check-in'],
-        images: ['https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['501', '502'],
       },
     ],
@@ -581,8 +654,11 @@ export const HOTELS: SeedHotel[] = [
     latitude: 21.365,
     longitude: 91.971,
     starRating: 5,
-    featuredImage: 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1200&q=80',
-    galleryImages: ['https://images.unsplash.com/photo-1584132967334-10e028bd69f7?auto=format&fit=crop&w=1200&q=80'],
+    featuredImage:
+      'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1200&q=80',
+    galleryImages: [
+      'https://images.unsplash.com/photo-1584132967334-10e028bd69f7?auto=format&fit=crop&w=1200&q=80',
+    ],
     description:
       'Internationally acclaimed eco-luxury resort crafted from natural timber and thatch, tucked away in an exclusive private coastal cove with organic dining.',
     phone: '+880 1841-416464',
@@ -608,7 +684,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King Canopy Bed',
         basePriceMinor: 1600000,
         amenities: ['Direct Sand Steps', 'Hammock Veranda', 'Open-Air Shower'],
-        images: ['https://images.unsplash.com/photo-1598598795009-f80c5072e66c?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1598598795009-f80c5072e66c?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['Villa 101', 'Villa 102', 'Villa 103'],
       },
       {
@@ -619,7 +697,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King Bed',
         basePriceMinor: 2800000,
         amenities: ['Private Plunge Pool', 'Courtyard Garden', 'Personal Butler'],
-        images: ['https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['Villa 201', 'Villa 202'],
       },
     ],
@@ -633,8 +713,11 @@ export const HOTELS: SeedHotel[] = [
     latitude: 21.2855,
     longitude: 91.9388,
     starRating: 5,
-    featuredImage: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
-    galleryImages: ['https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80'],
+    featuredImage:
+      'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
+    galleryImages: [
+      'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80',
+    ],
     description:
       'Massive 15-acre 5-star destination resort on Inani Coral Beach. Boasts a private water park, dual mega pools, 6 restaurants, tennis courts, and 3D cinema.',
     phone: '+880 1844-016001',
@@ -661,7 +744,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King Bed',
         basePriceMinor: 1100000,
         amenities: ['Coral Beach View', 'Balcony', 'Bathtub', 'Free Waterpark Entry'],
-        images: ['https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['401', '402', '403', '404'],
       },
       {
@@ -672,7 +757,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King Bed',
         basePriceMinor: 2600000,
         amenities: ['Hydrotherapy Tub', 'VIP Lounge', 'Sunset Terrace'],
-        images: ['https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['701', '702'],
       },
     ],
@@ -686,8 +773,11 @@ export const HOTELS: SeedHotel[] = [
     latitude: 21.291,
     longitude: 91.9402,
     starRating: 4,
-    featuredImage: 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80',
-    galleryImages: ['https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80'],
+    featuredImage:
+      'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80',
+    galleryImages: [
+      'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80',
+    ],
     description:
       'Peaceful 4-star coastal retreat along the coral sands of Inani, celebrated for tranquil sunset decks, uncrowded beachfront, and personalized service.',
     phone: '+880 1888-554433',
@@ -713,7 +803,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King Bed',
         basePriceMinor: 650000,
         amenities: ['Coral Sea View', 'AC', 'Mini Fridge'],
-        images: ['https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['201', '202', '203'],
       },
       {
@@ -724,7 +816,9 @@ export const HOTELS: SeedHotel[] = [
         bedConfig: '1 King Bed',
         basePriceMinor: 900000,
         amenities: ['Sunset Terrace', 'AC', 'Breakfast Included'],
-        images: ['https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80'],
+        images: [
+          'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80',
+        ],
         rooms: ['301', '302'],
       },
     ],

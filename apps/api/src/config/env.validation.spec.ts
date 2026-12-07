@@ -8,7 +8,12 @@ function validate(extra: Record<string, unknown>): Record<string, unknown> {
 }
 
 /** Production settings that pass every other guard. */
-const PRODUCTION = { NODE_ENV: 'production', APP_ENV: 'production', DEMO_AUTH_ENABLED: 'false' };
+const PRODUCTION = {
+  NODE_ENV: 'production',
+  APP_ENV: 'production',
+  DEMO_AUTH_ENABLED: 'false',
+  LOST_FOUND_ANSWER_SECRET: 'production-answer-secret-0123456789',
+};
 
 describe('validateEnvironment: payments', () => {
   it('defaults to the sandbox adapter and does not allow it in production', () => {
@@ -62,5 +67,27 @@ describe('validateEnvironment: APP_ENV and existing guards', () => {
     expect(() =>
       validate({ ...PRODUCTION, DEMO_AUTH_ENABLED: 'true', ALLOW_SANDBOX_PAYMENTS: 'true' }),
     ).toThrow(/DEMO_AUTH_ENABLED/);
+  });
+});
+
+describe('validateEnvironment: lost and found', () => {
+  it('requires the answer secret in production', () => {
+    const { LOST_FOUND_ANSWER_SECRET: _secret, ...withoutSecret } = PRODUCTION;
+    expect(() => validate({ ...withoutSecret, ALLOW_SANDBOX_PAYMENTS: 'true' })).toThrow(
+      /LOST_FOUND_ANSWER_SECRET/,
+    );
+  });
+
+  it('allows a missing secret outside production and rejects a short one', () => {
+    expect(() => validate({ APP_ENV: 'local' })).not.toThrow();
+    expect(() => validate({ LOST_FOUND_ANSWER_SECRET: 'short' })).toThrow(
+      /LOST_FOUND_ANSWER_SECRET/,
+    );
+  });
+
+  it('bounds the holding period', () => {
+    expect(validate({ LOST_FOUND_HOLDING_DAYS: '45' }).LOST_FOUND_HOLDING_DAYS).toBe(45);
+    expect(() => validate({ LOST_FOUND_HOLDING_DAYS: '0' })).toThrow(/LOST_FOUND_HOLDING_DAYS/);
+    expect(() => validate({ LOST_FOUND_HOLDING_DAYS: '400' })).toThrow(/LOST_FOUND_HOLDING_DAYS/);
   });
 });

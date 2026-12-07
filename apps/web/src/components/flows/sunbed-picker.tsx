@@ -4,7 +4,16 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import useSWR from 'swr';
-import { ArrowLeft, Info, LifeBuoy, List, TriangleAlert } from 'lucide-react';
+import {
+  Clock,
+  Info,
+  List,
+  MapPin,
+  ShieldCheck,
+  Sparkles,
+  TriangleAlert,
+  Umbrella,
+} from '@/components/ui/icons';
 import type { BeachPointDetail, BeachPointSummary } from '@coastline/api-contracts';
 import {
   CANCEL_CUTOFF_MINUTES,
@@ -32,25 +41,46 @@ import {
   hoursRange,
 } from '@/lib/format';
 import { layoutBeds } from '@/lib/map-layout';
-import { spotHref } from '@/lib/places';
+import { findDroneSpot } from '@/lib/scenic-places-data';
 import MapCanvas from '@/components/map/map-canvas';
 import type { MapBedData, MapPointData } from '@/components/map/coast-map';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Chip, ChipRow } from '@/components/ui/chip';
 import { ChoiceGroup } from '@/components/ui/display';
 import { Field, Select } from '@/components/ui/field';
 import { ErrorState, Notice, Skeleton } from '@/components/ui/feedback-states';
 import { useToast } from '@/components/ui/toast';
+import { useLanguage } from '@/components/patterns/language';
 import { useSession } from '@/components/patterns/session';
 import { DateStrip } from '@/components/patterns/booking-flow-shell';
-import { HelpSheet } from '@/components/patterns/help-drawer';
 
-const STATE_LABEL: Record<BedWindowState | 'selected', string> = {
+export type SunbedRouteMode = 'destination' | 'spot' | 'standalone';
+
+export interface SunbedPickerProps {
+  points: BeachPointSummary[];
+  code: string;
+  initialDate: string;
+  today: string;
+  destination?: { slug: string; name: string; accent?: string };
+  spot?: { slug: string; name: string };
+  routeMode?: SunbedRouteMode;
+  embeddedInShell?: boolean;
+}
+
+const STATE_LABEL_EN: Record<BedWindowState | 'selected', string> = {
   free: 'Free',
   booked: 'Booked',
   mine: 'Yours',
   off: 'Out of service',
   selected: 'Selected',
+};
+
+const STATE_LABEL_BN: Record<BedWindowState | 'selected', string> = {
+  free: 'খালি',
+  booked: 'বুকড',
+  mine: 'আপনার',
+  off: 'বন্ধ',
+  selected: 'নির্বাচিত',
 };
 
 const fetcher = <T,>(path: string) => clientApi<T>(path);
@@ -60,24 +90,32 @@ export function SunbedPicker({
   code,
   initialDate,
   today,
-}: {
-  points: BeachPointSummary[];
-  code: string;
-  initialDate: string;
-  today: string;
-}) {
+  destination,
+  spot,
+  routeMode = 'standalone',
+  embeddedInShell = false,
+}: SunbedPickerProps) {
   const router = useRouter();
   const toast = useToast();
   const { user } = useSession();
+  const { lang } = useLanguage();
+  const bn = lang === 'bn';
+  const stateLabel = bn ? STATE_LABEL_BN : STATE_LABEL_EN;
+
   const canBook = user?.role === 'TOURIST';
+  const [activeCode, setActiveCode] = useState(code);
   const [date, setDate] = useState(initialDate);
   const [startIso, setStartIso] = useState<string | null>(null);
   const [hours, setHours] = useState(1);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(0);
-  const [helpOpen, setHelpOpen] = useState(false);
-  const point = points.find((item) => item.code === code) ?? points[0];
+
+  useEffect(() => {
+    setActiveCode(code);
+  }, [code]);
+
+  const point = points.find((item) => item.code === activeCode) ?? points[0];
 
   useEffect(() => {
     setNowMs(Date.now());
@@ -85,12 +123,29 @@ export function SunbedPicker({
     return () => window.clearInterval(timer);
   }, []);
 
+  function buildRouteHref(nextCode: string, nextDate: string): string {
+    if (routeMode === 'destination' && destination) {
+      const params = new URLSearchParams({ point: nextCode.toLowerCase(), date: nextDate });
+      return `/d/${destination.slug}/sunbeds?${params.toString()}`;
+    }
+    if (routeMode === 'spot' && destination) {
+      const targetPoint = points.find((item) => item.code === nextCode);
+      const targetSpotSlug = targetPoint?.spotSlug ?? spot?.slug;
+      if (targetSpotSlug) {
+        return `/d/${destination.slug}/s/${targetSpotSlug}/sunbeds?date=${nextDate}`;
+      }
+      const params = new URLSearchParams({ point: nextCode.toLowerCase(), date: nextDate });
+      return `/d/${destination.slug}/sunbeds?${params.toString()}`;
+    }
+    return `/sunbeds/${nextCode.toLowerCase()}?date=${nextDate}`;
+  }
+
   const { data, error, isLoading, mutate } = useSWR<BeachPointDetail>(
-    `/beach-points/${encodeURIComponent(code)}?date=${date}`,
+    `/beach-points/${encodeURIComponent(activeCode)}?date=${date}`,
     fetcher,
     { revalidateOnFocus: true, keepPreviousData: false, shouldRetryOnError: false },
   );
-  const detail = data && data.code === code && data.date === date ? data : null;
+  const detail = data && data.code === activeCode && data.date === date ? data : null;
 
   // First bookable start once availability and the real clock are known.
   useEffect(() => {
@@ -136,12 +191,31 @@ export function SunbedPicker({
     );
   }, [detail, windowReady, windowStarts, selectedBeds]);
 
+  function selectBeachPoint(nextCode: string) {
+    if (nextCode === activeCode) return;
+    setSelectedIds([]);
+    setStartIso(null);
+    setNotice(null);
+    if (routeMode === 'destination') {
+      setActiveCode(nextCode);
+      router.replace(buildRouteHref(nextCode, date), { scroll: false });
+    } else {
+      router.push(buildRouteHref(nextCode, date));
+    }
+  }
+
   function changeDate(next: string) {
     setDate(next);
     setStartIso(null);
-    if (selectedIds.length) setNotice('Date changed, so your bed selection was cleared.');
+    if (selectedIds.length) {
+      setNotice(
+        bn
+          ? 'তারিখ পরিবর্তন হওয়ায় আপনার নির্বাচিত সানবেডগুলো মুছে ফেলা হয়েছে।'
+          : 'Date changed, so your bed selection was cleared.',
+      );
+    }
     setSelectedIds([]);
-    router.replace(`/sunbeds/${code.toLowerCase()}?date=${next}`, { scroll: false });
+    router.replace(buildRouteHref(activeCode, next), { scroll: false });
   }
 
   function toggleBed(id: string) {
@@ -154,7 +228,11 @@ export function SunbedPicker({
     const bed = detail.sunbeds.find((item) => item.id === id);
     if (!bed || !isBedSelectable(bed, windowStarts, windowReady)) return;
     if (selectedIds.length >= MAX_BEDS_PER_ORDER) {
-      toast.push(`You can book up to ${MAX_BEDS_PER_ORDER} beds at once.`);
+      toast.push(
+        bn
+          ? `একবারে সর্বোচ্চ ${MAX_BEDS_PER_ORDER}টি সানবেড বুক করা যাবে।`
+          : `You can book up to ${MAX_BEDS_PER_ORDER} beds at once.`,
+      );
       return;
     }
     setSelectedIds((current) => [...current, id]);
@@ -177,12 +255,11 @@ export function SunbedPicker({
       totalMinor,
       currency: detail.currency,
       cancellation: `Free cancellation until ${CANCEL_CUTOFF_MINUTES} minutes before ${formatIsoTime(startIso)}.`,
-      backHref: `/sunbeds/${code.toLowerCase()}?date=${date}`,
+      backHref: buildRouteHref(activeCode, date),
       request: {
         kind: 'sunbed',
         body: {
           items: selectedBeds.map((bed) => ({ sunbedId: bed.id, startsAt: startIso, hours })),
-          paymentMethod: 'MOCK',
         },
       },
     });
@@ -221,7 +298,11 @@ export function SunbedPicker({
   const startOptions = (detail?.slots ?? []).map((slot) => {
     const past = nowMs > 0 && Date.parse(slot.startsAt) <= nowMs;
     const fits = detail ? windowIsComplete(detail.slots, slot.startsAt, hours) : false;
-    return { slot, disabled: past || !fits, why: past ? 'past' : !fits ? 'after closing' : null };
+    return {
+      slot,
+      disabled: past || !fits,
+      why: past ? (bn ? 'অতীত' : 'past') : !fits ? (bn ? 'বন্ধের পরে' : 'after closing') : null,
+    };
   });
   const freeCount =
     detail && windowReady
@@ -229,65 +310,192 @@ export function SunbedPicker({
       : null;
 
   return (
-    <div className="page pb-36">
-      {/* 2026 Coastal Header */}
-      <div className="flex items-center gap-3 py-3 lg:py-5">
-        <Link
-          href={spotHref(point.destinationSlug, point.spotSlug)}
-          aria-label={`Back to ${point.name}`}
-          className="-ml-2 inline-flex size-11 items-center justify-center rounded-full bg-surface-alt/80 hover:bg-surface-alt transition-colors"
-        >
-          <ArrowLeft aria-hidden className="size-5" />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-              Beach Front
-            </span>
-            <span className="text-xs text-muted">
-              {hoursRange(point.openHour, point.closeHour)}
-            </span>
-          </div>
-          <h1 className="truncate text-xl font-extrabold text-fg md:text-2xl">
-            {point.name}
-          </h1>
+    <div
+      className={embeddedInShell ? 'pb-28 space-y-6' : 'page py-8 pb-36 space-y-6'}
+      data-accent={embeddedInShell ? undefined : destination?.accent}
+    >
+      {/* Scoped Context Bar (hidden when inside DestinationServiceShell) */}
+      {!embeddedInShell ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-body-sm text-muted">
+          <span className="flex flex-wrap items-center gap-1.5">
+            <Umbrella aria-hidden className="size-4 text-primary" />
+            <span>{bn ? 'কোস্টলাইন সানবেড' : 'Coastline sunbeds'}</span>
+            {destination ? (
+              <>
+                <span aria-hidden>/</span>
+                <Link href={`/d/${destination.slug}`} className="hover:text-fg transition-colors">
+                  {destination.name}
+                </Link>
+              </>
+            ) : null}
+            {destination && spot ? (
+              <>
+                <span aria-hidden>/</span>
+                <Link
+                  href={`/d/${destination.slug}/s/${spot.slug}`}
+                  className="hover:text-fg transition-colors"
+                >
+                  {spot.name}
+                </Link>
+              </>
+            ) : null}
+            <span aria-hidden>/</span>
+            <span className="font-semibold text-fg">{point.name}</span>
+          </span>
+          <Badge tone="success">
+            {freeCount !== null
+              ? bn
+                ? `${freeCount}টি খালি`
+                : `${freeCount} free for slot`
+              : bn
+                ? `${point.freeBeds}টি এখন খালি`
+                : `${point.freeBeds} free now`}
+          </Badge>
         </div>
-        <button
-          type="button"
-          onClick={() => setHelpOpen(true)}
-          aria-label="Help & Safety"
-          className="inline-flex size-11 items-center justify-center rounded-full bg-danger-soft/40 text-danger hover:bg-danger-soft transition-colors"
-        >
-          <LifeBuoy aria-hidden className="size-5" />
-        </button>
-      </div>
+      ) : null}
 
-      <div className="mb-2">
-        <ChipRow label="Beaches">
-          {points.map((item) => (
-            <Chip
-              key={item.code}
-              selected={item.code === code}
-              onClick={() =>
-                item.code !== code && router.push(`/sunbeds/${item.code.toLowerCase()}?date=${date}`)
-              }
+      {/* Beach Point Selector & Live Slot Bar */}
+      <header className="glass-panel rounded-3xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl space-y-1">
+            {!embeddedInShell ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
+                <Umbrella className="size-3.5" aria-hidden />
+                {bn ? 'বিচ সানবেড ও ছাতা বুকিং' : 'Beach Sunbeds & Umbrellas'}
+              </span>
+            ) : null}
+            <h2 className="text-xl font-bold tracking-tight text-fg sm:text-2xl">{point.name}</h2>
+            <p className="text-sm leading-relaxed text-muted">
+              {bn
+                ? `ঘণ্টাপ্রতি ${formatMoney(point.defaultHourlyPriceMinor, point.currency)} থেকে ফ্রন্ট-রো সানবেড বেছে নিন। শুরুর ${CANCEL_CUTOFF_MINUTES} মিনিট আগে পর্যন্ত বিনামূল্যে বাতিল করা যাবে।`
+                : `Pick exact front-row loungers from ${formatMoney(point.defaultHourlyPriceMinor, point.currency)} / hour. Free cancellation up to ${CANCEL_CUTOFF_MINUTES} minutes before start.`}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            <div className="glass-tile inline-flex items-center gap-2 rounded-2xl px-3.5 py-2.5">
+              <Clock className="size-4 text-primary" aria-hidden />
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-muted">
+                  {bn ? 'সময়' : 'Hours'}
+                </p>
+                <p className="font-semibold text-fg">
+                  {hoursRange(point.openHour, point.closeHour)}
+                </p>
+              </div>
+            </div>
+            <div className="glass-tile inline-flex items-center gap-2 rounded-2xl px-3.5 py-2.5">
+              <Sparkles className="size-4 text-primary" aria-hidden />
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-muted">
+                  {bn ? 'রেট' : 'Rate'}
+                </p>
+                <p className="font-semibold text-fg tabular">
+                  {formatMoney(point.defaultHourlyPriceMinor, point.currency)}
+                  <span className="font-normal text-muted">/{bn ? 'ঘণ্টা' : 'hr'}</span>
+                </p>
+              </div>
+            </div>
+            <div className="glass-tile inline-flex items-center gap-2 rounded-2xl px-3.5 py-2.5">
+              <ShieldCheck className="size-4 text-primary" aria-hidden />
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-muted">
+                  {bn ? 'ডিজিটাল পাস' : 'Digital Pass'}
+                </p>
+                <p className="font-semibold text-fg">{bn ? 'কিউআর চেক-ইন' : 'Instant QR'}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Beach Point Selector Strip */}
+        {points.length > 1 ? (
+          <div className="space-y-2.5 border-t border-line/60 pt-5">
+            <div className="flex items-center justify-between text-xs text-muted">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+                <MapPin className="size-3.5 text-primary" aria-hidden />
+                {bn ? 'বিচ পয়েন্ট নির্বাচন করুন' : 'Select a beach point'}
+              </span>
+              <span>
+                {points.length} {bn ? 'টি বিচ' : 'beaches'}
+              </span>
+            </div>
+            <div
+              className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6"
+              role="group"
+              aria-label={bn ? 'বিচ পয়েন্টসমূহ' : 'Beach points'}
             >
-              {shortPointName(item.name)}
-            </Chip>
-          ))}
-        </ChipRow>
-      </div>
+              {points.map((item) => {
+                const active = item.code === activeCode;
+                const droneSpot = findDroneSpot(item.destinationSlug, item.spotSlug);
+                const thumb = droneSpot?.img ? `/media/places/${droneSpot.img}.webp` : null;
+                return (
+                  <button
+                    key={item.code}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => selectBeachPoint(item.code)}
+                    className={cn(
+                      'group flex flex-col overflow-hidden rounded-2xl border text-left transition-all',
+                      active
+                        ? 'border-primary bg-primary-soft/75 shadow-sm ring-1 ring-primary/30'
+                        : 'border-line bg-surface/65 hover:border-primary/40 hover:bg-surface',
+                    )}
+                  >
+                    <div className="relative h-16 w-full overflow-hidden bg-surface-alt">
+                      {thumb ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={thumb}
+                          alt=""
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="grid h-full w-full place-items-center text-muted">
+                          <Umbrella className="size-5" aria-hidden />
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
+                      <span className="absolute right-2 top-2 rounded-full bg-[#071316]/80 px-2 py-0.5 text-[10px] font-bold text-emerald-300 backdrop-blur-sm tabular">
+                        {item.freeBeds} {bn ? 'খালি' : 'free'}
+                      </span>
+                    </div>
+                    <div className="flex flex-1 flex-col justify-between p-2.5">
+                      <p
+                        className={cn(
+                          'truncate text-xs font-bold',
+                          active ? 'text-primary' : 'text-fg',
+                        )}
+                      >
+                        {shortPointName(item.name)}
+                      </p>
+                      <p className="mt-0.5 text-[11px] font-semibold text-muted tabular">
+                        {formatMoney(item.defaultHourlyPriceMinor, item.currency)}/
+                        {bn ? 'ঘণ্টা' : 'hr'}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+      </header>
 
-      <div className="mt-4 rounded-2xl border border-line bg-surface p-4 shadow-sm">
+      {/* Date, Start Time & Duration Controls */}
+      <section
+        aria-label={bn ? 'তারিখ ও সময় নির্বাচন' : 'Date and time selection'}
+        className="glass-panel rounded-3xl p-4 sm:p-5"
+      >
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-end">
           <DateStrip
             today={today}
             days={MAX_ADVANCE_DAYS + 1}
             value={date}
             onChange={changeDate}
-            label="Date"
+            label={bn ? 'তারিখ' : 'Date'}
           />
-          <Field label="Start Time" htmlFor="start" className="lg:w-44">
+          <Field label={bn ? 'শুরুর সময়' : 'Start Time'} htmlFor="start" className="lg:w-44">
             <Select
               id="start"
               value={startIso ?? ''}
@@ -297,7 +505,7 @@ export function SunbedPicker({
                 setNotice(null);
               }}
             >
-              {startIso ? null : <option value="">No start time</option>}
+              {startIso ? null : <option value="">{bn ? 'কোনো সময় নেই' : 'No start time'}</option>}
               {startOptions.map(({ slot, disabled, why }) => (
                 <option key={slot.startsAt} value={slot.startsAt} disabled={disabled}>
                   {formatIsoTime(slot.startsAt)}
@@ -308,24 +516,24 @@ export function SunbedPicker({
           </Field>
           <ChoiceGroup
             name="hours"
-            legend="Duration"
+            legend={bn ? 'সময়কাল' : 'Duration'}
             value={hours}
             onChange={setHours}
             columns={4}
             className="lg:w-64"
             options={Array.from({ length: MAX_HOURS_PER_ITEM }, (_, index) => ({
               value: index + 1,
-              label: `${index + 1} h`,
+              label: bn ? `${index + 1} ঘঃ` : `${index + 1} h`,
               disabled: Boolean(
                 detail && startIso && !windowIsComplete(detail.slots, startIso, index + 1),
               ),
             }))}
           />
         </div>
-      </div>
+      </section>
 
       {notice ? (
-        <Notice tone="info" icon={Info} className="mt-4">
+        <Notice tone="info" icon={Info}>
           {notice}
         </Notice>
       ) : null}
@@ -333,73 +541,81 @@ export function SunbedPicker({
         <Notice
           tone="warn"
           icon={Info}
-          className="mt-4"
-          title="Switch to a visitor account to book"
+          title={
+            bn ? 'বুক করতে ভিজিটর অ্যাকাউন্টে সুইচ করুন' : 'Switch to a visitor account to book'
+          }
         >
-          You can browse availability. Open the account menu to switch accounts.
+          {bn
+            ? 'আপনি প্রাপ্যতা দেখতে পারবেন। বুক করতে অ্যাকাউন্ট মেনু থেকে ভিজিটর অ্যাকাউন্ট নির্বাচন করুন।'
+            : 'You can browse availability. Open the account menu to switch accounts.'}
         </Notice>
       ) : null}
       {detail && startOptions.every((option) => option.disabled) ? (
         <Notice
           tone="warn"
           icon={TriangleAlert}
-          className="mt-4"
-          title="No bookable hours left on this date"
+          title={bn ? 'এই তারিখে আর কোনো স্লট বাকি নেই' : 'No bookable hours left on this date'}
         >
-          Pick another day above.
+          {bn ? 'উপর থেকে অন্য একটি দিন নির্বাচন করুন।' : 'Pick another day above.'}
         </Notice>
       ) : null}
 
-      <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-surface shadow-md">
-        <div className="h-[56dvh] min-h-[340px] lg:h-[540px]">
+      {/* Interactive 2D MapLibre Shoreline Map */}
+      <section
+        aria-label={bn ? 'বিচ ম্যাপ' : 'Shoreline map'}
+        className="glass-card overflow-hidden rounded-3xl"
+      >
+        <div className="h-[54dvh] min-h-[340px] lg:h-[520px]">
           <MapCanvas
             points={mapPoints}
             beds={mapBeds}
-            selectedPointCode={code}
-            onSelectPoint={(next) =>
-              next !== code && router.push(`/sunbeds/${next.toLowerCase()}?date=${date}`)
-            }
+            selectedPointCode={activeCode}
+            onSelectPoint={(next) => selectBeachPoint(next)}
             onToggleBed={toggleBed}
           />
         </div>
         <ul
           aria-label="Map key"
-          className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line bg-surface/90 px-5 py-3 text-xs backdrop-blur-md"
+          className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[var(--glass-edge)] bg-surface/85 px-5 py-3 text-xs backdrop-blur-md"
         >
           <li className="flex items-center gap-2">
             <span aria-hidden="true" className="size-2.5 rounded-full bg-emerald-500 shadow-sm" />{' '}
-            <span className="font-medium text-fg">Free</span>
+            <span className="font-medium text-fg">{stateLabel.free}</span>
           </li>
           <li className="flex items-center gap-2">
             <span aria-hidden="true" className="size-2.5 rounded-full bg-primary shadow-sm" />{' '}
-            <span className="font-medium text-fg">Selected</span>
+            <span className="font-medium text-fg">{stateLabel.selected}</span>
           </li>
           <li className="flex items-center gap-2">
             <span
               aria-hidden="true"
               className="size-2.5 rounded-full border border-primary bg-primary/30"
             />{' '}
-            <span className="font-medium text-fg">Yours</span>
+            <span className="font-medium text-fg">{stateLabel.mine}</span>
           </li>
           <li className="flex items-center gap-2">
             <span aria-hidden="true" className="size-2.5 rounded-full bg-rose-500/80" />{' '}
-            <span className="font-medium text-fg">Booked</span>
+            <span className="font-medium text-fg">{stateLabel.booked}</span>
           </li>
           {freeCount !== null ? (
             <li className="ml-auto font-medium text-muted">
-              <span className="tabular font-bold text-primary">{freeCount}</span> beds available for this time
+              <span className="tabular font-bold text-primary">{freeCount}</span>{' '}
+              {bn ? 'টি সানবেড এই সময়ে খালি আছে' : 'beds available for this time'}
             </li>
           ) : null}
         </ul>
-      </div>
+      </section>
 
-      <details className="group mt-4 rounded-2xl border border-line bg-surface shadow-sm" open>
+      {/* Accessible Bed Grid List */}
+      <details className="glass-card group rounded-3xl" open>
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-5 text-sm font-semibold text-fg">
-          <List aria-hidden className="size-5 text-muted" />
-          Sunbed Grid List
-          <span className="text-xs font-normal text-muted">· choose beds directly without map</span>
+          <List aria-hidden className="size-5 text-primary" />
+          {bn ? 'সানবেড গ্রিড তালিকা' : 'Sunbed Grid List'}
+          <span className="text-xs font-normal text-muted">
+            · {bn ? 'ম্যাপ ছাড়াই সরাসরি সানবেড বেছে নিন' : 'choose beds directly without map'}
+          </span>
         </summary>
-        <div className="border-t border-line p-5">
+        <div className="border-t border-[var(--glass-edge)] p-5">
           {isLoading && !detail ? (
             <div className="grid grid-cols-3 gap-2.5 md:grid-cols-6" aria-busy>
               {Array.from({ length: 12 }, (_, index) => (
@@ -409,7 +625,11 @@ export function SunbedPicker({
           ) : error ? (
             <ErrorState
               message={
-                error instanceof ApiError ? error.message : 'Availability could not be loaded.'
+                error instanceof ApiError
+                  ? error.message
+                  : bn
+                    ? 'প্রাপ্যতা লোড করা যায়নি।'
+                    : 'Availability could not be loaded.'
               }
               onRetry={() => void mutate()}
             />
@@ -432,8 +652,10 @@ export function SunbedPicker({
                       key={bed.id}
                       className={cn(
                         'relative flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-xl border text-center transition-all duration-200 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary',
-                        state === 'selected' && 'border-primary bg-action-bg text-action-fg shadow-md scale-105',
-                        state === 'free' && 'border-emerald-500/30 bg-surface hover:bg-emerald-500/5 hover:border-emerald-500',
+                        state === 'selected' &&
+                          'border-primary bg-action-bg text-action-fg shadow-md scale-105',
+                        state === 'free' &&
+                          'border-emerald-500/30 bg-surface hover:bg-emerald-500/5 hover:border-emerald-500',
                         state === 'mine' && 'border-dashed border-primary bg-primary/10',
                         (state === 'booked' || state === 'off') &&
                           'border-line/60 bg-surface-alt/60 text-muted opacity-60',
@@ -448,7 +670,9 @@ export function SunbedPicker({
                         onChange={() => toggleBed(bed.id)}
                       />
                       <span className="tabular text-sm font-bold">{bed.code}</span>
-                      <span className="text-[10px] uppercase tracking-wider">{STATE_LABEL[state]}</span>
+                      <span className="text-[10px] uppercase tracking-wider">
+                        {stateLabel[state]}
+                      </span>
                     </label>
                   );
                 })}
@@ -458,14 +682,15 @@ export function SunbedPicker({
         </div>
       </details>
 
-      {/* 2026 Floating Checkout Dock */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-surface/90 pb-[max(14px,env(safe-area-inset-bottom))] pt-3.5 backdrop-blur-xl shadow-2xl">
+      {/* Floating Glass Checkout Dock */}
+      <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-[var(--glass-edge)] bg-[var(--glass-chrome-scrolled)] pb-[max(14px,env(safe-area-inset-bottom))] pt-3.5 backdrop-blur-2xl backdrop-saturate-180 shadow-[inset_0_1px_0_var(--glass-rim),0_-8px_28px_rgba(6,20,19,0.12)]">
         <div className="page flex items-center gap-4">
           <div className="min-w-0 flex-1" aria-live="polite">
             {selectedBeds.length > 0 && startIso ? (
               <>
                 <p className="tabular text-base font-extrabold text-fg">
-                  {selectedBeds.length} {selectedBeds.length === 1 ? 'bed' : 'beds'} · {hours} {hours === 1 ? 'hr' : 'hrs'} ·{' '}
+                  {selectedBeds.length} {bn ? 'টি বেড' : selectedBeds.length === 1 ? 'bed' : 'beds'}{' '}
+                  · {hours} {bn ? 'ঘণ্টা' : hours === 1 ? 'hr' : 'hrs'} ·{' '}
                   <span className="text-primary">{formatMoney(totalMinor)}</span>
                 </p>
                 <p className="truncate text-xs text-muted">
@@ -474,7 +699,11 @@ export function SunbedPicker({
                 </p>
               </>
             ) : (
-              <p className="text-xs text-muted">Select open sunbeds on the map or grid above to reserve.</p>
+              <p className="text-xs text-muted">
+                {bn
+                  ? 'বুক করতে উপরের ম্যাপ বা গ্রিড থেকে খালি সানবেড বেছে নিন।'
+                  : 'Select open sunbeds on the map or grid above to reserve.'}
+              </p>
             )}
           </div>
           <Button
@@ -483,11 +712,10 @@ export function SunbedPicker({
             disabled={!canBook || selectedBeds.length === 0 || !windowReady}
             onClick={continueToCheckout}
           >
-            Confirm & Reserve →
+            {bn ? 'নিশ্চিত ও বুক করুন →' : 'Confirm & Reserve →'}
           </Button>
         </div>
       </div>
-      <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>
   );
 }

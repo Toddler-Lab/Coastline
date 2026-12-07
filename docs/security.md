@@ -17,10 +17,7 @@ only when `DEMO_AUTH_ENABLED=true` and `APP_ENV` is `local` or `staging`; the AP
 with it enabled in production. Every guard and scope check below runs exactly as it will after
 sign-in, so authorization is real from day one.
 
-**Sign-in phase:** phone number with a one-time code (email optional). Database-backed opaque
-sessions in Secure, HttpOnly, SameSite=Lax cookies; only token hashes stored; rotation on sign-in
-and role change; idle and absolute expiry; CSRF protection for cookie-authenticated writes; rate
-limits on code requests and verification; codes hashed, single-use, short-lived.
+**Sign-in phase (WP-35):** Username or email + password (`scrypt` with per-user 16-byte random salt) and optional international phone, with an immutable unique `@username` (`^[a-z0-9][a-z0-9._-]{2,29}$`). Database-backed opaque sessions (`user_sessions`) in `HttpOnly`, `SameSite=Lax`, `Secure` (in production) cookies; only SHA-256 token hashes stored; rotation on sign-in and password change; revocation on role change, deactivation, and admin password reset; 30-day absolute and 7-day sliding idle expiry; `x-csrf-token` validation for cookie-authenticated writes; sliding-window rate limits on registration, login, and username checks; admin-assisted one-time temporary password reset (`must_change_password = true`, never logged).
 
 ## 3. Roles and scope
 
@@ -35,6 +32,11 @@ Rules:
 
 - Deny by default. Provider scope comes from `provider_members`, desk scope from
   `desk_assignments`, never from request input.
+- Provider vertical capabilities come from `APPROVED` rows in `provider_service_types`. A provider
+  can only access operational endpoints, UI sections, and booking engines for their approved
+  service types (e.g. a `DINING`-only provider receives `403` on `/provider/rides/*` or
+  `/provider/requests`, and a `RIDE`-only provider receives `403` on `/provider/venues` or
+  `/provider/food-orders`).
 - Another user's record returns `404`, not `403`.
 - A provider cannot approve its own listing or revision; only admin approves.
 - Bids are sealed: a provider reads only its own bids; the requesting tourist reads all bids on
@@ -50,8 +52,9 @@ Rules:
   lost-and-found item or complaint.
 - Validate by content, not by extension; re-encode with `sharp`; strip EXIF including location;
   generate sizes; store under random keys.
-- Private media (`LOST_FOUND` private, `PROVIDER_DOC`, `JOB_PREVIEW` before settlement) is served
-  only through an authorised endpoint; job previews are watermarked.
+- Private media (`LOST_FOUND` private, `COMPLAINT`, `PROVIDER_DOC`, `JOB_PREVIEW` before settlement) is
+  served only through an authorised endpoint (complaint photos: the uploader, desk staff of the
+  complaint's destination and admin); job previews are watermarked.
 - Rate-limit uploads per user.
 
 ## 5. Payments
@@ -88,3 +91,71 @@ Before real public use: define lawful basis, retention (messages, lost-and-found
 access and deletion requests, breach handling, and vendor processing; complete a security
 assessment; sign provider agreements covering commission and payouts. Do not claim regulatory
 compliance without assessment.
+
+## 10. Tour planner and external place data (WP-32–34)
+
+### 10.1 Controls in place on `dev`
+
+- Routing, place discovery and geocoding are server-side adapters (`OsrmRouteProvider`,
+  `OverpassPlaceDiscoveryProvider`, `NominatimGeocodingProvider`). The browser calls Coastline
+  only; provider URLs come from server configuration and no keys are used.
+- `TOUR_PLANNER_PROVIDER_MODE=fixture` switches every adapter to local data with no network calls.
+  It is the default under `NODE_ENV=test`, so tests never call public services.
+- Every external call has a timeout (OSRM 6 s, Overpass 8 s, Nominatim 4.5 s), a minimum interval
+  between requests (OSRM 1 s, Nominatim 1.05 s), an identifying `User-Agent` and a bounded
+  in-memory cache (routes and geocoding 24 h, places 6 h). Failures fall back to fixture or
+  Coastline data with a plain limitation message; the planner never fabricates stops.
+- Request coordinates are validated against Bangladesh bounds; string, checkpoint (≤ 10), category
+  (≤ 6), corridor (200–5000 m) and geometry (≤ 5000 points) limits are enforced by DTOs.
+- Each general place carries source name, upstream reference, URL, attribution and retrieval time.
+  Distance and duration are shown only from OSRM output; fallback lines are flagged
+  `isDemoGeometry`.
+- No browser geolocation is requested; unshared plans live in page state only.
+- Adapter failures log the error message only, not request bodies or full provider responses.
+- Attaching a route to a ride job is restricted to the job's tourist or an admin, refused for
+  settled or cancelled jobs, and audited (`RIDE_ROUTE_ATTACHED`).
+- There is no AI model, so the original guide-model controls (prompt limits, call budget, Gemini
+  key handling) do not apply yet. They must be specified again before any model is added.
+
+### 10.2 Open review items
+
+These differ from the controls originally specified for the prototype and need a decision before
+public use:
+
+1. **Public OSM services on by default.** Outside tests the mode defaults to `hybrid`, calling
+   the public OSRM demo server, `overpass-api.de` and `nominatim.openstreetmap.org`. Their usage
+   policies do not offer a service commitment; production should use `fixture` or self-hosted or
+   contracted endpoints.
+2. **Search-as-you-type against public Nominatim.** The planner calls `/tour-planner/geocode` from
+   a debounced input. The [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/)
+   forbids autocomplete on the public instance; the server-side cache and 1 req/s throttle reduce
+   but do not remove this. Replace with local-only search or a provider that permits it.
+3. **No per-IP rate limit** on the anonymous planner endpoints, including `POST
+   /tour-planner/routes`, which writes a row per call.
+4. **Client-supplied derived values.** Shared routes store the client's `geometry`,
+   `distanceMeters`, `durationSeconds` and `isDemoGeometry` as sent, contrary to the rule that
+   derived values are never trusted from the client. Recompute or verify them server-side, or label
+   shared values as visitor-provided.
+5. **Persistence and privacy.** Shared routes are stored indefinitely and may hold the creator's
+   user ID and free-text place names (including map-pin labels). Define retention, deletion and
+   disclosure, and assess ODbL obligations for stored OSM-derived geometry and names.
+
+These are prototype safeguards, not approval for public launch. Before production, also review
+data-source licences, quotas, reliability and abuse controls.
+
+## 11. Virtual guide chatbot (`/guide`)
+
+- **Server-only API key:** `GEMINI_API_KEY` is read exclusively by the NestJS API and passed to the
+  Google AI Studio Gemini Developer API via the `x-goog-api-key` header (never in URL query
+  strings, never sent to the browser, and never logged).
+- **Data minimisation:** No user identity, contact details, booking references, or payment data are
+  injected into Gemini prompts. The chat UI reminds visitors not to share personal contact or
+  payment details.
+- **Abuse & quota controls:** `POST /virtual-guide/chat` enforces a per-IP sliding-window rate
+  limit (`VIRTUAL_GUIDE_RATE_LIMIT_PER_MIN`, default 12/min, `429 RATE_LIMITED`) and a daily
+  server-wide AI call budget (`VIRTUAL_GUIDE_DAILY_AI_BUDGET`, default 250/day) before falling back
+  to the offline Coastline catalog responder. Under `NODE_ENV=test`, external Gemini calls are
+  disabled.
+- **Server-verified links & safe rendering:** Suggested Coastline links (`/d/...`, `/l/...`,
+  `/planner`, `/help/emergency`) are matched server-side against active database rows, and replies
+  are rendered as plain text (no `dangerouslySetInnerHTML`).

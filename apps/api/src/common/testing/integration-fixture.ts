@@ -59,7 +59,8 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<INest
 
 export async function resetDatabase(prisma: PrismaService): Promise<void> {
   await prisma.$executeRawUnsafe(
-    `TRUNCATE TABLE "audit_events", "payments", "food_order_items", "food_orders",
+    `TRUNCATE TABLE "reviews", "messages", "conversations", "notifications", "audit_events", "payout_items", "payouts", "ledger_lines", "ledger_entries", "payment_allocations",
+      "commission_rules", "payments", "food_order_items", "food_orders",
       "table_slots", "table_reservations", "dining_tables", "menu_items",
       "menu_categories", "dining_venues", "booking_slots", "hotel_room_nights",
       "order_items", "hotel_bookings", "hotel_rooms", "room_types", "hotels",
@@ -76,15 +77,17 @@ export async function seedTestCatalogue(prisma: PrismaService): Promise<void> {
 
   await prisma.user.createMany({
     data: [
-      { id: TEST_USERS.admin, name: 'Test Admin', email: 'admin@test.example', role: 'ADMIN' },
+      { id: TEST_USERS.admin, username: 'test_admin', name: 'Test Admin', email: 'admin@test.example', role: 'ADMIN' },
       {
         id: TEST_USERS.tourist,
+        username: 'test_tourist',
         name: 'Test Tourist',
         email: 'tourist@test.example',
         role: 'TOURIST',
       },
       {
         id: TEST_USERS.otherTourist,
+        username: 'other_tourist',
         name: 'Other Tourist',
         email: 'other@test.example',
         role: 'TOURIST',
@@ -212,7 +215,7 @@ export async function seedTestCatalogue(prisma: PrismaService): Promise<void> {
       spotId: TEST_SPOTS.kolatoli,
       name: 'Sayeman Beach Resort',
       banglaName: 'সায়মন বিচ রিসোর্ট',
-      zone: 'KOLATOLI',
+      area: 'Kolatoli',
       address: 'Marine Drive Road, Kolatoli Beach, Cox’s Bazar',
       latitude: 21.4143,
       longitude: 91.9843,
@@ -258,7 +261,7 @@ export async function seedTestCatalogue(prisma: PrismaService): Promise<void> {
         destinationId: TEST_DESTINATION,
         spotId: TEST_SPOTS.sugandha,
         name: `Hotel Demo ${i}`,
-        zone: 'SUGANDHA',
+        area: 'Sugandha',
         address: 'Hotel-Motel Zone',
         latitude: 21.425,
         longitude: 91.977,

@@ -10,6 +10,7 @@ import {
   createTestApp,
   testDbReady,
 } from '../../common/testing/integration-fixture';
+import { bookThroughCheckout } from '../../common/testing/checkout-booking';
 import { dhakaDateKey } from '../../common/time/dhaka';
 import { reseedTestDatabase } from '../catalogue/testing/test-database';
 
@@ -47,7 +48,7 @@ describeDb('hotels API', () => {
     expect(hotels.length).toBeGreaterThanOrEqual(10);
     const sayeman = hotels.find((h) => h.slug === 'sayeman-beach-resort');
     expect(sayeman).toBeDefined();
-    expect(sayeman?.zone).toBe('KOLATOLI');
+    expect(sayeman?.area).toBe('Kolatoli');
     expect(sayeman?.starRating).toBe(5);
   });
 
@@ -77,17 +78,13 @@ describeDb('hotels API', () => {
     const hotel = hotelRes.body.data as HotelDetailDto;
     const roomType = hotel.roomTypes[0];
 
-    const bookingRes = await request(app.getHttpServer())
-      .post(`${API}/hotels/bookings`)
-      .set(auth(TEST_USERS.tourist))
-      .send({
-        hotelId: hotel.id,
-        roomTypeId: roomType.id,
-        checkInDate,
-        checkOutDate,
-        guestsCount: 2,
-      })
-      .expect(201);
+    const bookingRes = await bookThroughCheckout(app, TEST_USERS.tourist, 'stay', {
+      hotelId: hotel.id,
+      roomTypeId: roomType.id,
+      checkInDate,
+      checkOutDate,
+      guestsCount: 2,
+    }).expect(201);
 
     const order = bookingRes.body.data as OrderDto;
     expect(order.publicRef).toMatch(/^HTL-/);

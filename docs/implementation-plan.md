@@ -1,7 +1,7 @@
 # Implementation Plan: v2 Redesign
 
 **Audience:** engineers and coding agents · **Working branch:** `dev` (absorbed `redesign/v2` and
-`design/drone-landing`) · **Last revised:** 2026-11-28
+`design/drone-landing`) · **Last revised:** 2026-12-06
 
 This plan turns [design.md](design.md), [data-model.md](data-model.md), [workflows.md](workflows.md)
 and [api.md](api.md) into ordered work packages (WPs). Each WP is one reviewable change that leaves
@@ -10,15 +10,15 @@ the site building and working. [delivery-plan.md](delivery-plan.md) holds the mi
 How to use it: take the lowest-numbered open WP whose dependencies are done, read its section and the
 documents it cites, do exactly that scope, run the checks in section 3, then tick it in section 6.
 
-## 1. Current baseline (`dev`, verified at `2e20cee`)
+## 1. Current baseline (`dev`, verified at `7b21231`)
 
 | Area | Fact |
 |---|---|
-| Web | Next.js 16.4 App Router, React 19, Tailwind CSS v4 with light/dark role tokens + `drone-landing.css`, MapLibre GL 6, SWR. Immersive drone stage hubs (`/`, `/d/[destination]`, `/d/[destination]/s/[spot]`), top-level directories (`/destinations`, `/stays`, `/dining`, `/sunbeds`, `/photographers` preview), provider/desk/admin shells, Vitest + Testing Library unit tests (no Playwright yet) |
-| API | NestJS 11 + Express (`health`, `identity`, `catalogue`, `bookings`, `hotels`, `dining`, `places`, `workspaces`, `checkout`, `payments`, `saved`, `audit`); empty `contracts/.gitkeep` remains |
-| Data | Nine applied migrations (`init`, `hotel_bookings`, `dining_foundation`, `hotel_booking_check_in_time`, `payments_provider_and_method`, `idempotency_keys`, `beach_point_image`, `places`, `workspaces_and_saved`). `Destination` -> `Spot` seeded for Cox's Bazar, Sylhet, Rangamati; `HotelZone` still present on `hotels`; `Payment` uses `SANDBOX` + `method`; roles `TOURIST`, `PROVIDER`, `DESK`, `ADMIN` |
-| Auth | Seeded-account cookie sent as `x-demo-user-id` when `DEMO_AUTH_ENABLED=true`; `ProviderScope` and `DeskScope` enforced via `provider_members` and `desk_assignments` |
-| Gaps | No CI workflow `.yml` (`.github/workflows/.gitkeep` only), no Playwright suite, no `/dev/components`, no `Listing`/`ProviderServiceType` tables (WP-06), no uploads (WP-07), no ledger/commission/payouts (WP-10/19), Explore/Hub components still read static `drone-landing-data.ts` (including unseeded Bandarban/Sundarbans) |
+| Web | Next.js 16.4 App Router, React 19, Tailwind CSS v4 with light/dark role tokens + `scenic-landing.css`, MapLibre GL 6, SWR. Immersive scenic hubs (`/`, `/d/[destination]`, `/d/[destination]/s/[spot]`), interactive Bangladesh destination map, top-level directories (`/destinations`, `/stays`, `/dining`, `/sunbeds`, `/activities`, `/photographers`), `/d/[destination]/rides`, `/planner` and `/routes/[shareCode]`, `/become-a-provider`, `/dev/components` gallery, role-scoped provider/desk/admin portals, Vitest + Testing Library unit tests, Playwright smoke suite (`apps/web/e2e/smoke.spec.ts`) |
+| API | NestJS 11 + Express (`health`, `identity`, `catalogue`, `bookings`, `hotels`, `dining`, `places`, `workspaces`, `checkout`, `payments`, `saved`, `audit`, `listings`, `media`, `search`, `offerings`, `photographers`, `rides`, `tour-planner`); CI workflow in `.github/workflows/ci.yml` |
+| Data | Eighteen applied migrations, the latest being `add_ride_marketplace`, `role_portals_and_settings` and `tour_planner_routes` (full list in [data-model.md](data-model.md) section 1). `Destination` -> `Spot` seeded for Cox's Bazar, Sylhet, Rangamati, Bandarban and Sundarbans; `Listing`, `ListingRevision`, `Media`, `ProviderServiceType`, `Offering`, photographer and ride marketplace models, `Setting`, `TourRoute`; `HotelZone` dropped; `Payment` uses `SANDBOX` + `method`; roles `TOURIST`, `PROVIDER`, `DESK`, `ADMIN` |
+| Auth | Seeded-account cookie sent as `x-demo-user-id` when `DEMO_AUTH_ENABLED=true`; `ProviderScope` (via `provider_members` and approved `provider_service_types`) and `DeskScope` (via `desk_assignments`) enforced |
+| Gaps | No payouts or pending-payment checkout (WP-10 checkout step, WP-19); no messaging backend (WP-24); no background expiry/settlement jobs for offerings, photographers or rides; no full Playwright journey suite (WP-30); tour planner shipped without the AI guide and with open review items (Phase J status below); no real sign-in (WP-35) |
 
 The earlier `redesign/v2` and `design/drone-landing` branches have already been merged into `dev`.
 Older `wp/*` branches (`wp/api-track`, `wp/02-tokens`, `wp/03-components`, `wp/04-shell`) remain
@@ -62,7 +62,8 @@ Phase F  Help              WP-20 -> WP-21 -> WP-22 -> WP-23
 Phase G  Engagement        WP-24 -> WP-25
 Phase H  Photographers     WP-26 -> WP-27 -> WP-28
 Phase I  Release quality   WP-29 -> WP-30 -> WP-31
-Phase J  Sign-in           WP-32
+Phase J  Tour planner      WP-32 -> WP-34
+Phase K  Sign-in           WP-35
 ```
 
 After Phase B, the API work of one phase can run in parallel with the UI work of the previous one.
@@ -258,68 +259,190 @@ After Phase B, the API work of one phase can run in parallel with the UI work of
 - **Scope:** remove old tokens, components and routes not covered by redirects; update README and
   docs to the final state.
 
-### Phase J: Sign-in
+### Phase J: Route-aware tour planner and virtual guide
 
-#### WP-32 Sign-in (L)
+The planner is a visual itinerary feature, not a chat-first experience. It may recommend places
+outside Coastline's listings. Use map/place/routing data only through replaceable adapters and obey
+each provider's current terms, attribution and rate limits. A free tier is for prototype traffic,
+not a service guarantee. The whole planner must remain usable when a provider or the AI model is
+unavailable. See [architecture.md](architecture.md) section 5, [data-model.md](data-model.md)
+section 12, [api.md](api.md) section 4.1, [design.md](design.md) section 7.17,
+[workflows.md](workflows.md) section 11 and [security.md](security.md) section 10.
+
+**Status on `dev` (2026-12-05).** Phase J shipped on 2026-12-04 (`d6b39bb`) in a different shape
+from the packages below. Treat this note as the record of what exists; the WP text remains the
+reference for what is still missing.
+
+- **Built:** `tour-planner` module with `RouteProvider` (OSRM), `PlaceDiscoveryProvider`
+  (Coastline + Overpass + fixtures) and `GeocodingProvider` (Nominatim) ports; three presets
+  (Laboni -> Inani, Ratargul -> Jaflong, Rangamati -> Cox's Bazar); free origin/destination via
+  place search or map pin with up to ten checkpoints; stops along a route corridor with source,
+  attribution and freshness; `fixture`/`hybrid` mode switch; shareable routes stored in
+  `tour_routes` (`/routes/[shareCode]`) and attachable to ride requests and jobs; `/planner` UI.
+  API in [api.md](api.md) section 4.1.
+- **Deviations from the WP text:** routes are persisted (WP-33 said no persistence); endpoints are
+  `catalog`/`presets`/`geocode`/`route`/`routes` instead of `routes` + `recommendations`;
+  external providers default on outside tests (WP-32 said default `fixture`); arbitrary
+  coordinates within Bangladesh are accepted.
+- **Missing:** `GuideModel` and template/AI guide, available-time and interest ranking, schedule
+  estimate, per-IP rate limits, server-side verification of shared geometry, Playwright journey.
+- **Open review items** needing a decision: [security.md](security.md) section 10.2.
+
+These packages may start after WP-09 and WP-14; they do not depend on provider onboarding,
+commission, checkout, sign-in or a persistent itinerary database. Keep sign-in as the final phase.
+
+#### WP-32 Route catalogue and place discovery adapters (M)
+- **Scope:** define `RouteProvider` and `PlaceDiscoveryProvider` ports; add two deterministic demo
+  routes (Laboni Beach -> Inani Beach; Rangamati -> Cox's Bazar) as versioned GeoJSON/config data,
+  with synthetic route geometry clearly marked as demo data until replaced by a verified route
+  source. Resolve route endpoints from known Coastline destination/spot IDs. Add an optional
+  `OsrmRouteProvider` using the [documented OSRM Route API](https://project-osrm.org/docs/v5.24.0/api/#route-service) path
+  `/route/v1/driving/{startLon},{startLat};{endLon},{endLat}?overview=full&geometries=geojson`
+  against configured `TOUR_PLANNER_ROUTE_BASE_URL`; default remains `fixture`. Request only after
+  the visitor opens a supported route, cache successful geometry for 24 hours, and make no more
+  than one route-provider request per second. If configured to the public [FOSSGIS OSRM server](https://map.project-osrm.org/about.html),
+  follow its current attribution, contact and fair-use requirements. Preserve route source, OSM attribution and source
+  timestamp when supplied. Provide a fixture place-discovery adapter for local development and
+  tests. Add an optional `OverpassPlaceDiscoveryProvider` using configured
+  `TOUR_PLANNER_OVERPASS_URL` (suggested public interpreter
+  `https://overpass-api.de/api/interpreter`, subject to [Overpass usage guidance](https://wiki.openstreetmap.org/wiki/Overpass_API))
+  and OpenStreetMap read-only data. Call it only for a
+  visitor's explicit route search, cache
+  normalized results with a bounded TTL, retain source/licence attribution, and provide a switch to
+  disable or replace it. Never scrape tiles or bulk-query the public geocoder. The existing map
+  tile source remains configurable and must follow its own terms. No admin-authored stop catalogue
+  is required for MVP; existing Coastline listings are merged as a separate candidate source.
+- **Data contract:** a candidate has stable source ID, source name, source URL/reference, licence or
+  attribution text, category, coordinates, localized names when supplied, optional description,
+  optional opening-hours/price fields only when present in the source, retrieval time, and a
+  freshness/status marker. Missing data stays null; never infer it from the name.
+- **Tests:** route geometry and endpoint matching; duplicate removal; malformed and missing source
+  fields; attribution retained; cache expiry and provider-off behavior; external requests mocked.
+- **Done when:** both demo routes load without network access, display fixtures and Coastline
+  listings together, and can switch off external place lookup without breaking the page.
+
+#### WP-33 Tour planning and grounded guide API (M)
+- **Scope:** add a `tour-planner` NestJS module and shared API contracts. `GET /tour-planner/routes`
+  returns supported route options. `POST /tour-planner/recommendations` accepts a route slug,
+  available minutes, optional interest categories, party size and locale; the API fetches route
+  candidates, filters by route corridor and valid coordinates, ranks deterministically using the
+  algorithm in api.md section 4.1, then optionally asks a `GuideModel` adapter to order the top
+  candidates. Send only route slug, available minutes, interest categories, party size, locale, and
+  candidate ID/kind/category/route position/optional visit duration/`hasSourceDetails`; omit names,
+  descriptions, source text, user identity and coordinates. The model cannot call tools, browse,
+  book, or create place facts. Its exact structured output is
+  `{ "orderedCandidateIds": ["candidate-id", ...], "reasons": [{ "candidateId":
+  "candidate-id", "reasonCode": "MATCHES_INTEREST|ALONG_ROUTE|HAS_SOURCE_DETAILS" }] }`;
+  require 1–8 unique candidate IDs from the supplied set and one reason for every ID. The server
+  ignores free-form model text and renders localized reason copy from `reasonCode`. If any ID,
+  schema or required reason is invalid, discard the whole model response and use deterministic order
+  and template copy. Add `GuideModel` interface with a no-op/template adapter as default and an
+  opt-in Gemini Developer API adapter for prototype experiments. API key is server-only. Add
+  configuration for provider, model, timeout, request/token limits and per-IP rate limit. Do not
+  persist prompts, user location, or itineraries in this phase. No open-ended chat endpoint.
+- **Response:** ordered candidate IDs and reasons, source/attribution and freshness per stop,
+  approximate detour and visit duration only when derivable, plus localized reason text from
+  server-owned message templates and explicit uncertainty. AI may select/order supplied candidates
+  only; it never generates free-form prose. A failure, timeout,
+  invalid JSON, quota response or disabled key returns the deterministic result with `guideMode` set
+  to `TEMPLATE`.
+- **Tests:** shared contract bounds; route/source filtering; deterministic sorting; AI output cannot
+  add candidates, names, prices, hours, distances or safety claims; reject ineligible reason codes;
+  malformed output and provider timeout
+  fall back; rate limits; no external network in tests; secrets and prompt text absent from logs.
+- **Done when:** API returns useful suggestions with AI disabled, and with a mocked model it returns
+  only cited candidate IDs while preserving source data and fallback semantics.
+
+#### WP-34 Visual planner UI and end-to-end journey (M)
+- **Scope:** `/planner` route selection and `/planner/[routeSlug]` planning page; map route line,
+  accessible stop list, category filters, available-time input, stop cards, add/remove/reorder, and
+  estimated schedule. Add a small optional “Why this stop?” guide panel; do not make chat the primary
+  interaction. Label each card `Coastline listing` or `General place`, show source and last-checked
+  state, and link bookable Coastline items to their existing listing pages. Store the visitor's
+  temporary selection in browser state/local storage only; do not sync until a separately designed
+  account feature. On API/model failure show the route and fixture/previously loaded candidates with
+  a plain retry message. Follow design tokens, keyboard, responsive, Bangla/English and map
+  accessibility requirements.
+- **Tests:** route selection and itinerary edits; accessible list alternative; 360/768/1280 widths;
+  both themes and locales; AI-off, API-error and empty-data states; Playwright journey for each demo
+  route using fixtures only.
+- **Done when:** a tourist can select either demo route, view general and Coastline stops, create and
+  reorder a plan, understand each source, and complete the flow without AI or external network.
+
+### Phase K: Sign-in
+
+#### WP-35 Sign-in (L)
 - **Scope:** phone and one-time code (email optional), sessions, CSRF, rate limits, account page;
   disable the seeded-account switcher outside local; migrate seeded accounts.
 - **Done when:** every journey passes with real sign-in and the switcher is off in staging.
 
 ## 6. Progress
 
-**Codebase audit sync (2026-11-28, `dev` @ `2e20cee`).** `redesign/v2` and `design/drone-landing` are
+**Codebase audit sync (2026-12-01, `dev` @ `35d10c5`; rows for WP-05/06/08/09, WP-14/15, portals, rides and the planner refreshed 2026-12-05 @ `7b21231`).** `redesign/v2` and `design/drone-landing` are
 merged into `dev`; the static `design/drone-landing/` prototype has been retired. What each WP
 delivered and what remains open:
 
 | Area | Delivered on `dev` | Still open |
 |---|---|---|
-| WP-01 harness | Vitest + Testing Library in `apps/web`; unused placeholder API folders removed except `contracts/.gitkeep` | GitHub Actions CI `.yml`, Playwright suite, removing `contracts/.gitkeep` |
-| WP-02 tokens | Role tokens light/dark, destination accents, Inter + Hind Siliguri + Instrument Serif + JetBrains Mono, theme cookie | Consolidate `drone-landing.css` aliases and extra ad-hoc tokens |
-| WP-03 components | `components/ui` and `components/patterns`; sheets use native modal `<dialog>` | `/dev/components` gallery; keyboard/focus tests for sheets/dialogs/tabs/chips/steppers |
+| WP-01 harness | GitHub Actions CI workflow (`.github/workflows/ci.yml`), Vitest + Testing Library in `apps/web`, Playwright smoke suite (`apps/web/e2e/smoke.spec.ts`), unused placeholder API module folders removed | Full Playwright journey coverage deferred to WP-30 |
+| WP-02 tokens | Role tokens light/dark, destination accents, Inter + Hind Siliguri + Instrument Serif + JetBrains Mono, theme cookie | Consolidate `scenic-landing.css` aliases and extra ad-hoc tokens |
+| WP-03 components | `components/ui` and `components/patterns`; sheets use native modal `<dialog>`; local `/dev/components` gallery; keyboard/focus unit tests | None |
 | WP-04 shells & roles | `TOURIST`, `PROVIDER`, `DESK`, `ADMIN`; `provider_members` + `desk_assignments` migration, `WorkspacesModule`, guards, shells, switcher | Engine-wide provider/desk scoping beyond dining + desk lookup |
-| WP-05 places | `destinations`, `spots`, `emergency_contacts`, `spot_alerts` migration; `PlacesModule`; Cox's Bazar, Sylhet, Rangamati seeds | Drop legacy `HotelZone` (`hotels.zone`), backfill non-null `area`, optional `hero_video` / `spot` media |
-| WP-06 listings | `Provider` model exists | `provider_service_types`, `listings`, `listing_media`, `listing_revisions`, generic `/listings` & `/providers` APIs |
-| WP-08/09 discovery | Explore, `/destinations`, `/stays`, `/dining`, `/sunbeds`, `/d/[destination]`, `/d/[destination]/s/[spot]`, service lists, `/l/[listing]`, `/search`, legacy redirects | Drive Hub/Explore/Spot views purely from `/destinations` API instead of static `drone-landing-data.ts` (Bandarban & Sundarbans 404 today), facility data, list/map toggle |
-| WP-10/11/12/13 booking | `PaymentProvider` port (`SANDBOX`), `IdempotencyKey`, `POST /checkout/quote`, `GET /payments/methods`, `/checkout/[draft]`, `/trips`, restacked sunbed picker | `PENDING_PAYMENT` draft bookings, `POST /checkout` + `/pay` + `/payments/sandbox/*`, `commission_rules`, `ledger_entries`, `ledger_lines`, `settings`, offline ticket cache |
-| WP-17/18/23 portals | Provider Today, bookings, kitchen, venue/menu editor; Desk arrivals, lookup, check-in; Admin overview, destinations (read-only), bookings | Admin CRUD for destinations/spots, provider/listing approvals, finance/payouts, desk lost-and-found & complaints (`Soon` pages) |
-| WP-25/26/29 | `SavedModule` + `/saved` (`HOTEL`/`VENUE`/`SPOT`); `/photographers` client-side preview (`demo-data.ts`); cookie-backed EN/BN switch on Hub/nav | Reviews (WP-25), photographer API/DB/bids/settlement (WP-26–28), full-site Bangla copy & formatters (WP-29) |
+| WP-05 places | `destinations`, `spots`, `emergency_contacts`, `spot_alerts` migration; `PlacesModule`; Cox's Bazar, Sylhet, Rangamati, Bandarban and Sundarbans seeds; `HotelZone` dropped in favour of free-text `area` | Optional `hero_video` / spot media |
+| WP-06 listings | `Provider` (`public_id`), `Listing`, `ListingMedia`, `ListingRevision`, `ProviderServiceType`, `Media`; `ListingsModule` (`GET /listings`, `GET /listings/:slugOrId`, `GET /providers/:publicId`); listing backfill from hotels, venues and beach points | None |
+| WP-08/09 discovery | Explore, `/destinations`, `/stays`, `/dining`, `/sunbeds`, `/activities`, `/d/[destination]`, `/d/[destination]/s/[spot]`, service lists, `/l/[listing]`, `/search`, `/nearby`, interactive Bangladesh map, legacy redirects | Drive Hub/Explore/Spot views purely from the API instead of static `scenic-places-data.ts`; list/map toggle |
+| WP-10/11/12/13 booking | Held checkout for sunbeds, stays, tables (deposit) and food orders (2026-12-06): 10-minute `PENDING_PAYMENT` holds, `POST /checkout`, `/checkout/{ref}/pay`, sandbox gateway approve/decline confirming exactly once, minute expiry job, web checkout on the gateway step; pay-at-once create endpoints removed, checkout the only way to book these four. Commission and ledger (2026-12-06): `commission_rules`, `payment_allocations` (multi-provider split), balanced append-only `ledger_entries`/`ledger_lines` enforced by triggers, commission on every charge and proportional reversal on refunds, `GET/POST /admin/commission-rules`, `GET /admin/ledger` (each payment entry carries its gateway, method and reference), `GET /admin/ledger/balances`, `GET /admin/payments`, `POST /admin/payments/:id/refund`, admin `/admin/payments` page; `PaymentProvider` port (`SANDBOX`), `IdempotencyKey`, `POST /checkout/quote`, `GET /payments/methods`, `/checkout/[draft]`, `/trips`, restacked sunbed picker | None for WP-10/11. Completed 2026-12-06: payment purpose/backfill; photo and ride deposit/balance gateway checkout; account-scoped ticket/receipt/QR cache with offline reload shell. Fresh-database migration ordering caveat: existing payout migration precedes commission tables (see data-model.md). |
+| WP-19 finance & payouts | `payouts` & `payout_items` (unique `payment_allocation_id`), `PAY_AT_VENUE` method, `GET/POST /admin/payouts`, `POST /admin/payouts/:id/approve\|mark-paid` (posting `PAYOUT_PAID` ledger entry), `GET /admin/finance/summary`, `GET /admin/reports/export.csv`, `GET /provider/earnings`, `GET /provider/payouts`, live `/admin/payouts`, `/admin/payments` refund & CSV UI, and `/provider/earnings` | None |
+| WP-14/15 offerings | `OfferingsModule`, `Offering`/`OfferingSchedule`/`OfferingSlot`/`OfferingBooking` models + constraints, `OfferingSlotGeneratorService` & 6-hour `OfferingSlotGeneratorJob`, `OfferingCheckoutEngine` registered on shared checkout (`kind: 'activity'`) + `CheckoutExpiryJob` release, `offerings.spec.ts` (last-seat race, expiry, cancellation policy, slot job), multi-destination seeds (`Cox's Bazar`, `Sylhet`, `Rangamati`) across `RIDE`/`BOAT`/`TOUR`/`ACTIVITY`/`TICKET`, live `GET /listings` directory & service lists, `/l/activity-*` booking panel, `/trips/ACT-*` ticket & cancel, Playwright E2E (`offerings.spec.ts`) | None |
+| WP-22/23 complaints | `help` module (2026-12-06): `complaints`, append-only `complaint_events`, private `complaint_media`; tourist file (own booking reference across engines, private photos), list, detail and reopen once within 7 days; desk queue scoped by `desk_assignments` (acknowledge, internal or visitor notes, escalate, resolve); admin list with filters, assign, note, resolve; 15-minute close sweep; audit on every transition; `/help/complaints`, Trips Reports, `/desk/complaints`, `/admin/complaints` | Desk-hours-aware acknowledgement target; refund from a complaint stays with the payments flow (WP-19) |
+| WP-24 inbox & notifications | `messaging` module (2026-12-06): `conversations`, `messages` (text-only, <=2000 chars), `notifications`; `POST /conversations`, `GET /inbox`, `GET /inbox/:id`, `POST /inbox/:id/messages`, `POST /notifications/read`; `NotificationsService.notify` wired into checkout, complaints, and lost-and-found matches; live `/inbox` and `/provider/inbox` UI with unread nav badges | None |
+| WP-21 lost and found | `help` module (merged 2026-12-05): lost/found reports, public board without private fields, desk receive/match/claim verification (HMAC answers, three-attempt lock), handover, expiry and disposal job, provider logging, admin view, private photos via `/lost-found-photo/[id]` | None |
+| WP-16/17/18/23 portals | `/become-a-provider` with document upload; admin provider decisions, service types and members; provider portal isolated by `ProviderServiceType` with Today, bookings, check-in/cancel/no-show, ticket validation, listing editor with revisions, slot calendar, kitchen, rides board and photo studio; desk lookup, arrivals, check-in and alerts; admin overview, destinations/spots/emergency-contacts editor, listing/revision approvals with diff, bookings, users/roles/desk assignments, settings, audit log | Finance/payouts (WP-19) |
+| Rides (outside the WP list) | `RidesModule`: requests, sealed bids, one counter, acceptance with 20 % sandbox deposit, start/complete/settle, fare offers on listed vehicles, tour-route attachment | See [rides.md](rides.md) known gaps (client-trusted offer fields, static vehicle packages, no expiry/auto-settle job) |
+| WP-32–34 planner | See Phase J status note | AI guide, ranking/scheduling, rate limits, Playwright journey, security.md section 10.2 items |
+| WP-25/26–28 | `SavedModule` + `/saved`; `ReviewsModule` + `reviews` (2026-12-06): one review system for every booking type (sunbed/hotel orders, table reservations, food orders, activity bookings, settled photo jobs, completed rides) within 14 days, one per `booking_ref`, rating with optional text; listing, provider and photographer-profile ratings recalculated from published reviews in the same transaction under row locks (0 / "New" until the first review); provider list with ratings + reply once; admin hide and restore with reason (audited, tourist notified); public listing and provider review pages; `/l/[listing]` reviews and live activity rating, photographer profile reviews, `/trips/[ref]` review form for every booking type (activity and ride trips now have detail pages and rides appear in Trips), `/provider/reviews`, `/admin/reviews`; legacy `POST /photo-jobs/{ref}/review` writes through the shared service and earlier photo-job reviews are backfilled; `PhotographersModule` + `PhotographerProfile`/`QuoteRequest`/`Bid`/`BidCounter`/`PhotoJob` models + wired `/photographers` UI (`WP-26`–`28`) | `seed-offerings.ts` and `seed-photographers.ts` still write sample ratings into local demo databases (left to the offerings branch); review editing by the tourist is not offered |
+| WP-29 Bangla and English | EN/BN message catalogue (`MESSAGES`, `translate`, `localizedName`, `listingTypeLabel`) in `apps/web/src/lib/i18n.ts`; `getI18n()` (`lang`, catalogue `m`, inline `t`) for server components in `lib/i18n-server.ts` and `useLanguage()` (`m`, `t`) for client components; the switch writes the `coastline_lang` cookie, sets `<html lang>` and refreshes server components; locale-aware `format.ts` (Bangla digits, South Asian grouping, `৳১,২০০`, Bangla weekdays, months and parts of day in Asia/Dhaka) and an optional `lang` on `Money`/`PriceUnit`, listing cards, `OrderSummary`, `ErrorState` (`retryLabel`) and the dining, lost-and-found and complaint status helpers. Visitor surfaces in both languages: nav, bottom bar, help drawer, footer, Explore, `/destinations`, `/d/[destination]` and its service lists' cards, spot hub, `/search`, `/nearby`, `/saved`, `/l/[listing]` (stays and dining), checkout, `/trips` (all statuses) and Trips Reports, `/help`, `/help/emergency`, lost and found (board, report, item, claim) and complaints (list, new, detail, reopen). Bangla layout checked at 360, 768 and 1280 px with no sideways scroll | Operator content (alert titles, spot rules and tips, scenic `best`/`getThere`, listing descriptions, checkout draft lines built by booking flows) has no Bangla field and shows as entered; booking flows before checkout (sunbed picker, stay/table/food flows, activity, ride and photographer sheets) and the service-list filters and headings are still English; desk, provider and admin portals are English by design |
+| WP-20 Know and emergency | Desk and admin alert management (WP-18/23); `/help/emergency` shows operator numbers with 999 fallback, active destination alerts, call guidance and the no-dispatch note; spot Know shows operator rules and tips plus general safety, transport and tide/weather guidance with a "not an official notice" source line; destination Know/Help sections; all in EN and BN | Hospitals, first aid and lifeguard posts from Nearby on the emergency page |
 
 Status key: `☑` Done · `◐` Partial · `☐` Open
 
 | WP | Title | Status |
 |---|---|---|
-| 01 | Quality harness | ◐ |
+| 01 | Quality harness | ☑ |
 | 02 | Tokens, theme and type | ☑ |
-| 03 | Component library | ◐ |
+| 03 | Component library | ☑ |
 | 04 | Workspace shells and roles | ☑ |
-| 05 | Destinations and spots | ◐ |
-| 06 | Providers and listings core | ☐ |
-| 07 | Media uploads | ☐ |
-| 08 | Explore, destination and spot pages | ◐ |
-| 09 | Lists, listing detail and search | ◐ |
-| 10 | Payment port, checkout, commission, ledger | ◐ |
-| 11 | Checkout UI and tickets | ◐ |
+| 05 | Destinations and spots | ☑ |
+| 06 | Providers and listings core | ☑ |
+| 07 | Media uploads | ☑ |
+| 08 | Explore, destination and spot pages | ☑ |
+| 09 | Lists, listing detail and search | ☑ |
+| 10 | Payment port, checkout, commission, ledger | ☑ |
+| 11 | Checkout UI and tickets | ☑ |
 | 12 | Trips | ☑ |
 | 13 | Existing engines in the new UI | ☑ |
-| 14 | Generic offering engine | ☐ |
-| 15 | Rides, boats, tours, tickets UI | ☐ |
-| 16 | Provider onboarding and approvals | ☐ |
-| 17 | Provider workspace | ◐ |
-| 18 | Admin console | ◐ |
-| 19 | Earnings, payouts and finance | ☐ |
-| 20 | Alerts, emergency, Know content | ◐ |
-| 21 | Lost and found | ☐ |
-| 22 | Complaints | ☐ |
-| 23 | Desk workspace | ◐ |
-| 24 | Inbox, messages, notifications | ☐ |
+| 14 | Generic offering engine | ☑ |
+| 15 | Rides, boats, tours, tickets UI | ☑ |
+| 16 | Provider onboarding and approvals | ☑ |
+| 17 | Provider workspace | ☑ |
+| 18 | Admin console | ☑ |
+| 19 | Earnings, payouts and finance | ☑ |
+| 20 | Alerts, emergency, Know content | ☑ |
+| 21 | Lost and found | ☑ |
+| 22 | Complaints | ☑ |
+| 23 | Desk workspace | ☑ |
+| 24 | Inbox, messages, notifications | ☑ |
 | 25 | Reviews and saved | ◐ |
-| 26 | Photographer profiles and packages | ◐ |
-| 27 | Requests, bids and counters | ☐ |
-| 28 | Jobs, delivery and settlement | ☐ |
-| 29 | Bangla and English | ◐ |
+| 26 | Photographer profiles and packages | ☑ |
+| 27 | Requests, bids and counters | ☑ |
+| 28 | Jobs, delivery and settlement | ☑ |
+| 29 | Bangla and English | ☑ |
 | 30 | Accessibility, responsive, e2e, performance | ☐ |
 | 31 | Clean-up | ☐ |
-| 32 | Sign-in | ☐ |
+| 32 | Route catalogue and place discovery adapters | ◐ |
+| 33 | Tour planning and grounded guide API | ◐ |
+| 34 | Visual planner UI and end-to-end journey | ◐ |
+| 35 | Sign-in | ☑ |
 
 ## 7. Risks
 
@@ -331,4 +454,6 @@ Status key: `☑` Done · `◐` Partial · `☐` Open
 | Uploaded images leak private data | EXIF stripping, private media endpoint, watermarking, tests |
 | Sealed bids leak through list endpoints | Dedicated tests on every bid-returning endpoint |
 | No sign-in until the end | Guards and scopes are real from WP-04; the switcher is refused in production |
+| Free route/place/AI endpoints are unavailable or rate-limited | Local fixtures, bounded cache, deterministic ranking, model-off default, provider adapters, explicit retry and no public availability promise |
+| Sparse or stale external place data is presented as fact | Show source and freshness; null missing facts; AI may only select/explain retrieved candidates; never claim verification or current conditions |
 | Recorded sandbox payments read as real money | Payment provider field on every receipt, export and finance view |

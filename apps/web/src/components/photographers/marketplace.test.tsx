@@ -1,4 +1,5 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { PhotographerMarketplace } from './marketplace';
 
@@ -26,6 +27,23 @@ function bookPackage() {
 }
 
 describe('Photographers UI preview', () => {
+  it('keeps a destination page scoped when filters are cleared', () => {
+    render(<PhotographerMarketplace destination={{ slug: 'sylhet', name: 'Sylhet' }} />);
+    expect(screen.getByRole('heading', { name: 'Arif Chowdhury' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Rafi Hasan' })).toBeNull();
+    expect(screen.getByLabelText('Destination').hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Family' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.getByRole('heading', { name: 'Arif Chowdhury' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Rafi Hasan' })).toBeNull();
+  });
+
+  it('shows an empty result for a destination without matching profiles', () => {
+    render(<PhotographerMarketplace destination={{ slug: 'bandarban', name: 'Bandarban' }} />);
+    expect(screen.getByText('No matches this time')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'View Rafi’s profile' })).toBeNull();
+  });
+
   it('combines discovery filters and recovers from an empty result', () => {
     render(<PhotographerMarketplace />);
     fireEvent.change(screen.getByLabelText('Destination'), { target: { value: 'Sylhet' } });

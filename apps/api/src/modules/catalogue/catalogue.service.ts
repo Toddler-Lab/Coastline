@@ -27,6 +27,10 @@ export class CatalogueService {
           isActive: true,
           destination: { isActive: true, ...(destination ? { slug: destination } : {}) },
         },
+        AND: [
+          { OR: [{ providerId: null }, { provider: { status: 'APPROVED' } }] },
+          { OR: [{ listingId: null }, { listing: { status: 'ACTIVE' } }] },
+        ],
       },
       orderBy: [{ sortOrder: 'asc' }, { code: 'asc' }],
     });
@@ -42,9 +46,19 @@ export class CatalogueService {
     now: Date = new Date(),
   ): Promise<{ data: BeachPointDetail }> {
     const day = resolveDhakaDay(date, now);
-    const point = await this.prisma.beachPoint.findUnique({ where: { code } });
+    const point = await this.prisma.beachPoint.findFirst({
+      where: {
+        code,
+        isActive: true,
+        spot: { isActive: true, destination: { isActive: true } },
+        AND: [
+          { OR: [{ providerId: null }, { provider: { status: 'APPROVED' } }] },
+          { OR: [{ listingId: null }, { listing: { status: 'ACTIVE' } }] },
+        ],
+      },
+    });
 
-    if (!point || !point.isActive) {
+    if (!point) {
       throw notFound('Beach point not found.');
     }
 

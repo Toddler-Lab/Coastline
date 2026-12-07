@@ -5,14 +5,20 @@ import {
   type UpdateFoodOrderStatusRequest,
 } from '@coastline/api-contracts';
 
-/** Every status except the initial one can be requested; the service applies the transition table. */
+type KitchenSettableStatus = UpdateFoodOrderStatusRequest['status'];
+
+/**
+ * What the kitchen may request; the service applies the transition table.
+ * Checkout alone moves an order in or out of a hold.
+ */
 export const SETTABLE_FOOD_ORDER_STATUSES = FOOD_ORDER_STATUSES.filter(
-  (status): status is Exclude<FoodOrderStatus, 'PLACED'> => status !== 'PLACED',
+  (status): status is KitchenSettableStatus =>
+    status !== 'PLACED' && status !== 'PENDING_PAYMENT' && status !== 'EXPIRED',
 );
 
 export class UpdateFoodOrderStatusDto implements UpdateFoodOrderStatusRequest {
   @IsIn(SETTABLE_FOOD_ORDER_STATUSES)
-  status!: Exclude<FoodOrderStatus, 'PLACED'>;
+  status!: KitchenSettableStatus;
 
   @IsOptional()
   @IsString()

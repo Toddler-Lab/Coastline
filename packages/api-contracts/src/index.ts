@@ -11,7 +11,8 @@ export type Role = (typeof ROLES)[number];
 export const SUNBED_STATUSES = ['AVAILABLE', 'OUT_OF_SERVICE', 'RETIRED'] as const;
 export type SunbedStatus = (typeof SUNBED_STATUSES)[number];
 
-export const ORDER_STATUSES = ['CONFIRMED', 'CANCELLED'] as const;
+/** PENDING_PAYMENT: held at checkout until paid or expired. EXPIRED: the hold ran out unpaid. */
+export const ORDER_STATUSES = ['PENDING_PAYMENT', 'CONFIRMED', 'CANCELLED', 'EXPIRED'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export const ORDER_ITEM_STATUSES = ['RESERVED', 'CHECKED_IN', 'CANCELLED'] as const;
@@ -38,6 +39,7 @@ export const ErrorCode = {
   UNPROCESSABLE_ENTITY: 'UNPROCESSABLE_ENTITY',
   /** HTTP 422: the payment provider declined or failed the charge; nothing was booked. */
   PAYMENT_FAILED: 'PAYMENT_FAILED',
+  RATE_LIMITED: 'RATE_LIMITED',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 
@@ -64,8 +66,11 @@ export interface MetaEnvelope<T, M> {
 
 export interface SessionUser {
   id: string;
+  username: string;
   name: string;
   email: string | null;
+  phone?: string | null;
+  mustChangePassword?: boolean;
   role: Role;
   /** Providers this account belongs to (PROVIDER role). Empty for others. */
   providers?: ProviderMembershipDto[];
@@ -150,9 +155,13 @@ export interface OrderItemDto {
 /* Payments                                                                   */
 /* -------------------------------------------------------------------------- */
 
-/** Methods checkout may offer. `GET /payments/methods` returns them with labels. */
-export const PAYMENT_METHODS = ['BKASH', 'NAGAD', 'CARD'] as const;
+/** All payment methods stored in the database, including pay-at-venue. */
+export const PAYMENT_METHODS = ['BKASH', 'NAGAD', 'CARD', 'PAY_AT_VENUE'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+/** Methods checkout may offer. `GET /payments/methods` returns them with labels. */
+export const CHECKOUT_PAYMENT_METHODS = ['BKASH', 'NAGAD', 'CARD'] as const;
+export type CheckoutPaymentMethod = (typeof CHECKOUT_PAYMENT_METHODS)[number];
 
 /**
  * Value accepted on create requests. `'MOCK'` and an absent method are the
@@ -166,7 +175,8 @@ export interface PaymentMethodDto {
   label: string;
 }
 
-export const PAYMENT_STATUSES = ['SUCCEEDED', 'FAILED'] as const;
+/** PENDING: sent to the gateway and awaiting its result. */
+export const PAYMENT_STATUSES = ['PENDING', 'SUCCEEDED', 'FAILED'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
 /** Message of the `PAYMENT_FAILED` (HTTP 422) error. */
@@ -182,7 +192,10 @@ export const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_-]{8,128}$/;
 /** Response header set to `true` when a stored response is replayed. */
 export const IDEMPOTENT_REPLAYED_HEADER = 'Idempotent-Replayed';
 
+export type PaymentPurpose = 'FULL' | 'DEPOSIT' | 'BALANCE';
+
 export interface PaymentDto {
+  purpose: PaymentPurpose;
   id: string;
   type: 'CHARGE' | 'REFUND';
   /** Server-chosen adapter, e.g. `SANDBOX`. A data field, never a label. */
@@ -242,8 +255,6 @@ export interface CreateOrderItemRequest {
 
 export interface CreateOrderRequest {
   items: CreateOrderItemRequest[];
-  /** Checkout method. `'MOCK'` or absent is the legacy form (stored as null). */
-  paymentMethod?: PaymentMethodInput;
 }
 
 /**
@@ -343,16 +354,6 @@ export interface AvailabilityQuery {
   date?: string;
 }
 
-export const HOTEL_ZONES = [
-  'KOLATOLI',
-  'SUGANDHA',
-  'LABONI',
-  'HIMCHARI',
-  'PECHARDWIP',
-  'INANI',
-] as const;
-export type HotelZone = (typeof HOTEL_ZONES)[number];
-
 export const HOTEL_ROOM_STATUSES = ['AVAILABLE', 'MAINTENANCE', 'RETIRED'] as const;
 export type HotelRoomStatus = (typeof HOTEL_ROOM_STATUSES)[number];
 
@@ -378,7 +379,6 @@ export interface HotelSummaryDto {
   slug: string;
   name: string;
   banglaName: string | null;
-  zone: HotelZone;
   address: string;
   latitude: number;
   longitude: number;
@@ -393,7 +393,7 @@ export interface HotelSummaryDto {
   destinationSlug: string;
   spotSlug: string | null;
   /** Free-text neighbourhood. */
-  area: string | null;
+  area: string;
   isFeatured: boolean;
   minPriceMinor: number;
   totalRooms: number;
@@ -444,8 +444,6 @@ export interface CreateHotelOrderRequest extends CreateHotelBookingItem {
   touristName?: string;
   touristEmail?: string;
   touristPhone?: string;
-  /** Checkout method. `'MOCK'` or absent is the legacy form (stored as null). */
-  paymentMethod?: PaymentMethodInput;
 }
 
 export interface HotelAvailabilityQuery {
@@ -453,7 +451,7 @@ export interface HotelAvailabilityQuery {
   spot?: string;
   checkInDate?: string;
   checkOutDate?: string;
-  zone?: HotelZone;
+  area?: string;
   minPrice?: number;
   maxPrice?: number;
   starRating?: number;
@@ -474,20 +472,33 @@ export const DHAKA_OFFSET_MINUTES = 360;
 export const DINING_VENUE_KINDS = ['RESTAURANT', 'SEAFOOD_KITCHEN', 'BEACH_STALL'] as const;
 export type DiningVenueKind = (typeof DINING_VENUE_KINDS)[number];
 
-export const RESERVATION_STATUSES = ['CONFIRMED', 'CHECKED_IN', 'CANCELLED'] as const;
+/** PENDING_PAYMENT: held at checkout while the deposit is paid. EXPIRED: the hold ran out. */
+export const RESERVATION_STATUSES = [
+  'PENDING_PAYMENT',
+  'CONFIRMED',
+  'CHECKED_IN',
+  'CANCELLED',
+  'EXPIRED',
+] as const;
 export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
 
+/** PENDING_PAYMENT is not sent to the kitchen; payment moves it to PLACED. */
 export const FOOD_ORDER_STATUSES = [
+  'PENDING_PAYMENT',
   'PLACED',
   'PREPARING',
   'READY',
   'DELIVERED',
   'CANCELLED',
+  'EXPIRED',
 ] as const;
 export type FoodOrderStatus = (typeof FOOD_ORDER_STATUSES)[number];
 
 /** Allowed forward moves for kitchen staff. A tourist may cancel only from PLACED. */
 export const FOOD_ORDER_TRANSITIONS: Record<FoodOrderStatus, readonly FoodOrderStatus[]> = {
+  // Checkout moves these, never the kitchen.
+  PENDING_PAYMENT: [],
+  EXPIRED: [],
   PLACED: ['PREPARING', 'CANCELLED'],
   PREPARING: ['READY'],
   READY: ['DELIVERED'],
@@ -599,11 +610,6 @@ export interface CreateReservationRequest {
   hours: number;
   partySize: number;
   note?: string;
-  /**
-   * Checkout method for the deposit; ignored when the deposit is zero.
-   * `'MOCK'` or absent is the legacy form (stored as null).
-   */
-  paymentMethod?: PaymentMethodInput;
 }
 
 export interface CancelReservationRequest {
@@ -675,8 +681,6 @@ export interface CreateFoodOrderRequest {
   venueId: string;
   lines: CreateFoodOrderLine[];
   note?: string;
-  /** Checkout method. `'MOCK'` or absent is the legacy form (stored as null). */
-  paymentMethod?: PaymentMethodInput;
 }
 
 export interface CancelFoodOrderRequest {
@@ -750,7 +754,7 @@ export interface UpdateDiningVenueRequest {
 }
 
 export interface UpdateFoodOrderStatusRequest {
-  status: Exclude<FoodOrderStatus, 'PLACED'>;
+  status: Exclude<FoodOrderStatus, 'PLACED' | 'PENDING_PAYMENT' | 'EXPIRED'>;
   reason?: string;
 }
 
@@ -844,6 +848,10 @@ export interface ServiceCountsDto {
   food: number;
   /** Beach spots with bookable sunbeds. */
   sunbeds: number;
+  rides?: number;
+  boats?: number;
+  tours?: number;
+  tickets?: number;
 }
 
 export interface DestinationContentDto {
@@ -935,6 +943,8 @@ export interface ProviderMembershipDto {
   providerId: string;
   name: string;
   role: ProviderMemberRole;
+  status?: import('./portals').ProviderStatus;
+  serviceTypes?: import('./offerings').ListingType[];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -997,7 +1007,44 @@ export interface DeskLookupRequest {
   query: string;
 }
 
-/** A booking found at the desk: sunbeds and rooms, or a table reservation. */
+/** A booking found at the desk: sunbeds, stays, table reservations, offerings or photo jobs. */
 export type DeskLookupDto =
   | { kind: 'order'; order: AdminOrderDto }
-  | { kind: 'reservation'; reservation: AdminReservationDto };
+  | { kind: 'reservation'; reservation: AdminReservationDto }
+  | {
+      kind: 'offering';
+      booking: import('./offerings').OfferingBookingDto & {
+        tourist: { id: string; name: string; email: string | null };
+      };
+    }
+  | { kind: 'photo_job'; job: import('./photographers').PhotoJobDto };
+
+export * from './photographers';
+
+export * from './offerings';
+
+export * from './media';
+
+export * from './search';
+
+export * from './rides';
+
+export * from './portals';
+
+export * from './tour-planner';
+
+export * from './lost-found';
+
+export * from './finance';
+
+export * from './checkout';
+
+export * from './complaints';
+
+export * from './messaging';
+
+export * from './virtual-guide';
+
+export * from './reviews';
+
+export * from './auth';

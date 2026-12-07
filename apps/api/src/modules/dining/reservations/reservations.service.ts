@@ -29,7 +29,7 @@ import {
 import { AuditActions } from '../../audit/audit.actions';
 import { AuditService } from '../../audit/audit.service';
 import { TicketService } from '../../bookings/ticket.service';
-import { PaymentsService, resolvePaymentMethod } from '../../payments/payments.service';
+import { PaymentsService } from '../../payments/payments.service';
 import type { AdminReservationQueryDto } from './dto/admin-reservation-query.dto';
 import type { CancelReservationDto } from './dto/cancel-reservation.dto';
 import type { CreateReservationDto } from './dto/create-reservation.dto';
@@ -67,6 +67,12 @@ function lostSlotRace(error: unknown): boolean {
     (error.code === 'P2002' || error.code === 'P2034')
   );
 }
+
+/**
+ * Reservations that were actually made. Deposit holds (PENDING_PAYMENT) and
+ * holds that ran out (EXPIRED) stay out of every list.
+ */
+export const PLACED_RESERVATION_STATUSES = ['CONFIRMED', 'CHECKED_IN', 'CANCELLED'] as const;
 
 @Injectable()
 export class ReservationsService {
@@ -152,9 +158,15 @@ export class ReservationsService {
 
   /* Tourist ----------------------------------------------------------------- */
 
+  /**
+   * Reserves a table for checkout. With a deposit due, it is held
+   * PENDING_PAYMENT until `hold.expiresAt` and checkout charges the deposit; a
+   * table without a deposit is confirmed at once, with nothing to pay.
+   */
   async create(
     actor: Actor,
     dto: CreateReservationDto,
+    hold: { expiresAt: Date },
     requestId?: string,
   ): Promise<ReservationDto> {
     if (actor.role !== 'TOURIST') {
@@ -215,6 +227,7 @@ export class ReservationsService {
     const endAt = addHours(startAt, dto.hours);
     const slotStarts = Array.from({ length: dto.hours }, (_, i) => addHours(startAt, i));
     const depositMinor = venue.reservationDepositMinor;
+    const held = depositMinor > 0;
     const currency = venue.currency.trim();
     const note = dto.note?.trim() || null;
     const slotTaken = () =>
@@ -251,7 +264,8 @@ export class ReservationsService {
             partySize: dto.partySize,
             startAt,
             endAt,
-            status: 'CONFIRMED',
+            status: held ? 'PENDING_PAYMENT' : 'CONFIRMED',
+            holdExpiresAt: held ? hold.expiresAt : null,
             depositMinor,
             currency,
             note,
@@ -262,23 +276,10 @@ export class ReservationsService {
           include: RESERVATION_INCLUDE,
         });
 
-        // After the table-hours are inserted, so a lost race never reaches the
-        // provider. A declined deposit throws PAYMENT_FAILED and rolls this back.
-        if (depositMinor > 0) {
-          const charge = await this.payments.charge(tx, {
-            target: { reservationId: reservation.id },
-            amountMinor: depositMinor,
-            currency,
-            method: resolvePaymentMethod(dto.paymentMethod),
-            reference: publicRef,
-          });
-          reservation.payments.push(charge);
-        }
-
         await this.audit.record(
           {
             actorUserId: actor.id,
-            action: AuditActions.RESERVATION_PLACED,
+            action: held ? AuditActions.RESERVATION_HELD : AuditActions.RESERVATION_PLACED,
             entityType: ENTITY_TYPE,
             entityId: reservation.id,
             details: {
@@ -309,7 +310,7 @@ export class ReservationsService {
 
   async listMine(actor: Actor): Promise<ReservationListDto> {
     const rows = await this.prisma.tableReservation.findMany({
-      where: { touristId: actor.id },
+      where: { touristId: actor.id, status: { in: [...PLACED_RESERVATION_STATUSES] } },
       orderBy: { startAt: 'desc' },
       take: 100,
       include: RESERVATION_INCLUDE,
@@ -366,7 +367,9 @@ export class ReservationsService {
   }
 
   async adminList(query: AdminReservationQueryDto): Promise<AdminReservationDto[]> {
-    const where: Prisma.TableReservationWhereInput = {};
+    const where: Prisma.TableReservationWhereInput = {
+      status: { in: [...PLACED_RESERVATION_STATUSES] },
+    };
     if (query.date) {
       if (!isDateKey(query.date)) {
         throw unprocessable('date must be a real calendar date in YYYY-MM-DD form.');

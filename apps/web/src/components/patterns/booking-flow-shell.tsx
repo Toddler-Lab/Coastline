@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, X } from 'lucide-react';
+import { ArrowLeft, X } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
-import { addDays, formatDateKey, relativeDateLabel } from '@/lib/format';
+import { addDays, formatDateKey, localizeDigits, relativeDateLabel } from '@/lib/format';
+import { useLanguage } from './language';
 
 /**
  * Flow page shape (design.md 4.1): one step per screen, progress at the top,
@@ -29,6 +30,7 @@ export function FlowShell({
   footer: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const { lang, t } = useLanguage();
   return (
     <div className="page max-w-[1100px]">
       <div className="flex items-center gap-2 py-2 lg:py-4">
@@ -36,7 +38,7 @@ export function FlowShell({
           <button
             type="button"
             onClick={onBack}
-            aria-label="Previous step"
+            aria-label={t('Previous step', 'আগের ধাপ')}
             className="-ml-2 inline-flex size-11 items-center justify-center rounded-full hover:bg-surface-alt"
           >
             <ArrowLeft aria-hidden className="size-6" />
@@ -44,7 +46,7 @@ export function FlowShell({
         ) : (
           <Link
             href={exitHref}
-            aria-label="Close"
+            aria-label={t('Close', 'বন্ধ করুন')}
             className="-ml-2 inline-flex size-11 items-center justify-center rounded-full hover:bg-surface-alt"
           >
             <X aria-hidden className="size-6" />
@@ -53,11 +55,15 @@ export function FlowShell({
         <div className="min-w-0 flex-1">
           <p className="truncate text-label">{title}</p>
           <p className="text-caption text-muted">
-            Step {step + 1} of {steps.length} · {steps[step]}
+            {t(
+              `Step ${step + 1} of ${steps.length}`,
+              `ধাপ ${localizeDigits(step + 1, lang)}/${localizeDigits(steps.length, lang)}`,
+            )}{' '}
+            · {steps[step]}
           </p>
         </div>
       </div>
-      <ol aria-label="Progress" className="flex gap-1.5">
+      <ol aria-label={t('Progress', 'অগ্রগতি')} className="flex gap-1.5">
         {steps.map((label, index) => (
           <li
             key={label}
@@ -82,7 +88,7 @@ export function FlowShell({
           </div>
         </div>
         {summary ? (
-          <aside aria-label="Summary" className="hidden lg:block">
+          <aside aria-label={t('Summary', 'সারসংক্ষেপ')} className="hidden lg:block">
             <div className="sticky top-[calc(var(--topbar-h)+24px)]">{summary}</div>
           </aside>
         ) : null}

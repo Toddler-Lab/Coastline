@@ -25,7 +25,7 @@ import {
 import { AuditActions } from '../audit/audit.actions';
 import { AuditService } from '../audit/audit.service';
 import { CatalogueService } from '../catalogue/catalogue.service';
-import { PaymentsService, resolvePaymentMethod } from '../payments/payments.service';
+import { PaymentsService } from '../payments/payments.service';
 import type { AdminOrderQueryDto } from './dto/admin-order-query.dto';
 import type { CancelOrderDto } from './dto/cancel-order.dto';
 import type { CheckInDto } from './dto/check-in.dto';
@@ -70,6 +70,12 @@ function generateRef(dateKey: string): string {
   return `BK-${cleanDate}-${suffix}`;
 }
 
+/**
+ * Orders that were actually placed. Checkout holds (PENDING_PAYMENT) and holds
+ * that ran out (EXPIRED) are not bookings and stay out of every list.
+ */
+export const PLACED_ORDER_STATUSES = ['CONFIRMED', 'CANCELLED'] as const;
+
 @Injectable()
 export class OrdersService {
   constructor(
@@ -80,9 +86,14 @@ export class OrdersService {
     private readonly payments: PaymentsService,
   ) {}
 
+  /**
+   * Holds a sunbed order for checkout: PENDING_PAYMENT, with its beds taken
+   * until `hold.expiresAt`. Nothing is charged here; checkout charges it.
+   */
   async createOrder(
     actor: Actor,
     dto: CreateOrderDto,
+    hold: { expiresAt: Date },
     requestId?: string,
   ): Promise<OrderDto> {
     if (actor.role !== 'TOURIST') {
@@ -110,7 +121,9 @@ export class OrdersService {
 
     const todayKey = dhakaDateKey(now);
     const bookingDateKey = dhakaDateKey(startDate);
-    const maxFutureDate = new Date(Date.parse(`${todayKey}T00:00:00.000Z`) + (MAX_ADVANCE_DAYS + 1) * 24 * HOUR_MS);
+    const maxFutureDate = new Date(
+      Date.parse(`${todayKey}T00:00:00.000Z`) + (MAX_ADVANCE_DAYS + 1) * 24 * HOUR_MS,
+    );
     if (startDate.getTime() >= maxFutureDate.getTime()) {
       throw unprocessable(`Bookings can only be placed up to ${MAX_ADVANCE_DAYS} days in advance.`);
     }
@@ -118,7 +131,9 @@ export class OrdersService {
     // All items must have the same start time and hours
     for (const item of dto.items) {
       if (item.startsAt !== firstItem.startsAt || item.hours !== firstItem.hours) {
-        throw unprocessable('All beds in a single order must share the same start time and duration.');
+        throw unprocessable(
+          'All beds in a single order must share the same start time and duration.',
+        );
       }
     }
 
@@ -210,7 +225,8 @@ export class OrdersService {
           data: {
             publicRef,
             touristId: actor.id,
-            status: 'CONFIRMED',
+            status: 'PENDING_PAYMENT',
+            holdExpiresAt: hold.expiresAt,
             subtotalMinor: totalMinor,
             totalMinor,
             currency: 'BDT',
@@ -247,20 +263,10 @@ export class OrdersService {
           },
         });
 
-        // After the slots are inserted, so a lost race never reaches the provider.
-        // A declined charge throws PAYMENT_FAILED and rolls all of this back.
-        const charge = await this.payments.charge(tx, {
-          target: { orderId: order.id },
-          amountMinor: totalMinor,
-          currency: 'BDT',
-          method: resolvePaymentMethod(dto.paymentMethod),
-          reference: publicRef,
-        });
-
         await this.audit.record(
           {
             actorUserId: actor.id,
-            action: AuditActions.ORDER_PLACED,
+            action: AuditActions.ORDER_HELD,
             entityType: 'order',
             entityId: order.id,
             details: {
@@ -275,7 +281,7 @@ export class OrdersService {
           tx,
         );
 
-        return { ...order, payments: [charge] };
+        return { ...order, payments: [] };
       });
 
       return serializeOrder(createdOrder, this.ticketService);
@@ -328,7 +334,7 @@ export class OrdersService {
 
   async getTouristOrders(touristId: string): Promise<OrderDto[]> {
     const orders = await this.prisma.order.findMany({
-      where: { touristId },
+      where: { touristId, status: { in: [...PLACED_ORDER_STATUSES] } },
       orderBy: { placedAt: 'desc' },
       include: {
         items: true,
@@ -346,6 +352,7 @@ export class OrdersService {
     publicRef: string,
     dto: CancelOrderDto,
     requestId?: string,
+    options: { allowStaffOverride?: boolean } = {},
   ): Promise<OrderDto> {
     const order = await this.prisma.order.findUnique({
       where: { publicRef },
@@ -361,7 +368,8 @@ export class OrdersService {
       throw notFound(`Booking ${publicRef} was not found.`);
     }
 
-    if (actor.role !== 'ADMIN' && order.touristId !== actor.id) {
+    const isPrivileged = actor.role === 'ADMIN' || options.allowStaffOverride === true;
+    if (!isPrivileged && order.touristId !== actor.id) {
       throw forbidden('You can only cancel your own bookings.');
     }
 
@@ -372,7 +380,7 @@ export class OrdersService {
     // Sunbed hours and hotel check-in both count towards the cancellation cutoff.
     const earliestStart = earliestOrderStart(order);
 
-    if (actor.role !== 'ADMIN' && !canCancel(earliestStart, order.status)) {
+    if (!isPrivileged && !canCancel(earliestStart, order.status)) {
       throw unprocessable('Bookings can only be cancelled up to 60 minutes before the start time.');
     }
 
@@ -448,7 +456,7 @@ export class OrdersService {
   /* Admin Operations -------------------------------------------------------- */
 
   async findAdminOrders(query: AdminOrderQueryDto): Promise<AdminOrderListDto> {
-    const where: Prisma.OrderWhereInput = {};
+    const where: Prisma.OrderWhereInput = { status: { in: [...PLACED_ORDER_STATUSES] } };
 
     if (query.ref) {
       where.publicRef = { equals: query.ref.trim(), mode: 'insensitive' };
@@ -471,7 +479,9 @@ export class OrdersService {
           },
         },
       };
-      const staysOnDay: Prisma.OrderWhereInput = { hotelBookings: { some: { checkInDate: query.date } } };
+      const staysOnDay: Prisma.OrderWhereInput = {
+        hotelBookings: { some: { checkInDate: query.date } },
+      };
       delete where.items;
       where.OR = query.pointCode ? [sunbedsOnDay] : [sunbedsOnDay, staysOnDay];
     }
@@ -583,7 +593,9 @@ export class OrdersService {
     const dayEnd = dhakaHourToUtc(dateKey, 24);
 
     const [allBeds, points, bookedSlotsCount, paidOrders] = await Promise.all([
-      this.prisma.sunbed.findMany({ select: { status: true, beachPoint: { select: { openHour: true, closeHour: true } } } }),
+      this.prisma.sunbed.findMany({
+        select: { status: true, beachPoint: { select: { openHour: true, closeHour: true } } },
+      }),
       this.catalogue.list(dateKey),
       this.prisma.bookingSlot.count({
         where: {
@@ -634,4 +646,3 @@ export class OrdersService {
     };
   }
 }
-

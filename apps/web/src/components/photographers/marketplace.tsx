@@ -1,6 +1,23 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { saveJobDraft } from '@/lib/checkout';
+import { useEffect, useState, type FormEvent } from 'react';
+import type { PhotoJobDto, QuoteRequestDto } from '@coastline/api-contracts';
+import {
+  acceptBid as apiAcceptBid,
+  counterBid as apiCounterBid,
+  createQuoteRequest as apiCreateQuoteRequest,
+  directBookPhotographer as apiDirectBook,
+  disputeJob as apiDisputeJob,
+  getPhotographer as apiGetPhotographer,
+  listMyPhotoJobs as apiListMyJobs,
+  listMyQuoteRequests as apiListMyRequests,
+  listPhotographers as apiListPhotographers,
+  reviewJob as apiReviewJob,
+  selectJobPhotos as apiSelectJobPhotos,
+  sendJobMessage as apiSendJobMessage,
+} from '@/lib/photographers';
 import {
   Camera,
   Check,
@@ -17,7 +34,7 @@ import {
   SlidersHorizontal,
   Star,
   Sun,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Chip } from '@/components/ui/chip';
@@ -25,6 +42,7 @@ import { Avatar, Card, DetailRows, Money, Rating } from '@/components/ui/display
 import { Field, Input, Select, TextArea } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import { cn } from '@/lib/cn';
+import { ProviderReviews } from '@/components/reviews/provider-reviews';
 import {
   estimatedTotal,
   galleryImages,
@@ -74,15 +92,60 @@ function displayDate(date: string) {
 }
 
 function SamplePhoto({ name, alt, className }: { name: string; alt: string; className?: string }) {
-  // Existing licensed destination images stand in for a private photographer portfolio.
+  // Existing destination images stand in for a private photographer portfolio.
   return (
     <img src={photo(name)} alt={alt} className={cn('h-full w-full object-cover', className)} />
   );
 }
 
-export function PhotographerMarketplace() {
+const DESTINATION_SLUG_MAP: Record<string, string> = {
+  'Cox’s Bazar': 'coxs-bazar',
+  "Cox's Bazar": 'coxs-bazar',
+  Sylhet: 'sylhet',
+  Rangamati: 'rangamati',
+};
+
+function toUiPackage(p: {
+  id: string;
+  name: string;
+  priceUnit: 'PER_PACKAGE' | 'PER_PHOTO' | 'PER_HOUR';
+  unitPriceMinor: number;
+  includedCount: number;
+  extraUnitPriceMinor: number;
+  durationMinutes: number;
+  deliveryHours: number;
+  format: string;
+}): Package {
+  return {
+    id: p.id,
+    name: p.name,
+    unit: p.priceUnit === 'PER_PHOTO' ? 'photo' : p.priceUnit === 'PER_HOUR' ? 'hour' : 'package',
+    price: p.unitPriceMinor,
+    count: p.includedCount,
+    extra: p.extraUnitPriceMinor,
+    duration: `${p.durationMinutes} minutes`,
+    delivery: `Within ${p.deliveryHours} hours`,
+    format: p.format,
+  };
+}
+
+export function PhotographerMarketplace({
+  destination,
+  embeddedInShell = false,
+}: {
+  destination?: { slug: string; name: string };
+  embeddedInShell?: boolean;
+} = {}) {
+  const checkoutRouter = useRouter();
   const [view, setView] = useState<View>('discover');
-  const [location, setLocation] = useState('All destinations');
+  const [livePhotographers, setLivePhotographers] = useState<Photographer[]>([...photographers]);
+  const [livePackagesByPublicId, setLivePackagesByPublicId] = useState<Record<string, Package[]>>(
+    {},
+  );
+  const [activeJob, setActiveJob] = useState<PhotoJobDto | null>(null);
+  const [activeRequest, setActiveRequest] = useState<QuoteRequestDto | null>(null);
+  const [acceptedBidId, setAcceptedBidId] = useState<string | null>(null);
+  const [location, setLocation] = useState(destination?.name ?? 'All destinations');
   const [style, setStyle] = useState('All styles');
   const [search, setSearch] = useState('');
   const [budget, setBudget] = useState('all');
@@ -110,11 +173,115 @@ export function PhotographerMarketplace() {
   const [previewReady, setPreviewReady] = useState(false);
   const [studioSaved, setStudioSaved] = useState(false);
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    async function hydrateFromApi() {
+      try {
+        const [items, reqs, jobs] = await Promise.all([
+          apiListPhotographers(destination ? { destination: destination.slug } : undefined),
+          apiListMyRequests().catch(() => []),
+          apiListMyJobs().catch(() => []),
+        ]);
+        if (cancelled) return;
+        if (items.length > 0 || destination) {
+          const mapped: Photographer[] = items.map((item) => ({
+            id: item.publicId,
+            providerId: item.providerId,
+            name: item.name,
+            location: item.destinationName,
+            spot: item.spotName ?? item.destinationName,
+            style: item.styles[0] ?? 'Couple',
+            rating: item.rating,
+            reviews: item.reviewCount,
+            response: `${item.responseMinutes} min`,
+            image: item.coverImage,
+            second: item.secondaryImage ?? item.coverImage,
+            bio: item.bio,
+            specialty: item.specialty,
+            languages: item.languages.join(' · '),
+            mode: item.bookingMode === 'INSTANT_BOOK' ? 'Instant Book' : 'Request only',
+          })) as unknown as Photographer[];
+          setLivePhotographers(mapped);
+        }
+        const scopedRequests = destination
+          ? reqs.filter((item) => item.destinationSlug === destination.slug)
+          : reqs;
+        const scopedJobs = destination
+          ? jobs.filter((item) => item.destinationName === destination.name)
+          : jobs;
+        if (scopedRequests.length > 0) {
+          const latest = scopedRequests[0];
+          setActiveRequest(latest);
+          setRequest({
+            location: latest.destinationName,
+            date: latest.shootDate,
+            time: latest.timeWindow,
+            people: latest.partySize,
+            style: latest.style,
+            count: latest.expectedCount,
+            budget: latest.budgetMinor ?? 0,
+            notes: latest.notes ?? '',
+          });
+          setRequestClosed(latest.status === 'CANCELLED' || latest.status === 'EXPIRED');
+          setAcceptedRequest(latest.status === 'ACCEPTED');
+        }
+        if (scopedJobs.length > 0) {
+          const latestJob = scopedJobs[0];
+          setActiveJob(latestJob);
+          const matchedPhotographer =
+            (items.length > 0
+              ? (items.find((i) => i.publicId === latestJob.photographerPublicId) as
+                  Photographer | undefined)
+              : undefined) ??
+            photographers.find((p) => p.id === latestJob.photographerPublicId) ??
+            photographers[0];
+          const jobPackage: Package = {
+            id: latestJob.id,
+            name: latestJob.packageName ?? 'Photography session',
+            unit:
+              latestJob.priceUnit === 'PER_PHOTO'
+                ? 'photo'
+                : latestJob.priceUnit === 'PER_HOUR'
+                  ? 'hour'
+                  : 'package',
+            price: latestJob.unitPriceMinor,
+            count: latestJob.includedCount,
+            extra: latestJob.extraUnitPriceMinor,
+            duration: '30 minutes',
+            delivery: 'Within 24 hours',
+            format: 'Edited JPEG',
+          };
+          setBooking({
+            photographer: matchedPhotographer,
+            pack: jobPackage,
+            date: latestJob.shootDate,
+            time: latestJob.timeSlot,
+            total: latestJob.estimatedTotalMinor,
+            deposit: latestJob.depositMinor,
+            awaitingApproval: latestJob.status === 'AWAITING_APPROVAL',
+          });
+          setPreviewReady(latestJob.status === 'DELIVERED' || latestJob.status === 'SETTLED');
+          setSettled(latestJob.status === 'SETTLED');
+          setReviewed(Boolean(latestJob.reviewedAt));
+        }
+      } catch {
+        // Keep demo-data fallback when API is unavailable (e.g. unit tests)
+      }
+    }
+    void hydrateFromApi();
+    return () => {
+      cancelled = true;
+    };
+  }, [destination?.slug, destination?.name]);
+
   const total = estimatedTotal(pack, pack.count);
-  const visible = photographers
+  const visible = livePhotographers
     .filter(
       (p) =>
-        (location === 'All destinations' || p.location === location) &&
+        (destination
+          ? p.location.replace(/’/g, "'") === destination.name.replace(/’/g, "'")
+          : location === 'All destinations' || p.location === location) &&
         (style === 'All styles' || p.style === style) &&
         `${p.name} ${p.spot} ${p.location}`.toLowerCase().includes(search.toLowerCase()) &&
         (budget !== 'under100' || p.id !== 'sami'),
@@ -133,30 +300,86 @@ export function PhotographerMarketplace() {
 
   function openProfile(p: Photographer) {
     setProfile(p);
-    setPack(p.id === 'sami' ? packages[2] : packages[0]);
+    const cached = livePackagesByPublicId[p.id];
+    if (cached && cached.length > 0) {
+      setPack(cached[0]);
+    } else {
+      setPack(p.id === 'sami' ? packages[2] : packages[0]);
+    }
     setCheckout(false);
     setFromBid(false);
+    void apiGetPhotographer(p.id)
+      .then((detail) => {
+        if (detail.packages.length > 0) {
+          const uiPacks = detail.packages.map(toUiPackage);
+          setLivePackagesByPublicId((prev) => ({ ...prev, [p.id]: uiPacks }));
+          setPack(uiPacks[0]);
+        }
+      })
+      .catch(() => {
+        // Ignore in offline/test mode
+      });
   }
   function confirmBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!profile) return;
+    const bookedProfile = profile;
+    const bookedPack = pack;
+    const bookedDate = bookingDate;
+    const bookedTime = bookingTime;
+    const isFromBid = fromBid;
+    const bidIdToAccept = acceptedBidId;
+
     setBooking({
-      photographer: profile,
-      pack,
-      date: bookingDate,
-      time: bookingTime,
+      photographer: bookedProfile,
+      pack: bookedPack,
+      date: bookedDate,
+      time: bookedTime,
       total,
       deposit: Math.round(total / 5),
-      awaitingApproval: profile.mode === 'Request only',
+      awaitingApproval: bookedProfile.mode === 'Request only',
     });
     setProfile(null);
-    if (fromBid) setAcceptedRequest(true);
+    if (isFromBid) setAcceptedRequest(true);
     setView('shoots');
     setPreviewReady(false);
     setSettled(false);
     setReviewed(false);
     setSelectedPhotos(Array.from({ length: 20 }, (_, i) => i));
-    setNotice('Demo deposit recorded. No money moved. Your shoot is ready to preview.');
+    setNotice('Continue to checkout to confirm your deposit.');
+
+    void (async () => {
+      try {
+        let createdJob: PhotoJobDto | null = null;
+        if (isFromBid && bidIdToAccept) {
+          createdJob = await apiAcceptBid(bidIdToAccept, {});
+        } else if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(bookedPack.id)) {
+          createdJob = await apiDirectBook(bookedProfile.id, {
+            packageId: bookedPack.id,
+            shootDate: bookedDate,
+            timeSlot: bookedTime,
+          });
+        }
+        if (createdJob) {
+          checkoutRouter.push(
+            `/checkout/${saveJobDraft('photo', createdJob.publicRef, `Photography with ${createdJob.photographerName}`, createdJob.depositMinor, `${createdJob.shootDate} · ${createdJob.timeSlot}`)}`,
+          );
+          setActiveJob(createdJob);
+          setBooking({
+            photographer: bookedProfile,
+            pack: bookedPack,
+            date: bookedDate,
+            time: bookedTime,
+            total: createdJob.estimatedTotalMinor,
+            deposit: createdJob.depositMinor,
+            awaitingApproval: createdJob.status === 'AWAITING_APPROVAL',
+          });
+          setNotice(`Booking ${createdJob.publicRef} awaits deposit payment.`);
+        }
+      } catch {
+        setNotice('The booking could not be created. Check your connection and try again.');
+      }
+    })();
   }
   function postRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -168,15 +391,24 @@ export function PhotographerMarketplace() {
       return;
     }
     end.setCustomValidity('');
+    const loc = String(data.get('location'));
+    const date = String(data.get('date'));
+    const time = `${data.get('start')}–${data.get('end')}`;
+    const people = String(data.get('people'));
+    const reqStyle = String(data.get('style'));
+    const count = Number(data.get('count'));
+    const budgetMinor = Math.round(Number(data.get('budget')) * 100);
+    const notes = String(data.get('notes'));
+
     setRequest({
-      location: String(data.get('location')),
-      date: String(data.get('date')),
-      time: `${data.get('start')}–${data.get('end')}`,
-      people: String(data.get('people')),
-      style: String(data.get('style')),
-      count: Number(data.get('count')),
-      budget: Math.round(Number(data.get('budget')) * 100),
-      notes: String(data.get('notes')),
+      location: loc,
+      date,
+      time,
+      people,
+      style: reqStyle,
+      count,
+      budget: budgetMinor,
+      notes,
     });
     setRequestClosed(false);
     setAcceptedRequest(false);
@@ -186,6 +418,26 @@ export function PhotographerMarketplace() {
     setNotice(
       'Request preview created. The offers below are samples, not responses from real photographers.',
     );
+
+    void (async () => {
+      try {
+        const slug = destination?.slug ?? DESTINATION_SLUG_MAP[loc] ?? 'coxs-bazar';
+        const createdReq = await apiCreateQuoteRequest({
+          destinationSlug: slug,
+          shootDate: date,
+          timeWindow: time,
+          partySize: people,
+          style: reqStyle,
+          expectedCount: count,
+          budgetMinor: budgetMinor > 0 ? budgetMinor : undefined,
+          notes: notes || undefined,
+        });
+        setActiveRequest(createdReq);
+        setNotice(`Request ${createdReq.publicRef} posted to listed photographers.`);
+      } catch {
+        // Keep preview fallback
+      }
+    })();
   }
   function acceptBid(p: Photographer, price: number) {
     if (!request) return;
@@ -205,84 +457,109 @@ export function PhotographerMarketplace() {
   }
 
   return (
-    <div className="page space-y-8 pb-12 text-fg">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-body-sm">
-        <span className="flex flex-wrap items-center gap-2 text-muted">
-          <Camera aria-hidden className="size-4 text-primary" /> Coastline experiences{' '}
-          <span aria-hidden>/</span> <span className="text-fg">Photographers</span>
-        </span>
-        <Badge tone="info">Interactive UI preview</Badge>
-      </div>
-
-      <section
-        className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12"
-        aria-labelledby="photography-title"
-      >
-        <div className="py-2 lg:py-6">
-          <span className="inline-flex items-center gap-2 text-label text-primary">
-            <span className="h-px w-8 bg-primary" /> A place. A moment. Your story.
-          </span>
-          <h1
-            id="photography-title"
-            className="mt-5 max-w-xl text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl"
-          >
-            Be in the moment.
-            <br />
-            <span className="text-primary">Keep it forever.</span>
-          </h1>
-          <p className="mt-5 max-w-md text-body leading-relaxed text-muted">
-            Find a local photographer who sees your kind of beautiful. Book a package, or tell us
-            your idea and compare offers.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button
-              size="lg"
-              onClick={() =>
-                document.getElementById('marketplace')?.scrollIntoView({ behavior: 'instant' })
-              }
-            >
-              <Search aria-hidden className="size-4" /> Find a photographer
-            </Button>
-            <Button size="lg" variant="secondary" onClick={() => setRequestOpen(true)}>
-              Post a shoot request
-            </Button>
-          </div>
-          <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-body-sm text-muted">
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck aria-hidden className="size-4 text-primary" /> Identity & portfolio
-              checks
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Heart aria-hidden className="size-4 text-primary" /> Choose your keepers
-            </span>
-          </div>
-        </div>
-        <div
-          className="relative grid h-72 grid-cols-[1.25fr_1fr] gap-3 sm:h-96 lg:h-[420px]"
-          aria-label="Destination inspiration"
-        >
-          <div className="relative overflow-hidden rounded-2xl">
-            <SamplePhoto name="coxs_inani" alt="Sunlight over the sandy shoreline at Inani Beach" />
-            <span className="glass-card absolute bottom-4 left-4 rounded-full px-3 py-1.5 text-body-sm">
-              <MapPin aria-hidden className="mr-1 inline size-3.5 text-primary" /> Inani Beach
-            </span>
-          </div>
-          <div className="grid min-h-0 grid-rows-2 gap-3">
-            <div className="overflow-hidden rounded-2xl">
-              <SamplePhoto name="sylhet_tea" alt="Rolling green tea gardens in Sylhet" />
-            </div>
-            <div className="relative overflow-hidden rounded-2xl">
-              <SamplePhoto
-                name="coxs_beach_waves"
-                alt="Waves washing over the Cox’s Bazar shoreline"
-              />
-              <span className="glass-card absolute bottom-3 left-2 rounded-full px-2.5 py-1.5 text-caption sm:text-body-sm">
-                <Sun aria-hidden className="mr-1 inline size-4 text-warn" /> Golden hour
+    <div className={embeddedInShell ? 'space-y-6 text-fg' : 'page space-y-8 pb-12 text-fg'}>
+      {!embeddedInShell ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-body-sm">
+            <span className="flex flex-wrap items-center gap-2 text-muted">
+              <Camera aria-hidden className="size-4 text-primary" /> Coastline experiences{' '}
+              <span aria-hidden>/</span>{' '}
+              <span className="text-fg">
+                {destination ? `${destination.name} · Photographers` : 'Photographers'}
               </span>
-            </div>
+            </span>
+            <Badge tone="success">Live booking</Badge>
           </div>
+
+          <section
+            className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12"
+            aria-labelledby="photography-title"
+          >
+            <div className="py-2 lg:py-6">
+              <span className="inline-flex items-center gap-2 text-label text-primary">
+                <span className="h-px w-8 bg-primary" /> A place. A moment. Your story.
+              </span>
+              <h1
+                id="photography-title"
+                className="mt-5 max-w-xl text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl"
+              >
+                Be in the moment.
+                <br />
+                <span className="text-primary">Keep it forever.</span>
+              </h1>
+              <p className="mt-5 max-w-md text-body leading-relaxed text-muted">
+                Find a local photographer who sees your kind of beautiful. Book a package, or tell
+                us your idea and compare offers.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Button
+                  size="lg"
+                  onClick={() =>
+                    document.getElementById('marketplace')?.scrollIntoView({ behavior: 'instant' })
+                  }
+                >
+                  <Search aria-hidden className="size-4" /> Find a photographer
+                </Button>
+                <Button size="lg" variant="secondary" onClick={() => setRequestOpen(true)}>
+                  Post a shoot request
+                </Button>
+              </div>
+              <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-body-sm text-muted">
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck aria-hidden className="size-4 text-primary" /> Identity & portfolio
+                  checks
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Heart aria-hidden className="size-4 text-primary" /> Choose your keepers
+                </span>
+              </div>
+            </div>
+            <div
+              className="relative grid h-72 grid-cols-[1.25fr_1fr] gap-3 sm:h-96 lg:h-[420px]"
+              aria-label="Destination inspiration"
+            >
+              <div className="relative overflow-hidden rounded-2xl">
+                <SamplePhoto
+                  name="coxs_inani"
+                  alt="Sunlight over the sandy shoreline at Inani Beach"
+                />
+                <span className="glass-card absolute bottom-4 left-4 rounded-full px-3 py-1.5 text-body-sm">
+                  <MapPin aria-hidden className="mr-1 inline size-3.5 text-primary" /> Inani Beach
+                </span>
+              </div>
+              <div className="grid min-h-0 grid-rows-2 gap-3">
+                <div className="overflow-hidden rounded-2xl">
+                  <SamplePhoto name="sylhet_tea" alt="Rolling green tea gardens in Sylhet" />
+                </div>
+                <div className="relative overflow-hidden rounded-2xl">
+                  <SamplePhoto
+                    name="coxs_beach_waves"
+                    alt="Waves washing over the Cox’s Bazar shoreline"
+                  />
+                  <span className="glass-card absolute bottom-3 left-2 rounded-full px-2.5 py-1.5 text-caption sm:text-body-sm">
+                    <Sun aria-hidden className="mr-1 inline size-4 text-warn" /> Golden hour
+                  </span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </>
+      ) : (
+        <div className="glass-tile flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--glass-edge)] px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-body-sm text-muted">
+            <span className="flex items-center gap-1.5">
+              <ShieldCheck aria-hidden className="size-4 text-primary" /> Verified portfolios
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Heart aria-hidden className="size-4 text-primary" /> Sealed bids &amp; choose your
+              keepers
+            </span>
+          </div>
+          <Button size="sm" variant="secondary" onClick={() => setRequestOpen(true)}>
+            Post a shoot request
+          </Button>
         </div>
-      </section>
+      )}
 
       <div className="glass-card grid gap-5 rounded-2xl p-5 md:grid-cols-3 md:gap-8">
         {[
@@ -380,9 +657,13 @@ export function PhotographerMarketplace() {
                 <Select
                   id="photo-destination"
                   value={location}
+                  disabled={Boolean(destination)}
                   onChange={(e) => setLocation(e.target.value)}
                 >
-                  {['All destinations', 'Cox’s Bazar', 'Sylhet', 'Rangamati'].map((v) => (
+                  {(destination
+                    ? [destination.name]
+                    : ['All destinations', 'Cox’s Bazar', 'Sylhet', 'Rangamati']
+                  ).map((v) => (
                     <option key={v}>{v}</option>
                   ))}
                 </Select>
@@ -434,7 +715,10 @@ export function PhotographerMarketplace() {
             </div>
             <div className="grid gap-6 md:grid-cols-2">
               {visible.map((p) => (
-                <article key={p.id} className="glass-card overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40">
+                <article
+                  key={p.id}
+                  className="glass-card overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40"
+                >
                   <div className="relative h-56 overflow-hidden sm:h-64">
                     <SamplePhoto
                       name={p.image}
@@ -445,7 +729,7 @@ export function PhotographerMarketplace() {
                         tone="primary"
                         className="border border-white/20 bg-[#071316]/82 text-primary backdrop-blur-md shadow-sm"
                       >
-                        <ShieldCheck aria-hidden className="size-3.5" /> Demo verified
+                        <ShieldCheck aria-hidden className="size-3.5" /> Demo
                       </Badge>
                     </div>
                     <button
@@ -515,7 +799,7 @@ export function PhotographerMarketplace() {
                   className="mt-4"
                   variant="secondary"
                   onClick={() => {
-                    setLocation('All destinations');
+                    setLocation(destination?.name ?? 'All destinations');
                     setStyle('All styles');
                     setSearch('');
                     setBudget('all');
@@ -565,7 +849,11 @@ export function PhotographerMarketplace() {
                 <Card className="p-5">
                   <div className="flex flex-wrap justify-between gap-3">
                     <div>
-                      <Badge tone="neutral">Sample request · PH-DEMO</Badge>
+                      <Badge tone={activeRequest ? 'primary' : 'neutral'}>
+                        {activeRequest
+                          ? `Request · ${activeRequest.publicRef}`
+                          : 'Sample request · PH-DEMO'}
+                      </Badge>
                       <h3 className="mt-3 text-title">
                         {request.style} shoot at {request.location}
                       </h3>
@@ -605,12 +893,15 @@ export function PhotographerMarketplace() {
                   photographers
                     .filter(
                       (p) =>
-                        p.location ===
-                        (request.location === 'Jaflong'
-                          ? 'Sylhet'
-                          : request.location === 'Kaptai Lake'
-                            ? 'Rangamati'
-                            : 'Cox’s Bazar'),
+                        p.location.replace(/’/g, "'") ===
+                        (
+                          destination?.name ??
+                          (request.location === 'Jaflong'
+                            ? 'Sylhet'
+                            : request.location === 'Kaptai Lake'
+                              ? 'Rangamati'
+                              : 'Cox’s Bazar')
+                        ).replace(/’/g, "'"),
                     )
                     .map((p, index) => {
                       const price = request.count * (index === 0 ? 500 : 600);
@@ -760,10 +1051,23 @@ export function PhotographerMarketplace() {
                   </div>
                   <form
                     className="mt-4 flex items-end gap-2"
-                    onSubmit={(e) => {
+                    onSubmit={async (e) => {
                       e.preventDefault();
-                      setNotice(`Demo message saved: “${message}”. No message was sent.`);
+                      const text = message;
                       setMessage('');
+                      if (activeJob) {
+                        try {
+                          const updated = await apiSendJobMessage(activeJob.publicRef, {
+                            body: text,
+                          });
+                          setActiveJob(updated);
+                          setNotice(`Message sent on ${activeJob.publicRef}.`);
+                          return;
+                        } catch {
+                          // fallback below
+                        }
+                      }
+                      setNotice(`Demo message saved: “${text}”. No message was sent.`);
                     }}
                   >
                     <Field
@@ -895,8 +1199,31 @@ export function PhotographerMarketplace() {
                           {!reviewed ? (
                             <form
                               className="mt-5 space-y-3"
-                              onSubmit={(e) => {
+                              onSubmit={async (e) => {
                                 e.preventDefault();
+                                const ratingEl = e.currentTarget.elements.namedItem(
+                                  'shoot-rating',
+                                ) as HTMLSelectElement | null;
+                                const ratingVal = Number(ratingEl?.value ?? 5);
+                                if (activeJob) {
+                                  try {
+                                    const updated = await apiReviewJob(activeJob.publicRef, {
+                                      rating: ratingVal,
+                                    });
+                                    setActiveJob(updated);
+                                    if (updated.status !== 'SETTLED') {
+                                      checkoutRouter.push(
+                                        `/checkout/${saveJobDraft('photo', updated.publicRef, 'Photography balance', Math.max(0, (updated.finalTotalMinor ?? updated.estimatedTotalMinor) - updated.depositMinor), updated.shootDate)}`,
+                                      );
+                                      return;
+                                    }
+                                  } catch {
+                                    setNotice(
+                                      'Your selection could not be saved. Nothing was charged. Try again.',
+                                    );
+                                    return;
+                                  }
+                                }
                                 setReviewed(true);
                                 setNotice('Demo review saved for this completed shoot.');
                               }}
@@ -925,7 +1252,41 @@ export function PhotographerMarketplace() {
                           <Button
                             className="mt-4 w-full"
                             disabled={!selectedCount}
-                            onClick={() => {
+                            onClick={async () => {
+                              if (activeJob?.status === 'PENDING_PAYMENT') {
+                                checkoutRouter.push(
+                                  `/checkout/${saveJobDraft('photo', activeJob.publicRef, 'Photography deposit', activeJob.depositMinor, activeJob.shootDate)}`,
+                                );
+                                return;
+                              }
+                              if (
+                                activeJob &&
+                                !['DELIVERED', 'SETTLED'].includes(activeJob.status)
+                              ) {
+                                setNotice(
+                                  'Your shoot must be delivered before selection and balance payment.',
+                                );
+                                return;
+                              }
+                              if (activeJob && activeJob.status === 'DELIVERED') {
+                                try {
+                                  const updated = await apiSelectJobPhotos(activeJob.publicRef, {
+                                    selectedCount,
+                                  });
+                                  setActiveJob(updated);
+                                  if (updated.status !== 'SETTLED') {
+                                    checkoutRouter.push(
+                                      `/checkout/${saveJobDraft('photo', updated.publicRef, 'Photography balance', Math.max(0, (updated.finalTotalMinor ?? updated.estimatedTotalMinor) - updated.depositMinor), updated.shootDate)}`,
+                                    );
+                                    return;
+                                  }
+                                } catch {
+                                  setNotice(
+                                    'Your selection could not be saved. Nothing was charged. Try again.',
+                                  );
+                                  return;
+                                }
+                              }
                               setSettled(true);
                               setNotice(
                                 'Selection settled in the preview. No payment or refund was processed.',
@@ -1144,19 +1505,15 @@ export function PhotographerMarketplace() {
                 </div>
                 <div className="flex items-center justify-between">
                   <Rating value={profile.rating} count={profile.reviews} />
-                  <Badge tone="primary">Demo verified</Badge>
+                  <Badge tone="primary">Demo</Badge>
                 </div>
                 <p className="text-body-sm text-muted">{profile.bio}</p>
                 <p className="text-body-sm">
                   {profile.languages} · {profile.mode}
                 </p>
-                <div className="rounded-md bg-surface-alt p-3 text-body-sm">
-                  <Star aria-hidden className="mr-1 inline size-4 text-warn" /> “A relaxed shoot and
-                  lovely memories.”
-                  <span className="mt-1 block text-muted">
-                    Illustrative review from a completed demo booking
-                  </span>
-                </div>
+                {(profile as { providerId?: string }).providerId ? (
+                  <ProviderReviews providerKey={(profile as { providerId?: string }).providerId!} />
+                ) : null}
                 <fieldset>
                   <legend className="mb-3 text-title-sm">Choose your package</legend>
                   <div className="space-y-2">
@@ -1288,7 +1645,10 @@ export function PhotographerMarketplace() {
         <form onSubmit={postRequest} className="space-y-4 pt-4">
           <Field label="Location" htmlFor="request-location">
             <Select id="request-location" name="location">
-              {['Laboni Beach', 'Inani Beach', 'Jaflong', 'Kaptai Lake'].map((l) => (
+              {(destination
+                ? [destination.name]
+                : ['Laboni Beach', 'Inani Beach', 'Jaflong', 'Kaptai Lake']
+              ).map((l) => (
                 <option key={l}>{l}</option>
               ))}
             </Select>

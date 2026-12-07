@@ -83,7 +83,11 @@ export class DiningAdminService {
         where: { isActive: true, ...(venueIds ? { id: { in: venueIds } } : {}) },
       }),
       this.prisma.tableReservation.count({
-        where: { ...inScope, status: { not: 'CANCELLED' }, startAt: { gte: dayStart, lt: dayEnd } },
+        where: {
+          ...inScope,
+          status: { in: ['CONFIRMED', 'CHECKED_IN'] },
+          startAt: { gte: dayStart, lt: dayEnd },
+        },
       }),
       // Live kitchen queue, independent of the selected date.
       this.prisma.foodOrder.count({
@@ -93,7 +97,7 @@ export class DiningAdminService {
         _sum: { totalMinor: true },
         where: {
           ...inScope,
-          status: { not: 'CANCELLED' },
+          status: { in: ['PLACED', 'PREPARING', 'READY', 'DELIVERED'] },
           placedAt: { gte: dayStart, lt: dayEnd },
         },
       }),

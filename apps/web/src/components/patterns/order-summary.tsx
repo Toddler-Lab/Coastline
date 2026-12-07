@@ -1,8 +1,9 @@
-import { ScrollText } from 'lucide-react';
+import { ScrollText } from '@/components/ui/icons';
 import type { DraftLine } from '@/lib/checkout';
 import type { ServiceKey } from '@/lib/services';
 import { SERVICES } from '@/lib/services';
 import { formatMoney } from '@/lib/format';
+import type { Language } from '@/lib/i18n';
 import { Card } from '@/components/ui/display';
 
 /** Price breakdown: lines, total and the cancellation rule, before paying. */
@@ -17,7 +18,9 @@ export function OrderSummary({
   payNowLabel,
   cancellation,
   emptyHint,
+  lang = 'en',
 }: {
+  lang?: Language;
   service: ServiceKey;
   title: string;
   subtitle?: string;
@@ -55,12 +58,12 @@ export function OrderSummary({
                   <span className="block text-caption text-muted">{line.detail}</span>
                 ) : null}
               </dt>
-              <dd className="tabular">{formatMoney(line.amountMinor, currency)}</dd>
+              <dd className="tabular">{formatMoney(line.amountMinor, currency, lang)}</dd>
             </div>
           ))}
           <div className="flex items-baseline justify-between gap-4 py-3">
-            <dt className="text-title-sm">{payNowLabel ?? 'Total'}</dt>
-            <dd className="tabular text-title">{formatMoney(totalMinor, currency)}</dd>
+            <dt className="text-title-sm">{payNowLabel ?? (lang === 'bn' ? 'মোট' : 'Total')}</dt>
+            <dd className="tabular text-title">{formatMoney(totalMinor, currency, lang)}</dd>
           </div>
         </dl>
       ) : emptyHint ? (

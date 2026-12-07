@@ -15,7 +15,7 @@ import { AuditActions } from '../audit/audit.actions';
 import { AuditService } from '../audit/audit.service';
 import { serializeOrder } from '../bookings/orders.serializer';
 import { TicketService } from '../bookings/ticket.service';
-import { PaymentsService, resolvePaymentMethod } from '../payments/payments.service';
+import { PaymentsService } from '../payments/payments.service';
 import type { CreateHotelOrderDto } from './dto/create-hotel-order.dto';
 import type { HotelQueryDto } from './dto/hotel-query.dto';
 
@@ -61,9 +61,13 @@ export class HotelsService {
       isActive: true,
       destination: { isActive: true, ...(query.destination ? { slug: query.destination } : {}) },
       ...(query.spot ? { spot: { slug: query.spot, isActive: true } } : {}),
+      AND: [
+        { OR: [{ providerId: null }, { provider: { status: 'APPROVED' } }] },
+        { OR: [{ listingId: null }, { listing: { status: 'ACTIVE' } }] },
+      ],
     };
-    if (query.zone) {
-      where.zone = query.zone;
+    if (query.area) {
+      where.area = { contains: query.area, mode: 'insensitive' };
     }
     if (query.starRating) {
       where.starRating = { gte: query.starRating };
@@ -126,7 +130,6 @@ export class HotelsService {
         slug: h.slug,
         name: h.name,
         banglaName: h.banglaName,
-        zone: h.zone,
         address: h.address,
         latitude: h.latitude,
         longitude: h.longitude,
@@ -158,8 +161,16 @@ export class HotelsService {
     assertDateKey(checkInDate, 'checkInDate');
     assertDateKey(checkOutDate, 'checkOutDate');
 
-    const hotel = await this.prisma.hotel.findUnique({
-      where: { slug },
+    const hotel = await this.prisma.hotel.findFirst({
+      where: {
+        slug,
+        isActive: true,
+        destination: { isActive: true },
+        AND: [
+          { OR: [{ providerId: null }, { provider: { status: 'APPROVED' } }] },
+          { OR: [{ listingId: null }, { listing: { status: 'ACTIVE' } }] },
+        ],
+      },
       include: {
         destination: { select: { slug: true } },
         spot: { select: { slug: true } },
@@ -227,7 +238,6 @@ export class HotelsService {
       slug: hotel.slug,
       name: hotel.name,
       banglaName: hotel.banglaName,
-      zone: hotel.zone,
       address: hotel.address,
       latitude: hotel.latitude,
       longitude: hotel.longitude,
@@ -253,9 +263,11 @@ export class HotelsService {
     };
   }
 
+  /** Holds a stay for checkout; see `OrdersService.createOrder`. */
   async createHotelBooking(
     actor: Actor,
     dto: CreateHotelOrderDto,
+    hold: { expiresAt: Date },
     requestId?: string,
   ): Promise<OrderDto> {
     if (actor.role !== 'TOURIST') {
@@ -321,7 +333,6 @@ export class HotelsService {
     }
 
     const totalMinor = roomType.basePriceMinor * stayNights.length;
-    const paymentMethod = resolvePaymentMethod(dto.paymentMethod);
 
     // Concurrent guests can win the room we picked. The partial unique index on
     // active room-nights decides the race; on a loss, try the next free room.
@@ -334,7 +345,8 @@ export class HotelsService {
             data: {
               publicRef,
               touristId: actor.id,
-              status: 'CONFIRMED',
+              status: 'PENDING_PAYMENT',
+              holdExpiresAt: hold.expiresAt,
               subtotalMinor: totalMinor,
               totalMinor,
               currency: 'BDT',
@@ -373,20 +385,10 @@ export class HotelsService {
             },
           });
 
-          // After the room nights are inserted, so a lost race never reaches the
-          // provider. A declined charge throws PAYMENT_FAILED and rolls this back.
-          const charge = await this.payments.charge(tx, {
-            target: { orderId: order.id },
-            amountMinor: totalMinor,
-            currency: 'BDT',
-            method: paymentMethod,
-            reference: publicRef,
-          });
-
           await this.audit.record(
             {
               actorUserId: actor.id,
-              action: AuditActions.ORDER_PLACED,
+              action: AuditActions.ORDER_HELD,
               entityType: 'hotel_order',
               entityId: order.id,
               details: {
@@ -404,7 +406,7 @@ export class HotelsService {
             tx,
           );
 
-          return { ...order, payments: [charge] };
+          return { ...order, payments: [] };
         });
 
         return serializeOrder(createdOrder, this.ticketService);

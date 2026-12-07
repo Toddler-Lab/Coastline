@@ -6,6 +6,7 @@
  * because a beach point needs its spot. Everything here is synthetic demo data;
  * the only phone number is the national emergency number 999.
  */
+import { createHash, scryptSync } from 'node:crypto';
 import type { PrismaClient } from '../src/index';
 
 export const COXS_BAZAR_ID = '30000000-0000-4000-8000-000000000001';
@@ -14,7 +15,17 @@ interface SpotSeed {
   slug: string;
   name: string;
   nameBn: string;
-  kind: 'FOREST' | 'RIVER' | 'LAKE' | 'WATERFALL' | 'OTHER';
+  kind:
+    | 'FOREST'
+    | 'RIVER'
+    | 'LAKE'
+    | 'WATERFALL'
+    | 'HILL'
+    | 'ISLAND'
+    | 'HERITAGE'
+    | 'PARK'
+    | 'MARKET'
+    | 'OTHER';
   description: string;
   latitude: number;
   longitude: number;
@@ -26,7 +37,7 @@ interface DestinationSeed {
   name: string;
   nameBn: string;
   tagline: string;
-  accent: 'SEA' | 'FOREST' | 'LAKE';
+  accent: 'SEA' | 'FOREST' | 'LAKE' | 'HILL' | 'HERITAGE' | 'NEUTRAL';
   latitude: number;
   longitude: number;
   mapZoom: number;
@@ -153,6 +164,126 @@ export const DESTINATIONS: DestinationSeed[] = [
       },
     ],
   },
+  {
+    id: '30000000-0000-4000-8000-000000000004',
+    slug: 'bandarban',
+    name: 'Bandarban',
+    nameBn: 'বান্দরবান',
+    tagline: 'Cloud-kissed ridges, hill lakes, and trekking trails',
+    accent: 'HILL',
+    latitude: 22.1953,
+    longitude: 92.2184,
+    mapZoom: 10,
+    sortOrder: 4,
+    content: {
+      about:
+        'Bandarban is the highest hill district of Bangladesh, home to misty viewpoints, crater lakes, and remote waterfalls.',
+      bestTime:
+        'October to March offers clear skies and dry ridge trails; winter mornings bring sea-of-clouds views.',
+      gettingThere: 'Overnight buses run from Dhaka to Bandarban town, or via Chattogram.',
+    },
+    spots: [
+      {
+        slug: 'nilgiri',
+        name: 'Nilgiri Hill',
+        nameBn: 'নীলগিরি পাহাড়',
+        kind: 'HILL',
+        description:
+          'High-altitude ridge viewpoint overlooking rolling Bandarban hills and morning clouds.',
+        latitude: 21.9114,
+        longitude: 92.3239,
+      },
+      {
+        slug: 'boga-lake',
+        name: 'Boga Lake',
+        nameBn: 'বগা লেক',
+        kind: 'LAKE',
+        description: 'A serene high-altitude natural lake surrounded by forested hills in Ruma.',
+        latitude: 21.9817,
+        longitude: 92.4694,
+      },
+      {
+        slug: 'nafakhum',
+        name: 'Nafakhum Waterfall',
+        nameBn: 'নাফাখুম ঝরনা',
+        kind: 'WATERFALL',
+        description:
+          'A dramatic cascade on the Sangu River reached by boat and trail from Remakri.',
+        latitude: 21.7475,
+        longitude: 92.5197,
+      },
+      {
+        slug: 'chimbuk',
+        name: 'Chimbuk Hill',
+        nameBn: 'চিম্বুক পাহাড়',
+        kind: 'HILL',
+        description: 'Scenic hilltop along the Thanchi road with panoramic valley views.',
+        latitude: 22.0289,
+        longitude: 92.2636,
+      },
+    ],
+  },
+  {
+    id: '30000000-0000-4000-8000-000000000005',
+    slug: 'sundarbans',
+    name: 'Sundarbans',
+    nameBn: 'সুন্দরবন',
+    tagline: 'Tidal mangrove creeks, wildlife sanctuaries, and river cruises',
+    accent: 'FOREST',
+    latitude: 21.9497,
+    longitude: 89.1833,
+    mapZoom: 9,
+    sortOrder: 5,
+    content: {
+      about:
+        'The Sundarbans is the largest mangrove forest on earth, navigated through tidal rivers and creeks from Khulna and Mongla.',
+      bestTime:
+        'November to February is cool, calm, and ideal for multi-day vessel cruises and wildlife spotting.',
+      gettingThere:
+        'Trains, flights (via Jashore), and buses reach Khulna and Mongla, where permitted forest vessels depart.',
+    },
+    spots: [
+      {
+        slug: 'karamjal',
+        name: 'Karamjal',
+        nameBn: 'করমজল',
+        kind: 'FOREST',
+        description:
+          'Accessible mangrove boardwalk, watchtower, and wildlife rescue centre near Mongla.',
+        latitude: 22.4283,
+        longitude: 89.5892,
+      },
+      {
+        slug: 'katka',
+        name: 'Katka Sanctuary',
+        nameBn: 'কটকা অভয়ারণ্য',
+        kind: 'FOREST',
+        description: 'Remote coastal mangrove meadow and Jamtala beach watchtower.',
+        latitude: 21.8558,
+        longitude: 89.7764,
+      },
+      {
+        slug: 'hiron-point',
+        name: 'Hiron Point',
+        nameBn: 'হিরণ পয়েন্ট',
+        kind: 'RIVER',
+        description:
+          'Southern estuary junction known for spotted deer, estuarine birds, and river views.',
+        latitude: 21.7789,
+        longitude: 89.4619,
+      },
+      {
+        slug: 'harbaria',
+        name: 'Harbaria Eco-Park',
+        nameBn: 'হাড়বাড়িয়া ইকোপার্ক',
+        kind: 'PARK',
+        description:
+          'Elevated wooden trail winding through dense Sundari and Golpata mangrove groves.',
+        latitude: 22.2972,
+        longitude: 89.6114,
+      },
+    ],
+  },
 ];
 
 /** Tips for every Cox's Bazar beach spot. Plain guidance, not rules or authority. */
@@ -165,21 +296,30 @@ export const BEACH_SPOT_CONTENT = {
   ],
 };
 
+function seedPasswordHash(username: string): string {
+  const salt = createHash('sha256').update(`coastline-seed-salt:${username}`).digest('hex').slice(0, 32);
+  const derived = scryptSync('Coastline123!', salt, 64, { N: 16384, r: 8, p: 1 }).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
 export const STAFF_USERS = [
   {
     id: '00000000-0000-4000-8000-000000000005',
+    username: 'karim',
     name: 'Karim Uddin',
     email: 'karim@coastline.demo',
     role: 'PROVIDER' as const,
   },
   {
     id: '00000000-0000-4000-8000-000000000006',
+    username: 'shila',
     name: 'Shila Akter',
     email: 'shila@coastline.demo',
     role: 'PROVIDER' as const,
   },
   {
     id: '00000000-0000-4000-8000-000000000007',
+    username: 'rana',
     name: 'Rana Desk',
     email: 'rana@coastline.demo',
     role: 'DESK' as const,
@@ -277,10 +417,18 @@ export async function seedPlaces(prisma: PrismaClient): Promise<void> {
 /** Provider and desk accounts, membership and assignments (WP-04). */
 export async function seedWorkspaces(prisma: PrismaClient): Promise<void> {
   for (const user of STAFF_USERS) {
+    const passwordHash = seedPasswordHash(user.username);
     await prisma.user.upsert({
       where: { id: user.id },
-      update: { name: user.name, email: user.email, role: user.role, isActive: true },
-      create: user,
+      update: {
+        username: user.username,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isActive: true,
+        passwordHash,
+      },
+      create: { ...user, passwordHash },
     });
   }
   for (const provider of PROVIDERS) {
@@ -289,10 +437,16 @@ export async function seedWorkspaces(prisma: PrismaClient): Promise<void> {
       update: { name: provider.name, destinationId: provider.destinationId, status: 'APPROVED' },
       create: {
         id: provider.id,
+        publicId: `PRV-SEED-${provider.id.slice(-4).toUpperCase()}`,
         name: provider.name,
         destinationId: provider.destinationId,
         status: 'APPROVED',
       },
+    });
+    await prisma.providerServiceType.upsert({
+      where: { providerId_listingType: { providerId: provider.id, listingType: 'DINING' } },
+      update: { status: 'APPROVED' },
+      create: { providerId: provider.id, listingType: 'DINING', status: 'APPROVED' },
     });
     for (const member of provider.members) {
       await prisma.providerMember.upsert({

@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { CircleCheck, CircleX, Info } from 'lucide-react';
+import { CircleCheck, CircleX, Info } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 
 type Tone = 'success' | 'info' | 'danger';

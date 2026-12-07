@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import QRCode from 'react-qr-code';
-import { Check, CircleX, Printer } from 'lucide-react';
+import { Check, CircleX, Printer } from '@/components/ui/icons';
 import { ApiError, clientApi } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';

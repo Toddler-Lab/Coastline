@@ -6,9 +6,14 @@ import type {
   DestinationSummaryDto,
   DiningVenueSummary,
   HotelSummaryDto,
+  ListingSummaryDto,
+  ListingType,
+  NearbyItemDto,
+  SearchResponseDto,
   SpotDetailDto,
 } from '@coastline/api-contracts';
-import { ApiError, serverApi } from './api';
+import { ApiError } from './api';
+import { serverApi } from './server-api';
 import { DESTINATION_COOKIE, type PlaceInventory } from './places';
 
 export interface InventoryResult extends PlaceInventory {
@@ -36,7 +41,10 @@ export const loadDestinations = cache(async function loadDestinations(
   userId: string,
 ): Promise<{ destinations: DestinationSummaryDto[]; offline: boolean }> {
   try {
-    return { destinations: await serverApi<DestinationSummaryDto[]>('/destinations', userId), offline: false };
+    return {
+      destinations: await serverApi<DestinationSummaryDto[]>('/destinations', userId),
+      offline: false,
+    };
   } catch {
     return { destinations: [], offline: true };
   }
@@ -48,14 +56,21 @@ export const loadDestination = cache(async function loadDestination(
   userId: string,
 ): Promise<DestinationDetailDto | null> {
   try {
-    return await serverApi<DestinationDetailDto>(`/destinations/${encodeURIComponent(slug)}`, userId);
+    return await serverApi<DestinationDetailDto>(
+      `/destinations/${encodeURIComponent(slug)}`,
+      userId,
+    );
   } catch (error) {
     if (isNotFound(error)) return null;
     throw error;
   }
 });
 
-export async function loadSpot(destination: string, spot: string, userId: string): Promise<SpotDetailDto | null> {
+export async function loadSpot(
+  destination: string,
+  spot: string,
+  userId: string,
+): Promise<SpotDetailDto | null> {
   try {
     return await serverApi<SpotDetailDto>(
       `/destinations/${encodeURIComponent(destination)}/spots/${encodeURIComponent(spot)}`,
@@ -68,7 +83,9 @@ export async function loadSpot(destination: string, spot: string, userId: string
 }
 
 /** The destination picked on Explore (cookie), else the first active one. */
-export async function currentDestinationSlug(destinations: DestinationSummaryDto[]): Promise<string | null> {
+export async function currentDestinationSlug(
+  destinations: DestinationSummaryDto[],
+): Promise<string | null> {
   const store = await cookies();
   const remembered = store.get(DESTINATION_COOKIE)?.value;
   if (remembered && destinations.some((destination) => destination.slug === remembered)) {
@@ -88,10 +105,11 @@ export async function loadInventory(
 ): Promise<InventoryResult> {
   const place = `destination=${encodeURIComponent(destination)}`;
   const day = date ? `&date=${encodeURIComponent(date)}` : '';
-  const [spots, hotels, venues] = await Promise.allSettled([
+  const [spots, hotels, venues, listings] = await Promise.allSettled([
     serverApi<BeachPointSummary[]>(`/beach-points?${place}${day}`, userId),
     serverApi<HotelSummaryDto[]>(`/hotels?${place}`, userId),
     serverApi<DiningVenueSummary[]>(`/dining/venues?${place}`, userId),
+    serverApi<ListingSummaryDto[]>(`/listings?${place}&limit=100`, userId),
   ]);
 
   const failed: InventoryResult['failed'] = [];
@@ -99,13 +117,63 @@ export async function loadInventory(
   if (hotels.status === 'rejected') failed.push('hotels');
   if (venues.status === 'rejected') failed.push('venues');
 
+  const offeringTypes = new Set<ListingType>(['ACTIVITY', 'BOAT', 'TOUR', 'TICKET', 'RIDE']);
+  const offerings = settle(listings, [] as ListingSummaryDto[]).filter((l) =>
+    offeringTypes.has(l.type),
+  );
+
   return {
     spots: settle(spots, [] as BeachPointSummary[])
       .filter((spot) => spot.isActive)
       .sort((a, b) => a.sortOrder - b.sortOrder),
     hotels: settle(hotels, [] as HotelSummaryDto[]),
     venues: settle(venues, [] as DiningVenueSummary[]),
+    offerings,
     failed,
     offline: failed.length === 3,
   };
+}
+
+export async function loadSearch(
+  q: string,
+  userId: string,
+  destination?: string,
+  type?: ListingType,
+): Promise<{ results: SearchResponseDto | null; offline: boolean }> {
+  if (!q.trim()) {
+    return {
+      results: { query: '', destinations: [], spots: [], listings: [], providers: [] },
+      offline: false,
+    };
+  }
+  const params = new URLSearchParams({ q: q.trim() });
+  if (destination) params.set('destination', destination);
+  if (type) params.set('type', type);
+  try {
+    const results = await serverApi<SearchResponseDto>(`/search?${params.toString()}`, userId);
+    return { results, offline: false };
+  } catch {
+    return { results: null, offline: true };
+  }
+}
+
+export async function loadNearby(
+  lat: number,
+  lng: number,
+  userId: string,
+  type?: ListingType,
+  radius = 5000,
+): Promise<{ items: NearbyItemDto[]; offline: boolean }> {
+  const params = new URLSearchParams({
+    lat: String(lat),
+    lng: String(lng),
+    radius: String(radius),
+  });
+  if (type) params.set('type', type);
+  try {
+    const items = await serverApi<NearbyItemDto[]>(`/nearby?${params.toString()}`, userId);
+    return { items, offline: false };
+  } catch {
+    return { items: [], offline: true };
+  }
 }

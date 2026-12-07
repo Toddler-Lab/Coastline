@@ -15,10 +15,22 @@
 | `TICKET_SECRET` | QR ticket HMAC signing secret (optional in local dev) |
 | `DINING_IGNORE_TIME_RULES` | Local testing aid; refused in production |
 | `LOG_LEVEL` | Logging |
-| *(Planned WP-07)* `STORAGE_DRIVER` (`local`, `s3`), `STORAGE_LOCAL_DIR`, `STORAGE_BUCKET`, `STORAGE_ENDPOINT`, credentials | Uploads (not yet wired in `env.validation.ts`) |
+| `MEDIA_STORAGE_DIR` | Upload directory for the local media adapter; default `<api cwd>/uploads`. Read directly by the adapter, not yet validated in `env.validation.ts` |
+| *(Planned)* `STORAGE_DRIVER` (`local`, `s3`), `STORAGE_BUCKET`, `STORAGE_ENDPOINT`, credentials | S3-compatible storage adapter; only the local adapter exists today |
+| `TOUR_PLANNER_PROVIDER_MODE` (`hybrid`, `fixture`) | `fixture` uses local data only; `hybrid` calls the external services below with fixture fallback. Default `fixture` when `NODE_ENV=test`, otherwise `hybrid` |
+| `TOUR_PLANNER_OSRM_URL` | OSRM routing base URL; default `https://router.project-osrm.org` (public demo server) |
+| `TOUR_PLANNER_OVERPASS_URL` | Overpass interpreter for stops along a route; default `https://overpass-api.de/api/interpreter` |
+| `TOUR_PLANNER_NOMINATIM_URL` | Nominatim place search; default `https://nominatim.openstreetmap.org` |
 
 Business settings (commission, deposit percent, hold minutes, lost-and-found holding days) live in
 the `settings` table and are edited in the admin console. Never commit secrets.
+
+Tour-planner adapters default to `hybrid` outside tests, which calls public OpenStreetMap-based
+services with no availability guarantee and usage policies of their own (Nominatim forbids
+autocomplete on its public instance). Set `TOUR_PLANNER_PROVIDER_MODE=fixture` for offline work and
+for any public deployment until self-hosted or contracted endpoints are configured; see
+[security.md](security.md) section 10.2. Timeouts, throttles and cache lifetimes are fixed in code,
+not configuration. There is no guide model, so no AI keys are read.
 
 ## 2. Local development
 
