@@ -385,7 +385,7 @@ delivered and what remains open:
 | Area | Delivered on `dev` | Still open |
 |---|---|---|
 | WP-01 harness | GitHub Actions CI workflow (`.github/workflows/ci.yml`), Vitest + Testing Library in `apps/web`, Playwright smoke suite (`apps/web/e2e/smoke.spec.ts`), unused placeholder API module folders removed | Full Playwright journey coverage deferred to WP-30 |
-| WP-02 tokens | Role tokens light/dark, destination accents, Inter + Hind Siliguri + Instrument Serif + JetBrains Mono, theme cookie | Consolidate `scenic-landing.css` aliases and extra ad-hoc tokens |
+| WP-02 tokens | Role tokens light/dark, destination accents, Inter + Hind Siliguri + Instrument Serif + JetBrains Mono, theme cookie | None: scenic consumers use shared role tokens and color mixes; compatibility aliases live in `globals.css` until WP-31 (2026-12-07) |
 | WP-03 components | `components/ui` and `components/patterns`; sheets use native modal `<dialog>`; local `/dev/components` gallery; keyboard/focus unit tests | None |
 | WP-04 shells & roles | `TOURIST`, `PROVIDER`, `DESK`, `ADMIN`; `provider_members` + `desk_assignments` migration, `WorkspacesModule`, guards, shells, switcher | Engine-wide provider/desk scoping beyond dining + desk lookup |
 | WP-05 places | `destinations`, `spots`, `emergency_contacts`, `spot_alerts` migration; `PlacesModule`; Cox's Bazar, Sylhet, Rangamati, Bandarban and Sundarbans seeds; `HotelZone` dropped in favour of free-text `area` | Optional `hero_video` / spot media |
