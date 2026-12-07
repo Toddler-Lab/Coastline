@@ -322,7 +322,9 @@ export function ServiceListView({
       return true;
     });
     const rawItems = liveOfferings.map(listingSummaryToActivityItem);
-    mapItems = liveOfferings.flatMap((l) => pinForSpot(l.id, l.title, l.spotSlug, `/l/activity-${l.slug}`));
+    mapItems = liveOfferings.flatMap((l) =>
+      pinForSpot(l.id, l.title, l.spotSlug, `/l/activity-${l.slug}`),
+    );
     const items = [...rawItems].sort((a, b) =>
       sort === 'price' ? a.priceMinor - b.priceMinor : b.rating - a.rating,
     );

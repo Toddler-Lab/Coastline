@@ -302,3 +302,7 @@ new refund and updated balances are visible together.
 ### Desk service hours
 
 Migration `20261207090000_desk_service_hours` inserts `settings.desk_open_hour=9` and `desk_close_hour=17` without replacing operator values. These daily Asia/Dhaka settings drive new/reopened complaint acknowledgement deadlines; historic `complaints.acknowledge_due_at` values remain unchanged. To restore elapsed-hour behaviour, configure 0–24; retain settings and historic deadlines when rolling application code back.
+
+### Review aggregates after reseeding
+
+Migration `20261207090100_repair_seeded_ratings` recalculates listing/provider/profile aggregates from published reviews, repairing earlier demo seed figures. Offering and photographer seeds omit aggregate fields on create/update: new rows use zero defaults and existing review-derived values survive reseeding. Review rows are retained; rollback must retain derived figures.
