@@ -23,7 +23,7 @@ export interface SpotHeroProps {
   kindLabel: string;
   description?: string | null;
   coords: string;
-  alt: string;
+  alt?: string;
   bestTime?: string | null;
   headerAction?: React.ReactNode;
 }
@@ -66,7 +66,7 @@ export function SpotHero({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 key={spot.slug}
-                src={`/media/places/${spot.img}.webp`}
+                src={spot.img}
                 alt=""
                 loading={idx === currentIdx ? 'eager' : 'lazy'}
                 className="dl-spot-layer"
@@ -101,7 +101,7 @@ export function SpotHero({
           <div className="dl-spot-meta">
             <span className="kind">{kindLabel}</span>
             <span>{coords}</span>
-            <span>ALT {alt} M</span>
+            {alt ? <span>ALT {alt} M</span> : null}
             {bestTime ? (
               <span>
                 {lang === 'bn' ? 'সেরা সময়' : 'Best time'}: {bestTime}
@@ -140,7 +140,7 @@ export function SpotHero({
                 key={spot.slug}
                 href={`/d/${destinationSlug}/s/${spot.slug}`}
                 data-fly
-                data-flyimg={`/media/places/${spot.img}.webp`}
+                data-flyimg={spot.img}
                 aria-current={idx === currentIdx ? 'page' : undefined}
                 onMouseEnter={() => setPreviewIdx(idx)}
                 onMouseLeave={() => setPreviewIdx(null)}
@@ -148,7 +148,7 @@ export function SpotHero({
                 onBlur={() => setPreviewIdx(null)}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/media/places/${spot.img}.webp`} alt="" loading="lazy" />
+                <img src={spot.img} alt="" loading="lazy" />
                 <b>{lang === 'bn' && spot.nameBn ? spot.nameBn : spot.name}</b>
               </Link>
             ))}

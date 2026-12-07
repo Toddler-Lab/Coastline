@@ -13,13 +13,11 @@ import {
   Zap,
 } from '@/components/ui/icons';
 import type { DestinationDetailDto } from '@coastline/api-contracts';
-import type { DroneDestination } from '@/lib/scenic-places-data';
 import { AmbientAudioControl } from './ambient-audio-control';
 import { translate } from '@/lib/i18n';
 
 export interface DestinationHeroProps {
   destination: DestinationDetailDto;
-  droneDest: DroneDestination;
   lang: 'en' | 'bn';
   isCoxsBazar: boolean;
   liteMode?: boolean;
@@ -28,7 +26,6 @@ export interface DestinationHeroProps {
 
 export function DestinationHero({
   destination,
-  droneDest,
   lang,
   isCoxsBazar,
   liteMode = false,
@@ -36,9 +33,9 @@ export function DestinationHero({
 }: DestinationHeroProps) {
   const topAlert = destination.topAlert ?? destination.alerts?.[0] ?? null;
 
-  const bestSeason = destination.content?.bestTime?.split('.')[0] || droneDest.best;
-  const gettingThere = destination.content?.gettingThere?.split('.')[0] || droneDest.getThere;
-  const spotCount = destination.spots.length || droneDest.spots.length;
+  const bestSeason = destination.content?.bestTime?.split('.')[0] || '—';
+  const gettingThere = destination.content?.gettingThere?.split('.')[0] || '—';
+  const spotCount = destination.spots.length;
 
   return (
     <>
@@ -91,11 +88,8 @@ export function DestinationHero({
           </nav>
 
           <h1 className="dl-d-title dl-swap">{destination.name}</h1>
-          <div className="dl-d-bn">{destination.nameBn || droneDest.bn}</div>
-          <p className="dl-d-tag">
-            {destination.tagline ||
-              (lang === 'bn' && droneDest.tagBn ? droneDest.tagBn : droneDest.tag)}
-          </p>
+          <div className="dl-d-bn">{destination.nameBn}</div>
+          <p className="dl-d-tag">{destination.tagline}</p>
 
           <div className="mt-5 flex flex-wrap items-center gap-2.5">
             <a

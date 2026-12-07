@@ -278,3 +278,7 @@ provider/destination scope; mixed-scope orders are handled by admins. Desk `PJOB
 previews, original delivery URLs and messages. Desk/provider `RIDE-*` lookups return
 `{ kind: "ride_job", booking: UnifiedPortalBookingDto }`; check-in starts a confirmed ride once
 inside a transaction with an audit event.
+
+### Discovery data and maps
+
+Destination and spot summaries expose nullable `heroMediaId` for the public media endpoint. Visitor discovery uses active API destinations and spots, including new regions without district shapes. An empty or unavailable catalogue never restores static demo offers. Service maps use the same filtered inventory as lists; where exact coordinates are absent, pins explicitly identify the associated spot.

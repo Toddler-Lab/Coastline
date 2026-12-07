@@ -5,10 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Sparkles, Zap } from '@/components/ui/icons';
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import type { SearchEntry } from '@/lib/search';
-import { DRONE_DESTINATIONS } from '@/lib/scenic-places-data';
 import { AmbientAudioControl } from './ambient-audio-control';
-
-const DEFAULT_SEEDED = new Set(['coxs-bazar', 'sylhet', 'rangamati', 'bandarban', 'sundarbans']);
 
 export function DroneStage({
   lang = 'en',
@@ -25,29 +22,14 @@ export function DroneStage({
 }) {
   const router = useRouter();
 
-  const seededSlugs =
-    destinations.length > 0 ? new Set(destinations.map((d) => d.slug)) : DEFAULT_SEEDED;
-
-  const destOptions =
-    destinations && destinations.length > 0
-      ? destinations.map((d) => ({
-          id: d.slug,
-          name: d.name,
-          bn: d.nameBn,
-        }))
-      : DRONE_DESTINATIONS.filter((d) => seededSlugs.has(d.id)).map((d) => ({
-          id: d.id,
-          name: d.name,
-          bn: d.bn,
-        }));
+  const destOptions = destinations.map((d) => ({ id: d.slug, name: d.name, bn: d.nameBn }));
 
   const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
     const where =
-      (form.elements.namedItem('where') as HTMLSelectElement)?.value ||
-      destOptions[0]?.id ||
-      'coxs-bazar';
+      (form.elements.namedItem('where') as HTMLSelectElement)?.value || destOptions[0]?.id;
+    if (!where) return;
     const when = (form.elements.namedItem('when') as HTMLInputElement)?.value;
     const guests = (form.elements.namedItem('guests') as HTMLSelectElement)?.value;
     const params = new URLSearchParams();
@@ -83,7 +65,12 @@ export function DroneStage({
         <form className="dl-search" id="search" role="search" onSubmit={handleSearchSubmit}>
           <div className="dl-field">
             <label htmlFor="q-where">{lang === 'bn' ? 'কোথায়' : 'Where'}</label>
-            <select id="q-where" name="where" defaultValue={destOptions[0]?.id || 'coxs-bazar'}>
+            <select
+              id="q-where"
+              name="where"
+              defaultValue={destOptions[0]?.id}
+              disabled={!destOptions.length}
+            >
               {destOptions.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name} {d.bn ? `(${d.bn})` : ''}
@@ -109,7 +96,7 @@ export function DroneStage({
               <option value="4+">{lang === 'bn' ? '৪+ জন অতিথি' : '4+ guests'}</option>
             </select>
           </div>
-          <button className="dl-btn dl-btn-primary" type="submit">
+          <button className="dl-btn dl-btn-primary" type="submit" disabled={!destOptions.length}>
             <svg
               viewBox="0 0 24 24"
               fill="none"

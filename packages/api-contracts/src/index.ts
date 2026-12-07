@@ -883,6 +883,8 @@ export interface EmergencyContactDto {
 }
 
 export interface DestinationSummaryDto {
+  /** Public hero media; absent when no image has been uploaded. */
+  heroMediaId?: string | null;
   slug: string;
   name: string;
   nameBn: string | null;
@@ -898,6 +900,7 @@ export interface DestinationSummaryDto {
 }
 
 export interface SpotSummaryDto {
+  heroMediaId?: string | null;
   slug: string;
   name: string;
   nameBn: string | null;

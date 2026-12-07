@@ -29,7 +29,6 @@ import { translate, type Language } from '@/lib/i18n';
 import { VENUE_KIND_LABELS } from '@/lib/dining/admin';
 import {
   ACTIVITY_CATEGORY_META,
-  getActivityBySlug,
   listingSummaryToActivityItem,
   type ActivityItem,
 } from '@/lib/activities-data';
@@ -56,25 +55,23 @@ async function load(id: string): Promise<Loaded> {
   if (!ref) return null;
   const viewer = await getViewer();
   if (ref.kind === 'activity') {
-    const liveListing = await serverApi<ListingDetailDto>(
-      `/listings/${encodeURIComponent(ref.slug)}`,
-      viewer.userId,
-    ).catch(() => null);
-    const staticActivity = getActivityBySlug(ref.slug);
-    if (!liveListing && !staticActivity) return null;
-    const activity: ActivityItem = liveListing
-      ? {
-          ...listingSummaryToActivityItem(liveListing),
-          description:
-            liveListing.description || staticActivity?.description || liveListing.summary,
-          gallery:
-            liveListing.galleryImages.length > 0
-              ? liveListing.galleryImages
-              : (staticActivity?.gallery ?? [
-                  liveListing.featuredImage ?? '/media/places/coxs_laboni.webp',
-                ]),
-        }
-      : staticActivity!;
+    let liveListing: ListingDetailDto;
+    try {
+      liveListing = await serverApi<ListingDetailDto>(
+        `/listings/${encodeURIComponent(ref.slug)}`,
+        viewer.userId,
+      );
+    } catch (error) {
+      if (isNotFound(error)) return null;
+      return { kind: 'error', message: apiErrorMessage(error) };
+    }
+    const activity: ActivityItem = {
+      ...listingSummaryToActivityItem(liveListing),
+      description: liveListing.description || liveListing.summary,
+      gallery: liveListing.galleryImages.length
+        ? liveListing.galleryImages
+        : [liveListing.featuredImage ?? '/media/places/bd_cinematic_poster.webp'],
+    };
     return { kind: 'activity', activity, liveListing };
   }
   try {
