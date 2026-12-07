@@ -266,13 +266,27 @@
 }
 
 
-/* Only the homepage navbar stays transparent, including after scrolling. */
-.dl-nav.dl-nav-home {
+/* Only the homepage navbar stays transparent at the top; scrolling restores frosted glass. */
+.dl-nav.dl-nav-home:not(.solid) {
   background: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   border-color: transparent;
   box-shadow: none;
+}
+
+.dl-nav .dl-nav-signin {
+  background: var(--action-bg) !important;
+  color: var(--action-fg) !important;
+  border-color: transparent !important;
+  font-weight: 700 !important;
+  height: 38px !important;
+  box-shadow: 0 4px 14px rgba(15, 118, 110, 0.28);
+}
+
+.dl-nav .dl-nav-signin:hover {
+  background: var(--primary-hover) !important;
+  color: var(--action-fg) !important;
 }
 
 .dl-nav.solid .dl-btn-light,
@@ -631,7 +645,7 @@
 /* search */
 .dl-search {
   display: grid;
-  grid-template-columns: minmax(190px, 1.45fr) 1fr 0.95fr auto;
+  grid-template-columns: minmax(200px, 1.3fr) minmax(180px, 1fr) auto;
   gap: 6px;
   padding: 8px;
   border-radius: 22px;

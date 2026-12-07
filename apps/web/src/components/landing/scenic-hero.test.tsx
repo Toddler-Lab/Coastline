@@ -5,7 +5,7 @@ import { DroneLandingView } from './explore-landing-view';
 import { LanguageProvider } from '@/components/patterns/language';
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
 const SEEDED_DESTINATIONS: DestinationSummaryDto[] = [
@@ -118,13 +118,20 @@ describe('DroneLandingView', () => {
       </LanguageProvider>,
     );
 
-    expect(container.querySelectorAll('.dl-glass-panel').length).toBe(2);
+    expect(container.querySelectorAll('.dl-glass-panel').length).toBe(4);
     expect(container.querySelectorAll('.glass-card').length).toBeGreaterThan(0);
     expect(container.querySelector('section#services')?.className).not.toContain('bg-surface/30');
     const services = container.querySelector('section#services');
-    expect(services?.querySelector('a')).toBeNull();
+    expect(services?.querySelector('a[href="/d/coxs-bazar/stay"]')).not.toBeNull();
+    expect(services?.querySelector('a[href="/planner"]')).not.toBeNull();
     expect(services?.textContent).toContain('Compare properties and room types');
     expect(services?.textContent).toContain('Interactive Tour Planner');
+    expect(container.querySelector('section#account')).not.toBeNull();
+    expect(screen.getByText(/One account for every trip across Bangladesh/i)).toBeTruthy();
     expect(screen.queryByText('Spots by Destination')).toBeNull();
+
+    // Switching destination pill updates service card links to that destination
+    fireEvent.click(screen.getByRole('button', { name: 'Sylhet' }));
+    expect(services?.querySelector('a[href="/d/sylhet/stay"]')).not.toBeNull();
   });
 });
