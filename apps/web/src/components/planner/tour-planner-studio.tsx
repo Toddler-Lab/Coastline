@@ -7,7 +7,6 @@ import type {
   PlannerCatalogResponse,
   TourCheckpointDto,
   TourPlacePoint,
-  TourRoutePresetDto,
   TourStopCandidateDto,
   TourStopCategory,
 } from '@coastline/api-contracts';
@@ -132,20 +131,6 @@ function candidateToRealPlace(cand: TourStopCandidateDto): RealMapPlace {
   };
 }
 
-/** A preset endpoint becomes a route point; the place ref keeps it stable across loads. */
-function presetPointToPlace(point: TourPlacePoint): RealMapPlace {
-  return {
-    id: point.placeRef ?? `preset:${point.latitude},${point.longitude}`,
-    name: point.name,
-    nameBn: point.nameBn ?? null,
-    category: 'TOURIST_SPOT',
-    subtitle: point.subtitle ?? '',
-    latitude: point.latitude,
-    longitude: point.longitude,
-    sourceName: point.source === 'COASTLINE' ? 'Coastline' : 'OpenStreetMap',
-  };
-}
-
 function CategoryIcon({ category }: { category: TourStopCategory }) {
   switch (category) {
     case 'FOOD':
@@ -159,10 +144,8 @@ function CategoryIcon({ category }: { category: TourStopCategory }) {
 
 export function TourPlannerStudio({
   initialCatalog,
-  presets = [],
 }: {
   initialCatalog: PlannerCatalogResponse;
-  presets?: TourRoutePresetDto[];
 }) {
   const { lang } = useLanguage();
 
@@ -190,9 +173,6 @@ export function TourPlannerStudio({
   });
 
   // Tourist's chosen route points (strictly from real map clicks or real map search)
-  const [availableMinutes, setAvailableMinutes] = useState(240);
-  const [visitMinutes, setVisitMinutes] = useState(30);
-  const [interests, setInterests] = useState<TourStopCategory[]>([]);
   const [origin, setOrigin] = useState<RealMapPlace | null>(null);
   const [checkpoints, setCheckpoints] = useState<RealMapPlace[]>([]);
   const [destination, setDestination] = useState<RealMapPlace | null>(null);
@@ -208,6 +188,7 @@ export function TourPlannerStudio({
   // Computed road route & real along-the-way stops
   const routeVersion = useRef(0);
   const [routeData, setRouteData] = useState<ComputeTourRouteResponse | null>(null);
+  const [mapDiscoveredStops, setMapDiscoveredStops] = useState<TourStopCandidateDto[]>([]);
   const [loadingRoute, setLoadingRoute] = useState(false);
   const [routeError, setRouteError] = useState<string | null>(null);
   const [stopFilter, setStopFilter] = useState<'ALL' | TourStopCategory>('ALL');
@@ -293,9 +274,6 @@ export function TourPlannerStudio({
         origin: toPlacePoint(origin),
         destination: toPlacePoint(destination),
         checkpoints: checkpoints.map(toCheckpointDto),
-        availableMinutes: Math.max(30, Math.min(1440, availableMinutes)),
-        visitMinutes: Math.max(5, Math.min(240, visitMinutes)),
-        interests,
       });
       if (version === routeVersion.current) setRouteData(res);
     } catch (err) {
@@ -306,11 +284,22 @@ export function TourPlannerStudio({
     } finally {
       if (version === routeVersion.current) setLoadingRoute(false);
     }
-  }, [origin, destination, checkpoints, availableMinutes, visitMinutes, interests]);
+  }, [origin, destination, checkpoints]);
 
   useEffect(() => {
-    void refreshRoute();
-  }, [refreshRoute]);
+    if (!origin || !destination) {
+      routeVersion.current += 1;
+      setRouteData(null);
+      setMapDiscoveredStops([]);
+      setRouteError(null);
+      setLoadingRoute(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      void refreshRoute();
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [origin, destination, refreshRoute]);
 
   const handleFlyRegion = (region: (typeof regions)[number]) => {
     setActiveRegion(region.slug);
@@ -366,19 +355,6 @@ export function TourPlannerStudio({
     setActivePlace(null);
   };
 
-  const handleLoadPreset = (preset: TourRoutePresetDto) => {
-    setOrigin(presetPointToPlace(preset.origin));
-    setDestination(presetPointToPlace(preset.destination));
-    setCheckpoints([]);
-    setActivePlace(null);
-    setFlyToTarget({
-      latitude: (preset.origin.latitude + preset.destination.latitude) / 2,
-      longitude: (preset.origin.longitude + preset.destination.longitude) / 2,
-      zoom: 10.5,
-      nonce: Date.now(),
-    });
-  };
-
   const moveCheckpoint = (index: number, delta: -1 | 1) => {
     const target = index + delta;
     if (target < 0 || target >= checkpoints.length) return;
@@ -401,6 +377,7 @@ export function TourPlannerStudio({
     setCheckpoints([]);
     setDestination(null);
     setRouteData(null);
+    setMapDiscoveredStops([]);
     setActivePlace(null);
   };
 
@@ -412,13 +389,40 @@ export function TourPlannerStudio({
     return s;
   }, [origin, destination, checkpoints]);
 
-  // Real along-the-road POIs returned by OSRM + Overpass (only when a route exists)
+  const selectedNames = useMemo(() => {
+    const s = new Set<string>();
+    if (origin) s.add(origin.name.trim().toLowerCase());
+    if (destination) s.add(destination.name.trim().toLowerCase());
+    for (const cp of checkpoints) s.add(cp.name.trim().toLowerCase());
+    return s;
+  }, [origin, destination, checkpoints]);
+
+  // Merge real OpenStreetMap vector-map POIs + backend route candidates (deduped, map places first)
   const alongRouteStops = useMemo(() => {
     if (!routeData || !origin || !destination) return [];
-    return routeData.candidates
-      .filter((c) => !selectedIds.has(c.candidateId))
-      .filter((c) => stopFilter === 'ALL' || c.category === stopFilter);
-  }, [routeData, origin, destination, selectedIds, stopFilter]);
+    const merged: TourStopCandidateDto[] = [];
+    const seen = new Set<string>();
+
+    const addUnique = (c: TourStopCandidateDto) => {
+      const norm = c.name.trim().toLowerCase();
+      if (selectedIds.has(c.candidateId) || selectedNames.has(norm)) return;
+      if (seen.has(norm)) return;
+      seen.add(norm);
+      merged.push(c);
+    };
+
+    // Prioritize real OpenStreetMap places discovered directly on the vector map, plus Coastline/backend places
+    for (const c of mapDiscoveredStops) addUnique(c);
+    for (const c of routeData.candidates) addUnique(c);
+
+    merged.sort(
+      (a, b) =>
+        (a.distanceFromRouteMeters ?? Infinity) - (b.distanceFromRouteMeters ?? Infinity) ||
+        a.routeProgress - b.routeProgress,
+    );
+
+    return merged.filter((c) => stopFilter === 'ALL' || c.category === stopFilter);
+  }, [routeData, mapDiscoveredStops, origin, destination, selectedIds, selectedNames, stopFilter]);
 
   const distanceText = formatDistance(routeData?.distanceMeters ?? null);
   const durationText = formatDuration(routeData?.durationSeconds ?? null);
@@ -519,8 +523,8 @@ export function TourPlannerStudio({
                 {searching && searchResults.length === 0 ? (
                   <li className="px-3 py-2 text-xs text-muted">Searching real map…</li>
                 ) : (
-                  searchResults.map((item) => (
-                    <li key={item.id}>
+                  searchResults.map((item, idx) => (
+                    <li key={`${item.id}:${idx}`}>
                       <button
                         type="button"
                         onClick={() => {
@@ -543,36 +547,6 @@ export function TourPlannerStudio({
                   ))
                 )}
               </ul>
-            ) : null}
-
-            {presets.length > 0 ? (
-              <div className="mt-3">
-                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
-                  {lang === 'bn' ? 'তৈরি রুট' : 'Ready-made routes'}
-                </p>
-                <div
-                  role="group"
-                  aria-label="Preset routes"
-                  className="mt-1.5 flex flex-wrap gap-1.5"
-                >
-                  {presets.map((preset) => (
-                    <button
-                      key={preset.slug}
-                      type="button"
-                      title={preset.subtitle}
-                      onClick={() => handleLoadPreset(preset)}
-                      className="rounded-full border border-line bg-surface-alt px-3 py-1 text-xs font-semibold text-fg transition hover:border-primary/40 hover:text-primary"
-                    >
-                      {lang === 'bn' && preset.titleBn ? preset.titleBn : preset.title}
-                    </button>
-                  ))}
-                </div>
-                <p className="mt-1.5 text-[11px] text-muted">
-                  {lang === 'bn'
-                    ? 'ডেমো রেখা যাচাই করা সড়কপথ নয়।'
-                    : 'Demo lines are not verified road routes.'}
-                </p>
-              </div>
             ) : null}
           </div>
 
@@ -714,24 +688,35 @@ export function TourPlannerStudio({
                 </ol>
 
                 {origin && destination ? (
-                  <div className="flex items-center justify-between pt-1 text-xs">
-                    <span className="font-semibold text-fg">
-                      {loadingRoute
-                        ? 'Computing real road route…'
-                        : distanceText || durationText
-                          ? `${distanceText ?? ''}${distanceText && durationText ? ' · ' : ''}${durationText ? `~${durationText} drive` : ''}`
-                          : routeData?.isDemoGeometry
-                            ? 'Preview line (live road timing unavailable)'
-                            : 'Route ready'}
-                    </span>
-                    {routeError ? (
-                      <button
-                        type="button"
-                        onClick={refreshRoute}
-                        className="font-semibold text-danger underline"
-                      >
-                        Retry
-                      </button>
+                  <div className="space-y-1 pt-1 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-fg">
+                        {loadingRoute
+                          ? 'Computing real road route…'
+                          : distanceText || durationText
+                            ? `${distanceText ?? ''}${distanceText && durationText ? ' · ' : ''}${durationText ? `~${durationText} drive` : ''}`
+                            : routeData?.isDemoGeometry
+                              ? 'Preview line (live road timing unavailable)'
+                              : 'Route ready'}
+                      </span>
+                      {routeError ? (
+                        <button
+                          type="button"
+                          onClick={refreshRoute}
+                          className="font-semibold text-danger underline"
+                        >
+                          Retry
+                        </button>
+                      ) : null}
+                    </div>
+                    {!loadingRoute &&
+                    routeData?.limitations &&
+                    routeData.limitations.length > 0 &&
+                    !(
+                      mapDiscoveredStops.length > 0 &&
+                      routeData.limitations.every((l) => l.toLowerCase().includes('openstreetmap'))
+                    ) ? (
+                      <p className="text-[11px] text-muted">{routeData.limitations[0]}</p>
                     ) : null}
                   </div>
                 ) : null}
@@ -739,104 +724,7 @@ export function TourPlannerStudio({
             )}
           </div>
 
-          <section
-            className="space-y-3 border-t border-line p-4"
-            aria-label={lang === 'bn' ? 'সময় ও আগ্রহ' : 'Time and interests'}
-          >
-            <div className="grid grid-cols-2 gap-3">
-              <label className="text-xs font-semibold">
-                {lang === 'bn' ? 'উপলব্ধ সময় (মিনিট)' : 'Available time (minutes)'}
-                <input
-                  className="mt-1 w-full rounded-lg border border-line bg-surface p-2"
-                  type="number"
-                  min={30}
-                  max={1440}
-                  value={availableMinutes}
-                  onChange={(e) => setAvailableMinutes(Number(e.target.value))}
-                />
-              </label>
-              <label className="text-xs font-semibold">
-                {lang === 'bn' ? 'প্রতি বিরতি (মিনিট)' : 'Visit per stop (minutes)'}
-                <input
-                  className="mt-1 w-full rounded-lg border border-line bg-surface p-2"
-                  type="number"
-                  min={5}
-                  max={240}
-                  value={visitMinutes}
-                  onChange={(e) => setVisitMinutes(Number(e.target.value))}
-                />
-              </label>
-            </div>
-            <fieldset>
-              <legend className="mb-2 text-xs font-semibold">
-                {lang === 'bn' ? 'আগ্রহ' : 'Interests'}
-              </legend>
-              <div className="flex flex-wrap gap-2">
-                {ROUTE_STOP_FILTERS.filter((f) => f.key !== 'ALL').map((f) => (
-                  <label key={f.key} className="flex items-center gap-1 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={interests.includes(f.key as TourStopCategory)}
-                      onChange={(e) =>
-                        setInterests((old) =>
-                          e.target.checked
-                            ? [...old, f.key as TourStopCategory]
-                            : old.filter((k) => k !== f.key),
-                        )
-                      }
-                    />
-                    {lang === 'bn' ? f.labelBn : f.labelEn}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            {routeData?.schedule && (
-              <div
-                className="rounded-xl bg-surface-alt p-3 text-xs"
-                aria-label={lang === 'bn' ? 'আনুমানিক সময়সূচি' : 'Estimated schedule'}
-              >
-                <p className="font-semibold">
-                  {lang === 'bn' ? 'আনুমানিক সময়সূচি' : 'Estimated schedule'}
-                </p>
-                <p className="mt-1 text-muted">
-                  {routeData.schedule.travelMinutes === null
-                    ? lang === 'bn'
-                      ? 'সড়কপথের সময় জানা নেই। বিরতির সময় আপনার অনুমান; যাত্রার সময় আলাদা রাখুন।'
-                      : 'Road travel time is unknown. Visits use your estimate; allow extra time for travel.'
-                    : lang === 'bn'
-                      ? `যাত্রা ${routeData.schedule.travelMinutes} মিনিট · মোট প্রায় ${routeData.schedule.totalMinutes} মিনিট`
-                      : `Travel ${routeData.schedule.travelMinutes} min · total approximately ${routeData.schedule.totalMinutes} min`}
-                </p>
-                {routeData.schedule.exceedsAvailableTime && (
-                  <p className="mt-1 text-warn">
-                    {lang === 'bn'
-                      ? 'শুধু যাত্রার সময়ই আপনার সময়সীমার চেয়ে বেশি।'
-                      : 'Travel alone exceeds your available time.'}
-                  </p>
-                )}
-                <ol className="mt-2 space-y-1">
-                  {routeData.schedule.stops.map((stop) => (
-                    <li key={stop.candidateId}>
-                      {routeData.candidates.find((c) => c.candidateId === stop.candidateId)?.name} ·{' '}
-                      {stop.arrivalOffsetMinutes === null
-                        ? '—'
-                        : `+${stop.arrivalOffsetMinutes} min`}{' '}
-                      · {stop.visitMinutes} {lang === 'bn' ? 'মিনিট' : 'min'} ·{' '}
-                      {stop.reasonCode === 'MATCHES_INTEREST'
-                        ? lang === 'bn'
-                          ? 'আগ্রহের সঙ্গে মেলে'
-                          : 'Matches your interests'
-                        : lang === 'bn'
-                          ? 'পথের কাছে'
-                          : 'Along the route'}
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            )}
-          </section>
-
-          {/* 3. Real Food Shops & Spots Along This Route (Only shown after A & B are set) */}
+          {/* 3. Real Food Shops & Spots Along This Route (Shown directly below Your Route) */}
           {/* Focusable so keyboard users can scroll it (WCAG 2.1.1, axe scrollable-region-focusable). */}
           <div
             role="region"
@@ -965,6 +853,7 @@ export function TourPlannerStudio({
             isDemoGeometry={routeData?.isDemoGeometry ?? true}
             flyToTarget={flyToTarget}
             onClickMapPlace={handleMapPlaceClick}
+            onDiscoverMapPlaces={setMapDiscoveredStops}
           />
 
           {/* Floating Action Card for the clicked real map name */}

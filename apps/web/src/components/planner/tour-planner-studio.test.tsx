@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PlannerCatalogResponse } from '@coastline/api-contracts';
 import { LanguageProvider } from '@/components/patterns/language';
+import { computeTourRoute } from '@/lib/tour-planner-api';
 import type { RealMapPlace, TourPlannerMapProps } from './tour-planner-map-inner';
 import { TourPlannerStudio } from './tour-planner-studio';
 
@@ -127,10 +128,17 @@ describe('TourPlannerStudio', () => {
       expect(screen.getByText('Mermaid Cafe Marine Drive')).toBeTruthy();
     });
 
-    // Add real along-the-road food shop as checkpoint
+    // Add real along-the-road food shop as checkpoint and confirm reroute includes it
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Remove Mermaid Cafe Marine Drive' })).toBeTruthy();
+      expect(vi.mocked(computeTourRoute)).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          checkpoints: expect.arrayContaining([
+            expect.objectContaining({ name: 'Mermaid Cafe Marine Drive' }),
+          ]),
+        }),
+      );
     });
   });
 });
