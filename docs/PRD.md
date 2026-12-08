@@ -119,16 +119,18 @@ Each listing has a type and a booking mode. The UI and the booking engine follow
   documents; the operator approves, requests changes or rejects.
 - **FR-20 Audit.** Every privileged transition appends an audit event.
 - **FR-21 Language and theme.** Bangla and English; light, dark and system theme.
-- **FR-22 Sign-in (last phase).** Phone number with one-time code, email optional, replacing the
-  seeded-account switcher (WP-35).
+- **FR-22 Sign-in (WP-35, built).** Username or email plus password with server sessions (the
+  originally planned phone and one-time code was not built). The seeded-account switcher remains
+  only in local and staging.
 - **FR-23 Route planner (WP-32–34).** A tourist picks an origin and destination (preset, Coastline
   spot, place search or map pin), adds up to ten checkpoints, sees a road route with suggested
   general places and Coastline listings along it, and can share the route or attach it to a ride.
   Each suggestion shows its type, source, attribution and freshness. Never invent facts, imply
   that a general place is a Coastline partner, or show drive time, opening hours, price or
   safety/access information the sources do not supply; fallback geometry is visibly marked as a
-  preview. *Status:* route builder, stop discovery, sharing and ride attachment are built; the
-  optional AI guide and time-budget scheduling are not.
+  preview. *Status:* route builder, stop discovery, sharing, ride attachment and deterministic
+  interest/time ranking with an estimated schedule are built; the Nautix guide (`/guide`) is a
+  separate feature.
 
 ## 6. Non-functional requirements
 
@@ -140,13 +142,13 @@ seeds.
 
 ## 7. Decisions and assumptions
 
-- **Sign-in comes last.** Until then a seeded-account switcher selects tourist, provider, desk and
-  admin accounts; it is disabled in production.
-- **Tour planner is a prototype.** Routes and stops come from public OpenStreetMap-based services
-  (OSRM, Overpass, Nominatim) with fixture fallback; free public endpoints carry no production
-  guarantee. Only routes a visitor chooses to share are stored. Retention of shared routes, use of
-  public geocoding for search-as-you-type, and the AI guide are open decisions (see
-  [security.md](security.md) section 10.2).
+- **Sign-in was built last (WP-35).** A seeded-account switcher selecting tourist, provider, desk
+  and admin accounts remains for local and staging; it is refused in production.
+- **Tour planner is a prototype.** Routes and stops come from fixtures by default, or from
+  configured OpenStreetMap-based services (OSRM, Overpass) in hybrid mode; free public endpoints
+  carry no production guarantee. Only routes a visitor chooses to share are stored, for 30 days.
+  Place search is local only. Resolutions and operational requirements are in
+  [security.md](security.md) section 10.2.
 - **Payments are sandbox.** The sandbox gateway behaves like a live provider and every payment is
   recorded. Enabling a live gateway is a separate, reviewed decision.
 - **Commission** defaults to 10 % for every service type and is configurable.

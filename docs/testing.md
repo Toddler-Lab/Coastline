@@ -23,9 +23,10 @@ service.
   ride jobs (`rides.tour-route.spec.ts`) and the planner UI (`tour-planner-studio.test.tsx`).
   `NODE_ENV=test` forces `TOUR_PLANNER_PROVIDER_MODE=fixture`, so tests never call public OSRM,
   Overpass or Nominatim; the Playwright planner journey (journey 8 below) runs the API it starts with
-  `TOUR_PLANNER_PROVIDER_MODE=fixture`. Still to add: provider timeout/throttle fallbacks,
-  share-code collision retry and DTO bounds (Bangladesh coordinates, checkpoint and geometry
-  limits).
+  `TOUR_PLANNER_PROVIDER_MODE=fixture`. `planner-ranking.spec.ts` covers interest/time ranking and
+  the schedule; `planner-security.spec.ts` covers server-recomputed shared geometry, creator/admin
+  deletion, expiry and purge, rate limits, boundary validation and no external calls by default.
+  Still to add: provider timeout/throttle fallbacks and share-code collision retry.
 - **End to end (Playwright):** at 360 and 1280 px:
   1. Explore -> destination -> spot -> book a sunbed -> pay -> ticket offline.
   2. Book a stay and a boat departure through the shared checkout.
@@ -46,6 +47,12 @@ service.
   browser resolves only loopback hosts, so no map tile, image, routing or payment service is
   reached; payments use `SANDBOX`. Journeys create uniquely named records, so they rerun against
   the same seeded database.
+- **Release quality (WP-30), also in `apps/web/e2e/`:** `a11y.spec.ts` (axe WCAG 2.2 AA on visitor
+  and portal pages, zero critical or serious), `responsive.spec.ts` (EN/BN at 360, 768 and 1280 px,
+  no sideways scroll, 44 px primary controls at 360 px) and `performance.spec.ts` (MapLibre loads
+  only on map pages; core pages load without console errors). Feature specs: `checkout.spec.ts`,
+  `offerings.spec.ts`, `rides.spec.ts`, `planner.spec.ts`, `virtual-guide.spec.ts`,
+  `admin-payments.spec.ts` and the `smoke.spec.ts` suite.
 
 ## 3. Concurrency and money tests
 
@@ -66,7 +73,7 @@ pnpm test
 pnpm build
 ```
 
-Plus the Playwright suite once it exists, and a manual check of changed pages at 360, 768 and
+Plus the Playwright suite (`pnpm test:e2e`), and a manual check of changed pages at 360, 768 and
 1280 px in light and dark, by keyboard. Do not report a check as passed unless it was run; list
 gaps separately from failures.
 

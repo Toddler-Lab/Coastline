@@ -28,8 +28,11 @@ Request ─► Bids ─► Accept┘
   calls it (no scheduler yet). Payments go through the `SANDBOX` port. The `/photographers` page
   calls the API (`demo-data.ts` remains only as UI fallback content). Endpoints are listed in
   [api.md](api.md) section 2.
+- Deposits and balances are paid through the shared checkout and gateway, so commission
+  allocations and ledger entries are recorded like every other booking (WP-10/19).
 - **Not yet built:** watermarked preview uploads through the media pipeline, cancellation tiers,
-  commission and ledger entries (WP-10/19), and in-app inbox notifications (WP-24).
+  a scheduler for request and job timeouts, and photographer-specific in-app notifications (the
+  inbox itself exists, WP-24).
 - Pricing models: per photo, per package, per hour.
 - Package fields: included photo count, extra-photo price, delivery time, format.
 - Planned: the same request-and-bid flow for private guides and boat charters,

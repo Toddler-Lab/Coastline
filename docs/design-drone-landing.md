@@ -1,7 +1,8 @@
 # Drone-landing design: specification and implementation plan
 
 **Status:** Implemented in `apps/web` on branch `dev` (ADR-003 Accepted 2026-11-21; merged from
-`design/drone-landing`); remaining work is listed in section 7 and the open decisions in section 9.
+`design/drone-landing`, a branch since deleted). Sections 1–9 are the original specification;
+section 10 records what differs today.
 **Historical prototype:** originally prototyped in `design/drone-landing/` (archived in git history
 at `cd4b9a1` / `1296ad3` and removed from `dev` on 2026-11-28).
 **Media:** `apps/web/public/media/` · **Credits:** `apps/web/public/media/CREDITS.md`
@@ -147,7 +148,7 @@ version has breaking changes).
 | `.stage`, `.layer`, `.cam`, HUD, mist, scrim | `DroneStage` (client) with `DroneLayer`, `DroneHud` | Shared by `/`, `/d/[destination]` |
 | Hero sequencer, rail, pause | `HeroSequencer` (client) | `/`: destinations list API (active, ordered) |
 | Search inside hero | existing `SearchField` | `/search` |
-| Map | `BangladeshMap` (SVG outline `BANGLADESH_PATH` in `apps/web/src/lib/drone-landing-data.ts`) | Keep MapLibre for `/sunbeds/[beachPoint]`; replace static `DRONE_DESTINATIONS` with destinations API |
+| Map | `BangladeshMap` (SVG outline, originally in `drone-landing-data.ts`; now the interactive destination map) | Keep MapLibre for `/sunbeds/[beachPoint]`; replace static `DRONE_DESTINATIONS` with destinations API |
 | Map card, spot cards | `TiltCard`, `SpotCard`, `CardRow` | destinations + spots APIs |
 | Services band | `ServiceTile` (existing) on `PhotoBand` | service types with active listings (design.md 7.1 rule) |
 | Photographers | `PhotographerPromo` | static copy + link to `/requests/new` |
@@ -187,7 +188,7 @@ Do not start before ADR-003 is accepted, except DL-01.
 Suggested order: DL-01 → DL-02 → DL-03 → DL-04 → DL-07 → DL-05 → DL-06 → DL-08 → DL-10 → DL-09.
 
 **Implemented in `apps/web` on `dev` (synced 2026-11-28):** DL-01 media and credits, DL-02 tokens and
-type (`globals.css` + `drone-landing.css`), DL-03 `DroneStage`, DL-04 Explore hero with rail and
+type (`globals.css` + `drone-landing.css`, since renamed `scenic-landing.css`), DL-03 `DroneStage`, DL-04 Explore hero with rail and
 search, DL-05 map and spots rail, DL-06 photographer promo and help, DL-07 destination and spot
 heroes with nested backgrounds, DL-08 fly-through, plus top-level directories (`/destinations`,
 `/stays`, `/dining`, `/sunbeds`) and the `/photographers` page (API-backed since 2026-11-29). The EN/BN switch writes a
@@ -227,15 +228,14 @@ journeys (WP-01). Prices, distances, tips and desk numbers remain samples.
 
 ## 10. Known gaps in the current implementation
 
-- Hub sections (`DroneStage`, `DestinationsSection`, `BangladeshMapSection`, `SpotsRailSection`,
-  `/destinations`, `DestinationDroneView`, `SpotPage`) still read place metadata, tips and media
-  keys from static `apps/web/src/lib/drone-landing-data.ts` rather than purely from
-  `/api/v1/destinations`.
-- Bandarban and Sundarbans are shown in static showcase data (`DRONE_DESTINATIONS`) and footer
-  links, but are not seeded in `packages/db/prisma/seed-places.ts` and currently 404 at
-  `/d/bandarban` and `/d/sundarbans`.
+Updated 2026-12-08 (WP-31). Resolved since this section was written: Explore, destination and
+spot hubs read places, tips and media from the API (the static `drone-landing-data.ts` is gone;
+only the sunbed picker still uses static `apps/web/src/lib/scenic-places-data.ts`); Bandarban and
+Sundarbans are seeded; Bangla covers visitor surfaces (WP-29); the unrendered
+`BangladeshMapSection` and `SpotsRailSection` components were deleted in WP-31.
+
 - Prices, distances, alert text and desk numbers in Hub tips remain samples.
-- Bangla toggle translates Hub headings and nav; full copy belongs to WP-29.
+- Operator-entered text (tips, rules, alert titles) has no Bangla field.
 - Map projection is Mercator from Natural Earth 50m; fine for a decorative outline, not for
   distances.
 
@@ -244,6 +244,6 @@ journeys (WP-01). Prices, distances, tips and desk numbers remain samples.
 The scenic stylesheet consumes the global semantic color, destination accent, font, radius and
 motion roles directly. Media overlays use shared media-ink/on-media roles with `color-mix` for
 opacity; scenic components no longer declare a separate root palette or hard-coded color values.
-Compatibility aliases remain centralized in `globals.css` until WP-31. Verified at 360, 768 and
+The legacy compatibility aliases in `globals.css` were removed in WP-31. Verified at 360, 768 and
 1280 px in both themes, including the skip-link keyboard target; web unit tests and production
 build pass.
