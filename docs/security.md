@@ -1,7 +1,7 @@
 # Security, Privacy and Access Control
 
-**Status:** v2 target. Sign-in is built in the last phase; production use needs a legal and privacy
-review.
+**Status:** as built on `dev` (2026-12-08), including sign-in. Production use needs a legal and
+privacy review.
 
 ## 1. Threat boundaries
 
@@ -9,15 +9,16 @@ Protect accounts, provider-scoped data, inventory, payments and ledger, bids, lo
 details, complaints and audit history. Treat all browser input as hostile. Never collect real
 payment credentials while the sandbox gateway is active. Never imply public authority.
 
-## 2. Identity before and after sign-in
+## 2. Identity
 
-**Until the sign-in phase:** a seeded-account switcher picks one of the synthetic accounts (tourists,
-providers of each type, desk staff, admin). The web app sends it as `x-demo-user-id`. This works
-only when `DEMO_AUTH_ENABLED=true` and `APP_ENV` is `local` or `staging`; the API refuses to start
-with it enabled in production. Every guard and scope check below runs exactly as it will after
-sign-in, so authorization is real from day one.
+**Seeded-account switcher (local and staging only):** a switcher picks one of the synthetic
+accounts (tourists, providers of each type, desk staff, admin). The web app sends it as
+`x-demo-user-id`, and the API uses it only for a request without a valid session. This works only
+when `DEMO_AUTH_ENABLED=true` and `APP_ENV` is `local` or `staging`; the API refuses to start with
+it enabled in production. Every guard and scope check below runs identically for sessions and the
+switcher.
 
-**Sign-in phase (WP-35):** Username or email + password (`scrypt` with per-user 16-byte random salt) and optional international phone, with an immutable unique `@username` (`^[a-z0-9][a-z0-9._-]{2,29}$`). Database-backed opaque sessions (`user_sessions`) in `HttpOnly`, `SameSite=Lax`, `Secure` (in production) cookies; only SHA-256 token hashes stored; rotation on sign-in and password change; revocation on role change, deactivation, and admin password reset; 30-day absolute and 7-day sliding idle expiry; `x-csrf-token` validation for cookie-authenticated writes; sliding-window rate limits on registration, login, and username checks; admin-assisted one-time temporary password reset (`must_change_password = true`, never logged).
+**Sign-in (WP-35):** Username or email + password (`scrypt` with per-user 16-byte random salt) and optional international phone, with an immutable unique `@username` (`^[a-z0-9][a-z0-9._-]{2,29}$`). Database-backed opaque sessions (`user_sessions`) in `HttpOnly`, `SameSite=Lax`, `Secure` (in production) cookies; only SHA-256 token hashes stored; rotation on sign-in and password change; revocation on role change, deactivation, and admin password reset; 30-day absolute and 7-day sliding idle expiry; `x-csrf-token` validation for cookie-authenticated writes; sliding-window rate limits on registration, login, and username checks; admin-assisted one-time temporary password reset (`must_change_password = true`, never logged).
 
 ## 3. Roles and scope
 
@@ -123,8 +124,9 @@ compliance without assessment.
 - Adapter failures log the error message only, not request bodies or full provider responses.
 - Attaching a route to a ride job is restricted to the job's tourist or an admin, refused for
   settled or cancelled jobs, and audited (`RIDE_ROUTE_ATTACHED`).
-- There is no AI model, so the original guide-model controls (prompt limits, call budget, Gemini
-  key handling) do not apply yet. They must be specified again before any model is added.
+- The planner itself uses no AI model; its suggestions are deterministic. Model controls (prompt
+  limits, rate and daily call budget, Gemini key handling) belong to the separate Nautix guide in
+  section 11.
 
 ### 10.2 Planner review resolutions (2026-12-08)
 

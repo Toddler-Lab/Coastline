@@ -1,7 +1,7 @@
 # Coastline Development Journal
 
 A day-by-day record of the work delivered on Coastline, reconstructed from the commit history of
-every branch on the GitHub remote (`origin/main`, `origin/dev`, `origin/feat/lost-and-found`).
+the `main` and `dev` branches and the feature branches merged into them.
 Dates are commit dates in the author's local time (Asia/Dhaka). Work-package numbers (`WP-nn`) refer to
 [docs/implementation-plan.md](docs/implementation-plan.md). A summary of each member's
 contributions is in the [README](README.md#team--contributions).
@@ -18,11 +18,11 @@ contributions is in the [README](README.md#team--contributions).
 
 ## Phase 1 — Foundation and first verticals (Oct 20 – Nov 13)
 
-### Monday, 20 October 2026
+### Tuesday, 20 October 2026
 **Md. Maruf Rayhan**
 - Initialised the repository with the documentation set and the project structure.
 
-### Monday, 10 November 2026
+### Tuesday, 10 November 2026
 **Md. Maruf Rayhan**
 - Set up the pnpm workspace, shared tsconfig packages and tooling.
 - Implemented the shared `api-contracts` package and the PostgreSQL/Prisma layer with migrations and
@@ -40,7 +40,7 @@ contributions is in the [README](README.md#team--contributions).
 - Set up an exploratory React + Vite frontend prototype (`frontend/`).
 - Collected a Cox's Bazar reference dataset (packages, transport, travel tips) in `coxs_bazar_data/`.
 
-### Tuesday, 11 November 2026
+### Wednesday, 11 November 2026
 **Md. Maruf Rayhan**
 - Fixed booking-panel responsiveness and left-rail layout issues.
 - Delivered the hotels vertical: hotels, room types, numbered rooms and nightly inventory (schema and
@@ -60,7 +60,7 @@ contributions is in the [README](README.md#team--contributions).
   - **Administration:** dining admin endpoints and an operations desk.
 - Added cross-stream dining journey tests and documentation; applied formatting to merged files.
 
-### Thursday, 13 November 2026
+### Friday, 13 November 2026
 **Sumiya Tasnim**
 - Added a `DINING_IGNORE_TIME_RULES` testing aid for sunbed food orders.
 - Moved the project database to Docker with a one-command setup (`pnpm db:up`).
@@ -72,7 +72,7 @@ contributions is in the [README](README.md#team--contributions).
 
 ## Phase 2 — Platform hardening and the v2 redesign (Nov 14 – Nov 18)
 
-### Friday, 14 November 2026
+### Saturday, 14 November 2026
 **Sumiya Tasnim**
 - Introduced the payment-provider port with the `SANDBOX` adapter (WP-07).
 - Added `Idempotency-Key` support on all booking-creating endpoints (WP-08).
@@ -80,7 +80,7 @@ contributions is in the [README](README.md#team--contributions).
 - Replaced technical error text with plain user-facing messages and added release guards (WP-06,
   API half of WP-10).
 
-### Monday, 17 November 2026
+### Tuesday, 17 November 2026
 **Sumiya Tasnim**
 - Wrote the v2 redesign plan, turning Coastline into a multi-destination service platform.
 - Rebuilt the web UI on the v2 design.
@@ -89,7 +89,7 @@ contributions is in the [README](README.md#team--contributions).
 - Added server-side checkout quotes and saved items.
 - Integrated multi-destination discovery, alerts, spots and saved items into the web app.
 
-### Tuesday, 18 November 2026
+### Wednesday, 18 November 2026
 **Sumiya Tasnim**
 - Documented the drone-landing visual direction, with prototype, media and implementation plan.
 
@@ -97,15 +97,15 @@ contributions is in the [README](README.md#team--contributions).
 
 ## Phase 3 — Immersive experience and marketplaces (Nov 21 – Nov 30)
 
-### Friday, 21 November 2026
+### Saturday, 21 November 2026
 **Md. Maruf Rayhan**
 - Implemented the immersive drone landing, shared language switching and spot hubs.
 
-### Saturday, 22 November 2026
+### Sunday, 22 November 2026
 **Md. Maruf Rayhan**
 - Refined the drone-landing sections, destination views and visitor layout.
 
-### Tuesday, 25 November 2026
+### Wednesday, 25 November 2026
 **saim1sh**
 - Made the landing navbar responsive.
 - Built the photographer marketplace preview, with notes on activities and photographers, and
@@ -115,17 +115,17 @@ contributions is in the [README](README.md#team--contributions).
 **Md. Maruf Rayhan**
 - Configured the Turbopack root, enabled Turbopack builds and suppressed a body hydration mismatch.
 
-### Thursday, 27 November 2026
+### Friday, 27 November 2026
 **Md. Maruf Rayhan**
 - Removed dead components, consolidated documentation and standardised naming.
 
-### Friday, 28 November 2026
+### Saturday, 28 November 2026
 **Md. Maruf Rayhan**
 - Synchronised the documentation, retired the prototype and introduced the fixed 4K video
   glassmorphism UI with ambient audio.
 - Upgraded to Next.js 16.4.6 and refined the glassmorphism styling.
 
-### Saturday, 29 November 2026
+### Sunday, 29 November 2026
 **Md. Maruf Rayhan**
 - Unified the dark glassmorphism theme and fixed destination spacing and footer padding.
 - Implemented the photography marketplace backend and wired it to the UI (WP-26 – WP-28).
@@ -133,7 +133,7 @@ contributions is in the [README](README.md#team--contributions).
 - Completed the component library gallery with keyboard and focus tests (WP-03).
 - Merged the photographers, harness and component-library branches into `dev`, then `dev` into `main`.
 
-### Sunday, 30 November 2026
+### Monday, 30 November 2026
 **Md. Maruf Rayhan**
 - Added the generic offering engine, its APIs and the Activities UI (boats, tours, tickets).
 - Unified place-first visitor navigation and decluttered Explore and the workspaces.
@@ -143,7 +143,7 @@ contributions is in the [README](README.md#team--contributions).
 
 ## Phase 4 — Places, rides, portals and planning (Dec 1 – Dec 5)
 
-### Monday, 1 December 2026
+### Tuesday, 1 December 2026
 **Md. Maruf Rayhan**
 - Completed Phase B (WP-05 – WP-09): places, listings, media, search and nearby.
 - Added the ride fare and vehicle-hire marketplace (UI and API).
@@ -155,18 +155,18 @@ contributions is in the [README](README.md#team--contributions).
 - Routed each destination to its own page.
 - Scoped activities and photography to the selected destination.
 
-### Tuesday, 2 December 2026
+### Wednesday, 2 December 2026
 **Md. Maruf Rayhan**
 - Restructured sunbeds for the destination-map UI and added Trips to the hub navigation.
 - Collapsed destination hub navigation below the `xl` breakpoint to keep the navbar on one row.
 - Adopted the Solar Bold Duotone rounded icon set and polished the top navbar.
 - Implemented role-scoped admin, provider and desk portals, with providers isolated by service type.
 
-### Thursday, 4 December 2026
+### Friday, 4 December 2026
 **Md. Maruf Rayhan**
 - Added the clickable vector tour planner and route sharing with rides.
 
-### Friday, 5 December 2026
+### Saturday, 5 December 2026
 **Md. Maruf Rayhan**
 - Updated the scenic-hero test to assert the new `/planner` link.
 - Merged the tour-planner branch into `dev`.
@@ -174,13 +174,70 @@ contributions is in the [README](README.md#team--contributions).
 **Sumiya Tasnim**
 - Delivered lost and found across the stack on `feat/lost-and-found`: schema and migration, shared
   contracts, a help module with claim rules and an expiry job, private photo handling, pages for
-  visitors, desks, providers and admins, and seed data. Pending review and merge into `dev`.
+  visitors, desks, providers and admins, and seed data; merged into `dev`.
+- Started WP-10: held checkout with the sandbox gateway for sunbeds and stays, then tables and food
+  orders; commission rules and a double-entry ledger; retired the pay-at-once booking endpoints.
+- Refreshed the README, added this journal and synced the docs with `dev`.
 
 ---
 
-## Status at 5 December 2026
+## Phase 5 — Money, help, engagement and release quality (Dec 6 – Dec 8)
 
-- `dev` holds every feature listed in the README; `main` was last synchronised on 29 November.
-- Open branch: `feat/lost-and-found` (Sumiya Tasnim).
-- Next, in the order of the implementation plan: payments ledger and payouts, complaints, inbox
-  and reviews, the AI-assisted virtual guide, and sign-in.
+### Sunday, 6 December 2026
+**Md. Maruf Rayhan**
+- Payouts and finance (WP-19): payouts schema and ledger posting rules, payout lifecycle with
+  pay-at-venue netting, admin payments list, refunds, finance summary and CSV export, scoped
+  provider earnings and payouts, and the provider earnings, admin payouts and refund UI.
+- Inbox, messages and in-app notifications (WP-24).
+- Completed the offering engine with its jobs and shared checkout (WP-14, WP-15).
+- Added the Nautix virtual guide chatbot.
+- Fixed CI to build workspace packages before typecheck and test.
+
+**Sumiya Tasnim**
+- Live admin Payments page with balances, commission rules and ledger (WP-10).
+- Complaints and the desk complaints queue (WP-22, WP-23).
+- One review system for every booking type with provider replies, ratings and admin hide/restore
+  (WP-25).
+- Bangla and English across visitor pages, Know and emergency content (WP-29, WP-20).
+- Re-seeding no longer deletes bookings or money records.
+
+### Monday, 7 December 2026
+**Md. Maruf Rayhan**
+- Real sign-in, sign-up and unique usernames (WP-35).
+- Homepage destination launcher, trust strip and account section; Tidal Glass motion system, live
+  service badges and a unified service shell.
+
+**saim1sh**
+- Finished WP-10/11 (job deposits and balances through checkout) and repaired refund ledger
+  posting.
+- API-driven discovery with filtered list and map views; nearby emergency facilities.
+- Complaint acknowledgement targets counted within desk hours.
+- Enforced provider-vertical and desk booking boundaries.
+- Consolidated the scenic styles onto shared role tokens.
+
+### Tuesday, 8 December 2026
+**Sumiya Tasnim**
+- WP-30: full Playwright journey coverage, axe accessibility and responsive checks, the performance
+  budget and sign-off; repaired planner sharing, ride forms and accessibility after merging `dev`.
+- WP-31 clean-up on `feat/wp-31-cleanup`: removed legacy CSS aliases, unused components and
+  redirect-only routes, retired the `MOCK` payment-method alias, and brought the README and docs to
+  the as-built state. Deleted merged and superseded local branches; unmerged history is kept as
+  local `archive/*` tags.
+
+**saim1sh**
+- Rides on server-priced packages with timeout settlement; verified shared planner routes with
+  scheduling safeguards and 30-day retention.
+- Bangla for pre-checkout forms and service filters; review-derived ratings preserved on reseed.
+
+**Md. Maruf Rayhan**
+- Vercel monorepo config and a normalised `API_INTERNAL_URL`.
+
+---
+
+## Status at 8 December 2026
+
+- Every work package in the implementation plan (WP-01 to WP-35) is done; `main` was synchronised
+  from `dev` on 8 December.
+- Follow-ups outside the plan (JavaScript budget, landing contrast, Bangla operator content, ride
+  cancellation tiers and disputes, photographer timeout scheduler) are listed in
+  [docs/implementation-plan.md](docs/implementation-plan.md) section 6.

@@ -231,13 +231,13 @@ tile. On phones the row scrolls sideways with a partial next tab visible.
 ### 5.3 Workspaces
 
 One account can hold several workspaces. The workspace switcher (Profile, and the avatar menu on
-expanded screens) moves between Visitor, Provider, Desk and Admin. Until sign-in is built, the same
-switcher picks a seeded account (see [security.md](security.md)).
+expanded screens) moves between Visitor, Provider, Desk and Admin. In local and staging the same
+switcher can also pick a seeded account without signing in (see [security.md](security.md)).
 
 | Workspace | Compact navigation | Expanded navigation |
 |---|---|---|
 | Provider `/provider` | Bottom bar: Today · Bookings · Listings · Inbox · More | Left sidebar 240 wide: Today, Bookings, Calendar, Listings, Requests (photographers and guides), Inbox, Earnings, Reviews, Business profile |
-| Desk `/desk` | Bottom bar: Scan · Lost & found · Reports · More | Left sidebar: Scan, Arrivals, Lost & found, Reports, Alerts |
+| Desk `/desk` | Bottom bar: Scan · Arrivals · Alerts · Lost & found · More | Left sidebar: Scan, Arrivals, Alerts, Lost & found, Complaints |
 | Admin `/admin` | Bottom bar: Overview · Approvals · Help desk · More | Left sidebar: Overview, Destinations, Providers, Listings, Bookings, Payments, Payouts, Lost & found, Complaints, Alerts, Users, Settings, Audit |
 
 The provider sidebar adapts to the provider's service types: a hotel sees Rooms; a restaurant sees
@@ -258,6 +258,8 @@ Public routes are stable deep links.
 | `/activities` | Activities, boats, tours and entry tickets across destinations | List | Implemented (offering engine) |
 | `/search?q=&type=&destination=` | Search results | List | Implemented |
 | `/planner` | Route builder: presets, place search, map pins, checkpoints, stops along the route, share | Planner | Implemented (section 7.17) |
+| `/guide` | Nautix virtual guide chat | Detail | Implemented |
+| `/nearby` | What is near the visitor or a spot | List | Implemented |
 | `/routes/[shareCode]` | Read-only shared route | Detail | Implemented |
 | `/d/[destination]` | Destination | Hub | Implemented (seeded destinations) |
 | `/d/[destination]/[service]` | Service list in a destination (`stay`, `food`, `sunbeds`, `activities`, `photographers`, `rides`, plus planned `boats`, `tours`, `tickets`, `shopping`, `facilities`) | List | Implemented (`stay`, `food`, `sunbeds`, `activities`, `photographers`, `rides`) |
@@ -272,16 +274,17 @@ Public routes are stable deep links.
 | `/checkout/[draft]` | Shared checkout | Flow | Implemented (quote + direct create) |
 | `/trips` | Trips timeline | List | Implemented |
 | `/trips/[ref]` | Ticket or order detail | Detail | Implemented |
-| `/inbox`, `/inbox/[thread]` | Inbox and a conversation | List, Detail | Placeholder `/inbox` page |
+| `/inbox` | Inbox; conversations open in place | List, Detail | Implemented (WP-24) |
 | `/saved` | Saved items | List | Implemented |
 | `/help` | Help centre for the current destination | Hub | Implemented |
 | `/help/emergency` | Emergency information | Detail | Implemented |
-| `/help/lost-found` | Lost and found board and actions | List | Placeholder (`coming soon`) |
-| `/help/lost-found/report?kind=lost\|found` | Report an item | Flow | Planned (WP-21) |
-| `/help/lost-found/[ref]` | A report or a found item, with claim | Detail | Planned (WP-21) |
-| `/help/report` | Old "Report a problem" link | Redirect | Redirects to `/help/complaints/new` (keeps `?ref=`) |
+| `/help/lost-found` | Lost and found board and actions | List | Implemented (WP-21) |
+| `/help/lost-found/report?kind=lost\|found` | Report an item | Flow | Implemented (WP-21) |
+| `/help/lost-found/[ref]` | A report or a found item, with claim | Detail | Implemented (WP-21) |
+| `/help/report` | Old "Report a problem" link | Redirect | `next.config.ts` redirect to `/help/complaints/new` (keeps the query) |
 | `/help/complaints`, `/help/complaints/new`, `/help/complaints/[ref]` | Complaints list, report form, detail with updates and reopen | List, Flow, Detail | Implemented (WP-22); also listed in Trips, Reports |
 | `/profile` | Profile and settings | Hub | Implemented |
+| `/sign-in`, `/sign-up` | Sign in with username or email and password; create an account | Flow | Implemented (WP-35) |
 | `/about`, `/terms`, `/privacy` | Information pages | Detail | Implemented |
 
 ### 6.2 Provider, desk, admin
@@ -293,15 +296,16 @@ Public routes are stable deep links.
 | `/provider/listings`, `/provider/listings/[id]` | Listings and editor adapting to the approved vertical (rooms, menus/tables, sunbeds, offerings) with revisions | Implemented |
 | `/provider/orders` | Kitchen queue (food orders) | Implemented |
 | `/provider/calendar` | Availability and blocked dates (offering slots) | Implemented |
-| `/provider/bookings`, `/provider/bookings/[ref]` | Bookings, check-in, cancel | Implemented `/provider/bookings` |
-| `/provider/requests`, `/provider/requests/[ref]` | Open photographer requests, place a bid (Photo Studio) | Implemented (`PHOTOGRAPHER` only) |
+| `/provider/bookings` | Bookings, check-in, cancel, no-show | Implemented |
+| `/provider/requests` | Open photographer requests, place a bid (Photo Studio) | Implemented (`PHOTOGRAPHER` only) |
 | `/provider/rides` | Ride requests, sealed bids, offers and trip jobs | Implemented (`RIDE` only) |
-| `/provider/inbox` | Conversations | `Soon` placeholder |
-| `/provider/earnings` | Gross, commission, net, payouts | `Soon` placeholder |
+| `/provider/inbox` | Conversations | Implemented (WP-24) |
+| `/provider/earnings` | Gross, commission, net, payouts | Implemented (WP-19) |
+| `/provider/lost-found` | Log items found at the provider's premises | Implemented (WP-21) |
 | `/provider/reviews` | Reviews of the provider's listings; one public reply each | Implemented (WP-25) |
 | `/desk` | Scan a ticket or enter a reference | Implemented |
 | `/desk/arrivals` | Arrivals by day | Implemented |
-| `/desk/lost-found`, `/desk/lost-found/[ref]` | Log found items, verify claims, hand over | `Soon` placeholder (`/desk/lost-found`) |
+| `/desk/lost-found`, `/desk/lost-found/new`, `/desk/lost-found/[ref]` | Log found items, verify claims, hand over | Implemented (WP-21) |
 | `/desk/complaints`, `/desk/complaints/[ref]` | Complaints queue for the desk's destinations: acknowledge, internal or visitor notes, escalate, resolve (`/desk/reports` redirects here) | Implemented (WP-23) |
 | `/desk/alerts` | Spot alerts for the desk's destination | Implemented |
 | `/admin` | Overview | Implemented |
@@ -309,11 +313,12 @@ Public routes are stable deep links.
 | `/admin/providers`, `/admin/providers/[id]` | Provider applications, decisions, service types and members | Implemented |
 | `/admin/listings` | Listing and revision approvals with a diff | Implemented |
 | `/admin/bookings` | All bookings | Implemented |
-| `/admin/payments`, `/admin/payouts` | Payment records, commission, payouts | `Soon` placeholder |
+| `/admin/payments`, `/admin/payouts` | Payment records, refunds, commission, payouts, CSV export | Implemented (WP-19) |
 | `/admin/alerts` | Spot alerts | Implemented |
-| `/admin/lost-found`, `/admin/complaints`, `/admin/complaints/[ref]` | Help operations: lost-and-found oversight; complaints with filters, assign, note, resolve | Implemented (WP-21, WP-22) |
+| `/admin/lost-found`, `/admin/lost-found/[ref]`, `/admin/complaints`, `/admin/complaints/[ref]` | Help operations: lost-and-found oversight; complaints with filters, assign, note, resolve | Implemented (WP-21, WP-22) |
 | `/admin/reviews` | Review moderation: filter by status, hide or restore with a reason (audited, ratings recalculated) | Implemented (WP-25) |
 | `/admin/users`, `/admin/settings`, `/admin/audit` | Users, roles and desk assignments; platform settings; audit log | Implemented |
+| `/dev/components` | Component gallery in both themes | Implemented (local only; 404 elsewhere) |
 
 ### 6.3 Routes from the current build
 
@@ -324,9 +329,11 @@ Public routes are stable deep links.
 | `/food`, `/food/[code]` | `/d/[destination]/food`, `/l/[listing]` |
 | `/bookings`, `/bookings/[ref]`, `/food/orders/[ref]`, `/food/reservations/[ref]` | `/trips`, `/trips/[ref]` |
 | `/rides` | `/d/[destination]/rides` |
-| `/admin/bookings`, `/admin/points`, `/admin/dining/*` | `/desk`, `/provider/*`, `/admin/*` |
+| `/admin/points`, `/admin/dining/*` | `/admin/destinations/[slug]`, `/provider/*` |
+| `/login` | `/sign-in` |
+| `/help/report`, `/desk/reports` | `/help/complaints/new`, `/desk/complaints` |
 
-Every old route answers with a permanent redirect.
+Every old route answers with a permanent redirect from `apps/web/next.config.ts`. `/admin/bookings` stayed a live page: the unified admin bookings board.
 
 ## 7. Page specifications
 
@@ -582,7 +589,7 @@ are public numbers and Coastline does not dispatch help.
   books a time to collect at the desk.
 - The visitor's own reports show status and suggested matches.
 
-**Report a problem** (`/help/report`): category (overcharging, safety, cleanliness, a listing is
+**Report a problem** (`/help/complaints/new`; the old `/help/report` redirects there): category (overcharging, safety, cleanliness, a listing is
 wrong, a provider behaved badly, other), spot, optional linked booking, description, optional
 photos. Returns a reference; status appears in Trips, Reports.
 

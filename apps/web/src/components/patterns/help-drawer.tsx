@@ -38,7 +38,7 @@ const HELP_ITEMS: Array<{
     body: 'help.lostFoundMenuBody',
   },
   {
-    href: '/help/report',
+    href: '/help/complaints/new',
     icon: Flag,
     title: 'help.report',
     body: 'help.reportBody',

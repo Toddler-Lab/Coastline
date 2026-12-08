@@ -527,7 +527,7 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
             ) : null}
             {ticket ? <PrintButton /> : null}
             <Link
-              href={`/help/report?ref=${encodeURIComponent(trip.ref)}`}
+              href={`/help/complaints/new?ref=${encodeURIComponent(trip.ref)}`}
               className={buttonClass(
                 'text',
                 'md',
