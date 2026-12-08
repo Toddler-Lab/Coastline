@@ -94,9 +94,11 @@ function makePrismaMock() {
         checkpoints: data.checkpoints,
         geometry: data.geometry,
         geometrySource: data.geometrySource,
+        attribution: data.attribution,
         isDemoGeometry: data.isDemoGeometry,
         distanceMeters: data.distanceMeters,
         durationSeconds: data.durationSeconds,
+        expiresAt: data.expiresAt,
         createdAt: new Date('2026-12-04T12:00:00Z'),
         updatedAt: new Date('2026-12-04T12:00:00Z'),
       })),
@@ -157,20 +159,23 @@ describe('TourPlannerService', () => {
     );
 
     const preset = TOUR_PLANNER_PRESETS[0]!;
-    const created = await service.createSharedRoute(null, {
-      origin: preset.origin,
-      destination: preset.destination,
-      checkpoints: [],
-      geometry: {
-        type: 'LineString',
-        coordinates: [
-          [preset.origin.longitude, preset.origin.latitude],
-          [preset.destination.longitude, preset.destination.latitude],
-        ],
+    const created = await service.createSharedRoute(
+      { id: 'user', username: 'visitor', name: 'Visitor', email: null, role: 'TOURIST' },
+      {
+        origin: preset.origin,
+        destination: preset.destination,
+        checkpoints: [],
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [preset.origin.longitude, preset.origin.latitude],
+            [preset.destination.longitude, preset.destination.latitude],
+          ],
+        },
+        geometrySource: 'Coastline demo preview line',
+        isDemoGeometry: true,
       },
-      geometrySource: 'Coastline demo preview line',
-      isDemoGeometry: true,
-    });
+    );
 
     expect(created.shareCode).toMatch(/^RT-[A-F0-9]{6}$/);
     await expect(service.getSharedRoute('RT-MISSING')).rejects.toBeInstanceOf(NotFoundException);

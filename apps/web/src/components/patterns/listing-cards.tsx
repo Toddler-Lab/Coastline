@@ -12,7 +12,7 @@ import type { Language } from '@/lib/i18n';
 import { VENUE_KIND_LABELS } from '@/lib/dining/admin';
 import { hotelListingId, spotKindLabel, listingHref, spotHref, venueListingId } from '@/lib/places';
 import { SERVICES } from '@/lib/services';
-import { findDroneSpot } from '@/lib/scenic-places-data';
+import { placeHero } from '@/lib/place-media';
 import { venueFallbackImage } from '@/lib/imagery';
 import { Badge } from '@/components/ui/badge';
 import { PriceUnit } from '@/components/ui/display';
@@ -189,9 +189,8 @@ export function SpotCard({
   lang?: Language;
 }) {
   const bn = lang === 'bn';
-  const droneSpot = findDroneSpot(destination.slug, spot.slug);
-  const name = bn ? spot.nameBn?.trim() || droneSpot?.bn || spot.name : spot.name;
-  const heroImageSrc = droneSpot?.img ? `/media/places/${droneSpot.img}.webp` : null;
+  const name = bn ? spot.nameBn?.trim() || spot.name : spot.name;
+  const heroImageSrc = placeHero(spot);
 
   const facts = [
     spotKindLabel(spot.kind, lang),

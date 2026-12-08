@@ -1777,9 +1777,14 @@ model RideVehicleOffer {
   createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  packageSnapshot Json? @map("package_snapshot") @db.JsonB
+  jobId String? @unique @map("job_id") @db.Uuid
+  job RideJob? @relation(fields:[jobId],references:[id],onDelete:Restrict)
+
   tourist  User     @relation("RideVehicleOfferTourist", fields: [touristId], references: [id], onDelete: Restrict)
   provider Provider @relation(fields: [providerId], references: [id], onDelete: Restrict)
 
+  @@index([status, createdAt])
   @@index([touristId, createdAt])
   @@index([providerId, status, createdAt])
   @@map("ride_vehicle_offers")
@@ -1788,6 +1793,7 @@ model RideVehicleOffer {
 model RideJob {
   holdExpiresAt DateTime? @map("hold_expires_at") @db.Timestamptz(6)
   checkoutPurpose PaymentPurpose? @map("checkout_purpose")
+  policySnapshot Json @default("{}") @map("policy_snapshot") @db.JsonB
   id                  String        @id @default(uuid()) @db.Uuid
   publicRef           String        @unique @map("public_ref")
   touristId           String        @map("tourist_id") @db.Uuid
@@ -1826,6 +1832,7 @@ model RideJob {
   createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  vehicleOffer RideVehicleOffer?
   tourist   User              @relation("RideJobTourist", fields: [touristId], references: [id], onDelete: Restrict)
   provider  Provider          @relation(fields: [providerId], references: [id], onDelete: Restrict)
   request   RideQuoteRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
@@ -1833,6 +1840,7 @@ model RideJob {
   tourRoute TourRoute?        @relation(fields: [tourRouteId], references: [id], onDelete: SetNull)
   payments  Payment[]
 
+  @@index([status, autoSettleAt])
   @@index([touristId, createdAt])
   @@index([providerId, status, createdAt])
   @@index([tourRouteId])
@@ -1853,9 +1861,11 @@ model TourRoute {
   checkpoints     Json     @default("[]") @db.JsonB
   geometry        Json     @db.JsonB
   geometrySource  String   @map("geometry_source")
+  attribution     String   @default("Coastline fixture geometry (not a verified road route)")
   isDemoGeometry  Boolean  @default(false) @map("is_demo_geometry")
   distanceMeters  Int?     @map("distance_meters")
   durationSeconds Int?     @map("duration_seconds")
+  expiresAt       DateTime @default(dbgenerated("(now() + '30 days'::interval)")) @map("expires_at") @db.Timestamptz(6)
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -1863,6 +1873,7 @@ model TourRoute {
   rideQuoteRequests RideQuoteRequest[]
   rideJobs          RideJob[]
 
+  @@index([expiresAt])
   @@index([creatorId, createdAt])
   @@map("tour_routes")
 }

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { GeoJsonLineString } from '@coastline/api-contracts';
+import { isWithinBangladesh, haversineMeters } from '../geo-utils';
 import type { RouteComputationResult, RouteProvider } from '../tour-planner.ports';
 
 interface CacheEntry {
@@ -39,8 +40,13 @@ export class OsrmRouteProvider implements RouteProvider {
       coordinates: waypoints.map((wp) => [wp.longitude, wp.latitude]),
     };
 
-    const mode = this.config.get<string>('TOUR_PLANNER_PROVIDER_MODE') ?? 'hybrid';
-    if (mode === 'fixture' || waypoints.length < 2) {
+    const mode = this.config.get<string>('TOUR_PLANNER_PROVIDER_MODE') ?? 'fixture';
+    if (
+      mode !== 'hybrid' ||
+      process.env.NODE_ENV === 'test' ||
+      !this.config.get<string>('TOUR_PLANNER_OSRM_URL') ||
+      waypoints.length < 2
+    ) {
       return {
         geometry: fallbackGeometry,
         geometrySource: 'Coastline demo preview line',
@@ -100,6 +106,25 @@ export class OsrmRouteProvider implements RouteProvider {
         throw new Error('OSRM returned no route geometry');
       }
 
+      const points = route.geometry.coordinates;
+      if (
+        points.length > 5000 ||
+        !points.every((p) => Array.isArray(p) && p.length === 2 && isWithinBangladesh(p[1], p[0]))
+      )
+        throw new Error('Invalid routing coordinates');
+      const first = points[0],
+        last = points[points.length - 1];
+      if (
+        haversineMeters({ latitude: first[1], longitude: first[0] }, waypoints[0]) > 1000 ||
+        haversineMeters(
+          { latitude: last[1], longitude: last[0] },
+          waypoints[waypoints.length - 1],
+        ) > 1000
+      )
+        throw new Error('Route endpoint mismatch');
+      for (const value of [route.distance, route.duration])
+        if (value !== undefined && (!Number.isFinite(value) || value < 0 || value > 2147483647))
+          throw new Error('Invalid routing totals');
       const result: RouteComputationResult = {
         geometry: {
           type: 'LineString',
@@ -115,7 +140,7 @@ export class OsrmRouteProvider implements RouteProvider {
       this.cache.set(cacheKey, { expiresAt: Date.now() + CACHE_TTL_MS, result });
       return result;
     } catch (err) {
-      this.logger.warn(`OSRM routing fallback: ${(err as Error).message}`);
+      this.logger.warn('External routing unavailable; using fixture geometry.');
       return {
         geometry: fallbackGeometry,
         geometrySource: 'Coastline demo preview line',

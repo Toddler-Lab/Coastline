@@ -67,6 +67,14 @@ async function seedTestPhotographers(prisma: PrismaService) {
     ],
   });
 
+  await prisma.providerServiceType.createMany({
+    data: [RAFI_PROVIDER_ID, NILA_PROVIDER_ID].map((providerId) => ({
+      providerId,
+      listingType: 'PHOTOGRAPHER',
+      status: 'APPROVED',
+    })),
+  });
+
   await prisma.providerMember.createMany({
     data: [
       { providerId: RAFI_PROVIDER_ID, userId: RAFI_USER_ID, role: 'OWNER' },

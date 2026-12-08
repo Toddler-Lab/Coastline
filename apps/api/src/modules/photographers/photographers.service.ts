@@ -538,7 +538,7 @@ export class PhotographersService {
     actor: Actor,
     dto: UpdatePhotographerProfileDto,
   ): Promise<PhotographerDetailDto> {
-    const profile = await this.requireProviderPhotographer(actor);
+    const profile = await this.requireProviderPhotographer(actor, true);
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const saved = await tx.photographerProfile.update({
@@ -600,7 +600,7 @@ export class PhotographersService {
 
   async submitBid(actor: Actor, requestRef: string, dto: SubmitBidDto): Promise<BidDto> {
     await this.expireStaleRequests();
-    const profile = await this.requireProviderPhotographer(actor);
+    const profile = await this.requireProviderPhotographer(actor, true);
 
     const req = await this.prisma.quoteRequest.findUnique({
       where: { publicRef: requestRef },
@@ -668,8 +668,12 @@ export class PhotographersService {
       throw notFound('Bid not found.');
     }
     if (!providerIds.includes(bid.providerId) && actor.role !== 'ADMIN') {
-      throw forbidden('You do not own this bid.');
+      throw notFound('Bid not found.');
     }
+    await this.scope.assertProvider(actor, bid.providerId, {
+      serviceType: 'PHOTOGRAPHER',
+      ownerOnly: 'Only the business owner can change quote prices.',
+    });
     if (bid.status !== 'ACTIVE') {
       throw conflict('Only an active bid can be revised.');
     }
@@ -717,8 +721,12 @@ export class PhotographersService {
       throw notFound('Bid not found.');
     }
     if (!providerIds.includes(bid.providerId) && actor.role !== 'ADMIN') {
-      throw forbidden('You do not own this bid.');
+      throw notFound('Bid not found.');
     }
+    await this.scope.assertProvider(actor, bid.providerId, {
+      serviceType: 'PHOTOGRAPHER',
+      ownerOnly: 'Only the business owner can withdraw quotes.',
+    });
     if (bid.status !== 'ACTIVE' && bid.status !== 'COUNTERED') {
       throw conflict('Only an active or countered bid can be withdrawn.');
     }
@@ -748,8 +756,12 @@ export class PhotographersService {
       throw notFound('Counter-offer not found.');
     }
     if (!providerIds.includes(counter.bid.providerId) && actor.role !== 'ADMIN') {
-      throw forbidden('You do not own this bid.');
+      throw notFound('Bid not found.');
     }
+    await this.scope.assertProvider(actor, counter.bid.providerId, {
+      serviceType: 'PHOTOGRAPHER',
+      ownerOnly: 'Only the business owner can change quote prices.',
+    });
     if (counter.status !== 'PENDING') {
       throw conflict('This counter-offer has already been resolved.');
     }
@@ -1329,7 +1341,13 @@ export class PhotographersService {
 
   private async getActorProviderIds(actor: Actor): Promise<string[]> {
     const memberships = await this.prisma.providerMember.findMany({
-      where: { userId: actor.id },
+      where: {
+        userId: actor.id,
+        provider: {
+          status: 'APPROVED',
+          serviceTypes: { some: { listingType: 'PHOTOGRAPHER', status: 'APPROVED' } },
+        },
+      },
       select: { providerId: true },
     });
     return memberships.map((m) => m.providerId);
@@ -1337,13 +1355,19 @@ export class PhotographersService {
 
   private async getActorProviders(actor: Actor) {
     const memberships = await this.prisma.providerMember.findMany({
-      where: { userId: actor.id },
+      where: {
+        userId: actor.id,
+        provider: {
+          status: 'APPROVED',
+          serviceTypes: { some: { listingType: 'PHOTOGRAPHER', status: 'APPROVED' } },
+        },
+      },
       include: { provider: true },
     });
     return memberships.map((m) => m.provider);
   }
 
-  private async requireProviderPhotographer(actor: Actor) {
+  private async requireProviderPhotographer(actor: Actor, ownerOnly = false) {
     const providerIds = await this.getActorProviderIds(actor);
     const profile = await this.prisma.photographerProfile.findFirst({
       where:
@@ -1355,6 +1379,11 @@ export class PhotographersService {
     if (!profile) {
       throw forbidden('Your account is not linked to a photographer profile.');
     }
+    if (ownerOnly)
+      await this.scope.assertProvider(actor, profile.providerId, {
+        serviceType: 'PHOTOGRAPHER',
+        ownerOnly: 'Only the business owner can change photography profiles or quote prices.',
+      });
     return profile;
   }
 
@@ -1368,7 +1397,7 @@ export class PhotographersService {
     if (actor.role !== 'ADMIN') {
       const providerIds = await this.getActorProviderIds(actor);
       if (!providerIds.includes(job.providerId)) {
-        throw forbidden('You do not have access to this photography job.');
+        throw notFound('Photography job not found.');
       }
     }
     return job;
@@ -1383,6 +1412,6 @@ export class PhotographersService {
     if (actor.id === touristId) return;
     const providerIds = await this.getActorProviderIds(actor);
     if (providerIds.includes(providerId)) return;
-    throw forbidden('You do not have access to this photography job.');
+    throw notFound('Photography job not found.');
   }
 }

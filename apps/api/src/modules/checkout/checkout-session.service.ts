@@ -374,10 +374,32 @@ export class CheckoutSessionService {
         if (job.status === 'SETTLED') return;
         if (job.status !== 'COMPLETED')
           throw conflict('The ride must be completed before settlement.');
-        if ((job.balanceMinor ?? 0) === 0) {
+        const balance =
+          job.finalTotalMinor !== null
+            ? job.finalTotalMinor - job.depositPaidMinor - job.balancePaidMinor
+            : (job.balanceMinor ?? 0);
+        if (balance <= 0) {
+          if (balance < 0) {
+            await tx.payment.updateMany({
+              where: { rideJobId: job.id, type: 'CHARGE', status: 'PENDING' },
+              data: { status: 'FAILED' },
+            });
+            await this.payments.refund(tx, {
+              target: { rideJobId: job.id },
+              amountMinor: -balance,
+              currency: job.currency,
+              reference: `${ref}-SETTLE-REFUND`,
+            });
+          }
           await tx.rideJob.update({
             where: { id: job.id },
-            data: { status: 'SETTLED', settledAt: new Date() },
+            data: {
+              status: 'SETTLED',
+              settledAt: new Date(),
+              autoSettleAt: null,
+              checkoutPurpose: null,
+              holdExpiresAt: null,
+            },
           });
           await this.audit.record(
             {
@@ -385,7 +407,7 @@ export class CheckoutSessionService {
               action: 'ride.job.settled',
               entityType: 'ride_job',
               entityId: job.id,
-              details: { publicRef: ref, balanceMinor: 0 },
+              details: { publicRef: ref, balanceMinor: balance },
             },
             tx,
           );

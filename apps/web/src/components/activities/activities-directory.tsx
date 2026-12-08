@@ -1,10 +1,10 @@
 'use client';
+import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Compass, Search, X } from '@/components/ui/icons';
 import type { ListingDetailDto, ListingSummaryDto, ListingType } from '@coastline/api-contracts';
 import {
-  ACTIVITIES_CATALOG,
   ACTIVITY_CATEGORY_META,
   listingSummaryToActivityItem,
   type ActivityCategory,
@@ -15,13 +15,6 @@ import { SERVICES } from '@/lib/services';
 import { cn } from '@/lib/cn';
 import { ActivityCard } from './activity-card';
 import { ActivityBookingPanel } from './activity-booking-sheet';
-
-const DESTINATIONS = [
-  { slug: 'all', label: 'All Destinations' },
-  { slug: 'coxs-bazar', label: "Cox's Bazar" },
-  { slug: 'sylhet', label: 'Sylhet' },
-  { slug: 'rangamati', label: 'Rangamati' },
-] as const;
 
 const CATEGORIES: Array<{ key: 'all' | ActivityCategory; label: string }> = [
   { key: 'all', label: 'All' },
@@ -34,7 +27,20 @@ const CATEGORIES: Array<{ key: 'all' | ActivityCategory; label: string }> = [
 const OFFERING_TYPES = new Set<ListingType>(['ACTIVITY', 'BOAT', 'TOUR', 'TICKET', 'RIDE']);
 
 export function ActivitiesDirectory() {
+  const bookingCopy = useBookingCopy();
   const [liveItems, setLiveItems] = useState<ActivityItem[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const DESTINATIONS = [
+    { slug: 'all', label: bookingCopy('All destinations') },
+    ...Array.from(
+      new Map(
+        (liveItems ?? []).map((i) => [
+          i.destinationSlug,
+          { slug: i.destinationSlug, label: i.destinationName },
+        ]),
+      ).values(),
+    ),
+  ];
   const [destFilter, setDestFilter] = useState<string>('all');
   const [catFilter, setCatFilter] = useState<'all' | ActivityCategory>('all');
   const [query, setQuery] = useState('');
@@ -48,12 +54,15 @@ export function ActivitiesDirectory() {
       .then((rows) => {
         if (cancelled) return;
         const mapped = rows
-          .filter((r) => OFFERING_TYPES.has(r.type))
+          .filter((r) => OFFERING_TYPES.has(r.type) && r.attributes.ridePackage !== true)
           .map(listingSummaryToActivityItem);
-        if (mapped.length > 0) setLiveItems(mapped);
+        setLiveItems(mapped);
       })
       .catch(() => {
-        /* Fallback to static catalog when offline */
+        if (!cancelled) {
+          setLoadError(true);
+          setLiveItems([]);
+        }
       });
     return () => {
       cancelled = true;
@@ -84,7 +93,7 @@ export function ActivitiesDirectory() {
   }, [quickBookItem]);
 
   const filtered = useMemo(() => {
-    const source = liveItems ?? ACTIVITIES_CATALOG;
+    const source = liveItems ?? [];
     const q = query.trim().toLowerCase();
     return source.filter((item) => {
       if (destFilter !== 'all' && item.destinationSlug !== destFilter) return false;
@@ -101,20 +110,31 @@ export function ActivitiesDirectory() {
 
   return (
     <div className="page py-8 pb-24 space-y-8">
+      {loadError && (
+        <p role="alert" className="text-danger">
+          {bookingCopy('Could not load activities. Please refresh to try again.')}
+        </p>
+      )}
+      {liveItems === null && (
+        <p role="status" className="text-muted">
+          {bookingCopy('Loading activities…')}
+        </p>
+      )}
       {/* Header */}
       <header className="glass-panel rounded-3xl p-6 md:p-8">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl space-y-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
               <Compass className="size-3.5" />
-              Spot Activities &amp; Experiences
+              {bookingCopy('Spot Activities & Experiences')}
             </span>
             <h1 className="text-3xl font-extrabold tracking-tight text-fg md:text-4xl">
-              Parasailing, Marine Drive rides, boats &amp; entry passes
+              {bookingCopy('Parasailing, Marine Drive rides, boats & entry passes')}
             </h1>
             <p className="text-sm leading-relaxed text-muted">
-              Pick a destination and spot, choose your time slot or departure, and reserve in
-              seconds.
+              {bookingCopy(
+                'Pick a destination and spot, choose your time slot or departure, and reserve in seconds.',
+              )}
             </p>
           </div>
 
@@ -128,8 +148,8 @@ export function ActivitiesDirectory() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search parasailing, jeep, boat..."
-              aria-label="Search activities"
+              placeholder={bookingCopy('Search parasailing, jeep, boat...')}
+              aria-label={bookingCopy('Search activities')}
               className="h-11 w-full rounded-2xl border border-line bg-surface/80 pl-10 pr-4 text-sm text-fg placeholder:text-muted/75 focus:border-primary focus:outline-none"
             />
           </div>
@@ -137,7 +157,11 @@ export function ActivitiesDirectory() {
 
         {/* Filter Bars */}
         <div className="mt-6 flex flex-col gap-3 border-t border-line/60 pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by destination">
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label={bookingCopy('Filter by destination')}
+          >
             {DESTINATIONS.map((d) => {
               const active = destFilter === d.slug;
               return (
@@ -152,13 +176,17 @@ export function ActivitiesDirectory() {
                       : 'glass-tile text-muted hover:border-primary/40 hover:text-fg',
                   )}
                 >
-                  {d.label}
+                  {bookingCopy(d.label)}
                 </button>
               );
             })}
           </div>
 
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label={bookingCopy('Filter by category')}
+          >
             {CATEGORIES.map((c) => {
               const active = catFilter === c.key;
               const Icon = c.key === 'all' ? null : SERVICES[c.key].icon;
@@ -186,7 +214,8 @@ export function ActivitiesDirectory() {
       {/* Results count */}
       <div className="flex items-center justify-between px-1">
         <p className="text-xs font-medium text-muted">
-          Showing <span className="tabular font-bold text-fg">{filtered.length}</span>{' '}
+          {bookingCopy('Showing')}{' '}
+          <span className="tabular font-bold text-fg">{filtered.length}</span>{' '}
           {filtered.length === 1 ? 'activity' : 'activities'}
         </p>
         {(destFilter !== 'all' || catFilter !== 'all' || query) && (
@@ -199,7 +228,7 @@ export function ActivitiesDirectory() {
             }}
             className="text-xs font-semibold text-primary hover:underline"
           >
-            Reset filters
+            {bookingCopy('Reset filters')}
           </button>
         )}
       </div>
@@ -222,9 +251,9 @@ export function ActivitiesDirectory() {
         </ul>
       ) : (
         <div className="glass-card rounded-3xl p-10 text-center">
-          <p className="text-base font-bold text-fg">No matching activities</p>
+          <p className="text-base font-bold text-fg">{bookingCopy('No matching activities')}</p>
           <p className="mt-1 text-xs text-muted">
-            Try switching destination or clearing your search.
+            {bookingCopy('Try switching destination or clearing your search.')}
           </p>
         </div>
       )}
@@ -249,7 +278,7 @@ export function ActivitiesDirectory() {
               </div>
               <button
                 type="button"
-                aria-label="Close booking dialog"
+                aria-label={bookingCopy('Close booking dialog')}
                 onClick={() => setQuickBookItem(null)}
                 className="grid size-9 flex-none place-items-center rounded-full border border-line bg-surface-alt text-muted transition-colors hover:text-fg"
               >

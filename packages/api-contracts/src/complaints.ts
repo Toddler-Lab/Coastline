@@ -159,6 +159,8 @@ export interface ComplaintMediaDto {
 }
 
 export interface ComplaintOwnSummaryDto {
+  /** Snapshotted desk service target; counts configured daily operating hours. */
+  acknowledgeDueAt: string;
   ref: string;
   category: ComplaintCategory;
   status: ComplaintStatus;
