@@ -238,3 +238,12 @@ journeys (WP-01). Prices, distances, tips and desk numbers remain samples.
 - Bangla toggle translates Hub headings and nav; full copy belongs to WP-29.
 - Map projection is Mercator from Natural Earth 50m; fine for a decorative outline, not for
   distances.
+
+### Token consolidation (2026-12-07, WP-02)
+
+The scenic stylesheet consumes the global semantic color, destination accent, font, radius and
+motion roles directly. Media overlays use shared media-ink/on-media roles with `color-mix` for
+opacity; scenic components no longer declare a separate root palette or hard-coded color values.
+Compatibility aliases remain centralized in `globals.css` until WP-31. Verified at 360, 768 and
+1280 px in both themes, including the skip-link keyboard target; web unit tests and production
+build pass.

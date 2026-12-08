@@ -5,11 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { DestinationDetailDto } from '@coastline/api-contracts';
 import type { InventoryResult } from '@/lib/places-server';
 import { cn } from '@/lib/cn';
-import {
-  DRONE_DESTINATIONS,
-  type DroneDestination,
-  type DroneSpot,
-} from '@/lib/scenic-places-data';
+import { placeHero } from '@/lib/place-media';
 import { useLanguage } from '@/components/patterns/language';
 import { FlyTransitionListener } from './fly-transition';
 import { FixedVideoBackdrop } from './fixed-video-backdrop';
@@ -61,65 +57,26 @@ export function DestinationDroneView({ destination, slug, section }: Destination
     });
   };
 
-  const destIndex = DRONE_DESTINATIONS.findIndex(
-    (d) =>
-      d.id === slug ||
-      d.id === destination.slug ||
-      d.aliases?.includes(slug) ||
-      destination.slug.startsWith(d.id) ||
-      d.id.startsWith(destination.slug),
-  );
-  const droneDest: DroneDestination =
-    destIndex !== -1 ? DRONE_DESTINATIONS[destIndex] : DRONE_DESTINATIONS[0];
-  const seededList = DRONE_DESTINATIONS.filter((d) =>
-    ['coxs-bazar', 'sylhet', 'rangamati'].includes(d.id),
-  );
-  const seededIdx = seededList.findIndex((d) => d.id === droneDest.id);
-  const nextDest =
-    seededList[(seededIdx >= 0 ? seededIdx + 1 : 0) % seededList.length] ?? DRONE_DESTINATIONS[0];
-
-  const spotList = destination.spots.length > 0 ? destination.spots : [];
-  const currentSpot = spotList[selectedSpotIdx] || spotList[0] || null;
-  const droneSpot: DroneSpot =
-    droneDest.spots.find(
-      (ds) =>
-        currentSpot &&
-        (currentSpot.slug.includes(ds.id) ||
-          ds.id.includes(currentSpot.slug) ||
-          (currentSpot.beachPointCode &&
-            ds.id.toLowerCase().includes(currentSpot.beachPointCode.toLowerCase()))),
-    ) ||
-    droneDest.spots[selectedSpotIdx % droneDest.spots.length] ||
-    droneDest.spots[0];
-
   const isCoxsBazar =
     destination.slug === 'coxs-bazar' ||
     destination.slug === 'coxs' ||
     slug === 'coxs-bazar' ||
     slug === 'coxs';
 
-  const posterPath = droneDest.video
-    ? `/media/places/${droneDest.video}_poster.webp`
-    : `/media/places/${droneDest.hero}.webp`;
+  const posterPath = placeHero(destination);
 
   return (
     <div
       className={cn('drone-landing-scope relative w-full text-fg', liteMode && 'dl-lite')}
-      style={{ '--accent': destination.accent } as React.CSSProperties}
+      data-accent={destination.accent}
     >
-      <FixedVideoBackdrop
-        video={droneDest.video}
-        poster={posterPath}
-        liteMode={liteMode}
-        scrimVariant="destination"
-      />
+      <FixedVideoBackdrop poster={posterPath} liteMode={liteMode} scrimVariant="destination" />
 
       {!liteMode ? <FlyTransitionListener /> : null}
 
       <div className="relative z-10 pb-8">
         <DestinationHero
           destination={destination}
-          droneDest={droneDest}
           lang={lang}
           isCoxsBazar={isCoxsBazar}
           liteMode={liteMode}
@@ -132,8 +89,6 @@ export function DestinationDroneView({ destination, slug, section }: Destination
               <div className="dl-glass-panel mx-auto max-w-[1280px] rounded-3xl">
                 <DestinationSpotHub
                   destination={destination}
-                  droneDest={droneDest}
-                  droneSpot={droneSpot}
                   selectedSpotIdx={selectedSpotIdx}
                   onSelectSpot={(idx) => {
                     setSelectedSpotIdx(idx);
@@ -150,12 +105,7 @@ export function DestinationDroneView({ destination, slug, section }: Destination
           {(section === 'know' || section === 'help') && (
             <ScrollReveal lite={liteMode}>
               <div className="dl-glass-panel mx-auto max-w-[1280px] rounded-3xl overflow-hidden">
-                <DestinationSupport
-                  destination={destination}
-                  nextDest={nextDest}
-                  lang={lang}
-                  section={section}
-                />
+                <DestinationSupport destination={destination} lang={lang} section={section} />
               </div>
             </ScrollReveal>
           )}

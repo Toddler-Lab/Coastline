@@ -300,3 +300,36 @@ provider-net and allocation data remain unknown and are not fabricated or made e
 Existing ledger entries, payments and allocations are unchanged. Future refunds of these historical
 charges also post balanced gross entries. Admin route refresh replaces cached ledger pages so the
 new refund and updated balances are visible together.
+
+### Desk service hours
+
+Migration `20261207090000_desk_service_hours` inserts `settings.desk_open_hour=9` and `desk_close_hour=17` without replacing operator values. These daily Asia/Dhaka settings drive new/reopened complaint acknowledgement deadlines; historic `complaints.acknowledge_due_at` values remain unchanged. To restore elapsed-hour behaviour, configure 0–24; retain settings and historic deadlines when rolling application code back.
+
+### Review aggregates after reseeding
+
+Migration `20261207090100_repair_seeded_ratings` recalculates listing/provider/profile aggregates from published reviews, repairing earlier demo seed figures. Offering and photographer seeds omit aggregate fields on create/update: new rows use zero defaults and existing review-derived values survive reseeding. Review rows are retained; rollback must retain derived figures.
+
+### Shared route retention and attribution
+
+Forward migrations `20261208090000_shared_route_retention` and
+`20261208090100_shared_route_attribution` add indexed `tour_routes.expires_at` (creation plus 30 days,
+including existing rows) and stored source attribution. Expired routes are inaccessible immediately
+and physically purged by a repeat-safe background job. Creator/admin deletion and expiry append
+content-free audits. Existing `ON DELETE SET NULL` ride references preserve operational history.
+Rollback retains the columns, purge and attribution; deleted content must not be restored.
+
+### Ride catalogue and accepted offer snapshots
+
+Ride packages reuse `listings` with type RIDE and validated `attributes.ridePackage=true` metadata;
+prices/provider/currency come from database fields. Demo packages are stored in
+`packages/db/prisma/fixtures/ride-packages.json` for seeding only. Seeding preserves existing operator
+prices, approval decisions and real review aggregates.
+
+`20261208090200_ride_offer_snapshots` adds nullable `ride_vehicle_offers.package_snapshot` and unique
+`job_id` (RESTRICT FK to `ride_jobs`). Open legacy offers without a trusted snapshot are retained,
+declined and audited. Accepted offers snapshot party, time, options and canonical price/provider;
+listing edits cannot reprice them. `20261208090300_ride_timeout_indexes` indexes offer expiry and
+job settlement scans. Rollback retains snapshots, job links and audit/history; never reactivate an
+untrusted legacy offer or delete payment/ledger rows.
+
+Migration `20261208090400_ride_policy_snapshot` snapshots the listing cancellation policy in `ride_jobs.policy_snapshot` for new package jobs. Existing rides keep `{}` because no earlier policy was recorded. Editing a listing never rewrites accepted job terms; this storage does not enable the separate paid-cancellation workflow.

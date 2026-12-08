@@ -270,3 +270,70 @@ header are disabled outside local/staging (`DEMO_AUTH_ENABLED=false` in producti
   Browser ticket summaries are account-scoped, refreshed on Trips/detail/checkout completion and
   removed on cancellation or account switch. A public service-worker shell opens saved QR tickets
   on full offline reload; it caches no authenticated HTML or API responses.
+
+### Engine-wide staff scope (2026-12-07, WP-04)
+
+Provider operational reads/writes require both membership and the owning provider's explicit
+approved service type. Linked assets cannot grant a missing or revoked capability. Photography
+profile/quote pricing and ride quote/fare decisions require OWNER membership. Unknown and foreign
+job/bid records return 404. Whole-order operations require every line to fall within the caller's
+provider/destination scope; mixed-scope orders are handled by admins. Desk `PJOB-*` lookups omit
+previews, original delivery URLs and messages. Desk/provider `RIDE-*` lookups return
+`{ kind: "ride_job", booking: UnifiedPortalBookingDto }`; check-in starts a confirmed ride once
+inside a transaction with an audit event.
+
+### Discovery data and maps
+
+Destination and spot summaries expose nullable `heroMediaId` for the public media endpoint. Visitor discovery uses active API destinations and spots, including new regions without district shapes. An empty or unavailable catalogue never restores static demo offers. Service maps use the same filtered inventory as lists; where exact coordinates are absent, pins explicitly identify the associated spot.
+
+The emergency page requests `/nearby?type=FACILITY` within 5 km and selects explicit `attributes.facilityKind` values `HOSPITAL`, `FIRST_AID[_POST]`, `LIFEGUARD[_POST]`. Destination-centred results are scoped to that destination; the visitor may explicitly use their current location instead. Public listings and directions do not promise availability or dispatch.
+
+### Complaint acknowledgement hours
+
+`ComplaintOwnSummaryDto` and staff responses include `acknowledgeDueAt`, snapshotted when filed or reopened. Admin settings `desk_open_hour` (0–23) and `desk_close_hour` (0–24) set a daily Asia/Dhaka shift, default 09:00–17:00. Earlier closing hours represent an overnight shift; 0–24 represents all day; identical hours and fractional hours are rejected. `complaint_ack_hours` counts only open hours. Existing complaint targets are unchanged by configuration edits.
+
+### Planner scheduling and public sharing
+
+`POST /tour-planner/route` accepts `availableMinutes` (30–1440, default 240), `interests` (up to six
+known stop categories) and `visitMinutes` (5–240, default 30). Candidates rank by interest match,
+route deviation, freshness, route progress and stable ID. Up to eight budgeted stops are scheduled
+in route order. Travel time comes only from the route provider: fixture timing stays null, so the
+UI explicitly asks visitors to allow additional travel time. Visit durations are visitor assumptions.
+`response.schedule` contains travel/visit/total minutes, over-budget state and stop arrival offsets;
+unknown timing remains null. All existing route/source metadata is retained.
+
+Planner endpoints limit each request IP to 60 reads / 20 writes per minute by default, configured
+with `TOUR_PLANNER_READ_LIMIT_PER_MIN` / `TOUR_PLANNER_WRITE_LIMIT_PER_MIN`. Excess requests return
+`429 RATE_LIMITED` with `Retry-After`. Autocomplete is local-only. External providers require hybrid
+mode and explicit URLs and are disabled in tests.
+
+`POST /tour-planner/routes` requires an account and recomputes geometry and all derived values;
+legacy client geometry fields are accepted for compatibility but ignored. Responses include
+`expiresAt`, stored `attribution` and caller-specific `canDelete`. Public GET remains anonymous;
+expired or deleted routes return 404. `DELETE /tour-planner/routes/{shareCode}` permits the creator
+or admin, audits the removal and returns `{data:{deleted:true}}`. The expiry sweep removes content
+at startup and every 15 minutes; ride references are cleared without deleting booking/payment rows.
+
+### Database ride packages and fare offers
+
+`GET /rides/packages?destination={slug}` returns active, approved RIDE package listings, their
+server prices, capacity, driver options and provider review aggregates. `attributes.ridePackage`
+identifies the dedicated ride-job engine rather than generic offering slots. Listing detail links
+open the destination ride sheet. Prices use BDT integer minor units.
+
+`POST /rides/packages/{slug}/book` takes `BookRidePackageInput`: future Dhaka `rideDate`/`pickupTime`,
+`pickupPoint`, optional `withDriver`, `passengerCount` (1–60), `estimatedHours` (1–24) and `message`.
+The server checks package capacity/options and returns a PENDING_DEPOSIT job. Send it to shared
+`POST /checkout` with `{kind:"ride",request:{ref}}`. No charge is created at booking time.
+
+`POST /rides/offers` adds `packageSlug` and `offeredFareMinor` (100–2147483647). Provider ID,
+package title/vehicle/destination fields and listed fare are server-owned; obsolete client fields
+are rejected. The response includes `jobRef` once accepted. Provider OWNER acceptance is atomic
+and repeat-safe. Provider counters are accepted by the tourist using
+`POST /rides/offers/{ref}/accept-counter`, returning the same unpaid job on retries. Fixed booking
+and tourist counter acceptance support `Idempotency-Key`.
+
+Requests expire at `bidsCloseAt`; unaccepted offers expire after 24 hours. A minute background sweep
+closes them and audits once. Forty-eight hours after completion, a covered fare settles (or refunds
+an overpayment); positive balances require explicit SANDBOX approval and produce an in-app notice.
+Provider start/complete and pricing transitions are scoped and audited. No live gateway is enabled.

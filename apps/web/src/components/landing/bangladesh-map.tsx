@@ -257,7 +257,7 @@ export function BangladeshMapSection({
                           fontSize={9}
                           fontWeight={700}
                           fill="#121A1C"
-                          fontFamily="var(--sans)"
+                          fontFamily="var(--font-sans)"
                         >
                           {lang === 'bn' ? spot.nameBn : spot.name}
                         </text>

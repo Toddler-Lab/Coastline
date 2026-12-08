@@ -84,6 +84,9 @@ export interface TourRoutePresetDto {
 }
 
 export interface ComputeTourRouteRequest {
+  availableMinutes?: number;
+  interests?: TourStopCategory[];
+  visitMinutes?: number;
   origin: TourPlacePoint;
   destination: TourPlacePoint;
   checkpoints?: TourCheckpointDto[];
@@ -91,7 +94,22 @@ export interface ComputeTourRouteRequest {
   corridorMeters?: number;
 }
 
+export interface TourScheduleDto {
+  availableMinutes: number;
+  travelMinutes: number | null;
+  visitMinutes: number;
+  totalMinutes: number | null;
+  exceedsAvailableTime: boolean | null;
+  stops: Array<{
+    candidateId: string;
+    arrivalOffsetMinutes: number | null;
+    visitMinutes: number;
+    reasonCode: 'MATCHES_INTEREST' | 'ALONG_ROUTE';
+  }>;
+}
+
 export interface ComputeTourRouteResponse {
+  schedule?: TourScheduleDto;
   geometry: GeoJsonLineString;
   geometrySource: string;
   attribution: string;
@@ -129,6 +147,9 @@ export interface SharedTourRouteSummaryDto {
 }
 
 export interface SharedTourRouteDto extends SharedTourRouteSummaryDto {
+  expiresAt: string;
+  canDelete: boolean;
+  attribution: string;
   geometry: GeoJsonLineString;
   geometrySource: string;
   createdAt: string;

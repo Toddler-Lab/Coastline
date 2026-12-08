@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import data from '@/lib/bangladesh-districts.json';
-import { DRONE_DESTINATIONS } from '@/lib/scenic-places-data';
+import { placeHero } from '@/lib/place-media';
 
 export function DistrictMap({
   destinations,
@@ -21,7 +21,6 @@ export function DistrictMap({
   const available = new Map(destinations.map((item) => [item.slug, item]));
   const links = destinations.filter((item) => data.districts.some((d) => d.slug === item.slug));
   const preview = available.get(previewId ?? '');
-  const visual = DRONE_DESTINATIONS.find((item) => item.id === preview?.slug);
   const highlight = (slug: string) => {
     setActive(slug);
     if (available.has(slug)) setPreviewId(slug);
@@ -136,7 +135,7 @@ export function DistrictMap({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   key={preview.slug}
-                  src={`/media/places/${visual?.card ?? visual?.hero ?? 'bd_cinematic_poster'}.webp`}
+                  src={placeHero(preview)}
                   alt={lang === 'bn' ? (preview.nameBn ?? preview.name) : preview.name}
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
                 />
@@ -149,7 +148,7 @@ export function DistrictMap({
                   {lang === 'bn' ? preview.name : preview.nameBn}
                 </p>
                 <p className="mt-3 text-sm leading-relaxed text-fg">
-                  {lang === 'bn' ? (visual?.tagBn ?? preview.tagline) : preview.tagline}
+                  {lang === 'bn' ? preview.tagline : preview.tagline}
                 </p>
                 <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4 text-sm">
                   <span className="text-muted">
