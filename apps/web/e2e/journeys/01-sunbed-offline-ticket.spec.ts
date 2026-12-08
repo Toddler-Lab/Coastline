@@ -22,8 +22,11 @@ test('explore -> destination -> spot -> book a sunbed -> pay (SANDBOX) -> ticket
   // Destination -> its spots -> Laboni Beach.
   await page.getByRole('link', { name: /Explore \d+ spots/ }).click();
   await arrive(page, /\/d\/coxs-bazar\/spots$/);
-  await page.getByRole('tab', { name: 'Laboni Beach', exact: true }).click();
-  await page.getByRole('link', { name: 'Explore Laboni Beach Guide' }).click();
+  const laboni = page.getByRole('button', { name: 'Laboni Beach', exact: true });
+  await laboni.click();
+  await expect(laboni).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: 'Laboni Beach', level: 3 })).toBeVisible();
+  await page.getByRole('link', { name: 'Spot guide' }).click();
   await arrive(page, /\/d\/coxs-bazar\/s\/laboni-beach$/);
   await expectNoHorizontalOverflow(page);
 
