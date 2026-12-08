@@ -1,7 +1,7 @@
 # Implementation Plan: v2 Redesign
 
 **Audience:** engineers and coding agents · **Working branch:** `dev` (absorbed `redesign/v2` and
-`design/drone-landing`) · **Last revised:** 2026-12-06
+`design/drone-landing`) · **Last revised:** 2026-12-08
 
 This plan turns [design.md](design.md), [data-model.md](data-model.md), [workflows.md](workflows.md)
 and [api.md](api.md) into ordered work packages (WPs). Each WP is one reviewable change that leaves
@@ -436,7 +436,7 @@ Status key: `☑` Done · `◐` Partial · `☐` Open
 | 22 | Complaints | ☑ |
 | 23 | Desk workspace | ☑ |
 | 24 | Inbox, messages, notifications | ☑ |
-| 25 | Reviews and saved | ◐ |
+| 25 | Reviews and saved | ☑ |
 | 26 | Photographer profiles and packages | ☑ |
 | 27 | Requests, bids and counters | ☑ |
 | 28 | Jobs, delivery and settlement | ☑ |
@@ -461,3 +461,12 @@ Status key: `☑` Done · `◐` Partial · `☐` Open
 | Free route/place/AI endpoints are unavailable or rate-limited | Local fixtures, bounded cache, deterministic ranking, model-off default, provider adapters, explicit retry and no public availability promise |
 | Sparse or stale external place data is presented as fact | Show source and freshness; null missing facts; AI may only select/explain retrieved candidates; never claim verification or current conditions |
 | Recorded sandbox payments read as real money | Payment provider field on every receipt, export and finance view |
+
+### Rides follow-up completion (2026-12-08)
+
+The tracked catalogue/security/background-job gaps in [rides.md](rides.md) are complete: database
+RIDE packages; server-owned pricing/provider snapshots; fixed and negotiated jobs through shared
+checkout; repeat-safe request/offer expiry and covered-fare settlement. Positive balances require
+visitor approval. API tests cover tampering, roles, concurrency, gateway retries, expiry and balanced
+ledger entries; browser/unit journeys cover real handoff and failure states. Separate target features
+(cancellation tiers, disputes UI and ride-specific messaging) remain documented in rides.md.

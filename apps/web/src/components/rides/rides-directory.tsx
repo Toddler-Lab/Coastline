@@ -1,12 +1,12 @@
 'use client';
+import { useSession } from '@/components/patterns/session';
 import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Car, Check, Clock, LockKeyhole, MapPin, Search, Star, Users } from '@/components/ui/icons';
 import {
   PRICE_UNIT_LABELS,
-  RIDE_PACKAGES,
   VEHICLE_CLASSES,
   VEHICLE_META_MAP,
   formatBdtMinor,
@@ -21,14 +21,9 @@ import { EmptyState } from '@/components/ui/feedback-states';
 import { Photo } from '@/components/patterns/spot-hub-sections';
 import { RideBookingSheet } from './ride-booking-sheet';
 import { RideCustomBids } from './ride-custom-bids';
+import { listRidePackages } from '@/lib/rides-api';
+import { RideOffers } from './ride-offers';
 import { VehicleIcon } from './vehicle-icon';
-
-const DESTINATIONS = [
-  { slug: 'all', label: 'All Destinations' },
-  { slug: 'coxs-bazar', label: "Cox's Bazar" },
-  { slug: 'sylhet', label: 'Sylhet' },
-  { slug: 'rangamati', label: 'Rangamati' },
-] as const;
 
 const DRIVER_FILTERS = [
   { key: 'all', label: 'All driver modes' },
@@ -47,17 +42,52 @@ const UNIT_FILTERS: Array<{ key: 'all' | RidePriceUnit; label: string }> = [
 type TabMode = 'fixed' | 'custom';
 
 export function RidesDirectory({
+  initialPackageSlug,
   initialDestination = 'all',
   destination,
   spotSlug,
   initialRouteCode,
 }: {
+  initialPackageSlug?: string;
   initialDestination?: 'all' | 'coxs-bazar' | 'sylhet' | 'rangamati';
   destination?: { slug: string; name: string; accent?: string };
   spotSlug?: string;
   initialRouteCode?: string;
 } = {}) {
   const bookingCopy = useBookingCopy();
+  const { user } = useSession();
+  const [packages, setPackages] = useState<RidePackage[]>([]);
+  const [packageError, setPackageError] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [reload, setReload] = useState(0);
+  const [offerReload, setOfferReload] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setPackageError(false);
+    listRidePackages()
+      .then((rows) => {
+        if (active) setPackages(rows);
+      })
+      .catch(() => {
+        if (active) setPackageError(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reload]);
+  const DESTINATIONS = [
+    { slug: 'all', label: bookingCopy('All destinations') },
+    ...new Map(
+      packages.map((p) => [
+        p.destinationSlug,
+        { slug: p.destinationSlug, label: p.destinationName },
+      ]),
+    ).values(),
+  ];
   const scopedDestSlug = destination?.slug;
   const [tab, setTab] = useState<TabMode>(initialRouteCode ? 'custom' : 'fixed');
   const [destFilter, setDestFilter] = useState<string>(scopedDestSlug ?? initialDestination);
@@ -66,18 +96,24 @@ export function RidesDirectory({
   const [unitFilter, setUnitFilter] = useState<'all' | RidePriceUnit>('all');
   const [query, setQuery] = useState('');
   const [selectedPkg, setSelectedPkg] = useState<RidePackage | null>(null);
+  useEffect(() => {
+    if (initialPackageSlug) {
+      const found = packages.find((p) => p.slug === initialPackageSlug);
+      if (found) setSelectedPkg(found);
+    }
+  }, [initialPackageSlug, packages]);
 
   const destPackages = useMemo(
     () =>
       destFilter === 'all'
-        ? RIDE_PACKAGES
-        : RIDE_PACKAGES.filter((pkg) => pkg.destinationSlug === destFilter),
-    [destFilter],
+        ? packages
+        : packages.filter((pkg) => pkg.destinationSlug === destFilter),
+    [destFilter, packages],
   );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return RIDE_PACKAGES.filter((pkg) => {
+    return packages.filter((pkg) => {
       if (destFilter !== 'all' && pkg.destinationSlug !== destFilter) return false;
       if (vehicleFilter !== 'all' && pkg.vehicleType !== vehicleFilter) return false;
       if (driverFilter === 'driver' && !pkg.withDriver) return false;
@@ -92,7 +128,7 @@ export function RidesDirectory({
         pkg.destinationName.toLowerCase().includes(q)
       );
     });
-  }, [destFilter, vehicleFilter, driverFilter, unitFilter, query]);
+  }, [destFilter, vehicleFilter, driverFilter, unitFilter, query, packages]);
 
   return (
     <div className="page py-8 pb-24 space-y-8" data-accent={destination?.accent}>
@@ -124,7 +160,7 @@ export function RidesDirectory({
             <span className="font-semibold text-fg">{bookingCopy('All destinations')}</span>
           )}
         </span>
-        <Badge tone="info">{bookingCopy('Interactive UI preview')}</Badge>
+        <Badge tone="info">{'SANDBOX'}</Badge>
       </div>
 
       {/* Header & Fleet Quick-Fare Strip */}
@@ -197,7 +233,7 @@ export function RidesDirectory({
               (best, p) => (!best || p.fareMinor < best.fareMinor ? p : best),
               null,
             );
-            const displayMinor = minPkg ? minPkg.fareMinor : vc.startingMinor;
+            const displayMinor = minPkg ? minPkg.fareMinor : null;
             const displayUnit = minPkg
               ? PRICE_UNIT_LABELS[minPkg.priceUnit].toLowerCase()
               : vc.startingUnitLabel;
@@ -226,7 +262,8 @@ export function RidesDirectory({
                 <div className="mt-2">
                   <p className="text-xs font-bold text-fg">{bookingCopy(vc.label)}</p>
                   <p className="text-[11px] text-primary font-semibold tabular">
-                    {bookingCopy('From')} {formatBdtMinor(displayMinor, bookingCopy.lang)}{' '}
+                    {bookingCopy('From')}{' '}
+                    {displayMinor === null ? '—' : formatBdtMinor(displayMinor, bookingCopy.lang)}{' '}
                     {displayUnit}
                   </p>
                 </div>
@@ -293,6 +330,7 @@ export function RidesDirectory({
 
       {tab === 'custom' ? (
         <RideCustomBids
+          key={user?.id ?? 'anonymous'}
           initialDestination={
             destFilter === 'sylhet' || destFilter === 'rangamati' ? destFilter : 'coxs-bazar'
           }
@@ -339,7 +377,7 @@ export function RidesDirectory({
             </div>
           </div>
 
-          {filtered.length === 0 ? (
+          {filtered.length === 0 && !loading && !packageError ? (
             <EmptyState
               title={bookingCopy('No matching vehicles')}
               body="Try clearing a filter or post a custom ride request so local operators can send sealed bids."
@@ -385,7 +423,13 @@ export function RidesDirectory({
                         </div>
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warn/15 px-2 py-0.5 text-xs font-semibold text-warn">
                           <Star className="size-3 fill-current" aria-hidden />
-                          <span className="tabular">{pkg.rating.toFixed(1)}</span>
+                          <span className="tabular">
+                            {pkg.reviewCount
+                              ? pkg.rating.toFixed(1)
+                              : bookingCopy.lang === 'bn'
+                                ? 'নতুন'
+                                : 'New'}
+                          </span>
                         </span>
                       </div>
 
@@ -450,7 +494,25 @@ export function RidesDirectory({
         </div>
       )}
 
+      {packageError && (
+        <p role="alert" className="text-sm text-danger">
+          {bookingCopy.lang === 'bn'
+            ? 'গাড়ির প্যাকেজ লোড করা যায়নি।'
+            : 'Could not load vehicle packages.'}{' '}
+          <button className="underline" onClick={() => setReload((r) => r + 1)}>
+            {bookingCopy.lang === 'bn' ? 'আবার চেষ্টা করুন' : 'Retry'}
+          </button>
+        </p>
+      )}
+      {loading && (
+        <p role="status">
+          {bookingCopy.lang === 'bn' ? 'প্যাকেজ লোড হচ্ছে…' : 'Loading packages…'}
+        </p>
+      )}
+      <RideOffers key={user?.id ?? 'anonymous'} refreshKey={offerReload} />
       <RideBookingSheet
+        key={user?.id ?? 'anonymous'}
+        onOfferCreated={() => setOfferReload((r) => r + 1)}
         pkg={selectedPkg}
         open={Boolean(selectedPkg)}
         onClose={() => setSelectedPkg(null)}

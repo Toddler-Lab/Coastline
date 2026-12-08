@@ -64,6 +64,11 @@ export default async function DestinationServicePage({
   if (service === 'rides')
     return (
       <RidesDirectory
+        initialPackageSlug={
+          typeof (await searchParams).package === 'string'
+            ? ((await searchParams).package as string)
+            : undefined
+        }
         key={destination.slug}
         destination={{ slug: destination.slug, name: destination.name, accent: destination.accent }}
       />

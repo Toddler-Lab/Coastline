@@ -1,7 +1,9 @@
 'use client';
 import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { saveJobDraft } from '@/lib/checkout';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   CheckCircle2,
@@ -20,7 +22,7 @@ import {
   formatBdtMinor,
   type RidePackage,
 } from '@/lib/rides-data';
-import { createRideVehicleOffer } from '@/lib/rides-api';
+import { bookRidePackage, createRideVehicleOffer } from '@/lib/rides-api';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DetailRows } from '@/components/ui/display';
@@ -43,10 +45,12 @@ export function RideBookingSheet({
   pkg,
   open,
   onClose,
+  onOfferCreated,
 }: {
   pkg: RidePackage | null;
   open: boolean;
   onClose: () => void;
+  onOfferCreated?: () => void;
 }) {
   const bookingCopy = useBookingCopy();
   const [hireMode, setHireMode] = useState<HireMode>('fixed');
@@ -59,9 +63,17 @@ export function RideBookingSheet({
   const [bidNote, setBidNote] = useState('');
   const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
   const [confirmedMode, setConfirmedMode] = useState<HireMode>('fixed');
-  const [isDemoPreview, setIsDemoPreview] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (open && pkg) {
+      setWithDriver(pkg.withDriver);
+      setQuantity(pkg.priceUnit === 'PER_HOUR' ? pkg.includedHours : 1);
+      setError(null);
+    }
+  }, [open, pkg]);
   if (!pkg) return null;
 
   const meta = VEHICLE_META_MAP[pkg.vehicleType];
@@ -89,36 +101,40 @@ export function RideBookingSheet({
 
   const handleConfirm = async () => {
     setSubmitting(true);
+    setError(null);
     try {
+      const input = {
+        withDriver: pkg.selfDriveAvailable ? withDriver : pkg.withDriver,
+        passengerCount: effectiveSeats,
+        estimatedHours: effectiveHours,
+        rideDate: date,
+        pickupTime,
+        pickupPoint: pickupPoint.trim() || pkg.routeOrigin,
+        message: bidNote.trim() || undefined,
+      };
       if (hireMode === 'bid') {
-        try {
-          const created = await createRideVehicleOffer({
-            packageSlug: pkg.slug,
-            packageTitle: pkg.title,
-            vehicleType: pkg.vehicleType,
-            vehicleModel: pkg.vehicleModel,
-            withDriver: pkg.selfDriveAvailable ? withDriver : true,
-            destinationSlug: pkg.destinationSlug,
-            listedFareMinor: totalMinor,
-            offeredFareMinor: effectiveBidMinor,
-            rideDate: date,
-            pickupTime,
-            pickupPoint: pickupPoint.trim() || pkg.routeOrigin,
-            message: bidNote.trim() || undefined,
-          });
-          setConfirmedMode('bid');
-          setIsDemoPreview(false);
-          setConfirmedRef(created.publicRef);
-          return;
-        } catch {
-          setIsDemoPreview(true);
-        }
+        const created = await createRideVehicleOffer({
+          ...input,
+          packageSlug: pkg.slug,
+          offeredFareMinor: effectiveBidMinor,
+        });
+        setConfirmedMode('bid');
+        setConfirmedRef(created.publicRef);
+        onOfferCreated?.();
       } else {
-        setIsDemoPreview(true);
+        const job = await bookRidePackage(pkg.slug, input);
+        router.push(
+          `/checkout/${saveJobDraft('ride', job.publicRef, job.vehicleLabel, job.depositMinor, `${job.rideDate} · ${job.timeWindow}`)}`,
+        );
       }
-      const token = Math.random().toString(16).slice(2, 8).toUpperCase();
-      setConfirmedMode(hireMode);
-      setConfirmedRef(hireMode === 'bid' ? `OFFR-${token}` : `RD-${token}`);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : bookingCopy.lang === 'bn'
+            ? 'বুকিং করা যায়নি। আবার চেষ্টা করুন।'
+            : 'Could not book. Please retry.',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -147,6 +163,11 @@ export function RideBookingSheet({
       }
       description={`${pkg.destinationName} · ${bookingCopy(meta.label)} · ${pkg.providerName}`}
     >
+      {error && (
+        <p role="alert" className="mb-3 text-sm text-danger">
+          {error}
+        </p>
+      )}
       {confirmedRef ? (
         <div className="space-y-5 py-2">
           <div className="flex items-start gap-3 rounded-2xl border border-ok/30 bg-ok/10 p-4">
@@ -166,13 +187,6 @@ export function RideBookingSheet({
                       'Proceed to checkout with the Coastline Sandbox gateway (bKash, Nagad, or Card) to issue your QR boarding pass.',
                     )}
               </p>
-              {isDemoPreview && (
-                <p className="text-[11px] font-medium text-warn">
-                  {bookingCopy(
-                    'Demo preview: sign in with a tourist account to save this offer to your account.',
-                  )}
-                </p>
-              )}
             </div>
           </div>
 
@@ -330,6 +344,7 @@ export function RideBookingSheet({
                 </button>
                 <button
                   type="button"
+                  disabled={!pkg.driverAvailable}
                   onClick={() => setWithDriver(true)}
                   className={`min-h-11 rounded-xl border px-3 text-xs font-semibold transition-colors ${
                     withDriver
@@ -519,7 +534,8 @@ export function RideBookingSheet({
               ) : (
                 <>
                   <UserCheck className="size-4" aria-hidden />
-                  {bookingCopy('Confirm & Pay')} {formatBdtMinor(totalMinor, bookingCopy.lang)}
+                  {bookingCopy('Continue to checkout')}{' '}
+                  {formatBdtMinor(totalMinor, bookingCopy.lang)}
                 </>
               )}
             </Button>

@@ -118,8 +118,8 @@ export async function loadInventory(
   if (listings.status === 'rejected') failed.push('offerings');
 
   const offeringTypes = new Set<ListingType>(['ACTIVITY', 'BOAT', 'TOUR', 'TICKET', 'RIDE']);
-  const offerings = settle(listings, [] as ListingSummaryDto[]).filter((l) =>
-    offeringTypes.has(l.type),
+  const offerings = settle(listings, [] as ListingSummaryDto[]).filter(
+    (l) => offeringTypes.has(l.type) && l.attributes.ridePackage !== true,
   );
 
   return {

@@ -54,7 +54,7 @@ export function ActivitiesDirectory() {
       .then((rows) => {
         if (cancelled) return;
         const mapped = rows
-          .filter((r) => OFFERING_TYPES.has(r.type))
+          .filter((r) => OFFERING_TYPES.has(r.type) && r.attributes.ridePackage !== true)
           .map(listingSummaryToActivityItem);
         setLiveItems(mapped);
       })

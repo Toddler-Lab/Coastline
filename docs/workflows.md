@@ -361,3 +361,18 @@ Payments carry explicit purpose and the sandbox provider. Booking and payment lo
 updates, allocation snapshots and ledger constraints apply to both installments. Ticket summaries,
 QRs and receipts are saved locally for the active account and refreshed on online visits; cancelled
 or expired tickets and previous-account data are removed. Offline tickets say `Saved offline`.
+
+### Ride package checkout and timeout follow-up
+
+A fixed vehicle package is an active provider-owned RIDE listing. Booking derives its fare and
+provider on the API and snapshots an unpaid job; the visitor continues through shared checkout
+and the SANDBOX Approve/Decline step. Fare offers snapshot the same catalogue and may be accepted
+once by its provider OWNER, or countered once and accepted by the tourist before checkout.
+Accepted negotiated totals cover the booked block; extra actual hours use the snapshotted overtime
+price. Provider STAFF may start/complete rides but cannot set or accept prices.
+
+Expired requests/offers cannot accept bids even before the minute sweep runs. Sweeps close them
+once and audit. Shared checkout releases unpaid holds and fails open pending charges. At 48 hours
+a completed ride with no balance settles; an overpayment is refunded through the payment port.
+A positive balance remains unpaid until the tourist approves checkout; the sweep sends one in-app
+notice and never performs an automatic positive charge.

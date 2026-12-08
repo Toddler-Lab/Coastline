@@ -116,6 +116,7 @@ export interface CreateRideCounterInput {
 }
 
 export interface RideVehicleOfferDto {
+  jobRef: string | null;
   id: string;
   publicRef: string;
   touristId: string;
@@ -139,20 +140,50 @@ export interface RideVehicleOfferDto {
   createdAt: string;
 }
 
-export interface CreateRideVehicleOfferInput {
-  providerId?: string;
-  packageSlug: string;
-  packageTitle: string;
+export interface RidePackageDto {
+  id: string;
+  slug: string;
+  title: string;
+  titleBn: string;
+  destinationSlug: string;
+  destinationName: string;
+  spotName: string;
+  providerId: string;
+  providerName: string;
+  currency: string;
   vehicleType: VehicleType;
   vehicleModel: string;
+  withDriver: boolean;
+  selfDriveAvailable: boolean;
+  driverAvailable: boolean;
+  acIncluded: boolean;
+  seats: number;
+  luggageInfo: string;
+  priceUnit: RidePriceUnit;
+  fareMinor: number;
+  includedHours: number;
+  extraHourRateMinor: number;
+  routeOrigin: string;
+  routeDestination: string;
+  durationLabel: string;
+  rating: number;
+  reviewCount: number;
+  image: string;
+  highlights: string[];
+  safetyNote: string;
+}
+export interface BookRidePackageInput {
   withDriver?: boolean;
-  destinationSlug: string;
-  listedFareMinor: number;
-  offeredFareMinor: number;
+  passengerCount?: number;
+  estimatedHours?: number;
   rideDate: string;
   pickupTime: string;
   pickupPoint: string;
   message?: string;
+}
+export interface CreateRideVehicleOfferInput extends BookRidePackageInput {
+  packageSlug: string;
+  offeredFareMinor: number;
 }
 
 export interface RideJobDto {
