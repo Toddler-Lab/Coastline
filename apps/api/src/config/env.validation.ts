@@ -173,7 +173,18 @@ class EnvironmentVariables {
 }
 
 export function validateEnvironment(config: Record<string, unknown>): Record<string, unknown> {
-  const validated = plainToInstance(EnvironmentVariables, config, {
+  const normalizedConfig: Record<string, unknown> = { ...config };
+  for (const key of [
+    'TOUR_PLANNER_OSRM_URL',
+    'TOUR_PLANNER_OVERPASS_URL',
+    'TOUR_PLANNER_NOMINATIM_URL',
+  ]) {
+    if (typeof normalizedConfig[key] === 'string' && normalizedConfig[key].trim() === '') {
+      delete normalizedConfig[key];
+    }
+  }
+
+  const validated = plainToInstance(EnvironmentVariables, normalizedConfig, {
     enableImplicitConversion: false,
   });
 
