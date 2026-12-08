@@ -11,7 +11,6 @@ import {
   Camera,
   Car,
   ChefHat,
-  ChevronDown,
   ClipboardList,
   Ellipsis,
   Flag,
@@ -44,8 +43,6 @@ export interface NavItem {
   icon: LucideIcon;
   /** Shown in the compact bottom bar (max four). */
   primary?: boolean;
-  /** Not built yet; links to a page that says so. */
-  soon?: boolean;
   /** For provider sidebar adaptation: only show when provider holds one of these types (always shown for ADMIN). */
   serviceTypes?: ListingType[];
 }
@@ -85,7 +82,7 @@ export const WORKSPACE_NAV: Record<StaffWorkspace, NavItem[]> = {
     },
     { href: '/provider/lost-found', label: 'Lost & found', icon: PackageSearch },
     { href: '/provider/inbox', label: 'Inbox', icon: Inbox },
-    { href: '/provider/earnings', label: 'Earnings', icon: Wallet, soon: true },
+    { href: '/provider/earnings', label: 'Earnings', icon: Wallet },
     { href: '/provider/reviews', label: 'Reviews', icon: Star },
   ],
   desk: [
@@ -106,7 +103,7 @@ export const WORKSPACE_NAV: Record<StaffWorkspace, NavItem[]> = {
     { href: '/admin/settings', label: 'Settings', icon: Settings },
     { href: '/admin/audit', label: 'Audit Log', icon: ScrollText },
     { href: '/admin/payments', label: 'Payments', icon: Receipt },
-    { href: '/admin/payouts', label: 'Payouts', icon: Wallet, soon: true },
+    { href: '/admin/payouts', label: 'Payouts', icon: Wallet },
     { href: '/admin/lost-found', label: 'Lost & found', icon: PackageSearch },
     { href: '/admin/complaints', label: 'Complaints', icon: Flag },
     { href: '/admin/reviews', label: 'Reviews', icon: Star },
@@ -115,12 +112,6 @@ export const WORKSPACE_NAV: Record<StaffWorkspace, NavItem[]> = {
 
 function isActive(pathname: string, href: string, root: string): boolean {
   return href === root ? pathname === root : pathname === href || pathname.startsWith(`${href}/`);
-}
-
-function SoonTag() {
-  return (
-    <span className="ml-auto rounded-full bg-surface-alt px-2 text-caption text-muted">Soon</span>
-  );
 }
 
 export function WorkspaceShell({
@@ -146,12 +137,7 @@ export function WorkspaceShell({
   });
 
   const root = `/${workspace}`;
-  const activeItems = items.filter((item) => !item.soon);
-  const soonItems = items.filter((item) => item.soon);
-  const [soonOpen, setSoonOpen] = useState(() =>
-    soonItems.some((item) => isActive(pathname, item.href, root)),
-  );
-  const primary = activeItems.filter((item) => item.primary).slice(0, 4);
+  const primary = items.filter((item) => item.primary).slice(0, 4);
   const moreActive = items.some(
     (item) => !primary.includes(item) && isActive(pathname, item.href, root),
   );
@@ -180,7 +166,7 @@ export function WorkspaceShell({
           className="flex-1 overflow-y-auto px-3 py-2"
         >
           <ul className="space-y-0.5">
-            {activeItems.map((item) => {
+            {items.map((item) => {
               const active = isActive(pathname, item.href, root);
               return (
                 <li key={item.href}>
@@ -211,47 +197,6 @@ export function WorkspaceShell({
               );
             })}
           </ul>
-          {soonItems.length > 0 ? (
-            <div className="mt-4 border-t border-line pt-3">
-              <button
-                type="button"
-                aria-expanded={soonOpen}
-                onClick={() => setSoonOpen((prev) => !prev)}
-                className="flex h-10 w-full items-center justify-between rounded-sm px-3 text-caption font-semibold uppercase tracking-wider text-muted hover:bg-surface-alt hover:text-fg"
-              >
-                <span>Next phases ({soonItems.length})</span>
-                <ChevronDown
-                  aria-hidden
-                  className={cn('size-4 transition-transform', soonOpen && 'rotate-180')}
-                />
-              </button>
-              {soonOpen ? (
-                <ul className="mt-1 space-y-0.5">
-                  {soonItems.map((item) => {
-                    const active = isActive(pathname, item.href, root);
-                    return (
-                      <li key={item.href}>
-                        <Link
-                          href={item.href}
-                          aria-current={active ? 'page' : undefined}
-                          className={cn(
-                            'flex h-10 items-center gap-3 rounded-sm px-3 text-body-sm transition-colors',
-                            active
-                              ? 'bg-primary-soft text-primary'
-                              : 'text-muted hover:bg-surface-alt hover:text-fg',
-                          )}
-                        >
-                          <item.icon aria-hidden className="size-4" />
-                          {item.label}
-                          <SoonTag />
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : null}
-            </div>
-          ) : null}
         </nav>
         <div className="flex items-center gap-2 border-t border-line p-3">
           <AccountMenuButton current={workspace} />
@@ -335,7 +280,7 @@ export function WorkspaceShell({
       </nav>
       <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={WORKSPACE_LABEL[workspace]}>
         <ul className="-mx-2">
-          {activeItems.map((item) => (
+          {items.map((item) => (
             <li key={item.href}>
               <Link
                 href={item.href}
@@ -356,39 +301,6 @@ export function WorkspaceShell({
             </li>
           ))}
         </ul>
-        {soonItems.length > 0 ? (
-          <div className="mt-3 border-t border-line pt-3">
-            <button
-              type="button"
-              aria-expanded={soonOpen}
-              onClick={() => setSoonOpen((prev) => !prev)}
-              className="flex min-h-11 w-full items-center justify-between rounded-sm px-2 text-caption font-semibold uppercase tracking-wider text-muted hover:bg-surface-alt hover:text-fg"
-            >
-              <span>Next phases ({soonItems.length})</span>
-              <ChevronDown
-                aria-hidden
-                className={cn('size-4 transition-transform', soonOpen && 'rotate-180')}
-              />
-            </button>
-            {soonOpen ? (
-              <ul className="-mx-2 mt-1">
-                {soonItems.map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      onClick={() => setMoreOpen(false)}
-                      className="flex min-h-11 items-center gap-3 rounded-sm px-2 text-body-sm text-muted hover:bg-surface-alt hover:text-fg"
-                    >
-                      <item.icon aria-hidden className="size-4" />
-                      {item.label}
-                      <SoonTag />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        ) : null}
       </Sheet>
     </div>
   );
