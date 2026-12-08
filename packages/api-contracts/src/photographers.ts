@@ -1,4 +1,4 @@
-import type { PaymentMethod, PaymentMethodInput } from './index';
+import type { CheckoutPaymentMethod, PaymentMethod } from './index';
 
 export const PHOTOGRAPHER_BOOKING_MODES = ['INSTANT_BOOK', 'REQUEST_ONLY'] as const;
 export type PhotographerBookingMode = (typeof PHOTOGRAPHER_BOOKING_MODES)[number];
@@ -80,7 +80,7 @@ export interface DirectBookPhotographerRequest {
   packageId: string;
   shootDate: string;
   timeSlot: string;
-  paymentMethod?: PaymentMethodInput;
+  paymentMethod?: CheckoutPaymentMethod;
 }
 
 export interface BidCounterDto {
@@ -179,7 +179,7 @@ export interface CounterBidPayload {
 }
 
 export interface AcceptBidPayload {
-  paymentMethod?: PaymentMethodInput;
+  paymentMethod?: CheckoutPaymentMethod;
 }
 
 export interface JobPreviewDto {
@@ -263,7 +263,7 @@ export interface DeliverJobPayload {
 export interface SelectJobPhotosPayload {
   previewIds?: string[];
   selectedCount?: number;
-  paymentMethod?: PaymentMethodInput;
+  paymentMethod?: CheckoutPaymentMethod;
 }
 
 export interface DisputeJobPayload {

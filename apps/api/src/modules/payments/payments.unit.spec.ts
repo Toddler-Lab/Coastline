@@ -3,7 +3,7 @@ import { ErrorCode, PAYMENT_FAILED_MESSAGE } from '@coastline/api-contracts';
 import { HttpException } from '@nestjs/common';
 import { createPaymentProvider } from './payments.module';
 import type { AccountingPlan, PaymentAccountingService } from './payment-accounting.service';
-import { PaymentsService, resolvePaymentMethod } from './payments.service';
+import { PaymentsService } from './payments.service';
 import { SandboxPaymentProvider } from './sandbox-payment.provider';
 import { DecliningPaymentProvider } from './testing/declining-payment.provider';
 
@@ -50,16 +50,6 @@ describe('createPaymentProvider', () => {
 
   it('refuses an unknown provider', () => {
     expect(() => createPaymentProvider('stripe')).toThrow(/Unknown PAYMENT_PROVIDER/);
-  });
-});
-
-describe('resolvePaymentMethod', () => {
-  it('keeps real methods and maps the legacy forms to null', () => {
-    expect(resolvePaymentMethod('BKASH')).toBe('BKASH');
-    expect(resolvePaymentMethod('NAGAD')).toBe('NAGAD');
-    expect(resolvePaymentMethod('CARD')).toBe('CARD');
-    expect(resolvePaymentMethod('MOCK')).toBeNull();
-    expect(resolvePaymentMethod(undefined)).toBeNull();
   });
 });
 
