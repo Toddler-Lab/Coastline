@@ -57,10 +57,22 @@ export function ActivityCard({
           </Link>
           <span
             className="inline-flex flex-none items-center gap-1 rounded-full bg-warn/15 px-2 py-0.5 text-xs font-semibold text-warn"
-            aria-label={`Rated ${activity.rating} out of 5`}
+            aria-label={
+              activity.reviewsCount
+                ? `Rated ${activity.rating} out of 5`
+                : bookingCopy.lang === 'bn'
+                  ? 'নতুন লিস্টিং'
+                  : 'New listing'
+            }
           >
             <Star aria-hidden className="size-3 fill-current text-warn" />
-            <span className="tabular">{activity.rating.toFixed(1)}</span>
+            <span className="tabular">
+              {activity.reviewsCount
+                ? activity.rating.toFixed(1)
+                : bookingCopy.lang === 'bn'
+                  ? 'নতুন'
+                  : 'New'}
+            </span>
           </span>
         </div>
 

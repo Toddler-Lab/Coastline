@@ -42,18 +42,38 @@ Listed vehicle ─► Fare offer ─► Provider accepts / counters / declines
 - **UI:** `/d/[destination]/rides` (`/rides` redirects there) for tourists; `/provider/rides` for
   `RIDE`-approved providers.
 
-### Known gaps
+### Completed marketplace follow-up (2026-12-08)
 
-1. Listed vehicle packages are static web data (`apps/web/src/lib/rides-data.ts`), not provider
-   listings.
-2. `POST /rides/offers` trusts client-supplied `providerId`, package fields and `listedFareMinor`.
-   Without `providerId` it falls back to any approved provider, even one not approved for `RIDE`.
-   This conflicts with the rule that the server derives prices and provider IDs (see
-   [AGENTS.md](../AGENTS.md)).
-3. An accepted fare offer does not create a ride job or take a deposit.
-4. No background job yet closes requests after `bidsCloseAt` or auto-settles at `autoSettleAt`.
-5. Cancellation tiers, disputes UI and messaging remain separate work. WP-10/19 now posts
-   commissions, allocations and balanced ledger entries for deposits and balance charges.
+- Vehicle packages are active `RIDE` listings with validated `attributes.ridePackage` metadata.
+  Public `/rides/packages` requires an active destination/spot and an approved provider with an
+  explicitly approved RIDE service. Provider listing tools own the catalogue; the eight demo
+  packages are seeded by `seed-ride-packages.ts` without replacing existing prices, approvals or
+  review aggregates. The browser no longer supplies a fallback vehicle catalogue.
+- `POST /rides/offers` accepts only a package slug, proposed fare and pickup/party/hour preferences.
+  The server derives provider, package fields, currency, capacity and listed total and stores a
+  snapshot. Fixed bookings use `POST /rides/packages/{slug}/book` and return an unpaid shared
+  checkout job. Unknown client price/provider fields are rejected.
+- Owner acceptance locks an offer and creates one pending-deposit job; retries reuse that job.
+  Provider counters require explicit tourist acceptance through
+  `POST /rides/offers/{ref}/accept-counter`. The agreed fare covers the booked block; later extra
+  hours use the snapshotted overtime price. Listing edits do not reprice an accepted offer.
+- A minute sweep expires requests and unaccepted offers once, closes their bids/counters and
+  audits transitions. Shared checkout separately expires deposit holds and fails pending charges.
+- At the 48-hour settlement deadline, covered fares settle automatically and any overpayment is
+  refunded through the payment port. Positive balances stay COMPLETED, notify the tourist once,
+  and require shared checkout/SANDBOX approval. The job never silently charges a positive balance.
+- Tourist/provider screens use API records and display failures instead of simulated successful
+  bookings or price changes. Provider operations enforce actual membership and OWNER/STAFF roles;
+  customer account switches remount private ride state.
+- Migration `20261208090200_ride_offer_snapshots` retains old offer history, declining old open
+  offers that lack trusted server snapshots and recording an audit. It links new offers to one job.
+  `20261208090300_ride_timeout_indexes` adds sweep indexes; `20261208090400_ride_policy_snapshot` preserves listing policy terms for package jobs. Applied migrations remain unchanged.
+
+### Separate target work
+
+Cancellation tiers, a ride disputes UI and ride-specific messaging remain separate features;
+commission allocations, refunds and balanced ledger entries continue through the shared payment
+port. These are not enabled by the catalogue/expiry follow-up.
 
 The sections below describe the full target design. Where they differ from the list above, the
 list above is what runs today.

@@ -310,3 +310,27 @@ legacy client geometry fields are accepted for compatibility but ignored. Respon
 expired or deleted routes return 404. `DELETE /tour-planner/routes/{shareCode}` permits the creator
 or admin, audits the removal and returns `{data:{deleted:true}}`. The expiry sweep removes content
 at startup and every 15 minutes; ride references are cleared without deleting booking/payment rows.
+
+### Database ride packages and fare offers
+
+`GET /rides/packages?destination={slug}` returns active, approved RIDE package listings, their
+server prices, capacity, driver options and provider review aggregates. `attributes.ridePackage`
+identifies the dedicated ride-job engine rather than generic offering slots. Listing detail links
+open the destination ride sheet. Prices use BDT integer minor units.
+
+`POST /rides/packages/{slug}/book` takes `BookRidePackageInput`: future Dhaka `rideDate`/`pickupTime`,
+`pickupPoint`, optional `withDriver`, `passengerCount` (1–60), `estimatedHours` (1–24) and `message`.
+The server checks package capacity/options and returns a PENDING_DEPOSIT job. Send it to shared
+`POST /checkout` with `{kind:"ride",request:{ref}}`. No charge is created at booking time.
+
+`POST /rides/offers` adds `packageSlug` and `offeredFareMinor` (100–2147483647). Provider ID,
+package title/vehicle/destination fields and listed fare are server-owned; obsolete client fields
+are rejected. The response includes `jobRef` once accepted. Provider OWNER acceptance is atomic
+and repeat-safe. Provider counters are accepted by the tourist using
+`POST /rides/offers/{ref}/accept-counter`, returning the same unpaid job on retries. Fixed booking
+and tourist counter acceptance support `Idempotency-Key`.
+
+Requests expire at `bidsCloseAt`; unaccepted offers expire after 24 hours. A minute background sweep
+closes them and audits once. Forty-eight hours after completion, a covered fare settles (or refunds
+an overpayment); positive balances require explicit SANDBOX approval and produce an in-app notice.
+Provider start/complete and pricing transitions are scoped and audited. No live gateway is enabled.

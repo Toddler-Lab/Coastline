@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import {
   BedDouble,
   Clock,
@@ -177,6 +177,10 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
   const { lang, m, t } = await getI18n();
   const bn = lang === 'bn';
   const n = (value: number) => localizeDigits(value, lang);
+  if (data && data.kind === 'activity' && data.liveListing?.attributes.ridePackage === true)
+    redirect(
+      `/d/${data.liveListing.destinationSlug}/rides?package=${encodeURIComponent(data.liveListing.slug)}`,
+    );
   if (!data) notFound();
   if (data.kind === 'error') {
     return (

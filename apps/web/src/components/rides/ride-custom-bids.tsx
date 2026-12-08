@@ -15,8 +15,6 @@ import {
   Users,
 } from '@/components/ui/icons';
 import {
-  INITIAL_RIDE_JOBS,
-  INITIAL_RIDE_REQUESTS,
   PRICE_UNIT_LABELS,
   VEHICLE_CLASSES,
   VEHICLE_META_MAP,
@@ -64,19 +62,17 @@ export function RideCustomBids({
   initialDestination = 'coxs-bazar',
   initialRouteCode,
 }: {
-  initialDestination?: 'coxs-bazar' | 'sylhet' | 'rangamati';
+  initialDestination?: string;
   initialRouteCode?: string;
 }) {
   const bookingCopy = useBookingCopy();
   const checkoutRouter = useRouter();
-  const [requests, setRequests] = useState<RideQuoteRequest[]>(INITIAL_RIDE_REQUESTS);
-  const [jobs, setJobs] = useState<RideJob[]>(INITIAL_RIDE_JOBS);
+  const [requests, setRequests] = useState<RideQuoteRequest[]>([]);
+  const [jobs, setJobs] = useState<RideJob[]>([]);
   const [attachedRoute, setAttachedRoute] = useState<SharedTourRouteDto | null>(null);
 
   // New request form state
-  const [destSlug, setDestSlug] = useState<'coxs-bazar' | 'sylhet' | 'rangamati'>(
-    initialDestination,
-  );
+  const [destSlug, setDestSlug] = useState<string>(initialDestination);
   const [vehicleType, setVehicleType] = useState<VehicleType>('MICROBUS');
   const [withDriver, setWithDriver] = useState(true);
   const [rideDate, setRideDate] = useState(todayDhaka);
@@ -215,7 +211,12 @@ export function RideCustomBids({
         }
       })
       .catch(() => {
-        // Keep demo data when offline or unauthenticated
+        if (active)
+          setFormNotice(
+            bookingCopy.lang === 'bn'
+              ? 'রাইডের তথ্য লোড করা যায়নি।'
+              : 'Could not load your rides. Please refresh.',
+          );
       });
     return () => {
       active = false;
@@ -224,7 +225,10 @@ export function RideCustomBids({
 
   const handleCreateRequest = async (e: FormEvent) => {
     e.preventDefault();
-    const dest = DESTINATIONS.find((d) => d.slug === destSlug) ?? DESTINATIONS[0];
+    const dest = DESTINATIONS.find((d) => d.slug === destSlug) ?? {
+      slug: destSlug,
+      name: destSlug,
+    };
     const budgetNum = Number(budgetBdt);
     const budgetMinor =
       Number.isFinite(budgetNum) && budgetNum > 0 ? Math.round(budgetNum * 100) : undefined;
@@ -275,37 +279,12 @@ export function RideCustomBids({
       setFormNotice(`Request ${apiCreated.publicRef} posted to verified ${dest.name} operators.`);
       return;
     } catch {
-      // Offline / demo fallback
+      setFormNotice(
+        bookingCopy.lang === 'bn'
+          ? 'অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।'
+          : 'Could not post the request. Please retry.',
+      );
     }
-
-    const token = Math.random().toString(16).slice(2, 8).toUpperCase();
-    const created: RideQuoteRequest = {
-      id: `rreq-${Date.now()}`,
-      publicRef: `RREQ-${token}`,
-      destinationSlug: dest.slug,
-      destinationName: dest.name,
-      vehicleType,
-      withDriver: selectedMeta.supportsSelfDrive ? withDriver : true,
-      rideDate,
-      timeWindow: timeWindow.trim() || '09:00 – 17:00',
-      pickupPoint: pickupPoint.trim() || `${dest.name} Hotel Zone`,
-      dropoffPoint: dropoffPoint.trim() || 'Custom sightseeing route',
-      passengerCount: Math.max(1, passengerCount),
-      priceUnit,
-      estimatedHours: Math.max(1, estimatedHours),
-      budgetMinor: budgetMinor ?? null,
-      notes: notes.trim(),
-      bidsCloseLabel: 'Open for sealed bids',
-      status: 'OPEN',
-      bids: [],
-    };
-    setRequests((prev) => [created, ...prev]);
-    setPickupPoint('');
-    setDropoffPoint('');
-    setNotes('');
-    setFormNotice(
-      `Demo preview: ${created.publicRef} added locally (sign in to broadcast to live ${dest.name} operators).`,
-    );
   };
 
   const handleSendCounter = async (requestId: string, bid: RideBid) => {
@@ -318,7 +297,12 @@ export function RideCustomBids({
         message: counterMsg.trim() || undefined,
       });
     } catch {
-      // Fallback to local state update
+      setFormNotice(
+        bookingCopy.lang === 'bn'
+          ? 'পাল্টা প্রস্তাব পাঠানো যায়নি।'
+          : 'Could not send the counter-offer.',
+      );
+      return;
     }
     setRequests((prev) =>
       prev.map((req) =>
@@ -348,123 +332,35 @@ export function RideCustomBids({
     setCounterMsg('');
   };
 
-  const handleAcceptBid = async (req: RideQuoteRequest, bid: RideBid) => {
+  const handleAcceptBid = async (_req: RideQuoteRequest, bid: RideBid) => {
     try {
-      const apiJob = await acceptRideBid(bid.id);
+      const job = await acceptRideBid(bid.id);
       checkoutRouter.push(
-        `/checkout/${saveJobDraft('ride', apiJob.publicRef, apiJob.vehicleLabel, apiJob.depositMinor, `${apiJob.rideDate} · ${apiJob.timeWindow}`)}`,
+        `/checkout/${saveJobDraft('ride', job.publicRef, job.vehicleLabel, job.depositMinor, `${job.rideDate} · ${job.timeWindow}`)}`,
       );
-      setJobs((prev) => [
-        {
-          id: apiJob.id,
-          publicRef: apiJob.publicRef,
-          requestRef: req.publicRef,
-          providerName: apiJob.providerName,
-          destinationName: apiJob.destinationName,
-          vehicleType: apiJob.vehicleType,
-          vehicleLabel: apiJob.vehicleLabel,
-          withDriver: apiJob.withDriver,
-          pickupPoint: apiJob.pickupPoint,
-          dropoffPoint: apiJob.dropoffPoint,
-          rideDate: apiJob.rideDate,
-          timeWindow: apiJob.timeWindow,
-          passengerCount: apiJob.passengerCount,
-          priceUnit: apiJob.priceUnit,
-          unitPriceMinor: apiJob.unitPriceMinor,
-          includedHours: apiJob.includedHours,
-          extraHourPriceMinor: apiJob.extraHourPriceMinor,
-          estimatedTotalMinor: apiJob.estimatedTotalMinor,
-          depositMinor: apiJob.depositMinor,
-          actualHours: apiJob.actualHours,
-          finalTotalMinor: apiJob.finalTotalMinor,
-          balanceMinor: apiJob.balanceMinor,
-          status: 'PENDING_DEPOSIT',
-        },
-        ...prev,
-      ]);
-      setRequests((prev) =>
-        prev.map((r) =>
-          r.id !== req.id
-            ? r
-            : {
-                ...r,
-                status: 'ACCEPTED',
-                bids: r.bids.map((b) => ({
-                  ...b,
-                  status: b.id === bid.id ? 'ACCEPTED' : 'DECLINED',
-                })),
-              },
-        ),
-      );
-      return;
     } catch {
-      if (/^[0-9a-f]{8}-/i.test(bid.id)) {
-        setFormNotice('The ride could not be booked. Nothing was charged. Try again.');
-        return;
-      }
+      setFormNotice(
+        bookingCopy.lang === 'bn'
+          ? 'বুকিং করা যায়নি। কোনো টাকা নেওয়া হয়নি।'
+          : 'The ride could not be booked. Nothing was charged. Please retry.',
+      );
     }
-    const depositMinor = computeRideDepositMinor(bid.estimatedTotalMinor, 20);
-    const token = Math.random().toString(16).slice(2, 8).toUpperCase();
-    const newJob: RideJob = {
-      id: `rjob-${Date.now()}`,
-      publicRef: `RIDE-${token}`,
-      requestRef: req.publicRef,
-      providerName: bid.providerName,
-      destinationName: req.destinationName,
-      vehicleType: bid.vehicleType,
-      vehicleLabel: bid.vehicleLabel,
-      withDriver: bid.withDriver,
-      pickupPoint: req.pickupPoint,
-      dropoffPoint: req.dropoffPoint,
-      rideDate: req.rideDate,
-      timeWindow: req.timeWindow,
-      passengerCount: req.passengerCount,
-      priceUnit: bid.priceUnit,
-      unitPriceMinor: bid.unitPriceMinor,
-      includedHours: bid.includedHours,
-      extraHourPriceMinor: bid.extraHourPriceMinor,
-      estimatedTotalMinor: bid.estimatedTotalMinor,
-      depositMinor,
-      actualHours: null,
-      finalTotalMinor: null,
-      balanceMinor: null,
-      status: 'CONFIRMED',
-    };
-
-    setJobs((prev) => [newJob, ...prev]);
-    setRequests((prev) =>
-      prev.map((r) =>
-        r.id !== req.id
-          ? r
-          : {
-              ...r,
-              status: 'ACCEPTED',
-              bids: r.bids.map((b) => ({
-                ...b,
-                status: b.id === bid.id ? 'ACCEPTED' : 'DECLINED',
-              })),
-            },
-      ),
-    );
   };
-
   const handleSettleJob = async (jobId: string) => {
     const target = jobs.find((j) => j.id === jobId);
-    if (target) {
-      try {
-        const job = await settleRideJob(target.publicRef);
-        checkoutRouter.push(
-          `/checkout/${saveJobDraft('ride', job.publicRef, 'Ride balance', job.balanceMinor ?? 0, `${job.rideDate} · ${job.timeWindow}`)}`,
-        );
-        return;
-      } catch {
-        if (/^[0-9a-f]{8}-/i.test(target.id)) {
-          setFormNotice('Checkout could not be opened. Nothing was charged. Try again.');
-          return;
-        }
-      }
+    if (!target) return;
+    try {
+      const job = await settleRideJob(target.publicRef);
+      checkoutRouter.push(
+        `/checkout/${saveJobDraft('ride', job.publicRef, 'Ride balance', job.balanceMinor ?? 0, `${job.rideDate} · ${job.timeWindow}`)}`,
+      );
+    } catch {
+      setFormNotice(
+        bookingCopy.lang === 'bn'
+          ? 'চেকআউট খোলা যায়নি।'
+          : 'Checkout could not be opened. Please retry.',
+      );
     }
-    setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, status: 'SETTLED' } : j)));
   };
 
   return (
@@ -739,14 +635,27 @@ export function RideCustomBids({
                     ]}
                   />
 
-                  {job.status === 'COMPLETED' && job.balanceMinor !== null && (
-                    <div className="flex items-center justify-end gap-2 pt-1">
-                      <Button size="sm" onClick={() => handleSettleJob(job.id)}>
-                        {bookingCopy('Settle Balance (')}
-                        {formatBdtMinor(job.balanceMinor, bookingCopy.lang)})
-                      </Button>
-                    </div>
+                  {job.status === 'PENDING_DEPOSIT' && (
+                    <Button
+                      onClick={() =>
+                        checkoutRouter.push(
+                          `/checkout/${saveJobDraft('ride', job.publicRef, job.vehicleLabel, job.depositMinor, `${job.rideDate} · ${job.timeWindow}`)}`,
+                        )
+                      }
+                    >
+                      {bookingCopy('Continue to checkout')}
+                    </Button>
                   )}
+                  {job.status === 'COMPLETED' &&
+                    job.balanceMinor !== null &&
+                    job.balanceMinor > 0 && (
+                      <div className="flex items-center justify-end gap-2 pt-1">
+                        <Button size="sm" onClick={() => handleSettleJob(job.id)}>
+                          {bookingCopy('Settle Balance (')}
+                          {formatBdtMinor(job.balanceMinor, bookingCopy.lang)})
+                        </Button>
+                      </div>
+                    )}
                 </Card>
               ))}
             </div>
