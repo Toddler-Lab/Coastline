@@ -41,6 +41,10 @@ test('planner: Laboni -> Inani preset -> checkpoint -> labelled stops -> share -
 
   // 4. Share the route and read its code from the link.
   await page.getByRole('button', { name: 'Share with Hired Ride' }).click();
+  // Nothing is published until the tourist approves the public link.
+  await expect(page.getByText(/Anyone with the link can view your route/)).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Shareable route link' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Create public link' }).click();
   const link = page.getByRole('textbox', { name: 'Shareable route link' });
   await expect(link).toHaveValue(/\/routes\/[A-Za-z0-9-]+$/, { timeout: 20_000 });
   const shareCode = (await link.inputValue()).split('/routes/')[1]!;

@@ -343,7 +343,7 @@ export function RidesDirectory({
 
       {tab === 'custom' ? (
         <RideCustomBids
-          key={user?.id ?? 'anonymous'}
+          key={`custom-bids:${user?.id ?? 'anonymous'}`}
           initialDestination={
             destFilter === 'sylhet' || destFilter === 'rangamati' ? destFilter : 'coxs-bazar'
           }
@@ -522,9 +522,9 @@ export function RidesDirectory({
           {bookingCopy.lang === 'bn' ? 'প্যাকেজ লোড হচ্ছে…' : 'Loading packages…'}
         </p>
       )}
-      <RideOffers key={user?.id ?? 'anonymous'} refreshKey={offerReload} />
+      <RideOffers key={`offers:${user?.id ?? 'anonymous'}`} refreshKey={offerReload} />
       <RideBookingSheet
-        key={user?.id ?? 'anonymous'}
+        key={`booking-sheet:${user?.id ?? 'anonymous'}`}
         onOfferCreated={() => setOfferReload((r) => r + 1)}
         pkg={selectedPkg}
         open={Boolean(selectedPkg)}

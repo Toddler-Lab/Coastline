@@ -212,6 +212,14 @@ export function TourPlannerStudio({
   const [routeError, setRouteError] = useState<string | null>(null);
   const [stopFilter, setStopFilter] = useState<'ALL' | TourStopCategory>('ALL');
   const [shareOpen, setShareOpen] = useState(false);
+  // Stable references: the share sheet resets its approval and saved link whenever these change,
+  // so rebuilding them on every render would cancel an approved save mid-request.
+  const shareOrigin = useMemo(() => (origin ? toPlacePoint(origin) : null), [origin]);
+  const shareDestination = useMemo(
+    () => (destination ? toPlacePoint(destination) : null),
+    [destination],
+  );
+  const shareCheckpoints = useMemo(() => checkpoints.map(toCheckpointDto), [checkpoints]);
 
   // Match a clicked real map place to an active Coastline spot/listing if names match
   const enrichWithCoastlineMatch = useCallback(
@@ -829,7 +837,13 @@ export function TourPlannerStudio({
           </section>
 
           {/* 3. Real Food Shops & Spots Along This Route (Only shown after A & B are set) */}
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          {/* Focusable so keyboard users can scroll it (WCAG 2.1.1, axe scrollable-region-focusable). */}
+          <div
+            role="region"
+            tabIndex={0}
+            aria-label={lang === 'bn' ? 'পথের জায়গাগুলো' : 'Places along the route'}
+            className="min-h-0 flex-1 overflow-y-auto p-4"
+          >
             {!origin || !destination ? (
               <div className="rounded-2xl bg-surface-alt/40 p-4 text-xs leading-relaxed text-muted">
                 Once you pick a <strong className="text-fg">Start (A)</strong> and{' '}
@@ -1022,13 +1036,13 @@ export function TourPlannerStudio({
         </div>
       </div>
 
-      {origin && destination ? (
+      {shareOrigin && shareDestination ? (
         <ShareRouteSheet
           open={shareOpen}
           onClose={() => setShareOpen(false)}
-          origin={toPlacePoint(origin)}
-          destination={toPlacePoint(destination)}
-          checkpoints={checkpoints.map(toCheckpointDto)}
+          origin={shareOrigin}
+          destination={shareDestination}
+          checkpoints={shareCheckpoints}
           routeData={routeData}
           lang={lang}
         />
