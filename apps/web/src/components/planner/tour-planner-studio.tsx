@@ -144,11 +144,7 @@ function CategoryIcon({ category }: { category: TourStopCategory }) {
   }
 }
 
-export function TourPlannerStudio({
-  initialCatalog,
-}: {
-  initialCatalog: PlannerCatalogResponse;
-}) {
+export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerCatalogResponse }) {
   const { lang } = useLanguage();
 
   const regions = useMemo(

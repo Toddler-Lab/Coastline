@@ -27,10 +27,7 @@ const MAX_OUTPUT_POINTS = 5000;
 const MAX_RAW_OSRM_POINTS = 25_000;
 const MAX_ENDPOINT_SNAP_METERS = 5000;
 
-function downsampleCoordinates(
-  points: [number, number][],
-  maxPoints: number,
-): [number, number][] {
+function downsampleCoordinates(points: [number, number][], maxPoints: number): [number, number][] {
   if (points.length <= maxPoints) return points;
   const out: [number, number][] = [];
   const step = (points.length - 1) / (maxPoints - 1);

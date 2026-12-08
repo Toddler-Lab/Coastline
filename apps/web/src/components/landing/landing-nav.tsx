@@ -93,9 +93,7 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
           <Link
             href="/planner"
             aria-current={
-              pathname.startsWith('/planner') || pathname.startsWith('/routes')
-                ? 'page'
-                : undefined
+              pathname.startsWith('/planner') || pathname.startsWith('/routes') ? 'page' : undefined
             }
             className={
               pathname.startsWith('/planner') || pathname.startsWith('/routes') ? 'active' : ''
