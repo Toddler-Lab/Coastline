@@ -1,3 +1,5 @@
+import { getI18n } from '@/lib/i18n-server';
+import { translateBookingText } from '@/lib/booking-copy';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BedDouble, MapPin, Sparkles, Star, ArrowRight } from '@/components/ui/icons';
@@ -29,6 +31,8 @@ export default async function StaysPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const { lang } = await getI18n();
+  const bookingCopy = (text: string) => translateBookingText(text, lang);
   const query = await searchParams;
   const selectedDest = typeof query.dest === 'string' ? query.dest : 'all';
 
@@ -41,7 +45,7 @@ export default async function StaysPage({
     return (
       <div className="page py-10">
         <ErrorState
-          title="Hotels could not be loaded"
+          title={bookingCopy('Hotels could not be loaded')}
           message={apiErrorMessage(error)}
           retryHref="/stays"
         />
@@ -55,8 +59,8 @@ export default async function StaysPage({
   return (
     <div className="page pb-24">
       <PageHeader
-        title="Stays & Beach Resorts"
-        subtitle="Beachfront hotels, eco-cottages and resorts with instant booking"
+        title={bookingCopy('Stays & Beach Resorts')}
+        subtitle={bookingCopy('Beachfront hotels, eco-cottages and resorts with instant booking')}
         className="lg:pt-6"
       />
 
@@ -75,7 +79,7 @@ export default async function StaysPage({
                   : 'glass-card text-muted hover:border-primary/40 hover:text-fg'
               }`}
             >
-              {tab.label}
+              {bookingCopy(tab.label)}
             </Link>
           );
         })}
@@ -84,12 +88,12 @@ export default async function StaysPage({
       {/* Spot quick links when Cox's Bazar is selected */}
       {selectedDest === 'coxs-bazar' && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="font-medium text-muted">Spots in Cox&apos;s Bazar:</span>
+          <span className="font-medium text-muted">{bookingCopy("Spots in Cox's Bazar:")}</span>
           <Link
             href="/d/coxs-bazar/stay"
             className="rounded-full bg-surface-alt px-3 py-1 font-medium text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
           >
-            All spots
+            {bookingCopy('All spots')}
           </Link>
           <Link
             href="/d/coxs-bazar/stay?spot=laboni"
@@ -101,7 +105,7 @@ export default async function StaysPage({
             href="/d/coxs-bazar/stay?spot=kolatoli"
             className="rounded-full bg-surface-alt px-3 py-1 font-medium text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
           >
-            Kolatoli
+            {bookingCopy('Kolatoli')}
           </Link>
           <Link
             href="/d/coxs-bazar/stay?spot=inani"
@@ -118,7 +122,7 @@ export default async function StaysPage({
             icon={BedDouble}
             title={`No stays listed for this region yet`}
             body="New boutique hotels and eco-cottages are added regularly."
-            action={{ label: 'View all destinations', href: '/stays' }}
+            action={{ label: bookingCopy('View all destinations'), href: '/stays' }}
           />
         </div>
       ) : (
@@ -134,7 +138,7 @@ export default async function StaysPage({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={hotel.featuredImage}
-                    alt={hotel.name}
+                    alt={lang === 'bn' ? hotel.banglaName || hotel.name : hotel.name}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 ) : (
@@ -145,7 +149,8 @@ export default async function StaysPage({
                 <div className="absolute inset-0 bg-gradient-to-t from-black/42 via-transparent to-transparent" />
                 {hotel.isFeatured ? (
                   <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#071316]/80 px-3 py-1 text-xs font-bold text-primary backdrop-blur-md shadow-sm">
-                    <Sparkles className="size-3" /> Featured Stay
+                    <Sparkles className="size-3" />
+                    {bookingCopy('Featured Stay')}
                   </span>
                 ) : null}
                 {hotel.starRating > 0 ? (
@@ -158,7 +163,7 @@ export default async function StaysPage({
               <div className="flex flex-1 flex-col justify-between p-5">
                 <div>
                   <h3 className="text-base font-bold text-fg group-hover:text-primary transition-colors">
-                    {hotel.name}
+                    {lang === 'bn' ? hotel.banglaName || hotel.name : hotel.name}
                   </h3>
                   {hotel.banglaName ? (
                     <p className="font-bn text-xs text-muted mt-0.5">{hotel.banglaName}</p>
@@ -180,10 +185,14 @@ export default async function StaysPage({
 
                 <div className="mt-5 flex items-center justify-between border-t border-line/60 pt-4">
                   <div>
-                    <span className="text-[10px] uppercase tracking-wider text-muted">From</span>
+                    <span className="text-[10px] uppercase tracking-wider text-muted">
+                      {bookingCopy('From')}
+                    </span>
                     <p className="text-base font-extrabold text-fg">
                       {formatMoney(hotel.minPriceMinor, 'BDT')}
-                      <span className="text-xs font-normal text-muted"> / night</span>
+                      <span className="text-xs font-normal text-muted">
+                        {bookingCopy('/ night')}
+                      </span>
                     </p>
                   </div>
                   <span className="inline-flex items-center rounded-xl bg-primary/10 px-4 py-2 text-xs font-bold text-primary group-hover:bg-action-bg group-hover:text-action-fg transition-colors">

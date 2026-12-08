@@ -631,7 +631,7 @@ export function computeRideDepositMinor(totalMinor: number, percent = 20): numbe
   return Math.max(100, Math.round((totalMinor * percent) / 100));
 }
 
-export function formatBdtMinor(minor: number): string {
+export function formatBdtMinor(minor: number, lang: 'en' | 'bn' = 'en'): string {
   const bdt = Math.round(minor / 100);
-  return `Tk ${bdt.toLocaleString('en-US')}`;
+  return lang === 'bn' ? `৳ ${bdt.toLocaleString('bn-BD')}` : `Tk ${bdt.toLocaleString('en-US')}`;
 }

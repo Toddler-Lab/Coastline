@@ -1,4 +1,5 @@
 'use client';
+import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -35,6 +36,7 @@ export function StayFlow({
   backHref: string;
   initialRoomId?: string;
 }) {
+  const bookingCopy = useBookingCopy();
   const router = useRouter();
   const { user } = useSession();
   const [step, setStep] = useState(0);
@@ -62,7 +64,8 @@ export function StayFlow({
         if (!cancelled)
           setRooms({
             state: 'error',
-            message: error instanceof ApiError ? error.message : 'Rooms could not be loaded.',
+            message:
+              error instanceof ApiError ? error.message : bookingCopy('Rooms could not be loaded.'),
           });
       });
     return () => {
@@ -86,21 +89,25 @@ export function StayFlow({
     }
   }, [rooms, roomId, guests]);
 
-  const when = `${formatDateKey(checkIn)} – ${formatDateKey(checkOut)} · ${nights} ${nights === 1 ? 'night' : 'nights'} · ${guests} ${guests === 1 ? 'guest' : 'guests'}`;
+  const when = `${formatDateKey(checkIn, bookingCopy.lang)} – ${formatDateKey(checkOut, bookingCopy.lang)} · ${nights} ${nights === 1 ? bookingCopy('night') : bookingCopy('nights')} · ${guests} ${guests === 1 ? bookingCopy('guest') : bookingCopy('guests')}`;
   const totalMinor = room ? room.basePriceMinor * nights : 0;
-  const cancellation = `Free cancellation until ${CANCEL_CUTOFF_MINUTES} minutes before check-in (${slotLabel(hotel.checkInTime)}).`;
+  const cancellation =
+    bookingCopy.lang === 'bn'
+      ? `চেক-ইনের ${CANCEL_CUTOFF_MINUTES.toLocaleString('bn-BD')} মিনিট আগে পর্যন্ত বিনামূল্যে বাতিল করা যায়।`
+      : `Free cancellation until ${CANCEL_CUTOFF_MINUTES} minutes before check-in (${slotLabel(hotel.checkInTime, bookingCopy.lang)}).`;
 
   const summary = (
     <OrderSummary
+      lang={bookingCopy.lang}
       service="stay"
       title={hotel.name}
-      subtitle={room ? room.name : 'Choose a room'}
+      subtitle={room ? room.name : bookingCopy('Choose a room')}
       when={when}
       lines={
         room
           ? [
               {
-                label: `${formatMoney(room.basePriceMinor)} × ${nights} ${nights === 1 ? 'night' : 'nights'}`,
+                label: `${formatMoney(room.basePriceMinor, undefined, bookingCopy.lang)} × ${nights} ${nights === 1 ? bookingCopy('night') : bookingCopy('nights')}`,
                 amountMinor: totalMinor,
               },
             ]
@@ -155,14 +162,18 @@ export function StayFlow({
       footer={
         step === 0 ? (
           <Button size="lg" block onClick={() => setStep(1)}>
-            See rooms for {nights} {nights === 1 ? 'night' : 'nights'}
+            {bookingCopy('See rooms for')} {nights}{' '}
+            {nights === 1 ? bookingCopy('night') : bookingCopy('nights')}
           </Button>
         ) : (
           <div className="flex items-center gap-3">
             <div className="flex-1 lg:hidden">
-              <p className="tabular text-title-sm">{room ? formatMoney(totalMinor) : '—'}</p>
+              <p className="tabular text-title-sm">
+                {room ? formatMoney(totalMinor, undefined, bookingCopy.lang) : '—'}
+              </p>
               <p className="text-caption text-muted">
-                {nights} {nights === 1 ? 'night' : 'nights'} total
+                {nights} {nights === 1 ? bookingCopy('night') : bookingCopy('nights')}{' '}
+                {bookingCopy('total')}
               </p>
             </div>
             <Button
@@ -171,7 +182,7 @@ export function StayFlow({
               disabled={!canBook || !roomFits}
               onClick={goToCheckout}
             >
-              Continue to checkout
+              {bookingCopy('Continue to checkout')}
             </Button>
           </div>
         )
@@ -182,9 +193,9 @@ export function StayFlow({
           tone="warn"
           icon={Info}
           className="mb-5"
-          title="Switch to a visitor account to book"
+          title={bookingCopy('Switch to a visitor account to book')}
         >
-          You are using a staff account. Open the account menu to switch.
+          {bookingCopy('You are using a staff account. Open the account menu to switch.')}
         </Notice>
       ) : null}
 
@@ -195,25 +206,42 @@ export function StayFlow({
             days={21}
             value={checkIn}
             onChange={setCheckIn}
-            label="Check-in"
+            label={bookingCopy('Check-in')}
           />
           <div className="flex items-center justify-between gap-4 rounded-md border border-line bg-surface p-4">
             <div>
-              <p className="text-label">Nights</p>
-              <p className="text-body-sm text-muted">Check-out {formatDateKey(checkOut)}</p>
+              <p className="text-label">{bookingCopy('Nights')}</p>
+              <p className="text-body-sm text-muted">
+                {bookingCopy('Check-out')} {formatDateKey(checkOut, bookingCopy.lang)}
+              </p>
             </div>
-            <Stepper label="nights" value={nights} min={1} max={MAX_NIGHTS} onChange={setNights} />
+            <Stepper
+              label={bookingCopy('nights')}
+              value={nights}
+              min={1}
+              max={MAX_NIGHTS}
+              onChange={setNights}
+            />
           </div>
           <div className="flex items-center justify-between gap-4 rounded-md border border-line bg-surface p-4">
             <div>
-              <p className="text-label">Guests</p>
-              <p className="text-body-sm text-muted">Up to {maxGuests} in one room</p>
+              <p className="text-label">{bookingCopy('Guests')}</p>
+              <p className="text-body-sm text-muted">
+                {bookingCopy('Up to')} {maxGuests} {bookingCopy('in one room')}
+              </p>
             </div>
-            <Stepper label="guests" value={guests} min={1} max={maxGuests} onChange={setGuests} />
+            <Stepper
+              label={bookingCopy('guests')}
+              value={guests}
+              min={1}
+              max={maxGuests}
+              onChange={setGuests}
+            />
           </div>
           <p className="text-body-sm text-muted">
-            Check-in from {slotLabel(hotel.checkInTime)}, check-out by{' '}
-            {slotLabel(hotel.checkOutTime)}.
+            {bookingCopy('Check-in from')} {slotLabel(hotel.checkInTime, bookingCopy.lang)}
+            {bookingCopy(', check-out by')}
+            {slotLabel(hotel.checkOutTime, bookingCopy.lang)}.
           </p>
         </div>
       ) : rooms.state === 'loading' ? (
@@ -225,7 +253,7 @@ export function StayFlow({
         <ErrorState message={rooms.message} onRetry={() => setReload((n) => n + 1)} />
       ) : (
         <fieldset>
-          <legend className="sr-only">Room type</legend>
+          <legend className="sr-only">{bookingCopy('Room type')}</legend>
           <ul className="space-y-3">
             {roomList.map((item) => {
               const tooSmall = item.maxGuests < guests;
@@ -255,7 +283,8 @@ export function StayFlow({
                       <span className="block text-title-sm">{item.name}</span>
                       <span className="mt-0.5 flex flex-wrap gap-x-3 text-body-sm text-muted">
                         <span className="inline-flex items-center gap-1">
-                          <Users aria-hidden className="size-4" /> Sleeps {item.maxGuests}
+                          <Users aria-hidden className="size-4" /> {bookingCopy('Sleeps')}{' '}
+                          {item.maxGuests}
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <BedDouble aria-hidden className="size-4" /> {item.bedConfig}
@@ -263,7 +292,7 @@ export function StayFlow({
                       </span>
                       <span className="mt-1 block text-body-sm">
                         {soldOut
-                          ? 'Sold out for these dates'
+                          ? bookingCopy('Sold out for these dates')
                           : tooSmall
                             ? `Too small for ${guests} guests`
                             : `${item.availableRooms} left for these dates`}
@@ -271,10 +300,11 @@ export function StayFlow({
                     </span>
                     <span className="text-right">
                       <span className="tabular block text-title-sm">
-                        {formatMoney(item.basePriceMinor * nights, item.currency)}
+                        {formatMoney(item.basePriceMinor * nights, item.currency, bookingCopy.lang)}
                       </span>
                       <span className="block text-caption text-muted">
-                        {formatMoney(item.basePriceMinor, item.currency)} / night
+                        {formatMoney(item.basePriceMinor, item.currency, bookingCopy.lang)}{' '}
+                        {bookingCopy('/ night')}
                       </span>
                     </span>
                   </label>

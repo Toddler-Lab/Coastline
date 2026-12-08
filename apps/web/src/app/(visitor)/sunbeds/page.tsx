@@ -1,3 +1,5 @@
+import { getI18n } from '@/lib/i18n-server';
+import { translateBookingText } from '@/lib/booking-copy';
 import type { Metadata } from 'next';
 import { Umbrella } from '@/components/ui/icons';
 import { MAX_ADVANCE_DAYS, type BeachPointSummary } from '@coastline/api-contracts';
@@ -19,6 +21,8 @@ export default async function SunbedsHubPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const { lang } = await getI18n();
+  const bookingCopy = (text: string) => translateBookingText(text, lang);
   const query = await searchParams;
   const today = dhakaDateKey();
   const requestedDate = Array.isArray(query.date) ? query.date[0] : query.date;
@@ -38,7 +42,7 @@ export default async function SunbedsHubPage({
     return (
       <div className="page py-10">
         <ErrorState
-          title="Beach points could not be loaded"
+          title={bookingCopy('Beach points could not be loaded')}
           message={apiErrorMessage(error)}
           retryHref="/sunbeds"
         />
@@ -55,9 +59,9 @@ export default async function SunbedsHubPage({
       <div className="page py-12">
         <EmptyState
           icon={Umbrella}
-          title="No beach sunbeds available right now"
+          title={bookingCopy('No beach sunbeds available right now')}
           body="Check back soon for shoreline sunbed availability across Bangladesh."
-          action={{ label: 'Explore destinations', href: '/destinations' }}
+          action={{ label: bookingCopy('Explore destinations'), href: '/destinations' }}
         />
       </div>
     );

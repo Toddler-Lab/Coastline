@@ -1,4 +1,5 @@
 'use client';
+import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -27,6 +28,7 @@ type Beds =
   | { state: 'ready'; beds: DeliverableBedDto[] };
 
 export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; backHref: string }) {
+  const bookingCopy = useBookingCopy();
   const router = useRouter();
   const { user } = useSession();
   const canBook = user?.role === 'TOURIST';
@@ -54,7 +56,9 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
       setBeds({
         state: 'error',
         message:
-          error instanceof ApiError ? error.message : 'Your sunbed bookings could not be checked.',
+          error instanceof ApiError
+            ? error.message
+            : bookingCopy('Your sunbed bookings could not be checked.'),
       });
     }
   }, [venue.beachPointCode, canBook]);
@@ -72,8 +76,11 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
     beds.state === 'ready' ? (beds.beds.find((item) => item.orderItemId === bedId) ?? null) : null;
   const when = bed
     ? `To sunbed ${bed.sunbedCode} · ${bed.beachPointName}`
-    : 'To your booked sunbed';
-  const cancellation = 'Cancel free until the kitchen starts preparing.';
+    : bookingCopy('To your booked sunbed');
+  const cancellation =
+    bookingCopy.lang === 'bn'
+      ? 'রান্না শুরু হওয়ার আগে বিনামূল্যে বাতিল করুন।'
+      : 'Cancel free until the kitchen starts preparing.';
   const draftLines = lines.map((item) => ({
     label: `${quantities[item.id]} × ${item.name}`,
     amountMinor: item.priceMinor * (quantities[item.id] ?? 0),
@@ -114,9 +121,10 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
 
   const summary = (
     <OrderSummary
+      lang={bookingCopy.lang}
       service="food"
       title={venue.name}
-      subtitle="Delivery to your sunbed"
+      subtitle={bookingCopy('Delivery to your sunbed')}
       when={when}
       lines={draftLines}
       totalMinor={totalMinor}
@@ -138,7 +146,7 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
       footer={
         step === 0 ? (
           <Button size="lg" block disabled={!bed} onClick={() => setStep(1)}>
-            Choose food
+            {bookingCopy('Choose food')}
           </Button>
         ) : (
           <Button
@@ -147,7 +155,9 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
             disabled={!canBook || !bed || lines.length === 0}
             onClick={goToCheckout}
           >
-            {lines.length === 0 ? 'Add an item' : `Continue · ${formatMoney(totalMinor)}`}
+            {lines.length === 0
+              ? bookingCopy('Add an item')
+              : `Continue · ${formatMoney(totalMinor, undefined, bookingCopy.lang)}`}
           </Button>
         )
       }
@@ -157,14 +167,20 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
           tone="warn"
           icon={Info}
           className="mb-5"
-          title="Switch to a visitor account to order"
+          title={bookingCopy('Switch to a visitor account to order')}
         >
-          Food goes to a visitor&apos;s booked sunbed. Open the account menu to switch.
+          {bookingCopy("Food goes to a visitor's booked sunbed. Open the account menu to switch.")}
         </Notice>
       ) : null}
       {!openNow ? (
-        <Notice tone="warn" icon={Clock} className="mb-5" title="The kitchen is closed now">
-          It delivers {hoursRange(venue.openHour, venue.closeHour)}.
+        <Notice
+          tone="warn"
+          icon={Clock}
+          className="mb-5"
+          title={bookingCopy('The kitchen is closed now')}
+        >
+          {bookingCopy('It delivers')}{' '}
+          {hoursRange(venue.openHour, venue.closeHour, bookingCopy.lang)}.
         </Notice>
       ) : null}
 
@@ -176,7 +192,7 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
         ) : noBeds ? (
           <EmptyState
             icon={Umbrella}
-            title="You need a sunbed booking here"
+            title={bookingCopy('You need a sunbed booking here')}
             body={`Food is delivered to a sunbed you have booked${venue.beachPointName ? ` at ${venue.beachPointName}` : ''}, during your booked hours.`}
             action={
               venue.beachPointCode ? (
@@ -184,7 +200,7 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
                   href={sunbedPickerHref({ code: venue.beachPointCode })}
                   className={buttonClass('primary')}
                 >
-                  Book a sunbed
+                  {bookingCopy('Book a sunbed')}
                 </Link>
               ) : null
             }
@@ -199,13 +215,13 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
             options={beds.beds.map((item) => ({
               value: item.orderItemId,
               label: `Sunbed ${item.sunbedCode}`,
-              hint: `${item.beachPointName} · until ${formatIsoTime(item.endAt)}${item.status === 'CHECKED_IN' ? ' · checked in' : ''}`,
+              hint: `${item.beachPointName} · until ${formatIsoTime(item.endAt, bookingCopy.lang)}${item.status === 'CHECKED_IN' ? bookingCopy(' · checked in') : ''}`,
             }))}
           />
         )
       ) : items.length === 0 ? (
         <EmptyState
-          title="Nothing on the menu right now"
+          title={bookingCopy('Nothing on the menu right now')}
           body="Try again later or pick another venue."
         />
       ) : (
@@ -219,7 +235,7 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
                     <p className="text-body-sm text-muted">{item.description}</p>
                   ) : null}
                   <p className="tabular text-body-sm">
-                    {formatMoney(item.priceMinor, item.currency)}
+                    {formatMoney(item.priceMinor, item.currency, bookingCopy.lang)}
                   </p>
                 </div>
                 <Stepper
@@ -233,7 +249,7 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
             ))}
           </ul>
           <Field
-            label="Note for the kitchen"
+            label={bookingCopy('Note for the kitchen')}
             htmlFor="food-note"
             optional
             hint="Less spicy, extra lemon"

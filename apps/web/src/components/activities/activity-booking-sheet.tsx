@@ -1,4 +1,5 @@
 'use client';
+import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -12,7 +13,7 @@ import { addDays, dhakaDateKey, formatMoney, localizeDigits } from '@/lib/format
 import { listingHref, activityListingId } from '@/lib/places';
 import { useLanguage } from '@/components/patterns/language';
 
-function buildDateChoices(): Array<{ key: string; label: string; sub: string }> {
+function buildDateChoices(lang: 'en' | 'bn'): Array<{ key: string; label: string; sub: string }> {
   const today = dhakaDateKey();
   return [0, 1, 2, 3].map((offset) => {
     const key = addDays(today, offset);
@@ -22,8 +23,11 @@ function buildDateChoices(): Array<{ key: string; label: string; sub: string }> 
         ? 'Today'
         : offset === 1
           ? 'Tomorrow'
-          : d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'Asia/Dhaka' });
-    const sub = d.toLocaleDateString('en-US', {
+          : d.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US', {
+              weekday: 'short',
+              timeZone: 'Asia/Dhaka',
+            });
+    const sub = d.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US', {
       month: 'short',
       day: 'numeric',
       timeZone: 'Asia/Dhaka',
@@ -32,8 +36,8 @@ function buildDateChoices(): Array<{ key: string; label: string; sub: string }> 
   });
 }
 
-function formatSlotTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-US', {
+function formatSlotTime(iso: string, lang: 'en' | 'bn' = 'en'): string {
+  return new Date(iso).toLocaleTimeString(lang === 'bn' ? 'bn-BD' : 'en-US', {
     hour: '2-digit',
     minute: '2-digit',
     timeZone: 'Asia/Dhaka',
@@ -74,9 +78,10 @@ export function ActivityBookingPanel({
   liveListing?: ListingDetailDto | null;
   onDone?: () => void;
 }) {
+  const bookingCopy = useBookingCopy();
   const router = useRouter();
   const { lang, t } = useLanguage();
-  const dates = useMemo(() => buildDateChoices(), []);
+  const dates = useMemo(() => buildDateChoices(bookingCopy.lang), [bookingCopy.lang]);
   const [selectedDate, setSelectedDate] = useState(dates[0].key);
   const [selectedOfferingId, setSelectedOfferingId] = useState<string>(
     liveListing?.offerings[0]?.id ?? '',
@@ -171,7 +176,7 @@ export function ActivityBookingPanel({
       return;
     }
 
-    const slotTime = formatSlotTime(selectedSlot.startsAt);
+    const slotTime = formatSlotTime(selectedSlot.startsAt, bookingCopy.lang);
     const draftId = saveDraft({
       service: serviceKeyForType(liveListing.type),
       title: liveListing.title,
@@ -180,7 +185,7 @@ export function ActivityBookingPanel({
       lines: [
         {
           label: `${liveListing.title} — ${primaryOffering.name}`,
-          detail: `${formatMoney(unitPriceMinor, currency)} × ${clampedQty} ${unitLabel}`,
+          detail: `${formatMoney(unitPriceMinor, currency, bookingCopy.lang)} × ${clampedQty} ${unitLabel}`,
           amountMinor: totalMinor,
         },
       ],
@@ -258,7 +263,7 @@ export function ActivityBookingPanel({
                     : 'border-line bg-surface/50 text-muted hover:border-primary/40 hover:text-fg',
                 )}
               >
-                <span className="text-xs font-bold">{d.label}</span>
+                <span className="text-xs font-bold"> {bookingCopy(d.label)} </span>
                 <span className="text-[11px] opacity-80">{d.sub}</span>
               </button>
             );
@@ -305,7 +310,7 @@ export function ActivityBookingPanel({
                   )}
                 >
                   <span className="flex items-center gap-2 text-xs font-semibold text-fg">
-                    <span>{formatSlotTime(slot.startsAt)}</span>
+                    <span>{formatSlotTime(slot.startsAt, bookingCopy.lang)}</span>
                     {idx === 0 && !soldOut ? (
                       <span className="inline-flex items-center gap-0.5 rounded-full bg-warn/15 px-2 py-0.5 text-[10px] font-bold text-warn">
                         <Sparkles className="size-2.5" />

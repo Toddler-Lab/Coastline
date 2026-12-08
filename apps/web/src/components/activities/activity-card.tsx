@@ -1,3 +1,5 @@
+'use client';
+import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 import Link from 'next/link';
 import { Clock, MapPin, Star, Users } from '@/components/ui/icons';
 import { ACTIVITY_CATEGORY_META, type ActivityItem } from '@/lib/activities-data';
@@ -19,6 +21,7 @@ export function ActivityCard({
   index?: number;
   onQuickBook?: (activity: ActivityItem) => void;
 }) {
+  const bookingCopy = useBookingCopy();
   const serviceMeta = SERVICES[activity.category];
   const Icon = serviceMeta.icon;
   const catMeta = ACTIVITY_CATEGORY_META[activity.category];
@@ -32,7 +35,7 @@ export function ActivityCard({
       <Link href={href} className="relative aspect-[4/3] w-full overflow-hidden bg-surface-alt">
         <Photo
           src={activity.image}
-          alt={activity.title}
+          alt={bookingCopy.lang === 'bn' ? activity.titleBn || activity.title : activity.title}
           className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
         />
         <span className="absolute left-3 top-3 inline-flex h-7 items-center gap-1.5 rounded-full border border-white/20 bg-[#071316]/80 px-3 text-caption font-semibold text-white backdrop-blur-md shadow-sm">
@@ -40,7 +43,8 @@ export function ActivityCard({
           {serviceMeta.label}
         </span>
         <span className="absolute right-3 top-3 inline-flex h-7 items-center rounded-full border border-white/15 bg-[#071316]/70 px-2.5 text-[11px] font-medium text-white/90 backdrop-blur-md">
-          {catMeta.modeLabel}
+          {' '}
+          {bookingCopy(catMeta.modeLabel)}{' '}
         </span>
       </Link>
 
@@ -48,7 +52,7 @@ export function ActivityCard({
         <div className="flex items-start justify-between gap-2">
           <Link href={href} className="min-w-0 flex-1">
             <h3 className="text-base font-bold leading-snug text-fg transition-colors group-hover:text-primary">
-              {activity.title}
+              {bookingCopy.lang === 'bn' ? activity.titleBn || activity.title : activity.title}
             </h3>
           </Link>
           <span
@@ -78,21 +82,26 @@ export function ActivityCard({
         </div>
 
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-line/60 pt-3">
-          <PriceUnit from minor={activity.priceMinor} unit={activity.priceUnitLabel} />
+          <PriceUnit
+            lang={bookingCopy.lang}
+            from
+            minor={activity.priceMinor}
+            unit={activity.priceUnitLabel}
+          />
           {onQuickBook ? (
             <button
               type="button"
               onClick={() => onQuickBook(activity)}
               className="inline-flex min-h-9 items-center rounded-xl bg-action-bg px-3.5 py-1.5 text-xs font-bold text-action-fg shadow-sm transition-all duration-200 hover:bg-primary-hover active:scale-95"
             >
-              Quick Book
+              {bookingCopy('Quick Book')}
             </button>
           ) : (
             <Link
               href={href}
               className="inline-flex min-h-9 items-center rounded-xl bg-primary-soft px-3.5 py-1.5 text-xs font-bold text-primary transition-all duration-200 hover:bg-action-bg hover:text-action-fg"
             >
-              Book
+              {bookingCopy('Book')}
             </Link>
           )}
         </div>
