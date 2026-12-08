@@ -2,7 +2,7 @@
 
 - **Status:** Accepted (product owner approved 2026-11-21; amendments applied to `docs/design.md`; merged into `dev`)
 - **Date:** 2026-11-18
-- **Historical branch:** `design/drone-landing` (merged into `dev`)
+- **Historical branch:** `design/drone-landing` (merged into `dev`; branch deleted 2026-12-08)
 - **Affects:** `docs/design.md` 3.1, 3.2, 3.3, 3.6, 7.1, 7.2, 7.3; visitor Hub pages only
 
 ## Context

@@ -1,8 +1,8 @@
 # Delivery Plan
 
 Branch `dev` (v2 redesign merged from `redesign/v2` and `design/drone-landing`), status as of
-2026-12-05 (`7b21231`). Detail per work package is in
-[implementation-plan.md](implementation-plan.md).
+2026-12-08 after WP-31. Every milestone is done; detail per work package and the follow-ups
+outside the plan are in [implementation-plan.md](implementation-plan.md) section 6.
 
 ## 1. Milestones
 
@@ -10,15 +10,15 @@ Branch `dev` (v2 redesign merged from `redesign/v2` and `design/drone-landing`),
 |---|---|---|---|
 | M1 New look | WP-01 to WP-04 | Done (CI, Playwright smoke tests, `/dev/components`, tokens, shells, scopes, web Vitest) | New light and dark design, component gallery, visitor and workspace shells with Help button |
 | M2 Places | WP-05 to WP-09 | Done (`HotelZone` dropped, Bandarban & Sundarbans + facilities seeded, `MediaModule` with `sharp`, `ListingsModule` + `/providers/:publicId`, `SearchModule` + `/nearby`, API-driven Explore/List/Map, interactive Bangladesh map) | Explore, Cox's Bazar, Sylhet, Rangamati, Bandarban, Sundarbans, spot hubs, lists, listing pages, search, nearby |
-| M3 One checkout | WP-10 to WP-13 | Partial (`SANDBOX` port, idempotency, `/checkout/quote`, `/checkout/[draft]`, `/trips`, restacked sunbed picker; missing ledger, commission, checkout sessions) | Shared checkout flow, Trips timeline, new sunbed picker |
-| M4 More services | WP-14, WP-15 | Partial (`OfferingsModule`, offering schema/constraints, `/activities` directory + booking flow, `seed-offerings.ts`; separate rides fare and vehicle-hire marketplace with sealed bids, deposits and settlement on `/d/[destination]/rides` (`/rides` redirects); missing background slot/expiry jobs) | Boats, tours, activities, entry tickets bookable; ride requests with sealed bids |
-| M5 Portals | WP-16 to WP-19 | Partial (WP-16–18 done: `/become-a-provider` with documents, admin provider decisions, service types and members, vertical-isolated provider portal with listings/revisions, calendar, kitchen, rides and photo studio, admin destinations editor, listing/revision approvals with diff, bookings, users and roles, settings, audit; WP-19 earnings and payouts open) | A new provider applies, is approved, edits listings; admin runs places, approvals and audit |
-| M6 Help | WP-20 to WP-23 | Partial (emergency contacts, spot alerts managed from desk and admin, Help sheet; lost and found in review on `feat/lost-and-found`; complaints open) | Emergency numbers, alerts banner, Help sheet |
-| M7 Engagement | WP-24, WP-25 | Partial (`/saved` API + UI; `/inbox` UI placeholder; missing messaging, notifications, reviews) | Saved items |
+| M3 One checkout | WP-10 to WP-13 | Done (`SANDBOX` port, idempotency, held `PENDING_PAYMENT` checkout with expiry, commission rules, balanced append-only ledger, refunds by reversal, `/checkout/[draft]`, `/trips` with offline tickets) | Shared checkout flow, Trips timeline, new sunbed picker |
+| M4 More services | WP-14, WP-15 | Done (`OfferingsModule` with slot generator and expiry; rides fare and vehicle-hire marketplace with sealed bids, packages, deposit/balance checkout, request/offer expiry and settlement on `/d/[destination]/rides`) | Boats, tours, activities, entry tickets bookable; ride requests with sealed bids |
+| M5 Portals | WP-16 to WP-19 | Done (provider onboarding and approvals, vertical-isolated provider portal, admin console, earnings, payouts, finance summary and CSV export) | A new provider applies, is approved, edits listings, sees earnings; admin runs places, approvals, payouts and audit |
+| M6 Help | WP-20 to WP-23 | Done (emergency numbers and facilities, alerts, Know content, lost and found, complaints with desk queue and admin view) | Emergency page, alerts banner, Help sheet, lost-and-found claim and handover, complaints |
+| M7 Engagement | WP-24, WP-25 | Done (inbox, messages, in-app notifications, reviews for every booking type, saved items) | Messages, notifications, reviews, saved items |
 | M8 Photographers | WP-26 to WP-28 | Done (`PhotographersModule`, DB schema + constraints, and wired `/photographers` marketplace UI) | Photographer packages, quote requests, sealed bids, counters, and job settlement |
-| M9 Release quality | WP-29 to WP-31 | Partial (cookie-backed EN/BN switch on Hub/nav; missing full Bangla copy, Playwright/a11y/perf pass, clean-up) | EN/BN switch on Hub pages |
-| M10 Tour planner prototype | WP-32 to WP-34 | Partial (route builder with presets, place search, map pins and checkpoints; OSRM/Overpass/Nominatim adapters with fixture fallback; shareable routes attachable to rides; no AI guide; open review items in security.md section 10.2) | Plan Laboni -> Inani or a custom route, see stops along it, share it with a hired ride |
-| M11 Sign-in | WP-35 | Open | Phone sign-in replaces the account switcher |
+| M9 Release quality | WP-29 to WP-31 | Done (EN/BN visitor surfaces, Playwright journeys, a11y, responsive and performance specs, clean-up; JavaScript budget and landing contrast tracked as follow-ups) | Full Bangla switch, journeys at 360 and 1280 px |
+| M10 Tour planner prototype | WP-32 to WP-34 | Done (route builder with presets, local place search, map pins and checkpoints; fixture default with opt-in OSRM/Overpass; ranking and schedule; shareable routes with 30-day retention attachable to rides; Nautix guide at `/guide`) | Plan Laboni -> Inani or a custom route, see stops along it, share it with a hired ride |
+| M11 Sign-in | WP-35 | Done (username or email plus password, sessions, CSRF, rate limits; switcher refused in production) | Real sign-in with seeded accounts |
 
 Each milestone ends with a working site, so the project can be presented after any of them.
 
@@ -49,7 +49,7 @@ Each milestone ends with a working site, so the project can be presented after a
 
 ## 4. Go-live gate
 
-Before real public use: sign-in complete; live payment adapter approved and reviewed; provider
+Before real public use (sign-in is complete): live payment adapter approved and reviewed; provider
 agreements covering commission and payouts; privacy, retention and support processes; hosting,
 backups and security assessment. Coastline stays an independent platform with no government
 endorsement.

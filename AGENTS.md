@@ -6,15 +6,19 @@ relevant to the assigned task; [README.md](README.md) maps work areas to docs.
 ## Current state
 
 The repository is a working pnpm monorepo on branch `dev`: the Next.js web app, the NestJS API,
-the Prisma schema with 18 migrations and multi-destination seeds, and unit/API/integration tests.
-Sunbed booking, dining, hotels, activities/offerings, photographers marketplace, rides fare and
-vehicle-hire marketplace, tour planner with shareable routes, multi-destination discovery
-(`Cox's Bazar`, `Sylhet`, `Rangamati`, `Bandarban`, `Sundarbans`), saved items, checkout quotes
-(`SANDBOX`), and role-scoped operational portals (`TOURIST`, `PROVIDER` isolated by
-`ProviderServiceType` + `OWNER`/`STAFF`, `DESK`, `ADMIN`) are running, while remaining v2
-features are built in the order of [docs/implementation-plan.md](docs/implementation-plan.md) and
-[docs/design.md](docs/design.md). Known deviations awaiting review are listed in
-[docs/security.md](docs/security.md) section 10.2 and [docs/rides.md](docs/rides.md).
+the Prisma schema with 42 migrations and multi-destination seeds, unit/API/integration tests and
+Playwright journeys. Every v2 work package in [docs/implementation-plan.md](docs/implementation-plan.md)
+is done (WP-01 to WP-35). Running: sunbed booking, dining, hotels, activities/offerings,
+photographers marketplace, rides fare and vehicle-hire marketplace, tour planner with shareable
+routes, the Nautix virtual guide, multi-destination discovery (`Cox's Bazar`, `Sylhet`,
+`Rangamati`, `Bandarban`, `Sundarbans`), held checkout through the `SANDBOX` payment port with
+commission, ledger, refunds and payouts, trips and tickets, reviews and saved items, complaints,
+lost and found, inbox and in-app notifications, Bangla and English, real sign-in, and role-scoped
+operational portals (`TOURIST`, `PROVIDER` isolated by `ProviderServiceType` + `OWNER`/`STAFF`,
+`DESK`, `ADMIN`). Follow-up work outside the work packages is listed in
+[docs/implementation-plan.md](docs/implementation-plan.md) section 6; operational requirements
+before external planner providers or multi-instance deployment are in
+[docs/security.md](docs/security.md) section 10.2.
 When a task asks for documentation or structure only, do not add application code.
 
 ## Read first
@@ -66,9 +70,9 @@ transitions.
 - Check migrations in and never rewrite an applied migration.
 - Uploads are images only, validated, re-encoded and stripped of metadata; private media is served
   only through an authorised endpoint.
-- Notifications are in-app only. Sign-in is built last; until then the seeded-account switcher is
-  allowed only when `DEMO_AUTH_ENABLED=true` outside production, and guards and scopes are enforced
-  exactly as they will be after sign-in.
+- Notifications are in-app only. Sign-in uses server sessions; the seeded-account switcher is a
+  local/staging convenience allowed only when `DEMO_AUTH_ENABLED=true` outside production, and
+  guards and scopes are enforced identically for both.
 - Keep secrets, real personal data and payment credentials out of logs, fixtures and seeds.
 - UI work follows [docs/design.md](docs/design.md): role tokens and shared components only.
 
