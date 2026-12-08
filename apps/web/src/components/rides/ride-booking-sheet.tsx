@@ -1,4 +1,5 @@
 'use client';
+import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -47,6 +48,7 @@ export function RideBookingSheet({
   open: boolean;
   onClose: () => void;
 }) {
+  const bookingCopy = useBookingCopy();
   const [hireMode, setHireMode] = useState<HireMode>('fixed');
   const [date, setDate] = useState(todayDhaka);
   const [pickupTime, setPickupTime] = useState('09:00');
@@ -139,11 +141,11 @@ export function RideBookingSheet({
       title={
         confirmedRef
           ? confirmedMode === 'bid'
-            ? 'Fare offer sent to operator'
-            : 'Ride reservation ready'
+            ? bookingCopy('Fare offer sent to operator')
+            : bookingCopy('Ride reservation ready')
           : pkg.title
       }
-      description={`${pkg.destinationName} · ${meta.label} · ${pkg.providerName}`}
+      description={`${pkg.destinationName} · ${bookingCopy(meta.label)} · ${pkg.providerName}`}
     >
       {confirmedRef ? (
         <div className="space-y-5 py-2">
@@ -157,12 +159,18 @@ export function RideBookingSheet({
               </p>
               <p className="text-xs leading-relaxed text-muted">
                 {confirmedMode === 'bid'
-                  ? 'The fleet operator can accept or send one counter-offer. Once accepted, you pay the 20% deposit to lock the vehicle.'
-                  : 'Proceed to checkout with the Coastline Sandbox gateway (bKash, Nagad, or Card) to issue your QR boarding pass.'}
+                  ? bookingCopy(
+                      'The fleet operator can accept or send one counter-offer. Once accepted, you pay the 20% deposit to lock the vehicle.',
+                    )
+                  : bookingCopy(
+                      'Proceed to checkout with the Coastline Sandbox gateway (bKash, Nagad, or Card) to issue your QR boarding pass.',
+                    )}
               </p>
               {isDemoPreview && (
                 <p className="text-[11px] font-medium text-warn">
-                  Demo preview: sign in with a tourist account to save this offer to your account.
+                  {bookingCopy(
+                    'Demo preview: sign in with a tourist account to save this offer to your account.',
+                  )}
                 </p>
               )}
             </div>
@@ -170,44 +178,44 @@ export function RideBookingSheet({
 
           <DetailRows
             rows={[
-              { label: 'Vehicle', value: pkg.vehicleModel },
-              { label: 'Date & pickup', value: `${date} at ${pickupTime}` },
+              { label: bookingCopy('Vehicle'), value: pkg.vehicleModel },
+              { label: bookingCopy('Date & pickup'), value: `${date} at ${pickupTime}` },
               {
-                label: 'Pickup point',
+                label: bookingCopy('Pickup point'),
                 value: pickupPoint.trim() || pkg.routeOrigin,
               },
               {
-                label: 'Driver mode',
+                label: bookingCopy('Driver mode'),
                 value:
                   pkg.selfDriveAvailable && !withDriver
-                    ? 'Self-drive (NID/license required)'
-                    : 'With verified driver',
+                    ? bookingCopy('Self-drive (NID/license required)')
+                    : bookingCopy('With verified driver'),
               },
               ...(confirmedMode === 'bid'
                 ? [
                     {
-                      label: 'Listed fare',
+                      label: bookingCopy('Listed fare'),
                       value: (
                         <span className="text-muted line-through tabular">
-                          {formatBdtMinor(totalMinor)}
+                          {formatBdtMinor(totalMinor, bookingCopy.lang)}
                         </span>
                       ),
                     },
                     {
-                      label: 'Your proposed bid',
+                      label: bookingCopy('Your proposed bid'),
                       value: (
                         <span className="font-bold text-primary tabular">
-                          {formatBdtMinor(effectiveBidMinor)}
+                          {formatBdtMinor(effectiveBidMinor, bookingCopy.lang)}
                         </span>
                       ),
                     },
                   ]
                 : [
                     {
-                      label: 'Total fare',
+                      label: bookingCopy('Total fare'),
                       value: (
                         <span className="font-bold text-fg tabular">
-                          {formatBdtMinor(totalMinor)}
+                          {formatBdtMinor(totalMinor, bookingCopy.lang)}
                         </span>
                       ),
                     },
@@ -220,10 +228,10 @@ export function RideBookingSheet({
               href="/trips"
               className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-action-bg px-4 text-sm font-bold text-action-fg transition-colors hover:bg-primary-hover"
             >
-              View in Trips
+              {bookingCopy('View in Trips')}
             </Link>
             <Button variant="secondary" onClick={handleClose}>
-              Done
+              {bookingCopy('Done')}
             </Button>
           </div>
         </div>
@@ -233,7 +241,7 @@ export function RideBookingSheet({
           <div
             className="grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-surface-alt/70 p-1"
             role="tablist"
-            aria-label="Booking or bidding mode"
+            aria-label={bookingCopy('Booking or bidding mode')}
           >
             <button
               type="button"
@@ -246,7 +254,8 @@ export function RideBookingSheet({
                   : 'text-muted hover:text-fg'
               }`}
             >
-              Book Fixed ({formatBdtMinor(totalMinor)})
+              {bookingCopy('Book Fixed (')}
+              {formatBdtMinor(totalMinor, bookingCopy.lang)})
             </button>
             <button
               type="button"
@@ -263,7 +272,7 @@ export function RideBookingSheet({
               }`}
             >
               <Gavel className="size-3.5" aria-hidden />
-              Bid Your Fare
+              {bookingCopy('Bid Your Fare')}
             </button>
           </div>
 
@@ -271,14 +280,14 @@ export function RideBookingSheet({
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="primary">
               <VehicleIcon type={pkg.vehicleType} className="size-3.5" />
-              {meta.label}
+              {bookingCopy(meta.label)}
             </Badge>
             <Badge tone="neutral">
               <Users className="size-3.5" aria-hidden />
-              Up to {pkg.seats} seats
+              {bookingCopy('Up to')} {pkg.seats} {bookingCopy('seats')}
             </Badge>
-            <Badge tone="neutral">{PRICE_UNIT_LABELS[pkg.priceUnit]}</Badge>
-            {pkg.acIncluded && <Badge tone="success">AC</Badge>}
+            <Badge tone="neutral">{bookingCopy(PRICE_UNIT_LABELS[pkg.priceUnit])}</Badge>
+            {pkg.acIncluded && <Badge tone="success">{bookingCopy('AC')}</Badge>}
           </div>
 
           {/* Route & inclusions */}
@@ -287,14 +296,16 @@ export function RideBookingSheet({
               <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
               <div>
                 <span className="font-semibold">{pkg.routeOrigin}</span>
-                <span className="mx-1.5 text-muted">to</span>
+                <span className="mx-1.5 text-muted">{bookingCopy('to')}</span>
                 <span className="font-semibold">{pkg.routeDestination}</span>
               </div>
             </div>
             <div className="flex items-center gap-2 text-muted">
               <Clock className="size-3.5 shrink-0 text-primary/80" aria-hidden />
               <span>
-                {pkg.durationLabel} · Overtime {formatBdtMinor(pkg.extraHourRateMinor)}/hr
+                {pkg.durationLabel} {bookingCopy('· Overtime')}{' '}
+                {formatBdtMinor(pkg.extraHourRateMinor, bookingCopy.lang)}
+                {bookingCopy('/hr')}
               </span>
             </div>
           </div>
@@ -302,7 +313,9 @@ export function RideBookingSheet({
           {/* Driver mode toggle for Bike/Scooter */}
           {pkg.selfDriveAvailable && (
             <div className="space-y-1.5">
-              <span className="text-xs font-semibold text-fg">Driver preference</span>
+              <span className="text-xs font-semibold text-fg">
+                {bookingCopy('Driver preference')}
+              </span>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -313,7 +326,7 @@ export function RideBookingSheet({
                       : 'border-line bg-surface text-muted hover:text-fg'
                   }`}
                 >
-                  Self-drive (license req.)
+                  {bookingCopy('Self-drive (license req.)')}
                 </button>
                 <button
                   type="button"
@@ -324,7 +337,7 @@ export function RideBookingSheet({
                       : 'border-line bg-surface text-muted hover:text-fg'
                   }`}
                 >
-                  With local rider
+                  {bookingCopy('With local rider')}
                 </button>
               </div>
             </div>
@@ -332,7 +345,7 @@ export function RideBookingSheet({
 
           {/* Date, Time, Pickup */}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Ride date" htmlFor="ride-date">
+            <Field label={bookingCopy('Ride date')} htmlFor="ride-date">
               <Input
                 id="ride-date"
                 type="date"
@@ -341,7 +354,7 @@ export function RideBookingSheet({
                 onChange={(e) => setDate(e.target.value)}
               />
             </Field>
-            <Field label="Pickup time (BST)" htmlFor="ride-time">
+            <Field label={bookingCopy('Pickup time (BST)')} htmlFor="ride-time">
               <Input
                 id="ride-time"
                 type="time"
@@ -352,7 +365,7 @@ export function RideBookingSheet({
           </div>
 
           <Field
-            label="Pickup hotel or landmark"
+            label={bookingCopy('Pickup hotel or landmark')}
             htmlFor="ride-pickup"
             hint={`Default: ${pkg.routeOrigin}`}
           >
@@ -369,7 +382,7 @@ export function RideBookingSheet({
             <div className="flex items-center justify-between rounded-2xl border border-line bg-surface p-3.5">
               <div>
                 <p className="text-sm font-semibold text-fg">
-                  {isPerSeat ? 'Number of seats' : 'Booked hours'}
+                  {isPerSeat ? bookingCopy('Number of seats') : bookingCopy('Booked hours')}
                 </p>
                 <p className="text-xs text-muted">
                   {isPerSeat
@@ -381,7 +394,7 @@ export function RideBookingSheet({
                 <Button
                   size="sm"
                   variant="secondary"
-                  aria-label="Decrease"
+                  aria-label={bookingCopy('Decrease')}
                   onClick={() =>
                     setQuantity((q) => Math.max(isPerHour ? pkg.includedHours : 1, q - 1))
                   }
@@ -394,7 +407,7 @@ export function RideBookingSheet({
                 <Button
                   size="sm"
                   variant="secondary"
-                  aria-label="Increase"
+                  aria-label={bookingCopy('Increase')}
                   onClick={() => setQuantity((q) => Math.min(isPerSeat ? pkg.seats : 14, q + 1))}
                 >
                   +
@@ -407,7 +420,9 @@ export function RideBookingSheet({
           {hireMode === 'bid' && (
             <div className="space-y-3 rounded-2xl border border-primary/30 bg-primary-soft/25 p-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-fg">Your fare offer (Tk)</span>
+                <span className="text-xs font-bold text-fg">
+                  {bookingCopy('Your fare offer (Tk)')}
+                </span>
                 <div className="flex gap-1.5">
                   {[0.9, 0.85, 0.8].map((pct) => {
                     const suggested = Math.max(100, Math.round((totalMinor * pct) / 100 / 50) * 50);
@@ -418,14 +433,14 @@ export function RideBookingSheet({
                         onClick={() => setBidBdt(String(suggested))}
                         className="rounded-lg border border-line bg-surface px-2 py-1 text-[11px] font-semibold text-fg hover:border-primary"
                       >
-                        Tk {suggested.toLocaleString('en-US')}
+                        {bookingCopy('Tk')} {suggested.toLocaleString('en-US')}
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              <Field label="Proposed fare (BDT)" htmlFor="tourist-bid-amount">
+              <Field label={bookingCopy('Proposed fare (BDT)')} htmlFor="tourist-bid-amount">
                 <Input
                   id="tourist-bid-amount"
                   type="number"
@@ -437,13 +452,15 @@ export function RideBookingSheet({
                 />
               </Field>
 
-              <Field label="Note for operator (optional)" htmlFor="tourist-bid-note">
+              <Field label={bookingCopy('Note for operator (optional)')} htmlFor="tourist-bid-note">
                 <TextArea
                   id="tourist-bid-note"
                   rows={2}
                   value={bidNote}
                   onChange={(e) => setBidNote(e.target.value)}
-                  placeholder="e.g. Light luggage, flexible pickup time, round trip..."
+                  placeholder={bookingCopy(
+                    'e.g. Light luggage, flexible pickup time, round trip...',
+                  )}
                 />
               </Field>
             </div>
@@ -458,30 +475,35 @@ export function RideBookingSheet({
           {/* Transparent Fare Breakdown */}
           <div className="rounded-2xl border border-line bg-surface p-4 space-y-2">
             <div className="flex items-center justify-between text-xs text-muted">
-              <span>Listed {PRICE_UNIT_LABELS[pkg.priceUnit].toLowerCase()} fare</span>
+              <span>
+                {bookingCopy('Listed')} {PRICE_UNIT_LABELS[pkg.priceUnit].toLowerCase()}{' '}
+                {bookingCopy('fare')}
+              </span>
               <span className={hireMode === 'bid' ? 'line-through tabular' : 'tabular'}>
-                {formatBdtMinor(totalMinor)}
+                {formatBdtMinor(totalMinor, bookingCopy.lang)}
               </span>
             </div>
             {hireMode === 'bid' ? (
               <>
                 <div className="flex items-center justify-between text-xs text-muted">
-                  <span>20% deposit if accepted</span>
+                  <span>{bookingCopy('20% deposit if accepted')}</span>
                   <span className="tabular font-semibold text-fg">
-                    {formatBdtMinor(bidDepositMinor)}
+                    {formatBdtMinor(bidDepositMinor, bookingCopy.lang)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between border-t border-line/60 pt-2 text-sm font-bold text-fg">
-                  <span>Your proposed bid</span>
+                  <span>{bookingCopy('Your proposed bid')}</span>
                   <span className="text-lg text-primary tabular">
-                    {formatBdtMinor(effectiveBidMinor)}
+                    {formatBdtMinor(effectiveBidMinor, bookingCopy.lang)}
                   </span>
                 </div>
               </>
             ) : (
               <div className="flex items-center justify-between border-t border-line/60 pt-2 text-sm font-bold text-fg">
-                <span>Total due at checkout</span>
-                <span className="text-lg text-primary tabular">{formatBdtMinor(totalMinor)}</span>
+                <span>{bookingCopy('Total due at checkout')}</span>
+                <span className="text-lg text-primary tabular">
+                  {formatBdtMinor(totalMinor, bookingCopy.lang)}
+                </span>
               </div>
             )}
           </div>
@@ -491,17 +513,18 @@ export function RideBookingSheet({
               {hireMode === 'bid' ? (
                 <>
                   <Gavel className="size-4" aria-hidden />
-                  Send Bid ({formatBdtMinor(effectiveBidMinor)})
+                  {bookingCopy('Send Bid (')}
+                  {formatBdtMinor(effectiveBidMinor, bookingCopy.lang)})
                 </>
               ) : (
                 <>
                   <UserCheck className="size-4" aria-hidden />
-                  Confirm &amp; Pay {formatBdtMinor(totalMinor)}
+                  {bookingCopy('Confirm & Pay')} {formatBdtMinor(totalMinor, bookingCopy.lang)}
                 </>
               )}
             </Button>
             <Button variant="ghost" size="lg" onClick={handleClose}>
-              Cancel
+              {bookingCopy('Cancel')}
             </Button>
           </div>
         </div>

@@ -1,4 +1,5 @@
 'use client';
+import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -55,6 +56,7 @@ export function TableFlow({
   today: string;
   backHref: string;
 }) {
+  const bookingCopy = useBookingCopy();
   const router = useRouter();
   const { user } = useSession();
   const [step, setStep] = useState(0);
@@ -81,7 +83,10 @@ export function TableFlow({
         if (!cancelled)
           setLoad({
             state: 'error',
-            message: error instanceof ApiError ? error.message : 'Tables could not be loaded.',
+            message:
+              error instanceof ApiError
+                ? error.message
+                : bookingCopy('Tables could not be loaded.'),
           });
       });
     return () => {
@@ -109,13 +114,16 @@ export function TableFlow({
   const chosen = times.find((time) => time.start === startsAt)?.table ?? null;
   const depositMinor = data?.depositMinor ?? venue.reservationDepositMinor;
   const endIso = startsAt ? new Date(Date.parse(startsAt) + hours * 3_600_000).toISOString() : null;
-  const when = `${formatDateKey(date)}${startsAt && endIso ? ` · ${formatTimeRange(startsAt, endIso)}` : ''} · ${party} ${party === 1 ? 'guest' : 'guests'}`;
-  const cancellation = `Free cancellation until ${RESERVATION_CANCEL_CUTOFF_MINUTES} minutes before your table time${depositMinor > 0 ? '; the deposit is refunded in full' : ''}.`;
+  const when = `${formatDateKey(date, bookingCopy.lang)}${startsAt && endIso ? ` · ${formatTimeRange(startsAt, endIso)}` : ''} · ${party} ${party === 1 ? bookingCopy('guest') : bookingCopy('guests')}`;
+  const cancellation =
+    bookingCopy.lang === 'bn'
+      ? `টেবিলের সময়ের ${RESERVATION_CANCEL_CUTOFF_MINUTES.toLocaleString('bn-BD')} মিনিট আগে পর্যন্ত বিনামূল্যে বাতিল করা যায়${depositMinor > 0 ? '; অগ্রিম পুরো ফেরত দেওয়া হবে' : ''}।`
+      : `Free cancellation until ${RESERVATION_CANCEL_CUTOFF_MINUTES} minutes before your table time${depositMinor > 0 ? bookingCopy('; the deposit is refunded in full') : ''}.`;
   const lines =
     depositMinor > 0
       ? [
           {
-            label: 'Table deposit',
+            label: bookingCopy('Table deposit'),
             detail: 'Paid now, held by the venue',
             amountMinor: depositMinor,
           },
@@ -151,9 +159,10 @@ export function TableFlow({
 
   const summary = (
     <OrderSummary
+      lang={bookingCopy.lang}
       service="food"
       title={venue.name}
-      subtitle={chosen ? `Table ${chosen.code}` : 'Table reservation'}
+      subtitle={chosen ? `Table ${chosen.code}` : bookingCopy('Table reservation')}
       when={when}
       lines={lines}
       totalMinor={depositMinor}
@@ -179,11 +188,13 @@ export function TableFlow({
             onClick={() => setStep(1)}
             disabled={load.state !== 'ready' || data?.tables.length === 0}
           >
-            See times
+            {bookingCopy('See times')}
           </Button>
         ) : (
           <Button size="lg" block disabled={!canBook || !chosen} onClick={goToCheckout}>
-            {chosen && startsAt ? `Continue · ${formatIsoTime(startsAt)}` : 'Pick a time'}
+            {chosen && startsAt
+              ? `Continue · ${formatIsoTime(startsAt, bookingCopy.lang)}`
+              : bookingCopy('Pick a time')}
           </Button>
         )
       }
@@ -193,9 +204,9 @@ export function TableFlow({
           tone="warn"
           icon={Info}
           className="mb-5"
-          title="Switch to a visitor account to book"
+          title={bookingCopy('Switch to a visitor account to book')}
         >
-          You are using a staff account. Open the account menu to switch.
+          {bookingCopy('You are using a staff account. Open the account menu to switch.')}
         </Notice>
       ) : null}
 
@@ -206,14 +217,22 @@ export function TableFlow({
             days={MAX_RESERVATION_ADVANCE_DAYS + 1}
             value={date}
             onChange={setDate}
-            label="Date"
+            label={bookingCopy('Date')}
           />
           <div className="flex items-center justify-between gap-4 rounded-md border border-line bg-surface p-4">
             <div>
-              <p className="text-label">Guests</p>
-              <p className="text-body-sm text-muted">Largest table seats {maxSeats}</p>
+              <p className="text-label">{bookingCopy('Guests')}</p>
+              <p className="text-body-sm text-muted">
+                {bookingCopy('Largest table seats')} {maxSeats}
+              </p>
             </div>
-            <Stepper label="guests" value={party} min={1} max={maxSeats} onChange={setParty} />
+            <Stepper
+              label={bookingCopy('guests')}
+              value={party}
+              min={1}
+              max={maxSeats}
+              onChange={setParty}
+            />
           </div>
           <ChoiceGroup
             name="hours"
@@ -223,7 +242,7 @@ export function TableFlow({
             columns={3}
             options={Array.from({ length: MAX_RESERVATION_HOURS }, (_, index) => ({
               value: index + 1,
-              label: `${index + 1} ${index === 0 ? 'hour' : 'hours'}`,
+              label: `${index + 1} ${index === 0 ? bookingCopy('hour') : bookingCopy('hours')}`,
             }))}
           />
           {load.state === 'error' ? (
@@ -231,7 +250,7 @@ export function TableFlow({
           ) : null}
           {data && data.tables.length === 0 ? (
             <EmptyState
-              title="No tables open for booking"
+              title={bookingCopy('No tables open for booking')}
               body="This venue has no tables open for reservations right now."
             />
           ) : null}
@@ -247,8 +266,9 @@ export function TableFlow({
       ) : (
         <div className="space-y-6">
           <p className="text-body-sm text-muted">
-            {formatDateKey(date)} · {party} {party === 1 ? 'guest' : 'guests'} · {hours}{' '}
-            {hours === 1 ? 'hour' : 'hours'}
+            {formatDateKey(date, bookingCopy.lang)} · {party}{' '}
+            {party === 1 ? bookingCopy('guest') : bookingCopy('guests')} · {hours}{' '}
+            {hours === 1 ? bookingCopy('hour') : bookingCopy('hours')}
           </p>
           {times.some((time) => time.table) ? (
             <ChoiceGroup
@@ -259,24 +279,24 @@ export function TableFlow({
               columns={4}
               options={times.map((time) => ({
                 value: time.start,
-                label: formatIsoTime(time.start),
-                hint: time.table ? undefined : 'Full',
+                label: formatIsoTime(time.start, bookingCopy.lang),
+                hint: time.table ? undefined : bookingCopy('Full'),
                 disabled: !time.table,
               }))}
             />
           ) : (
             <EmptyState
-              title="No free tables for this choice"
+              title={bookingCopy('No free tables for this choice')}
               body="Try fewer hours, a smaller party or another day."
               action={
                 <Button variant="secondary" onClick={() => setStep(0)}>
-                  Change date or party
+                  {bookingCopy('Change date or party')}
                 </Button>
               }
             />
           )}
           <Field
-            label="Note for the venue"
+            label={bookingCopy('Note for the venue')}
             htmlFor="table-note"
             optional
             hint="Allergies, a high chair, a birthday"
@@ -292,7 +312,8 @@ export function TableFlow({
           <div className="lg:hidden">{summary}</div>
           {depositMinor === 0 ? null : (
             <p className="text-body-sm text-muted">
-              Deposit {formatMoney(depositMinor)} is taken at checkout.
+              {bookingCopy('Deposit')} {formatMoney(depositMinor, undefined, bookingCopy.lang)}{' '}
+              {bookingCopy('is taken at checkout.')}
             </p>
           )}
         </div>

@@ -1,4 +1,5 @@
 'use client';
+import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -56,6 +57,7 @@ export function RidesDirectory({
   spotSlug?: string;
   initialRouteCode?: string;
 } = {}) {
+  const bookingCopy = useBookingCopy();
   const scopedDestSlug = destination?.slug;
   const [tab, setTab] = useState<TabMode>(initialRouteCode ? 'custom' : 'fixed');
   const [destFilter, setDestFilter] = useState<string>(scopedDestSlug ?? initialDestination);
@@ -97,7 +99,7 @@ export function RidesDirectory({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-body-sm text-muted">
         <span className="flex flex-wrap items-center gap-1.5">
           <Car aria-hidden className="size-4 text-primary" />
-          <span>Coastline rides</span>
+          <span>{bookingCopy('Coastline rides')}</span>
           <span aria-hidden>/</span>
           {destination ? (
             <>
@@ -116,13 +118,13 @@ export function RidesDirectory({
                 </>
               ) : null}
               <span aria-hidden>/</span>
-              <span className="font-semibold text-fg">Rides</span>
+              <span className="font-semibold text-fg">{bookingCopy('Rides')}</span>
             </>
           ) : (
-            <span className="font-semibold text-fg">All destinations</span>
+            <span className="font-semibold text-fg">{bookingCopy('All destinations')}</span>
           )}
         </span>
-        <Badge tone="info">Interactive UI preview</Badge>
+        <Badge tone="info">{bookingCopy('Interactive UI preview')}</Badge>
       </div>
 
       {/* Header & Fleet Quick-Fare Strip */}
@@ -131,14 +133,15 @@ export function RidesDirectory({
           <div className="max-w-2xl space-y-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
               <Car className="size-3.5" aria-hidden />
-              Ride Fares &amp; Vehicle Hire
+              {bookingCopy('Ride Fares & Vehicle Hire')}
             </span>
             <h1 className="text-3xl font-extrabold tracking-tight text-fg md:text-4xl">
-              Hire bikes, TomToms, cars, Hiace &amp; jeeps with clear fares
+              {bookingCopy('Hire bikes, TomToms, cars, Hiace & jeeps with clear fares')}
             </h1>
             <p className="text-sm leading-relaxed text-muted">
-              Book fixed-fare routes and hourly packages upfront, or post a custom trip for verified
-              local operators to bid on.
+              {bookingCopy(
+                'Book fixed-fare routes and hourly packages upfront, or post a custom trip for verified local operators to bid on.',
+              )}
             </p>
           </div>
 
@@ -155,8 +158,8 @@ export function RidesDirectory({
                 setQuery(e.target.value);
                 if (tab !== 'fixed') setTab('fixed');
               }}
-              placeholder="Search Hiace, bike, Inani..."
-              aria-label="Search vehicles and routes"
+              placeholder={bookingCopy('Search Hiace, bike, Inani...')}
+              aria-label={bookingCopy('Search vehicles and routes')}
               className="h-11 w-full rounded-2xl border border-line bg-surface/80 pl-10 pr-4 text-sm text-fg placeholder:text-muted/75 focus:border-primary focus:outline-none"
             />
           </div>
@@ -166,7 +169,7 @@ export function RidesDirectory({
         <div
           className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6"
           role="group"
-          aria-label="Vehicle classes"
+          aria-label={bookingCopy('Vehicle classes')}
         >
           <button
             type="button"
@@ -181,9 +184,9 @@ export function RidesDirectory({
                 : 'border-line bg-surface/60 text-muted hover:border-primary/40 hover:text-fg',
             )}
           >
-            <span className="text-xs font-bold text-fg">All Vehicles</span>
+            <span className="text-xs font-bold text-fg">{bookingCopy('All Vehicles')}</span>
             <span className="mt-2 text-[11px] text-muted">
-              {destPackages.length} fixed-fare options
+              {destPackages.length} {bookingCopy('fixed-fare options')}
             </span>
           </button>
 
@@ -221,9 +224,10 @@ export function RidesDirectory({
                   <span className="text-[11px] font-medium text-muted">{vc.seatsLabel}</span>
                 </div>
                 <div className="mt-2">
-                  <p className="text-xs font-bold text-fg">{vc.label}</p>
+                  <p className="text-xs font-bold text-fg">{bookingCopy(vc.label)}</p>
                   <p className="text-[11px] text-primary font-semibold tabular">
-                    From {formatBdtMinor(displayMinor)} {displayUnit}
+                    {bookingCopy('From')} {formatBdtMinor(displayMinor, bookingCopy.lang)}{' '}
+                    {displayUnit}
                   </p>
                 </div>
               </button>
@@ -244,7 +248,8 @@ export function RidesDirectory({
                   : 'text-muted hover:text-fg',
               )}
             >
-              Fixed-Fare Vehicles ({filtered.length})
+              {bookingCopy('Fixed-Fare Vehicles (')}
+              {filtered.length})
             </button>
             <button
               type="button"
@@ -257,7 +262,7 @@ export function RidesDirectory({
               )}
             >
               <LockKeyhole className="size-3.5" aria-hidden />
-              Custom Request &amp; Sealed Bids
+              {bookingCopy('Custom Request & Sealed Bids')}
             </button>
           </div>
 
@@ -277,7 +282,7 @@ export function RidesDirectory({
                         : 'glass-tile text-muted hover:border-primary/40 hover:text-fg',
                     )}
                   >
-                    {d.label}
+                    {bookingCopy(d.label)}
                   </button>
                 );
               })}
@@ -310,7 +315,7 @@ export function RidesDirectory({
                       : 'border-line bg-surface text-muted hover:text-fg',
                   )}
                 >
-                  {df.label}
+                  {bookingCopy(df.label)}
                 </button>
               ))}
             </div>
@@ -328,7 +333,7 @@ export function RidesDirectory({
                       : 'border-line bg-surface text-muted hover:text-fg',
                   )}
                 >
-                  {uf.label}
+                  {bookingCopy(uf.label)}
                 </button>
               ))}
             </div>
@@ -336,9 +341,13 @@ export function RidesDirectory({
 
           {filtered.length === 0 ? (
             <EmptyState
-              title="No matching vehicles"
+              title={bookingCopy('No matching vehicles')}
               body="Try clearing a filter or post a custom ride request so local operators can send sealed bids."
-              action={<Button onClick={() => setTab('custom')}>Post Custom Ride Request</Button>}
+              action={
+                <Button onClick={() => setTab('custom')}>
+                  {bookingCopy('Post Custom Ride Request')}
+                </Button>
+              }
             />
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -357,10 +366,10 @@ export function RidesDirectory({
                       />
                       <span className="absolute left-3 top-3 inline-flex h-7 items-center gap-1.5 rounded-full border border-white/20 bg-[#071316]/80 px-3 text-xs font-semibold text-white backdrop-blur-md">
                         <VehicleIcon type={pkg.vehicleType} className="size-3.5 text-primary" />
-                        {vMeta.label}
+                        {bookingCopy(vMeta.label)}
                       </span>
                       <span className="absolute right-3 top-3 inline-flex h-7 items-center rounded-full border border-white/15 bg-[#071316]/75 px-2.5 text-[11px] font-semibold text-white backdrop-blur-md">
-                        {PRICE_UNIT_LABELS[pkg.priceUnit]}
+                        {bookingCopy(PRICE_UNIT_LABELS[pkg.priceUnit])}
                       </span>
                     </div>
 
@@ -390,7 +399,7 @@ export function RidesDirectory({
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                           <span className="inline-flex items-center gap-1">
                             <Users className="size-3.5 text-primary/80" aria-hidden />
-                            Up to {pkg.seats} seats
+                            {bookingCopy('Up to')} {pkg.seats} {bookingCopy('seats')}
                           </span>
                           <span className="inline-flex items-center gap-1">
                             <Clock className="size-3.5 text-primary/80" aria-hidden />
@@ -401,9 +410,11 @@ export function RidesDirectory({
 
                       <div className="flex flex-wrap gap-1.5">
                         <Badge tone="neutral">
-                          {pkg.selfDriveAvailable ? 'Self-drive / Rider' : 'With driver'}
+                          {pkg.selfDriveAvailable
+                            ? bookingCopy('Self-drive / Rider')
+                            : bookingCopy('With driver')}
                         </Badge>
-                        {pkg.acIncluded && <Badge tone="success">AC</Badge>}
+                        {pkg.acIncluded && <Badge tone="success">{bookingCopy('AC')}</Badge>}
                       </div>
 
                       <ul className="space-y-1 text-[11px] text-muted">
@@ -418,15 +429,16 @@ export function RidesDirectory({
                       <div className="mt-auto flex items-center justify-between gap-2 border-t border-line/60 pt-3">
                         <div>
                           <p className="text-lg font-extrabold text-fg tabular">
-                            {formatBdtMinor(pkg.fareMinor)}
+                            {formatBdtMinor(pkg.fareMinor, bookingCopy.lang)}
                           </p>
                           <p className="text-[11px] text-muted">
-                            {PRICE_UNIT_LABELS[pkg.priceUnit]} · +
-                            {formatBdtMinor(pkg.extraHourRateMinor)}/hr
+                            {bookingCopy(PRICE_UNIT_LABELS[pkg.priceUnit])} · +
+                            {formatBdtMinor(pkg.extraHourRateMinor, bookingCopy.lang)}
+                            {bookingCopy('/hr')}
                           </p>
                         </div>
                         <Button size="sm" onClick={() => setSelectedPkg(pkg)}>
-                          Hire Vehicle
+                          {bookingCopy('Hire Vehicle')}
                         </Button>
                       </div>
                     </div>
