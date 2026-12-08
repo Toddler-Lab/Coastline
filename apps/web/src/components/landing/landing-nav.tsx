@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CalendarDays, Search } from '@/components/ui/icons';
+import { CalendarDays, MapPinned, Search } from '@/components/ui/icons';
 import { AccountMenuButton } from '@/components/patterns/workspace-switcher';
 import { HelpTopButton } from '@/components/patterns/help-drawer';
 import { VirtualGuideTopButton } from '@/components/guide/virtual-guide-drawer';
@@ -91,6 +91,22 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
             );
           })}
           <Link
+            href="/planner"
+            aria-current={
+              pathname.startsWith('/planner') || pathname.startsWith('/routes')
+                ? 'page'
+                : undefined
+            }
+            className={
+              pathname.startsWith('/planner') || pathname.startsWith('/routes') ? 'active' : ''
+            }
+          >
+            <span className="flex items-center gap-1">
+              <MapPinned className="size-3.5" aria-hidden />
+              {lang === 'bn' ? 'প্ল্যানার' : 'Planner'}
+            </span>
+          </Link>
+          <Link
             href="/search"
             aria-current={pathname.startsWith('/search') ? 'page' : undefined}
             className={pathname.startsWith('/search') ? 'active' : ''}
@@ -104,15 +120,24 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
       ) : null}
 
       <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
-        {/* Home has search in the hero; other pages retain the mobile shortcut. */}
+        {/* Home has search in the hero; other pages retain the mobile shortcuts. */}
         {!isHome ? (
-          <Link
-            href="/search"
-            aria-label={lang === 'bn' ? 'অনুসন্ধান' : 'Search'}
-            className="dl-nav-icon grid size-11 shrink-0 place-items-center rounded-full transition-colors lg:hidden"
-          >
-            <Search className="size-4" aria-hidden />
-          </Link>
+          <>
+            <Link
+              href="/planner"
+              aria-label={lang === 'bn' ? 'ট্যুর প্ল্যানার' : 'Tour Planner'}
+              className="dl-nav-icon grid size-11 shrink-0 place-items-center rounded-full transition-colors lg:hidden"
+            >
+              <MapPinned className="size-4" aria-hidden />
+            </Link>
+            <Link
+              href="/search"
+              aria-label={lang === 'bn' ? 'অনুসন্ধান' : 'Search'}
+              className="dl-nav-icon grid size-11 shrink-0 place-items-center rounded-full transition-colors lg:hidden"
+            >
+              <Search className="size-4" aria-hidden />
+            </Link>
+          </>
         ) : null}
 
         {/* Trips shortcut on hub pages (where global VISITOR_NAV is replaced) and mobile dock pages */}
