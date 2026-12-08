@@ -1,5 +1,6 @@
 /* Cache only the public offline shell. Account data stays in localStorage. */
-const TICKET_SHELL = 'coastline-ticket-shell-v1';
+// Bump the version whenever a shell file changes: shell files are served cache-first.
+const TICKET_SHELL = 'coastline-ticket-shell-v2';
 const SHELL_FILES = ['/offline-tickets.html', '/offline-tickets.js'];
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -10,7 +11,18 @@ self.addEventListener('install', (event) => {
   );
 });
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) =>
+        Promise.all(
+          names
+            .filter((name) => name.startsWith('coastline-ticket-shell-') && name !== TICKET_SHELL)
+            .map((name) => caches.delete(name)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
 });
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);

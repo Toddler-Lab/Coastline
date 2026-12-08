@@ -98,7 +98,7 @@ export default async function TripsPage({
                 href={item.id === 'upcoming' ? '/trips' : `/trips?tab=${item.id}`}
                 aria-current={tab === item.id ? 'page' : undefined}
                 className={cn(
-                  'inline-flex h-10 items-center gap-2 rounded-full px-4 text-xs font-semibold transition-all',
+                  'inline-flex h-11 items-center gap-2 rounded-full px-4 text-xs font-semibold transition-all',
                   tab === item.id
                     ? 'bg-action-bg text-action-fg shadow-md'
                     : 'glass-tile text-muted hover:bg-[var(--glass-tile-hover)] hover:text-fg',
@@ -109,7 +109,7 @@ export default async function TripsPage({
                   <span
                     className={cn(
                       'tabular rounded-full px-1.5 py-0.5 text-[10px] font-bold',
-                      tab === item.id ? 'bg-white/20 text-white' : 'bg-line text-muted',
+                      tab === item.id ? 'bg-action-fg text-action-bg' : 'bg-line text-muted',
                     )}
                   >
                     {localizeDigits(counts[item.id] ?? 0, lang)}

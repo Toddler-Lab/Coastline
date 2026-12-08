@@ -22,9 +22,10 @@ service.
   planner service with fixture adapters (`tour-planner.service.spec.ts`), attaching shared routes to
   ride jobs (`rides.tour-route.spec.ts`) and the planner UI (`tour-planner-studio.test.tsx`).
   `NODE_ENV=test` forces `TOUR_PLANNER_PROVIDER_MODE=fixture`, so tests never call public OSRM,
-  Overpass or Nominatim. Still to add: provider timeout/throttle fallbacks, share-code collision
-  retry, DTO bounds (Bangladesh coordinates, checkpoint and geometry limits) and a Playwright
-  planner journey.
+  Overpass or Nominatim; the Playwright planner journey (journey 8 below) runs the API it starts with
+  `TOUR_PLANNER_PROVIDER_MODE=fixture`. Still to add: provider timeout/throttle fallbacks,
+  share-code collision retry and DTO bounds (Bangladesh coordinates, checkpoint and geometry
+  limits).
 - **End to end (Playwright):** at 360 and 1280 px:
   1. Explore -> destination -> spot -> book a sunbed -> pay -> ticket offline.
   2. Book a stay and a boat departure through the shared checkout.
@@ -37,6 +38,14 @@ service.
   8. Planner loads the Laboni -> Inani preset in fixture mode -> adds a checkpoint -> sees
      Coastline and general stops with source labels -> shares the route -> opens
      `/routes/<code>` -> attaches it to a ride request.
+
+  Implemented as one spec per journey in `apps/web/e2e/journeys/`, run by the `desktop-1280` and
+  `mobile-360` Playwright projects (the older specs in `apps/web/e2e/` run at 1280 only). A `setup`
+  project signs in first, through the `/sign-in` form and `POST /api/v1/auth/login` with the seeded
+  accounts, and registers one new tourist per run; each actor gets its own browser context. The
+  browser resolves only loopback hosts, so no map tile, image, routing or payment service is
+  reached; payments use `SANDBOX`. Journeys create uniquely named records, so they rerun against
+  the same seeded database.
 
 ## 3. Concurrency and money tests
 

@@ -3,8 +3,8 @@ import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useRouter } from 'next/navigation';
 import { saveJobDraft } from '@/lib/checkout';
-import { useEffect, useState, type FormEvent } from 'react';
-import type { PhotoJobDto, QuoteRequestDto } from '@coastline/api-contracts';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import type { BidDto, PhotoJobDto, QuoteRequestDto } from '@coastline/api-contracts';
 import {
   acceptBid as apiAcceptBid,
   counterBid as apiCounterBid,
@@ -12,6 +12,7 @@ import {
   directBookPhotographer as apiDirectBook,
   disputeJob as apiDisputeJob,
   getPhotographer as apiGetPhotographer,
+  getQuoteRequest as apiGetQuoteRequest,
   listMyPhotoJobs as apiListMyJobs,
   listMyQuoteRequests as apiListMyRequests,
   listPhotographers as apiListPhotographers,
@@ -43,6 +44,7 @@ import { Avatar, Card, DetailRows, Money, Rating } from '@/components/ui/display
 import { Field, Input, Select, TextArea } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import { cn } from '@/lib/cn';
+import { formatDateTime } from '@/lib/format';
 import { ProviderReviews } from '@/components/reviews/provider-reviews';
 import {
   estimatedTotal,
@@ -95,10 +97,32 @@ function displayDate(date: string) {
 function SamplePhoto({ name, alt, className }: { name: string; alt: string; className?: string }) {
   // Existing destination images stand in for a private photographer portfolio.
   return (
-    <img src={photo(name)} alt={alt} className={cn('h-full w-full object-cover', className)} />
+    <img
+      src={photo(name)}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      className={cn('h-full w-full object-cover', className)}
+    />
   );
 }
 
+const BID_STATUS: Record<
+  BidDto['status'],
+  { label: string; tone: 'neutral' | 'info' | 'success' | 'warn' }
+> = {
+  ACTIVE: { label: 'Open offer', tone: 'info' },
+  COUNTERED: { label: 'Counter sent · awaiting reply', tone: 'warn' },
+  ACCEPTED: { label: 'Accepted', tone: 'success' },
+  WITHDRAWN: { label: 'Withdrawn', tone: 'neutral' },
+  DECLINED: { label: 'Declined', tone: 'neutral' },
+  CLOSED: { label: 'Closed', tone: 'neutral' },
+};
+const COUNTER_STATUS: Record<NonNullable<BidDto['counter']>['status'], string> = {
+  PENDING: 'awaiting the photographer',
+  ACCEPTED: 'accepted by the photographer',
+  DECLINED: 'declined; the original offer stands',
+};
 const DESTINATION_SLUG_MAP: Record<string, string> = {
   'Cox’s Bazar': 'coxs-bazar',
   "Cox's Bazar": 'coxs-bazar',
@@ -165,6 +189,9 @@ export function PhotographerMarketplace({
   const [fromBid, setFromBid] = useState(false);
   const [countered, setCountered] = useState<Record<string, number>>({});
   const [counterTarget, setCounterTarget] = useState<string | null>(null);
+  /** A real sealed bid the tourist is countering (live requests only). */
+  const [liveCounterBid, setLiveCounterBid] = useState<BidDto | null>(null);
+  const [bidBusy, setBidBusy] = useState<string | null>(null);
   const [booking, setBooking] = useState<Booking | null>(null);
   const [message, setMessage] = useState('');
   const [selectedPhotos, setSelectedPhotos] = useState<number[]>(
@@ -175,6 +202,12 @@ export function PhotographerMarketplace({
   const [previewReady, setPreviewReady] = useState(false);
   const [studioSaved, setStudioSaved] = useState(false);
   const [notice, setNotice] = useState('');
+  /**
+   * Set once the visitor posts a request or books in this visit. The first load can answer after
+   * that (a slow network), and must not replace the newer request or shoot with older ones.
+   */
+  const requestChangedHere = useRef(false);
+  const jobChangedHere = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -212,7 +245,7 @@ export function PhotographerMarketplace({
         const scopedJobs = destination
           ? jobs.filter((item) => item.destinationName === destination.name)
           : jobs;
-        if (scopedRequests.length > 0) {
+        if (scopedRequests.length > 0 && !requestChangedHere.current) {
           const latest = scopedRequests[0];
           setActiveRequest(latest);
           setRequest({
@@ -228,7 +261,7 @@ export function PhotographerMarketplace({
           setRequestClosed(latest.status === 'CANCELLED' || latest.status === 'EXPIRED');
           setAcceptedRequest(latest.status === 'ACCEPTED');
         }
-        if (scopedJobs.length > 0) {
+        if (scopedJobs.length > 0 && !jobChangedHere.current) {
           const latestJob = scopedJobs[0];
           setActiveJob(latestJob);
           const matchedPhotographer =
@@ -325,6 +358,7 @@ export function PhotographerMarketplace({
   function confirmBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!profile) return;
+    jobChangedHere.current = true;
     const bookedProfile = profile;
     const bookedPack = pack;
     const bookedDate = bookingDate;
@@ -393,6 +427,7 @@ export function PhotographerMarketplace({
       return;
     }
     end.setCustomValidity('');
+    requestChangedHere.current = true;
     const loc = String(data.get('location'));
     const date = String(data.get('date'));
     const time = `${data.get('start')}–${data.get('end')}`;
@@ -412,6 +447,8 @@ export function PhotographerMarketplace({
       budget: budgetMinor,
       notes,
     });
+    // The earlier request (and its offers) is no longer the one on screen.
+    setActiveRequest(null);
     setRequestClosed(false);
     setAcceptedRequest(false);
     setCountered({});
@@ -440,6 +477,58 @@ export function PhotographerMarketplace({
         // Keep preview fallback
       }
     })();
+  }
+  function applyLiveRequest(latest: QuoteRequestDto) {
+    setActiveRequest(latest);
+    setRequestClosed(latest.status === 'CANCELLED' || latest.status === 'EXPIRED');
+    setAcceptedRequest(latest.status === 'ACCEPTED');
+  }
+  async function refreshActiveRequest() {
+    if (!activeRequest) return;
+    setBidBusy('refresh');
+    try {
+      applyLiveRequest(await apiGetQuoteRequest(activeRequest.publicRef));
+    } catch {
+      setNotice('Offers could not be loaded. Check your connection and try again.');
+    } finally {
+      setBidBusy(null);
+    }
+  }
+  /** Accepts a real sealed bid; the server prices the deposit and checkout collects it. */
+  async function acceptLiveBid(bid: BidDto) {
+    setBidBusy(bid.id);
+    try {
+      const job = await apiAcceptBid(bid.id, {});
+      jobChangedHere.current = true;
+      setActiveJob(job);
+      checkoutRouter.push(
+        `/checkout/${saveJobDraft('photo', job.publicRef, `Photography with ${job.photographerName}`, job.depositMinor, `${job.shootDate} · ${job.timeSlot}`)}`,
+      );
+    } catch (caught) {
+      setNotice(
+        caught instanceof Error
+          ? caught.message
+          : 'The offer could not be accepted. Nothing was charged.',
+      );
+      setBidBusy(null);
+    }
+  }
+  async function submitLiveCounter(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!liveCounterBid) return;
+    const bid = liveCounterBid;
+    const proposed = Math.round(Number(new FormData(event.currentTarget).get('amount')) * 100);
+    setBidBusy(bid.id);
+    try {
+      await apiCounterBid(bid.id, { proposedUnitPriceMinor: proposed });
+      setLiveCounterBid(null);
+      setNotice(`Counter-offer sent to ${bid.photographerName}.`);
+      if (activeRequest) applyLiveRequest(await apiGetQuoteRequest(activeRequest.publicRef));
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : 'The counter-offer could not be sent.');
+    } finally {
+      setBidBusy(null);
+    }
   }
   function acceptBid(p: Photographer, price: number) {
     if (!request) return;
@@ -876,8 +965,10 @@ export function PhotographerMarketplace({
                       </p>
                       <p className="mt-1 text-body-sm text-muted">
                         {bookingCopy('Budget up to')}{' '}
-                        <Money lang={bookingCopy.lang} minor={request.budget} /> · Bidding window: 1
-                        hour (preview)
+                        <Money lang={bookingCopy.lang} minor={request.budget} /> ·{' '}
+                        {activeRequest
+                          ? `${bookingCopy('Offers close')} ${formatDateTime(activeRequest.bidsCloseAt)} Asia/Dhaka`
+                          : bookingCopy('Bidding window: 1 hour (preview)')}
                       </p>
                       {request.notes && <p className="mt-3 text-body-sm">{request.notes}</p>}
                     </div>
@@ -898,81 +989,217 @@ export function PhotographerMarketplace({
                     </Button>
                   )}
                 </Card>
-                <p className="flex items-center gap-2 text-body-sm text-muted">
-                  <LockKeyhole aria-hidden className="size-4" /> Sample sealed bids · photographers
-                  would only see their own offer.
-                </p>
-                {!requestClosed &&
-                  !acceptedRequest &&
-                  photographers
-                    .filter(
-                      (p) =>
-                        p.location.replace(/’/g, "'") ===
-                        (
-                          destination?.name ??
-                          (request.location === 'Jaflong'
-                            ? 'Sylhet'
-                            : request.location === 'Kaptai Lake'
-                              ? 'Rangamati'
-                              : 'Cox’s Bazar')
-                        ).replace(/’/g, "'"),
-                    )
-                    .map((p, index) => {
-                      const price = request.count * (index === 0 ? 500 : 600);
-                      return (
-                        <Card key={p.id} className="p-5">
-                          <div className="flex flex-wrap items-start justify-between gap-4">
-                            <div className="flex gap-3">
-                              <Avatar name={p.name} />
-                              <div>
-                                <h3 className="text-title-sm">{p.name}</h3>
-                                <Rating value={p.rating} count={p.reviews} />
-                                <p className="mt-2 text-body-sm text-muted">
-                                  {request.count} edited JPEGs · 24-hour delivery · Replies in{' '}
-                                  {p.response}
+                {activeRequest ? (
+                  <section aria-label={bookingCopy('Offers on this request')} className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="flex items-center gap-2 text-body-sm text-muted">
+                        <LockKeyhole aria-hidden className="size-4" />{' '}
+                        {bookingCopy('Sealed bids · each photographer sees only their own offer.')}
+                      </p>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        loading={bidBusy === 'refresh'}
+                        disabled={bidBusy !== null}
+                        onClick={() => void refreshActiveRequest()}
+                      >
+                        {bookingCopy('Refresh offers')}
+                      </Button>
+                    </div>
+                    {(activeRequest.bids ?? []).length === 0 ? (
+                      <Card className="p-6 text-center text-body-sm text-muted">
+                        {bookingCopy('No offers yet.')}{' '}
+                        {bookingCopy(
+                          'Photographers here can send sealed offers while the request is open.',
+                        )}{' '}
+                        ({bookingCopy(activeRequest.destinationName)})
+                      </Card>
+                    ) : (
+                      (activeRequest.bids ?? []).map((bid) => {
+                        const unit =
+                          bid.priceUnit === 'PER_PHOTO'
+                            ? 'photo'
+                            : bid.priceUnit === 'PER_HOUR'
+                              ? 'hour'
+                              : 'package';
+                        const actionable =
+                          activeRequest.status === 'OPEN' &&
+                          (bid.status === 'ACTIVE' || bid.status === 'COUNTERED');
+                        return (
+                          <Card
+                            as="article"
+                            key={bid.id}
+                            className="p-5"
+                            aria-label={`Offer from ${bid.photographerName}`}
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-4">
+                              <div className="flex gap-3">
+                                <Avatar name={bid.photographerName} />
+                                <div>
+                                  <h3 className="text-title-sm">{bid.photographerName}</h3>
+                                  <Rating
+                                    value={bid.photographerRating}
+                                    count={bid.photographerReviewCount}
+                                  />
+                                  <p className="mt-2 text-body-sm text-muted">
+                                    <Money lang={bookingCopy.lang} minor={bid.unitPriceMinor} />{' '}
+                                    {bookingCopy(`per ${unit}`)} · {bid.includedCount}{' '}
+                                    {bookingCopy('photos included')} · {bid.deliveryHours}
+                                    {bookingCopy('-hour delivery')}
+                                  </p>
+                                  {bid.extraUnitPriceMinor > 0 ? (
+                                    <p className="text-body-sm text-muted">
+                                      {bookingCopy('Extra photos')}{' '}
+                                      <Money
+                                        lang={bookingCopy.lang}
+                                        minor={bid.extraUnitPriceMinor}
+                                      />{' '}
+                                      {bookingCopy('each')}
+                                    </p>
+                                  ) : null}
+                                  {bid.message ? (
+                                    <p className="mt-2 text-body-sm">{bid.message}</p>
+                                  ) : null}
+                                </div>
+                              </div>
+                              <div className="text-right">
+                                <p className="text-title">
+                                  <Money lang={bookingCopy.lang} minor={bid.estimatedTotalMinor} />
                                 </p>
                                 <p className="text-body-sm text-muted">
-                                  {bookingCopy('Extra photos')}{' '}
-                                  <Money lang={bookingCopy.lang} minor={index === 0 ? 500 : 600} />{' '}
-                                  {bookingCopy('each')}
+                                  {bookingCopy('Estimated total')}
                                 </p>
+                                <StatusBadge
+                                  className="mt-2"
+                                  tone={BID_STATUS[bid.status].tone}
+                                  label={bookingCopy(BID_STATUS[bid.status].label)}
+                                />
                               </div>
                             </div>
-                            <div>
-                              <p className="text-title">
-                                <Money lang={bookingCopy.lang} minor={price} />
+                            {bid.counter ? (
+                              <p className="mt-3 text-body-sm text-muted">
+                                {bookingCopy('Your counter:')}{' '}
+                                <Money
+                                  lang={bookingCopy.lang}
+                                  minor={bid.counter.proposedTotalMinor}
+                                />{' '}
+                                · {bookingCopy(COUNTER_STATUS[bid.counter.status])}.{' '}
+                                {bookingCopy('One counter per offer.')}
                               </p>
-                              <p className="text-body-sm text-muted">Comparable package total</p>
-                            </div>
-                          </div>
-                          <div className="mt-4 flex flex-wrap gap-3">
-                            <Button variant="secondary" onClick={() => openProfile(p)}>
-                              {bookingCopy('Portfolio & packages')}
-                            </Button>
-                            <Button
-                              variant="secondary"
-                              disabled={p.id in countered}
-                              onClick={() => setCounterTarget(p.id)}
-                            >
-                              {p.id in countered
-                                ? bookingCopy('Counter sent · awaiting reply')
-                                : bookingCopy('Make one counter-offer')}
-                            </Button>
-                            <Button onClick={() => acceptBid(p, price)}>
-                              {bookingCopy('Accept & review deposit')}
-                            </Button>
-                          </div>
-                          {p.id in countered && (
-                            <p className="mt-3 text-body-sm text-muted">
-                              Your counter:{' '}
-                              <Money lang={bookingCopy.lang} minor={countered[p.id]} />. One round
-                              per bid. Acceptance still uses the original offer until the
-                              photographer agrees.
-                            </p>
-                          )}
-                        </Card>
-                      );
-                    })}
+                            ) : null}
+                            {actionable ? (
+                              <div className="mt-4 flex flex-wrap gap-3">
+                                <Button
+                                  variant="secondary"
+                                  disabled={
+                                    bid.status !== 'ACTIVE' ||
+                                    bid.counter !== null ||
+                                    bidBusy !== null
+                                  }
+                                  onClick={() => setLiveCounterBid(bid)}
+                                >
+                                  {bid.counter
+                                    ? bookingCopy('Counter-offer used')
+                                    : bookingCopy('Make one counter-offer')}
+                                </Button>
+                                <Button
+                                  loading={bidBusy === bid.id}
+                                  disabled={bidBusy !== null}
+                                  onClick={() => void acceptLiveBid(bid)}
+                                >
+                                  {bookingCopy('Accept & pay deposit')}
+                                </Button>
+                              </div>
+                            ) : null}
+                          </Card>
+                        );
+                      })
+                    )}
+                  </section>
+                ) : (
+                  <>
+                    <p className="flex items-center gap-2 text-body-sm text-muted">
+                      <LockKeyhole aria-hidden className="size-4" /> Sample sealed bids ·
+                      photographers would only see their own offer.
+                    </p>
+                    {!requestClosed &&
+                      !acceptedRequest &&
+                      photographers
+                        .filter(
+                          (p) =>
+                            p.location.replace(/’/g, "'") ===
+                            (
+                              destination?.name ??
+                              (request.location === 'Jaflong'
+                                ? 'Sylhet'
+                                : request.location === 'Kaptai Lake'
+                                  ? 'Rangamati'
+                                  : 'Cox’s Bazar')
+                            ).replace(/’/g, "'"),
+                        )
+                        .map((p, index) => {
+                          const price = request.count * (index === 0 ? 500 : 600);
+                          return (
+                            <Card key={p.id} className="p-5">
+                              <div className="flex flex-wrap items-start justify-between gap-4">
+                                <div className="flex gap-3">
+                                  <Avatar name={p.name} />
+                                  <div>
+                                    <h3 className="text-title-sm">{p.name}</h3>
+                                    <Rating value={p.rating} count={p.reviews} />
+                                    <p className="mt-2 text-body-sm text-muted">
+                                      {request.count} edited JPEGs · 24-hour delivery · Replies in{' '}
+                                      {p.response}
+                                    </p>
+                                    <p className="text-body-sm text-muted">
+                                      {bookingCopy('Extra photos')}{' '}
+                                      <Money
+                                        lang={bookingCopy.lang}
+                                        minor={index === 0 ? 500 : 600}
+                                      />{' '}
+                                      {bookingCopy('each')}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div>
+                                  <p className="text-title">
+                                    <Money lang={bookingCopy.lang} minor={price} />
+                                  </p>
+                                  <p className="text-body-sm text-muted">
+                                    Comparable package total
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="mt-4 flex flex-wrap gap-3">
+                                <Button variant="secondary" onClick={() => openProfile(p)}>
+                                  {bookingCopy('Portfolio & packages')}
+                                </Button>
+                                <Button
+                                  variant="secondary"
+                                  disabled={p.id in countered}
+                                  onClick={() => setCounterTarget(p.id)}
+                                >
+                                  {p.id in countered
+                                    ? bookingCopy('Counter sent · awaiting reply')
+                                    : bookingCopy('Make one counter-offer')}
+                                </Button>
+                                <Button onClick={() => acceptBid(p, price)}>
+                                  {bookingCopy('Accept & review deposit')}
+                                </Button>
+                              </div>
+                              {p.id in countered && (
+                                <p className="mt-3 text-body-sm text-muted">
+                                  {bookingCopy('Your counter:')}{' '}
+                                  <Money lang={bookingCopy.lang} minor={countered[p.id]} />. One
+                                  round per bid. Acceptance still uses the original offer until the
+                                  photographer agrees.
+                                </p>
+                              )}
+                            </Card>
+                          );
+                        })}
+                  </>
+                )}
               </>
             )}
           </section>
@@ -1683,7 +1910,9 @@ export function PhotographerMarketplace({
         open={requestOpen}
         onClose={() => setRequestOpen(false)}
         title={bookingCopy('Tell us about your shoot')}
-        description="Create a local preview and compare sample offers. Nothing is published."
+        description={bookingCopy(
+          'Photographers here receive your brief and send sealed offers. Only you see every offer.',
+        )}
       >
         <form onSubmit={postRequest} className="space-y-4 pt-4">
           <Field label={bookingCopy('Location')} htmlFor="request-location">
@@ -1780,9 +2009,41 @@ export function PhotographerMarketplace({
             )}
           </p>
           <Button type="submit" block>
-            {bookingCopy('Create request preview')}
+            {bookingCopy('Post request')}
           </Button>
         </form>
+      </Sheet>
+      <Sheet
+        open={liveCounterBid !== null}
+        onClose={() => setLiveCounterBid(null)}
+        title="Make a counter-offer"
+        description={
+          liveCounterBid
+            ? `${liveCounterBid.photographerName} can accept or decline. One counter per offer.`
+            : undefined
+        }
+      >
+        {liveCounterBid ? (
+          <form className="space-y-4 pt-4" onSubmit={(e) => void submitLiveCounter(e)}>
+            <Field
+              label={`Your proposed price per ${liveCounterBid.priceUnit === 'PER_PHOTO' ? 'photo' : liveCounterBid.priceUnit === 'PER_HOUR' ? 'hour' : 'package'} (Tk)`}
+              htmlFor="live-counter-amount"
+              hint="Below the photographer's current price."
+            >
+              <Input
+                id="live-counter-amount"
+                name="amount"
+                type="number"
+                min={1}
+                max={Math.max(1, Math.ceil(liveCounterBid.unitPriceMinor / 100) - 1)}
+                required
+              />
+            </Field>
+            <Button type="submit" block loading={bidBusy === liveCounterBid.id}>
+              Send counter-offer
+            </Button>
+          </form>
+        ) : null}
       </Sheet>
       <Sheet
         open={counterTarget !== null}

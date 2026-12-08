@@ -16,7 +16,7 @@ afterEach(cleanup);
 function createRequest() {
   fireEvent.click(screen.getByRole('button', { name: 'Post a shoot request' }));
   fireEvent.change(screen.getByLabelText('Shoot date'), { target: { value: '2027-12-20' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Create request preview' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Post request' }));
 }
 
 function bookPackage() {

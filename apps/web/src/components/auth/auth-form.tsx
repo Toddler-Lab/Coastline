@@ -24,11 +24,7 @@ import { Field, Input } from '@/components/ui/field';
 import { Check, LockKeyhole, LogIn, UserPlus, X } from '@/components/ui/icons';
 import { useLanguage } from '@/components/patterns/language';
 import { TIDAL_SPRING } from '@/components/motion/primitives';
-import {
-  defaultLandingForRole,
-  useSession,
-  useSwitchAccount,
-} from '@/components/patterns/session';
+import { defaultLandingForRole, useSession, useSwitchAccount } from '@/components/patterns/session';
 
 export interface AuthFormProps {
   initialMode?: 'sign-in' | 'sign-up';
@@ -277,10 +273,7 @@ export function AuthForm({
 
       {mode === 'sign-in' ? (
         <form onSubmit={(e) => void handleSignIn(e)} className="space-y-4">
-          <Field
-            label={bn ? 'ইউজারনেম বা ইমেইল' : 'Username or email'}
-            htmlFor="signin-identifier"
-          >
+          <Field label={bn ? 'ইউজারনেম বা ইমেইল' : 'Username or email'} htmlFor="signin-identifier">
             <Input
               id="signin-identifier"
               name="identifier"
@@ -305,12 +298,12 @@ export function AuthForm({
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
                 disabled={busy}
-                className="pr-16"
+                className="pr-20"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-caption font-medium text-muted hover:text-fg"
+                className="absolute right-0 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-md px-3 text-caption font-medium text-muted hover:text-fg"
               >
                 {showPassword ? (bn ? 'লুকান' : 'Hide') : bn ? 'দেখুন' : 'Show'}
               </button>
@@ -423,12 +416,12 @@ export function AuthForm({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={busy}
-                className="pr-16"
+                className="pr-20"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-caption font-medium text-muted hover:text-fg"
+                className="absolute right-0 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-md px-3 text-caption font-medium text-muted hover:text-fg"
               >
                 {showPassword ? (bn ? 'লুকান' : 'Hide') : bn ? 'দেখুন' : 'Show'}
               </button>

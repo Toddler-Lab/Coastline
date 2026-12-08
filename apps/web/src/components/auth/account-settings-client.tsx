@@ -164,7 +164,10 @@ export function AccountSettingsClient({ user }: { user: SessionUser }) {
       </section>
 
       <section aria-labelledby="password-title" className="glass-card rounded-3xl p-6">
-        <h2 id="password-title" className="mb-4 flex items-center gap-2 text-base font-bold text-fg">
+        <h2
+          id="password-title"
+          className="mb-4 flex items-center gap-2 text-base font-bold text-fg"
+        >
           <LockKeyhole aria-hidden className="size-4 text-primary" />
           Change Password
         </h2>
