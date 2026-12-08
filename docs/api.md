@@ -288,3 +288,25 @@ The emergency page requests `/nearby?type=FACILITY` within 5 km and selects expl
 ### Complaint acknowledgement hours
 
 `ComplaintOwnSummaryDto` and staff responses include `acknowledgeDueAt`, snapshotted when filed or reopened. Admin settings `desk_open_hour` (0–23) and `desk_close_hour` (0–24) set a daily Asia/Dhaka shift, default 09:00–17:00. Earlier closing hours represent an overnight shift; 0–24 represents all day; identical hours and fractional hours are rejected. `complaint_ack_hours` counts only open hours. Existing complaint targets are unchanged by configuration edits.
+
+### Planner scheduling and public sharing
+
+`POST /tour-planner/route` accepts `availableMinutes` (30–1440, default 240), `interests` (up to six
+known stop categories) and `visitMinutes` (5–240, default 30). Candidates rank by interest match,
+route deviation, freshness, route progress and stable ID. Up to eight budgeted stops are scheduled
+in route order. Travel time comes only from the route provider: fixture timing stays null, so the
+UI explicitly asks visitors to allow additional travel time. Visit durations are visitor assumptions.
+`response.schedule` contains travel/visit/total minutes, over-budget state and stop arrival offsets;
+unknown timing remains null. All existing route/source metadata is retained.
+
+Planner endpoints limit each request IP to 60 reads / 20 writes per minute by default, configured
+with `TOUR_PLANNER_READ_LIMIT_PER_MIN` / `TOUR_PLANNER_WRITE_LIMIT_PER_MIN`. Excess requests return
+`429 RATE_LIMITED` with `Retry-After`. Autocomplete is local-only. External providers require hybrid
+mode and explicit URLs and are disabled in tests.
+
+`POST /tour-planner/routes` requires an account and recomputes geometry and all derived values;
+legacy client geometry fields are accepted for compatibility but ignored. Responses include
+`expiresAt`, stored `attribution` and caller-specific `canDelete`. Public GET remains anonymous;
+expired or deleted routes return 404. `DELETE /tour-planner/routes/{shareCode}` permits the creator
+or admin, audits the removal and returns `{data:{deleted:true}}`. The expiry sweep removes content
+at startup and every 15 minutes; ride references are cleared without deleting booking/payment rows.

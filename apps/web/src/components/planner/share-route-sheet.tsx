@@ -34,6 +34,7 @@ export function ShareRouteSheet({
   routeData,
   lang,
 }: ShareRouteSheetProps) {
+  const [sharingApproved, setSharingApproved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedRoute, setSavedRoute] = useState<SharedTourRouteDto | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,13 +47,14 @@ export function ShareRouteSheet({
   // Reset saved route whenever checkpoints or endpoints change
   useEffect(() => {
     setSavedRoute(null);
+    setSharingApproved(false);
     setAttachedJobRef(null);
     setError(null);
   }, [origin, destination, checkpoints]);
 
   // Auto-save route & load active ride jobs when opened
   useEffect(() => {
-    if (!open || !routeData) return;
+    if (!open || !routeData || !sharingApproved) return;
 
     let cancelled = false;
     setError(null);
@@ -98,7 +100,7 @@ export function ShareRouteSheet({
     return () => {
       cancelled = true;
     };
-  }, [open, routeData, savedRoute, origin, destination, checkpoints]);
+  }, [sharingApproved, open, routeData, savedRoute, origin, destination, checkpoints]);
 
   const shareUrl =
     savedRoute && typeof window !== 'undefined'
@@ -144,6 +146,17 @@ export function ShareRouteSheet({
       }
     >
       <div className="space-y-5">
+        <p className="rounded-xl border border-line bg-surface-alt p-3 text-sm">
+          {lang === 'bn'
+            ? 'লিংক যাঁর কাছে থাকবে তিনি আপনার রুট, স্থান ও বিরতিগুলো দেখতে পারবেন। ব্যক্তিগত তথ্য লিখবেন না। ৩০ দিন পরে রুট মুছে যাবে; তার আগে আপনি বা অ্যাডমিন মুছতে পারবেন।'
+            : 'Anyone with the link can view your route, place labels and stops. Avoid personal details. The route is deleted after 30 days; you or an admin can delete it sooner.'}
+        </p>
+        {!sharingApproved && (
+          <Button onClick={() => setSharingApproved(true)}>
+            {lang === 'bn' ? 'প্রকাশ্য লিংক তৈরি করুন' : 'Create public link'}
+          </Button>
+        )}
+
         {saving ? <p className="text-body-sm text-muted">Saving shareable route…</p> : null}
 
         {error ? (

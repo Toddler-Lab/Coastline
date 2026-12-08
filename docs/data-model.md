@@ -306,3 +306,12 @@ Migration `20261207090000_desk_service_hours` inserts `settings.desk_open_hour=9
 ### Review aggregates after reseeding
 
 Migration `20261207090100_repair_seeded_ratings` recalculates listing/provider/profile aggregates from published reviews, repairing earlier demo seed figures. Offering and photographer seeds omit aggregate fields on create/update: new rows use zero defaults and existing review-derived values survive reseeding. Review rows are retained; rollback must retain derived figures.
+
+### Shared route retention and attribution
+
+Forward migrations `20261208090000_shared_route_retention` and
+`20261208090100_shared_route_attribution` add indexed `tour_routes.expires_at` (creation plus 30 days,
+including existing rows) and stored source attribution. Expired routes are inaccessible immediately
+and physically purged by a repeat-safe background job. Creator/admin deletion and expiry append
+content-free audits. Existing `ON DELETE SET NULL` ride references preserve operational history.
+Rollback retains the columns, purge and attribution; deleted content must not be restored.

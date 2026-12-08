@@ -1846,9 +1846,11 @@ model TourRoute {
   checkpoints     Json     @default("[]") @db.JsonB
   geometry        Json     @db.JsonB
   geometrySource  String   @map("geometry_source")
+  attribution     String   @default("Coastline fixture geometry (not a verified road route)")
   isDemoGeometry  Boolean  @default(false) @map("is_demo_geometry")
   distanceMeters  Int?     @map("distance_meters")
   durationSeconds Int?     @map("duration_seconds")
+  expiresAt       DateTime @default(dbgenerated("(now() + '30 days'::interval)")) @map("expires_at") @db.Timestamptz(6)
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -1856,6 +1858,7 @@ model TourRoute {
   rideQuoteRequests RideQuoteRequest[]
   rideJobs          RideJob[]
 
+  @@index([expiresAt])
   @@index([creatorId, createdAt])
   @@map("tour_routes")
 }
