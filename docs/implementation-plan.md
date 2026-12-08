@@ -282,11 +282,15 @@ reference for what is still missing.
   API in [api.md](api.md) section 4.1.
 - **Deviations from the WP text:** routes are persisted (WP-33 said no persistence); endpoints are
   `catalog`/`presets`/`geocode`/`route`/`routes` instead of `routes` + `recommendations`;
-  external providers default on outside tests (WP-32 said default `fixture`); arbitrary
-  coordinates within Bangladesh are accepted.
-- **Missing:** `GuideModel` and template/AI guide, available-time and interest ranking, schedule
-  estimate, per-IP rate limits, server-side verification of shared geometry, Playwright journey.
-- **Open review items** needing a decision: [security.md](security.md) section 10.2.
+  arbitrary coordinates within Bangladesh are accepted. External providers now default to `fixture`.
+- **Completed follow-up:** available-time/interest ranking, a schedule with visitor-selected visit
+  duration and explicitly unknown fixture travel time, per-IP read/write limits, server-recomputed
+  shared geometry, source attribution, 30-day expiry and creator/admin deletion, local-only search,
+  opt-in configured external providers, and fixture Playwright journeys. Nautix is the separate
+  virtual guide; planner suggestions use deterministic templates.
+- **Review:** [security.md](security.md) section 10.2 records the resolved prototype controls and
+  operational requirements before external providers or multi-instance deployment.
+
 
 These packages may start after WP-09 and WP-14; they do not depend on provider onboarding,
 commission, checkout, sign-in or a persistent itinerary database. Keep sign-in as the final phase.
@@ -399,7 +403,7 @@ delivered and what remains open:
 | WP-21 lost and found | `help` module (merged 2026-12-05): lost/found reports, public board without private fields, desk receive/match/claim verification (HMAC answers, three-attempt lock), handover, expiry and disposal job, provider logging, admin view, private photos via `/lost-found-photo/[id]` | None |
 | WP-16/17/18/23 portals | `/become-a-provider` with document upload; admin provider decisions, service types and members; provider portal isolated by `ProviderServiceType` with Today, bookings, check-in/cancel/no-show, ticket validation, listing editor with revisions, slot calendar, kitchen, rides board and photo studio; desk lookup, arrivals, check-in and alerts; admin overview, destinations/spots/emergency-contacts editor, listing/revision approvals with diff, bookings, users/roles/desk assignments, settings, audit log | Finance/payouts (WP-19) |
 | Rides (outside the WP list) | `RidesModule`: requests, sealed bids, one counter, acceptance with 20 % sandbox deposit, start/complete/settle, fare offers on listed vehicles, tour-route attachment | See [rides.md](rides.md) known gaps (client-trusted offer fields, static vehicle packages, no expiry/auto-settle job) |
-| WP-32–34 planner | See Phase J status note | AI guide, ranking/scheduling, rate limits, Playwright journey, security.md section 10.2 items |
+| WP-32–34 planner | See Phase J status note; deterministic interest/time ranking and estimated schedule; configured external adapters default off; local search; verified shared geometry and attribution; 30-day retention and creator/admin deletion; rate limits and fixture browser journeys; Nautix guide is separate | None for the tracked follow-up. External-provider and multi-instance operational requirements remain documented in security.md §10.2. |
 | WP-25/26–28 | `SavedModule` + `/saved`; `ReviewsModule` + `reviews` (2026-12-06): one review system for every booking type (sunbed/hotel orders, table reservations, food orders, activity bookings, settled photo jobs, completed rides) within 14 days, one per `booking_ref`, rating with optional text; listing, provider and photographer-profile ratings recalculated from published reviews in the same transaction under row locks (0 / "New" until the first review); provider list with ratings + reply once; admin hide and restore with reason (audited, tourist notified); public listing and provider review pages; `/l/[listing]` reviews and live activity rating, photographer profile reviews, `/trips/[ref]` review form for every booking type (activity and ride trips now have detail pages and rides appear in Trips), `/provider/reviews`, `/admin/reviews`; legacy `POST /photo-jobs/{ref}/review` writes through the shared service and earlier photo-job reviews are backfilled; `PhotographersModule` + `PhotographerProfile`/`QuoteRequest`/`Bid`/`BidCounter`/`PhotoJob` models + wired `/photographers` UI (`WP-26`–`28`) | None. Offering and photographer seeds omit review aggregates, preserving genuine published-review ratings on reseed; new rows use zero defaults. A forward repair recomputes existing demo aggregates. Review editing by the tourist is not offered. |
 | WP-29 Bangla and English | EN/BN message catalogue (`MESSAGES`, `translate`, `localizedName`, `listingTypeLabel`) in `apps/web/src/lib/i18n.ts`; `getI18n()` (`lang`, catalogue `m`, inline `t`) for server components in `lib/i18n-server.ts` and `useLanguage()` (`m`, `t`) for client components; the switch writes the `coastline_lang` cookie, sets `<html lang>` and refreshes server components; locale-aware `format.ts` (Bangla digits, South Asian grouping, `৳১,২০০`, Bangla weekdays, months and parts of day in Asia/Dhaka) and an optional `lang` on `Money`/`PriceUnit`, listing cards, `OrderSummary`, `ErrorState` (`retryLabel`) and the dining, lost-and-found and complaint status helpers. Visitor surfaces in both languages: nav, bottom bar, help drawer, footer, Explore, `/destinations`, `/d/[destination]` and its service lists' cards, spot hub, `/search`, `/nearby`, `/saved`, `/l/[listing]` (stays and dining), checkout, `/trips` (all statuses) and Trips Reports, `/help`, `/help/emergency`, lost and found (board, report, item, claim) and complaints (list, new, detail, reopen). Bangla layout checked at 360, 768 and 1280 px with no sideways scroll | Operator content (alert titles, spot rules and tips, scenic `best`/`getThere`, listing descriptions, checkout draft lines built by booking flows) has no Bangla field and shows as entered; booking flows before checkout (sunbed, stay/table/food, activity, ride and photographer forms), accessible labels, shared step/price summaries and service-list headings/filters now use the shared booking catalogue; desk, provider and admin portals are English by design |
 | WP-20 Know and emergency | Desk and admin alert management (WP-18/23); `/help/emergency` shows operator numbers with 999 fallback, active destination alerts, call guidance and the no-dispatch note; spot Know shows operator rules and tips plus general safety, transport and tide/weather guidance with a "not an official notice" source line; destination Know/Help sections; all in EN and BN | None. Emergency page shows operator-classified hospitals, first aid and lifeguard posts from Nearby, with optional location lookup, directions and explicit availability/outage states. |
@@ -439,9 +443,9 @@ Status key: `☑` Done · `◐` Partial · `☐` Open
 | 29 | Bangla and English | ☑ |
 | 30 | Accessibility, responsive, e2e, performance | ☐ |
 | 31 | Clean-up | ☐ |
-| 32 | Route catalogue and place discovery adapters | ◐ |
-| 33 | Tour planning and grounded guide API | ◐ |
-| 34 | Visual planner UI and end-to-end journey | ◐ |
+| 32 | Route catalogue and place discovery adapters | ☑ |
+| 33 | Tour planning and grounded guide API | ☑ |
+| 34 | Visual planner UI and end-to-end journey | ☑ |
 | 35 | Sign-in | ☐ |
 
 ## 7. Risks

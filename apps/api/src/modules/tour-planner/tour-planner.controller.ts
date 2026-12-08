@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type {
   ComputeTourRouteResponse,
@@ -15,10 +15,12 @@ import {
   CreateSharedTourRouteDto,
   GeocodeQueryDto,
 } from './dto/tour-planner.dto';
+import { PlannerRateLimitGuard } from './planner-rate-limit.guard';
 import { TourPlannerService } from './tour-planner.service';
 
 @ApiTags('tour-planner')
 @Controller('tour-planner')
+@UseGuards(PlannerRateLimitGuard)
 export class TourPlannerController {
   constructor(private readonly service: TourPlannerService) {}
 
@@ -50,7 +52,6 @@ export class TourPlannerController {
     return { data: await this.service.computeRoute(dto) };
   }
 
-  @AllowAnonymous()
   @Post('routes')
   async createSharedRoute(
     @CurrentActor() actor: Actor | null,
@@ -63,7 +64,13 @@ export class TourPlannerController {
   @Get('routes/:shareCode')
   async getSharedRoute(
     @Param('shareCode') shareCode: string,
+    @CurrentActor() actor: Actor | null,
   ): Promise<{ data: SharedTourRouteDto }> {
-    return { data: await this.service.getSharedRoute(shareCode) };
+    return { data: await this.service.getSharedRoute(shareCode, actor) };
+  }
+  @Delete('routes/:shareCode')
+  async deleteSharedRoute(@CurrentActor() actor: Actor, @Param('shareCode') shareCode: string) {
+    await this.service.deleteSharedRoute(actor, shareCode);
+    return { data: { deleted: true } };
   }
 }

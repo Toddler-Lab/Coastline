@@ -17,6 +17,9 @@ export default defineConfig({
   use: {
     baseURL,
     trace: 'on-first-retry',
+    launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+      ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
+      : undefined,
   },
   projects: [
     {
@@ -30,7 +33,7 @@ export default defineConfig({
         {
           command: isCI ? 'pnpm --filter @coastline/api start' : 'pnpm --filter @coastline/api dev',
           url: `${apiURL.origin}/health/ready`,
-          env: { PORT: apiPort },
+          env: { PORT: apiPort, TOUR_PLANNER_PROVIDER_MODE: 'fixture' },
           reuseExistingServer: !isCI,
           timeout: 120_000,
           cwd: '../..',

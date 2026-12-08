@@ -40,6 +40,7 @@ vi.mock('./tour-planner-map', () => ({
 
 vi.mock('@/lib/tour-planner-api', () => ({
   geocodeTourPlaces: vi.fn().mockResolvedValue([]),
+  getTourPlannerPresets: vi.fn().mockResolvedValue([]),
   computeTourRoute: vi.fn().mockResolvedValue({
     geometry: {
       type: 'LineString',
