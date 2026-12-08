@@ -24,11 +24,7 @@ import { Field, Input } from '@/components/ui/field';
 import { Check, LockKeyhole, LogIn, UserPlus, X } from '@/components/ui/icons';
 import { useLanguage } from '@/components/patterns/language';
 import { TIDAL_SPRING } from '@/components/motion/primitives';
-import {
-  defaultLandingForRole,
-  useSession,
-  useSwitchAccount,
-} from '@/components/patterns/session';
+import { defaultLandingForRole, useSession, useSwitchAccount } from '@/components/patterns/session';
 
 export interface AuthFormProps {
   initialMode?: 'sign-in' | 'sign-up';
@@ -277,10 +273,7 @@ export function AuthForm({
 
       {mode === 'sign-in' ? (
         <form onSubmit={(e) => void handleSignIn(e)} className="space-y-4">
-          <Field
-            label={bn ? 'ইউজারনেম বা ইমেইল' : 'Username or email'}
-            htmlFor="signin-identifier"
-          >
+          <Field label={bn ? 'ইউজারনেম বা ইমেইল' : 'Username or email'} htmlFor="signin-identifier">
             <Input
               id="signin-identifier"
               name="identifier"

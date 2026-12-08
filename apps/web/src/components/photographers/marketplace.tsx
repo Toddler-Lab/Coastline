@@ -96,7 +96,13 @@ function displayDate(date: string) {
 function SamplePhoto({ name, alt, className }: { name: string; alt: string; className?: string }) {
   // Existing destination images stand in for a private photographer portfolio.
   return (
-    <img src={photo(name)} alt={alt} className={cn('h-full w-full object-cover', className)} />
+    <img
+      src={photo(name)}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      className={cn('h-full w-full object-cover', className)}
+    />
   );
 }
 

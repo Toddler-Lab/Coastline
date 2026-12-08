@@ -11,6 +11,7 @@ import {
 import type { GeoJSONSource } from 'maplibre-gl';
 import type { LayerSpecification, StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
 import type { GeoJsonLineString, TourStopCategory } from '@coastline/api-contracts';
+import 'maplibre-gl/dist/maplibre-gl.css';
 
 export interface RealMapPlace {
   id: string;

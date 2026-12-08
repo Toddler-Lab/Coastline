@@ -67,6 +67,8 @@ function SunbedPointCard({ point }: { point: BeachPointSummary }) {
           <img
             src={heroImageSrc}
             alt={point.name}
+            loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (

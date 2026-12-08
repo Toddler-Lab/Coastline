@@ -94,7 +94,12 @@ describeDb('Role-scoped operational portals (Admin, Provider, Desk)', () => {
     });
     await prisma.user.createMany({
       data: [
-        { id: USERS.applicant, username: 'rp_applicant', name: 'Applicant Tourist', role: 'TOURIST' },
+        {
+          id: USERS.applicant,
+          username: 'rp_applicant',
+          name: 'Applicant Tourist',
+          role: 'TOURIST',
+        },
         { id: USERS.owner, username: 'rp_owner', name: 'Owner A', role: 'PROVIDER' },
         { id: USERS.staff, username: 'rp_staff', name: 'Staff A', role: 'PROVIDER' },
         { id: USERS.otherOwner, username: 'rp_other_owner', name: 'Owner B', role: 'PROVIDER' },

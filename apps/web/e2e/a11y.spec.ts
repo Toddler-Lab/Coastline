@@ -109,7 +109,6 @@ async function focusRing(page: Page) {
 }
 
 test.describe('keyboard', () => {
-
   test('skip link is the first stop and moves focus into main content', async ({ openAs }) => {
     const page = await openAs(null);
     await page.goto('/d/coxs-bazar/stay');

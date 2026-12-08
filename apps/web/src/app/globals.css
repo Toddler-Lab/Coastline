@@ -1,6 +1,5 @@
 @import 'tailwindcss';
 @import './scenic-landing.css';
-@import 'maplibre-gl/dist/maplibre-gl.css';
 
 /*
  * Coastline v2 design tokens (docs/design.md section 3).
@@ -483,11 +482,16 @@
 
 /* ---------------------------------------------------------------- Map ---- */
 
-.maplibregl-map {
+/*
+ * The MapLibre stylesheet is imported by the lazily loaded map components (design.md section 12:
+ * maps load only on views that show one), so it arrives after this file; `:root` keeps these
+ * overrides ahead of it.
+ */
+:root .maplibregl-map {
   font-family: var(--font-sans);
 }
 
-.maplibregl-ctrl-attrib {
+:root .maplibregl-ctrl-attrib {
   font-size: 11px;
 }
 

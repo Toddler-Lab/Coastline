@@ -169,11 +169,21 @@ export async function seedPhotographers(prisma: PrismaClient): Promise<void> {
     const spotId = spotByDestAndSlug.get(`${destinationId}:${p.spotSlug}`) ?? null;
 
     const username = p.publicId;
-    const salt = createHash('sha256').update(`coastline-seed-salt:${username}`).digest('hex').slice(0, 32);
+    const salt = createHash('sha256')
+      .update(`coastline-seed-salt:${username}`)
+      .digest('hex')
+      .slice(0, 32);
     const passwordHash = `scrypt$${salt}$${scryptSync('Coastline123!', salt, 64, { N: 16384, r: 8, p: 1 }).toString('hex')}`;
     await prisma.user.upsert({
       where: { id: p.userId },
-      update: { username, name: p.userName, email: p.email, role: 'PROVIDER', isActive: true, passwordHash },
+      update: {
+        username,
+        name: p.userName,
+        email: p.email,
+        role: 'PROVIDER',
+        isActive: true,
+        passwordHash,
+      },
       create: {
         id: p.userId,
         username,
