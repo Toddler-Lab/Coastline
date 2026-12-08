@@ -713,7 +713,12 @@ export default function TourPlannerMapInner({
       bounds.extend([lon, lat]);
     }
     if (!bounds.isEmpty()) {
-      map.fitBounds(bounds, { padding: 76, maxZoom: 15, duration: 550 });
+      const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
+      map.fitBounds(bounds, {
+        padding: isDesktop ? { top: 120, bottom: 96, left: 404, right: 80 } : 72,
+        maxZoom: 15,
+        duration: 550,
+      });
     }
 
     if (baseLayer !== 'vector' || !onDiscoverMapPlacesRef.current) return;
@@ -843,9 +848,9 @@ export default function TourPlannerMapInner({
     <div className="relative h-full w-full overflow-hidden bg-surface-alt">
       <div ref={containerRef} className="h-full w-full" />
 
-      {/* Minimal Coastline Map | Satellite toggle */}
-      <div className="pointer-events-none absolute left-4 top-4 z-10 flex items-center gap-2">
-        <div className="pointer-events-auto inline-flex rounded-full border border-line bg-surface/90 p-1 text-xs shadow-sm backdrop-blur-md">
+      {/* Floating Map | Satellite toggle at bottom-right above attribution strip */}
+      <div className="pointer-events-none absolute bottom-8 right-4 z-10 flex items-center gap-2">
+        <div className="pointer-events-auto inline-flex rounded-full border border-[var(--glass-edge)] bg-surface/90 p-1 text-xs shadow-lg backdrop-blur-xl">
           <button
             type="button"
             onClick={() => setBaseLayer('vector')}
@@ -867,12 +872,6 @@ export default function TourPlannerMapInner({
             Satellite
           </button>
         </div>
-
-        {!readOnly ? (
-          <span className="hidden rounded-full border border-line bg-surface/90 px-3 py-1.5 text-[11px] font-medium text-muted shadow-sm backdrop-blur-md md:inline-block">
-            Click any place name on the map to add it to your route
-          </span>
-        ) : null}
       </div>
     </div>
   );
