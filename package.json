@@ -27,6 +27,8 @@
     "db:migrate": "pnpm --filter @coastline/db db:migrate",
     "db:migrate:dev": "pnpm --filter @coastline/db db:migrate:dev",
     "db:seed": "pnpm --filter @coastline/db db:seed",
+    "db:reset-showcase": "pnpm --filter @coastline/db db:reset-showcase",
+    "db:bootstrap-team": "pnpm --filter @coastline/db db:bootstrap-team",
     "db:validate": "pnpm --filter @coastline/db db:validate",
     "db:reset": "pnpm --filter @coastline/db db:reset",
     "postinstall": "pnpm --filter @coastline/db db:generate"

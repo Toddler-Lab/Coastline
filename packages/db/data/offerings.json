@@ -1,0 +1,815 @@
+{
+  "activities": [
+    {
+      "slug": "laboni-parasailing-bay",
+      "publicId": "lst_laboni_parasail",
+      "destinationSlug": "coxs-bazar",
+      "spotSlug": "laboni-beach",
+      "type": "ACTIVITY",
+      "bookingMode": "TIME_SLOT",
+      "title": "Tandem Parasailing over Bay of Bengal",
+      "titleBn": "লাবণী প্যারাসেইলিং",
+      "summary": "Soar 300 ft above the shoreline with a certified tandem pilot and beach launch.",
+      "description": "Take off directly from Laboni Beach on a smooth winch-assisted tandem flight overlooking the Bay of Bengal and Marine Drive coastline.",
+      "priceMinor": 250000,
+      "priceUnit": "PER_PERSON",
+      "durationMinutes": 20,
+      "capacity": 6,
+      "maxQty": 4,
+      "images": ["/media/places/coxs_laboni.webp", "/media/places/coxs_beach_waves.webp"],
+      "providerName": "Bay Sky Sports Cox's",
+      "startTimes": ["09:30", "11:30", "15:30", "16:45"],
+      "attributes": {
+        "highlights": [
+          "Panoramic 300 ft coastal view over Laboni & Marine Drive",
+          "Certified tandem safety harness & life jacket",
+          "Zero swimming required — dry beach takeoff and landing"
+        ],
+        "included": ["Safety briefing", "Life vest & harness", "Tandem flight"],
+        "safetyNote": "Flights pause automatically if coastal wind gusts exceed 22 knots."
+      }
+    },
+    {
+      "slug": "marine-drive-sunset-jeep",
+      "publicId": "lst_marine_drive_jeep",
+      "destinationSlug": "coxs-bazar",
+      "spotSlug": "laboni-beach",
+      "type": "RIDE",
+      "bookingMode": "DEPARTURE",
+      "title": "Marine Drive Open-Air Sunset Jeep",
+      "titleBn": "মেরিন ড্রাইভ সানসেট জিপ",
+      "summary": "80 km coastal highway run from Laboni through Himchhari cliffs to Inani coral stones.",
+      "description": "Ride an open-top coastal 4x4 along the scenic Marine Drive with stops at Himchhari viewpoint, Patuartek, and Inani coral rocks during golden hour.",
+      "priceMinor": 180000,
+      "priceUnit": "PER_SEAT",
+      "durationMinutes": 210,
+      "capacity": 6,
+      "maxQty": 6,
+      "images": ["/media/places/coxs_himchari_coast.webp", "/media/places/coxs_inani.webp"],
+      "providerName": "Marine Drive Riders Co.",
+      "startTimes": ["07:00", "14:30"],
+      "attributes": {
+        "highlights": [
+          "Direct pickup from Laboni Beach & Sugandha Point",
+          "3 scenic photo stops along Himchhari and Inani",
+          "Fixed per-seat fare with no haggling"
+        ],
+        "included": ["Open-air 4x4 seat", "Fuel & tolls", "Local driver-guide"],
+        "safetyNote": "Seats have lap belts; bring a light windbreaker for the return ride after sunset."
+      }
+    },
+    {
+      "slug": "laboni-jet-ski-wave-run",
+      "publicId": "lst_laboni_jetski",
+      "destinationSlug": "coxs-bazar",
+      "spotSlug": "laboni-beach",
+      "type": "ACTIVITY",
+      "bookingMode": "TIME_SLOT",
+      "title": "Jet Ski & Banana Boat Wave Run",
+      "titleBn": "জেট স্কি ও ব্যানানা বোট",
+      "summary": "Guided high-speed jet ski loop inside the marked coastal water zone.",
+      "description": "Ride solo or with an instructor on a 1100cc jet ski along the marked Laboni surf line. Life vests and quick throttle orientation included.",
+      "priceMinor": 120000,
+      "priceUnit": "PER_BOOKING",
+      "durationMinutes": 15,
+      "capacity": 5,
+      "maxQty": 2,
+      "images": ["/media/places/coxs_beach_waves.webp", "/media/places/coxs_laboni.webp"],
+      "providerName": "Bay Sky Sports Cox's",
+      "startTimes": ["10:00", "12:00", "16:00"],
+      "attributes": {
+        "highlights": [
+          "Marked surf-safe zone away from swimmers",
+          "Instructor ride-along option for first-timers"
+        ],
+        "included": ["Jet ski fuel", "Impact life vest", "Safety escort"],
+        "safetyNote": "Life jacket mandatory; riders under 14 must pair with an instructor."
+      }
+    },
+    {
+      "slug": "sugandha-sunset-catamaran",
+      "publicId": "lst_sugandha_catamaran",
+      "destinationSlug": "coxs-bazar",
+      "spotSlug": "sugandha-beach",
+      "type": "BOAT",
+      "bookingMode": "DEPARTURE",
+      "title": "Sugandha Sunset Catamaran Cruise",
+      "titleBn": "সুগন্ধা সানসেট ক্যাটামারান",
+      "summary": "Calm coastal sail off Sugandha Point with acoustic music and fresh coconut water.",
+      "description": "Step aboard a stable twin-hull catamaran from Sugandha jetty for a relaxed 90-minute evening sail watching the sun drop below the Bay.",
+      "priceMinor": 95000,
+      "priceUnit": "PER_PERSON",
+      "durationMinutes": 90,
+      "capacity": 16,
+      "maxQty": 8,
+      "images": ["/media/places/coxs_sugandha.webp", "/media/places/coxs_beach_waves.webp"],
+      "providerName": "Cox's Sail & Tide",
+      "startTimes": ["16:15"],
+      "attributes": {
+        "highlights": [
+          "Twin-hull stability",
+          "Complimentary green coconut",
+          "Sunset horizon views"
+        ],
+        "included": ["90-min sail", "Life jacket", "Coconut water"],
+        "safetyNote": "Subject to Bay tide clearance; life jackets provided for all guests."
+      }
+    },
+    {
+      "slug": "himchhari-park-waterfall-entry",
+      "publicId": "lst_himchhari_entry",
+      "destinationSlug": "coxs-bazar",
+      "spotSlug": "himchari",
+      "type": "TICKET",
+      "bookingMode": "ENTRY",
+      "title": "Himchhari National Park & Hilltop Entry",
+      "titleBn": "হিমছড়ি ন্যাশনাল পার্ক টিকিট",
+      "summary": "Skip-the-line QR entry pass for the hilltop viewpoint stair trail and waterfall.",
+      "description": "Walk the forested steps up to Himchhari’s famous sea-facing ridge and seasonal waterfall. Present your Coastline QR pass at the main gate.",
+      "priceMinor": 10000,
+      "priceUnit": "PER_TICKET",
+      "durationMinutes": 120,
+      "capacity": 40,
+      "maxQty": 10,
+      "images": [
+        "/media/places/coxs_himchari_aerial.webp",
+        "/media/places/coxs_himchari_coast.webp"
+      ],
+      "providerName": "Himchhari Eco Gate Desk",
+      "startTimes": ["08:00", "12:00", "16:00"],
+      "attributes": {
+        "highlights": ["Instant QR ticket", "Panoramic ridge viewpoint", "Waterfall trail access"],
+        "included": ["Park gate entry", "Viewpoint trail access"],
+        "safetyNote": "Steps can be damp after rain; wear grippy walking shoes."
+      }
+    },
+    {
+      "slug": "inani-coral-kayaking",
+      "publicId": "lst_inani_kayaking",
+      "destinationSlug": "coxs-bazar",
+      "spotSlug": "inani-coral-beach",
+      "type": "TOUR",
+      "bookingMode": "TIME_SLOT",
+      "title": "Inani Coral Reef Guided Kayaking",
+      "titleBn": "ইনানী কোরাল কায়াকিং",
+      "summary": "Paddle clear low-tide pools around Inani’s ancient coral boulders.",
+      "description": "Explore calm coastal channels at Inani Beach in sit-on-top tandem or solo kayaks with an experienced beach guide.",
+      "priceMinor": 80000,
+      "priceUnit": "PER_PERSON",
+      "durationMinutes": 45,
+      "capacity": 6,
+      "maxQty": 6,
+      "images": ["/media/places/coxs_inani.webp", "/media/places/coxs_himchari_coast.webp"],
+      "providerName": "Inani Tide Adventures",
+      "startTimes": ["08:30", "15:00"],
+      "attributes": {
+        "highlights": ["Calm reef-sheltered paddling", "Waterproof phone pouch included"],
+        "included": ["Kayak & paddle", "Life vest", "Waterproof pouch", "Guide"],
+        "safetyNote": "Dry bags for phones included; water shoes recommended near coral rocks."
+      }
+    },
+    {
+      "slug": "ratargul-swamp-boat",
+      "publicId": "lst_ratargul_boat",
+      "destinationSlug": "sylhet",
+      "spotSlug": "ratargul",
+      "type": "BOAT",
+      "bookingMode": "DEPARTURE",
+      "title": "Ratargul Swamp Forest Country Boat",
+      "titleBn": "রাতারগুল জলারবন নৌকা ভ্রমণ",
+      "summary": "Quiet hand-paddled wooden boat through Bangladesh’s freshwater swamp canopy.",
+      "description": "Glide silently beneath submerged koroch and hijol trees in a traditional wooden boat with a local oarsman, including a stop at the forest watchtower.",
+      "priceMinor": 75000,
+      "priceUnit": "PER_BOOKING",
+      "durationMinutes": 90,
+      "capacity": 10,
+      "maxQty": 4,
+      "images": [
+        "/media/places/sylhet_ratargul_boats.webp",
+        "/media/places/sylhet_ratargul_aerial.webp"
+      ],
+      "providerName": "Ratargul Boatmen Guild",
+      "startTimes": ["08:00", "10:30", "14:30"],
+      "attributes": {
+        "highlights": ["Private hand-paddled wooden boat", "Watchtower canopy stop"],
+        "included": ["Private boat & oarsman", "Life jackets", "Watchtower stop"],
+        "safetyNote": "No engine boats inside the swamp; keep voices low to spot wildlife."
+      }
+    },
+    {
+      "slug": "jaflong-zero-point-tour",
+      "publicId": "lst_jaflong_tour",
+      "destinationSlug": "sylhet",
+      "spotSlug": "jaflong",
+      "type": "TOUR",
+      "bookingMode": "TIME_SLOT",
+      "title": "Jaflong Zero-Point & Waterfall Tour",
+      "titleBn": "জাফলং জিরো-পয়েন্ট ট্যুর",
+      "summary": "Guided river crossing to Sangrampunji Waterfall, stone beds & Khasi village trail.",
+      "description": "Cross the emerald Piyain River by boat with a local guide to explore the rolling stone beds, Sangrampunji Waterfall, and Khasi betel-leaf gardens.",
+      "priceMinor": 110000,
+      "priceUnit": "PER_PERSON",
+      "durationMinutes": 180,
+      "capacity": 8,
+      "maxQty": 8,
+      "images": ["/media/places/sylhet_jaflong.webp", "/media/places/sylhet_bichanakandi.webp"],
+      "providerName": "Sylhet Valley Trails",
+      "startTimes": ["09:00", "13:30"],
+      "attributes": {
+        "highlights": ["Round-trip Piyain River boat crossing", "Sangrampunji Waterfall walk"],
+        "included": ["River boat crossing", "Local guide", "Bottled water"],
+        "safetyNote": "Do not cross marked border buoys on the Piyain River."
+      }
+    },
+    {
+      "slug": "kaptai-lake-shuvolong-boat",
+      "publicId": "lst_kaptai_boat",
+      "destinationSlug": "rangamati",
+      "spotSlug": "kaptai-lake",
+      "type": "BOAT",
+      "bookingMode": "DEPARTURE",
+      "title": "Kaptai Lake & Shuvolong Waterfall Cruise",
+      "titleBn": "কাপ্তাই হ্রদ ও শুভলং বোট ট্রিপ",
+      "summary": "Scenic hill-lake cruise past Hanging Bridge, Shuvolong Waterfall & tribal islands.",
+      "description": "Board a shaded engine boat at Reserve Bazar ghat for a half-day voyage across emerald Kaptai Lake with stops at Shuvolong Waterfall and lakeside viewpoints.",
+      "priceMinor": 120000,
+      "priceUnit": "PER_SEAT",
+      "durationMinutes": 240,
+      "capacity": 12,
+      "maxQty": 8,
+      "images": [
+        "/media/places/rangamati_kaptai_lake.webp",
+        "/media/places/rangamati_hanging_bridge.webp"
+      ],
+      "providerName": "Kaptai Lake Cruisers",
+      "startTimes": ["09:00", "13:30"],
+      "attributes": {
+        "highlights": ["Stops at Shuvolong Waterfall & Hanging Bridge", "Shaded deck seating"],
+        "included": ["4-hour lake cruise", "Life jacket", "Ghat boarding"],
+        "safetyNote": "Life jackets stored under every bench."
+      }
+    },
+    {
+      "slug": "sajek-sunrise-chander-gari",
+      "publicId": "lst_sajek_jeep",
+      "destinationSlug": "rangamati",
+      "spotSlug": "sajek",
+      "type": "RIDE",
+      "bookingMode": "DEPARTURE",
+      "title": "Sajek Valley Sunrise Chander Gari Jeep",
+      "titleBn": "সাজেক ভ্যালি চাঁদের গাড়ি",
+      "summary": "Iconic hill-track 4x4 convoy ride to Ruilui Para & Konglak cloud viewpoints.",
+      "description": "Travel the winding mountain ridge in a classic Chander Gari 4x4 with an experienced hill driver, timed for the early morning cloud sea.",
+      "priceMinor": 320000,
+      "priceUnit": "PER_SEAT",
+      "durationMinutes": 480,
+      "capacity": 10,
+      "maxQty": 6,
+      "images": [
+        "/media/places/rangamati_sajek.webp",
+        "/media/places/rangamati_kaptai_islands.webp"
+      ],
+      "providerName": "Hilltrack Chander Gari",
+      "startTimes": ["06:00", "10:30"],
+      "attributes": {
+        "highlights": ["Experienced hill-route 4x4 driver", "Convoy-timed departure for sunrise"],
+        "included": ["4x4 Chander Gari seat", "Hill permit coordination", "Driver"],
+        "safetyNote": "Follows official Baghaichhari army escort convoy schedule."
+      }
+    },
+    {
+      "slug": "lawachara-eco-park-entry",
+      "publicId": "lst_lawachara_entry",
+      "destinationSlug": "sylhet",
+      "spotSlug": "ratargul",
+      "type": "TICKET",
+      "bookingMode": "ENTRY",
+      "title": "Ratargul & Sylhet Eco-Trail Entry Pass",
+      "titleBn": "রাতারগুল ও সিলেট ইকো-ট্রেইল এন্ট্রি পাস",
+      "summary": "Timed QR entry pass for the freshwater swamp boardwalk and watchtower trail.",
+      "description": "Skip the gate queue at Ratargul Swamp Forest with a timed entry pass for the forest boardwalk, canopy watchtower, and visitor briefing centre.",
+      "priceMinor": 10000,
+      "priceUnit": "PER_TICKET",
+      "durationMinutes": 120,
+      "capacity": 30,
+      "maxQty": 10,
+      "images": [
+        "/media/places/sylhet_ratargul_aerial.webp",
+        "/media/places/sylhet_ratargul_boats.webp"
+      ],
+      "providerName": "Sylhet Eco Gate Desk",
+      "startTimes": ["08:00", "11:30", "15:00"],
+      "attributes": {
+        "highlights": [
+          "Instant QR gate pass",
+          "Watchtower & boardwalk access",
+          "Guided eco briefing"
+        ],
+        "included": ["Eco-trail entry", "Watchtower access"],
+        "safetyNote": "Stay on marked boardwalk planks and carry out all plastic bottles."
+      }
+    },
+    {
+      "slug": "sylhet-tea-garden-jeep",
+      "publicId": "lst_sylhet_jeep",
+      "destinationSlug": "sylhet",
+      "spotSlug": "jaflong",
+      "type": "RIDE",
+      "bookingMode": "DEPARTURE",
+      "title": "Sylhet Tea Estate & Jaflong Open Jeep",
+      "titleBn": "সিলেট চা বাগান ও জাফলং জিপ রাইড",
+      "summary": "Scheduled open-top 4x4 seat linking Sylhet tea slopes with Jaflong viewpoints.",
+      "description": "Travel comfortably through rolling green tea estates to Jaflong stone beds in a shared open-top 4x4 with fixed per-seat pricing and scheduled departures.",
+      "priceMinor": 150000,
+      "priceUnit": "PER_SEAT",
+      "durationMinutes": 240,
+      "capacity": 6,
+      "maxQty": 6,
+      "images": ["/media/places/sylhet_tea.webp", "/media/places/sylhet_jaflong.webp"],
+      "providerName": "Sylhet Valley Trails",
+      "startTimes": ["07:30", "14:00"],
+      "attributes": {
+        "highlights": ["Tea garden ridge photo stops", "Fixed per-seat fare", "Local hill driver"],
+        "included": ["4x4 seat", "Fuel & parking", "Tea estate stop"],
+        "safetyNote": "Keep arms inside the roll cage on narrow estate bends."
+      }
+    },
+    {
+      "slug": "bichanakandi-river-kayak",
+      "publicId": "lst_bichanakandi_kayak",
+      "destinationSlug": "sylhet",
+      "spotSlug": "bichanakandi",
+      "type": "ACTIVITY",
+      "bookingMode": "TIME_SLOT",
+      "title": "Bichanakandi Shallow River Kayaking",
+      "titleBn": "বিছানাকান্দি নদী কায়াকিং",
+      "summary": "Paddle crystal-clear foothill streams beside the Meghalaya boulder beds.",
+      "description": "Guided 45-minute sit-on-top kayak session in the calm shallow channels of Bichanakandi with life vests and dry bags included.",
+      "priceMinor": 90000,
+      "priceUnit": "PER_PERSON",
+      "durationMinutes": 45,
+      "capacity": 8,
+      "maxQty": 6,
+      "images": ["/media/places/sylhet_bichanakandi.webp", "/media/places/sylhet_jaflong.webp"],
+      "providerName": "Sylhet Valley Trails",
+      "startTimes": ["09:00", "12:00", "15:00"],
+      "attributes": {
+        "highlights": [
+          "Clear foothill water",
+          "Beginner-friendly calm channel",
+          "Dry bag included"
+        ],
+        "included": ["Kayak & paddle", "Life jacket", "Safety guide"],
+        "safetyNote": "Avoid deep boulder rapids during heavy monsoon flow."
+      }
+    },
+    {
+      "slug": "kaptai-eco-park-entry",
+      "publicId": "lst_kaptai_eco_entry",
+      "destinationSlug": "rangamati",
+      "spotSlug": "hanging-bridge",
+      "type": "TICKET",
+      "bookingMode": "ENTRY",
+      "title": "Kaptai Eco-Park & Hanging Bridge Pass",
+      "titleBn": "কাপ্তাই ইকো-পার্ক ও ঝুলন্ত সেতু টিকিট",
+      "summary": "Combined QR entry ticket for the Hanging Bridge promenade and lakeside forest park.",
+      "description": "Enter Rangamati’s iconic Hanging Bridge viewpoint and shaded lakeside eco-park trails with a single QR pass scanned at the main gate.",
+      "priceMinor": 8000,
+      "priceUnit": "PER_TICKET",
+      "durationMinutes": 120,
+      "capacity": 40,
+      "maxQty": 10,
+      "images": [
+        "/media/places/rangamati_hanging_bridge.webp",
+        "/media/places/rangamati_kaptai_lake.webp"
+      ],
+      "providerName": "Kaptai Eco Gate Desk",
+      "startTimes": ["08:00", "12:00", "15:30"],
+      "attributes": {
+        "highlights": ["Instant QR gate pass", "Hanging Bridge access", "Lakeside picnic trails"],
+        "included": ["Eco-park entry", "Hanging Bridge walkway"],
+        "safetyNote": "Do not lean over bridge cables during peak afternoon crowds."
+      }
+    },
+    {
+      "slug": "rangamati-tribal-village-tour",
+      "publicId": "lst_rangamati_tour",
+      "destinationSlug": "rangamati",
+      "spotSlug": "shuvolong",
+      "type": "TOUR",
+      "bookingMode": "TIME_SLOT",
+      "title": "Shuvolong & Hill Village Guided Tour",
+      "titleBn": "শুভলং ও পাহাড়ি গ্রাম গাইডেড ট্যুর",
+      "summary": "Half-day guided walk through lakeside weaving workshops, viewpoints, and Shuvolong.",
+      "description": "Discover Rangamati’s hill culture with a local guide visiting handloom stalls, lakeside monasteries, and the Shuvolong gorge trail.",
+      "priceMinor": 130000,
+      "priceUnit": "PER_PERSON",
+      "durationMinutes": 180,
+      "capacity": 10,
+      "maxQty": 6,
+      "images": [
+        "/media/places/rangamati_kaptai_islands.webp",
+        "/media/places/rangamati_floating_market_poster.webp"
+      ],
+      "providerName": "Kaptai Lake Cruisers",
+      "startTimes": ["09:30", "14:00"],
+      "attributes": {
+        "highlights": ["Local bilingual guide", "Handloom craft stop", "Shuvolong gorge trail"],
+        "included": ["Local guide", "Village trail coordination", "Drinking water"],
+        "safetyNote": "Ask permission before photographing residents or craft workshops."
+      }
+    },
+    {
+      "slug": "kaptai-kayak-paddle",
+      "publicId": "lst_kaptai_kayak",
+      "destinationSlug": "rangamati",
+      "spotSlug": "kaptai-lake",
+      "type": "ACTIVITY",
+      "bookingMode": "TIME_SLOT",
+      "title": "Kaptai Lake Sunset Kayak Paddle",
+      "titleBn": "কাপ্তাই হ্রদ সানসেট কায়াকিং",
+      "summary": "Guided calm-water kayak loop between emerald hill islands on Kaptai Lake.",
+      "description": "Glide across mirror-still bays of Kaptai Lake in stable single or tandem kayaks with a lakeside instructor and safety boat nearby.",
+      "priceMinor": 70000,
+      "priceUnit": "PER_PERSON",
+      "durationMinutes": 60,
+      "capacity": 8,
+      "maxQty": 6,
+      "images": [
+        "/media/places/rangamati_kaptai_lake.webp",
+        "/media/places/rangamati_fishing_net.webp"
+      ],
+      "providerName": "Kaptai Lake Cruisers",
+      "startTimes": ["08:30", "11:00", "15:30"],
+      "attributes": {
+        "highlights": ["Mirror-calm lake coves", "Tandem & solo kayaks", "Safety escort"],
+        "included": ["Kayak & paddle", "Life vest", "Instructor briefing"],
+        "safetyNote": "Life jackets must stay buckled for the full lake session."
+      }
+    },
+    {
+      "slug": "bandarban-nilgiri-sunrise-tour",
+      "publicId": "lst_bandarban_nilgiri_tour",
+      "destinationSlug": "bandarban",
+      "spotSlug": "nilgiri",
+      "type": "TOUR",
+      "bookingMode": "DEPARTURE",
+      "title": "Nilgiri & Chimbuk Cloudline Sunrise Tour",
+      "titleBn": "নীলগিরি ও চিম্বুক সূর্যোদয় ট্যুর",
+      "summary": "Full-day guided ridge tour across Shoilopropat, Chimbuk Hill, and 2,400 ft Nilgiri.",
+      "description": "Depart Bandarban town at dawn in a local 4x4 Chander Gari with a Marma hill guide, pausing at Shoilopropat waterfall, Chimbuk viewpoint, and Nilgiri terrace above the morning clouds.",
+      "priceMinor": 165000,
+      "priceUnit": "PER_PERSON",
+      "durationMinutes": 420,
+      "capacity": 10,
+      "maxQty": 8,
+      "images": ["/media/places/bandarban_nilgiri.webp", "/media/places/bandarban_poster.webp"],
+      "providerName": "Bandarban Hill Guides Co.",
+      "startTimes": ["05:30", "08:00"],
+      "attributes": {
+        "highlights": [
+          "Witness drifting sea-of-clouds sunrise from 2,400 ft Nilgiri",
+          "Includes Shoilopropat waterfall & Chimbuk Hill stops",
+          "Local indigenous guide & hill tea break included"
+        ],
+        "included": [
+          "4x4 Chander Gari seat",
+          "Local hill guide",
+          "Entry tickets",
+          "Hill coffee stop"
+        ],
+        "safetyNote": "Carry NID/passport for Y-Junction checkpoint; bring a warm layer for dawn ridge wind."
+      }
+    },
+    {
+      "slug": "bandarban-boga-lake-guided-trek",
+      "publicId": "lst_bandarban_boga_trek",
+      "destinationSlug": "bandarban",
+      "spotSlug": "boga-lake",
+      "type": "ACTIVITY",
+      "bookingMode": "DEPARTURE",
+      "title": "Boga Lake & Keokradong Base Guided Trek",
+      "titleBn": "বগা লেক ও কেওক্রাডং বেস ট্রেক",
+      "summary": "Guided mountain trail from Ruma to crystal-blue Boga Lake and Chingri Waterfall.",
+      "description": "Explore Bandarban’s legendary high-altitude crater lake with an experienced Ruma trail guide, including a side trek to Chingri Jhiri waterfall and Bawm village lunch.",
+      "priceMinor": 220000,
+      "priceUnit": "PER_PERSON",
+      "durationMinutes": 360,
+      "capacity": 8,
+      "maxQty": 6,
+      "images": ["/media/places/bandarban_boga.webp", "/media/places/bandarban_nilgiri.webp"],
+      "providerName": "Bandarban Hill Guides Co.",
+      "startTimes": ["07:00", "09:00"],
+      "attributes": {
+        "highlights": [
+          "Swim & relax beside 1,246 ft natural Boga Lake",
+          "Side hike to terraced Chingri Waterfall",
+          "Authentic Bawm hillside home-cooked lunch"
+        ],
+        "included": [
+          "Registered Ruma guide",
+          "Trekking poles",
+          "Bawm village lunch",
+          "First-aid kit"
+        ],
+        "safetyNote": "Wear grippy trekking sandals or shoes; leech socks recommended in monsoon."
+      }
+    },
+    {
+      "slug": "bandarban-sangu-nafakhum-boat",
+      "publicId": "lst_bandarban_nafakhum_boat",
+      "destinationSlug": "bandarban",
+      "spotSlug": "nafakhum",
+      "type": "BOAT",
+      "bookingMode": "DEPARTURE",
+      "title": "Sangu River Engine Boat to Remakri & Nafakhum",
+      "titleBn": "সাঙ্গু নদী নৌকা — রেমাক্রি ও নাফাখুম",
+      "summary": "Scenic rock-gorge boat cruise up the Sangu River through Raja Pathor to Nafakhum trailhead.",
+      "description": "Navigate the emerald rapids of the Sangu River by longtail country boat from Thanchi past Boro Pathor boulders to Remakri Falls, followed by a guided walk to Nafakhum cascade.",
+      "priceMinor": 380000,
+      "priceUnit": "PER_BOOKING",
+      "durationMinutes": 300,
+      "capacity": 5,
+      "maxQty": 2,
+      "images": ["/media/places/bd_wooden_boats.webp", "/media/places/bandarban_boga.webp"],
+      "providerName": "Bandarban Hill Guides Co.",
+      "startTimes": ["07:30", "10:00"],
+      "attributes": {
+        "highlights": [
+          "Private longtail boat for up to 5 passengers with 2 skilled boatmen",
+          "Glide through the iconic Raja Pathor (King Stone) gorge",
+          "Life vests and dry bags provided for cameras"
+        ],
+        "included": ["Private engine boat", "2 river boatmen", "Life jackets", "Dry bag"],
+        "safetyNote": "Water levels shift rapidly after heavy rain; follow boatman instructions at rapids."
+      }
+    },
+    {
+      "slug": "bandarban-nilachal-sunset-pass",
+      "publicId": "lst_bandarban_nilachal_pass",
+      "destinationSlug": "bandarban",
+      "spotSlug": "nilachal",
+      "type": "TICKET",
+      "bookingMode": "TIME_SLOT",
+      "title": "Nilachal Sunset Viewpoint & Golden Temple Pass",
+      "titleBn": "নীলাচল সূর্যাস্ত ও স্বর্ণমন্দির পাস",
+      "summary": "Timed hilltop access pass with guided sunset orientation at 2,000 ft Nilachal Tiger Hill.",
+      "description": "Skip ticket queues and enjoy sweeping golden-hour views over Bandarban town and the Sangu River bends from Nilachal’s open viewpoints and terraced pavilions.",
+      "priceMinor": 45000,
+      "priceUnit": "PER_PERSON",
+      "durationMinutes": 120,
+      "capacity": 25,
+      "maxQty": 10,
+      "images": [
+        "/media/places/bandarban_golden_temple.webp",
+        "/media/places/bandarban_nilgiri.webp"
+      ],
+      "providerName": "Bandarban Hill Guides Co.",
+      "startTimes": ["08:00", "15:30", "16:30"],
+      "attributes": {
+        "highlights": [
+          "360-degree hilltop sunset panoramas 5 km from Bandarban town",
+          "Includes viewpoints map & cultural etiquette guide for Buddha Dhatu Jadi"
+        ],
+        "included": ["Viewpoint entry", "QR express check-in", "Sunset viewing map"],
+        "safetyNote": "Modest dress required when visiting Buddha Dhatu Jadi (Golden Temple)."
+      }
+    },
+    {
+      "slug": "sundarbans-katka-mangrove-cruise",
+      "publicId": "lst_sundarbans_katka_cruise",
+      "destinationSlug": "sundarbans",
+      "spotSlug": "katka",
+      "type": "BOAT",
+      "bookingMode": "DEPARTURE",
+      "title": "Sundarbans 2-Day Mangrove Cruise (M.V. Bhela / Cruiser)",
+      "titleBn": "সুন্দরবন ২ দিনের ম্যানগ্রোভ ক্রুজ",
+      "summary": "All-inclusive river vessel expedition from Khulna/Mongla to Katka Sanctuary & Jamtala Beach.",
+      "description": "Sail deep into the UNESCO Sundarbans aboard a licensed wooden river cruiser with AC cabins, freshly cooked estuary seafood, silent creek rowing excursions, and guided wildlife walks at Katka and Kochikhali.",
+      "priceMinor": 950000,
+      "priceUnit": "PER_PERSON",
+      "durationMinutes": 1440,
+      "capacity": 24,
+      "maxQty": 6,
+      "images": ["/media/places/sundarbans_aerial.webp", "/media/places/sundarbans_forest.webp"],
+      "providerName": "The Bengal Tours Ltd.",
+      "startTimes": ["07:00"],
+      "attributes": {
+        "highlights": [
+          "Cabin accommodation & all freshly cooked onboard meals included",
+          "Dawn silent country-boat safari into narrow Sundari creeks",
+          "Walk to Jamtala sea beach and Katka spotted-deer meadows"
+        ],
+        "included": [
+          "Cruise cabin berth",
+          "All meals & tea",
+          "Forest entry permits",
+          "Armed forest escort & naturalist"
+        ],
+        "safetyNote": "Stay with the naturalist guide during forest trail walks; single-use plastics are discouraged."
+      }
+    },
+    {
+      "slug": "sundarbans-karamjal-boardwalk-pass",
+      "publicId": "lst_sundarbans_karamjal_pass",
+      "destinationSlug": "sundarbans",
+      "spotSlug": "karamjal",
+      "type": "TICKET",
+      "bookingMode": "TIME_SLOT",
+      "title": "Karamjal Wildlife Center & Mangrove Boardwalk Entry",
+      "titleBn": "করমজল বন্যপ্রাণী কেন্দ্র ও ট্রেইল পাস",
+      "summary": "Day-trip boat transfer from Mongla Jetty + elevated wooden boardwalk and watchtower access.",
+      "description": "Ideal half-day Sundarbans introduction across the Pashur River from Mongla: walk the shaded timber boardwalk, climb the canopy watchtower, and visit the estuarine crocodile and deer center.",
+      "priceMinor": 85000,
+      "priceUnit": "PER_PERSON",
+      "durationMinutes": 180,
+      "capacity": 20,
+      "maxQty": 8,
+      "images": ["/media/places/sundarbans_forest.webp", "/media/places/sundarbans_poster.webp"],
+      "providerName": "The Guide Tours Ltd.",
+      "startTimes": ["08:30", "11:00", "14:00"],
+      "attributes": {
+        "highlights": [
+          "Round-trip covered engine boat from Mongla Jetty",
+          "Elevated wooden mangrove trail & canopy observation tower",
+          "Spot rhesus macaques, spotted deer, and saltwater crocodiles"
+        ],
+        "included": [
+          "Mongla–Karamjal return boat",
+          "Eco-station entry fee",
+          "Local mangrove guide"
+        ],
+        "safetyNote": "Do not feed monkeys along the boardwalk; keep snacks zipped inside bags."
+      }
+    },
+    {
+      "slug": "sundarbans-harbaria-silent-boat",
+      "publicId": "lst_sundarbans_harbaria_tour",
+      "destinationSlug": "sundarbans",
+      "spotSlug": "harbaria",
+      "type": "TOUR",
+      "bookingMode": "DEPARTURE",
+      "title": "Harbaria Eco-Park & Silent Creek Rowing Excursion",
+      "titleBn": "হাড়বাড়িয়া ইকোপার্ক ও নীরব খাল ভ্রমণ",
+      "summary": "Guided mangrove walkway and hand-rowed wooden boat glide through quiet Golpata canals.",
+      "description": "Depart Dhangmari or Mongla with a naturalist to walk Harbaria’s timber footbridge over tidal mudflats, then switch to a silent oared boat to listen for kingfishers and mangrove wildlife.",
+      "priceMinor": 195000,
+      "priceUnit": "PER_PERSON",
+      "durationMinutes": 240,
+      "capacity": 12,
+      "maxQty": 6,
+      "images": ["/media/places/sundarbans_forest.webp", "/media/places/bd_river_delta.webp"],
+      "providerName": "The Guide Tours Ltd.",
+      "startTimes": ["07:30", "13:30"],
+      "attributes": {
+        "highlights": [
+          "Zero engine noise inside the narrow Golpata creeks",
+          "Spot mudskippers, fiddler crabs, and 6+ kingfisher species",
+          "Includes binoculars & Sundarban raw honey tea break"
+        ],
+        "included": [
+          "Motor launch + silent rowing boat",
+          "Naturalist guide",
+          "Binoculars loan",
+          "Refreshments"
+        ],
+        "safetyNote": "Wear muted earth-tone clothing for better wildlife sightings."
+      }
+    },
+    {
+      "slug": "sundarbans-hiron-point-birding",
+      "publicId": "lst_sundarbans_hiron_birding",
+      "destinationSlug": "sundarbans",
+      "spotSlug": "hiron-point",
+      "type": "ACTIVITY",
+      "bookingMode": "DEPARTURE",
+      "title": "Hiron Point & Dublar Char Estuary Wildlife Safari",
+      "titleBn": "হিরণ পয়েন্ট ও দুবলার চর ওয়াইল্ডলাইফ সাফারি",
+      "summary": "Full-day southern estuary wildlife & coastal birdwatching expedition with senior naturalist.",
+      "description": "Cruise the wide southern channels of Nilkamal (Hiron Point) toward Dublar Char, tracking white-bellied sea eagles, masked finfoots, Irrawaddy dolphins, and coastal deer herds.",
+      "priceMinor": 340000,
+      "priceUnit": "PER_PERSON",
+      "durationMinutes": 480,
+      "capacity": 14,
+      "maxQty": 6,
+      "images": ["/media/places/sundarbans_aerial.webp", "/media/places/bd_river_delta.webp"],
+      "providerName": "The Bengal Tours Ltd.",
+      "startTimes": ["06:30"],
+      "attributes": {
+        "highlights": [
+          "High probability of Irrawaddy & Ganges river dolphin sightings",
+          "Led by veteran Sundarbans birding naturalist",
+          "Hot estuary lunch served aboard the cruiser deck"
+        ],
+        "included": [
+          "Cruiser deck seat",
+          "Naturalist guide",
+          "Onboard lunch & snacks",
+          "Life jackets"
+        ],
+        "safetyNote": "Bring sun hat, polarized sunglasses, and 200mm+ lens if photographing wildlife."
+      }
+    }
+  ],
+  "facilities": [
+    {
+      "slug": "facility-kolatoli-atm",
+      "destinationSlug": "coxs-bazar",
+      "spotSlug": "kolatoli",
+      "title": "Kolatoli Beachfront ATM Booth",
+      "titleBn": "কলাতলী বিচ এটিএম বুথ",
+      "category": "ATM",
+      "summary": "24/7 multi-bank ATM booth near Kolatoli circle.",
+      "latitude": 21.4148,
+      "longitude": 91.9848
+    },
+    {
+      "slug": "facility-laboni-washroom",
+      "destinationSlug": "coxs-bazar",
+      "spotSlug": "laboni",
+      "title": "Laboni Point Tourist Washroom & Shower",
+      "titleBn": "লাবণী পয়েন্ট ট্যুরিস্ট ওয়াশরুম",
+      "category": "WASHROOM",
+      "summary": "Clean changing rooms, lockers, and freshwater showers.",
+      "latitude": 21.4302,
+      "longitude": 91.9708
+    },
+    {
+      "slug": "facility-sugandha-pharmacy",
+      "destinationSlug": "coxs-bazar",
+      "spotSlug": "sugandha",
+      "title": "Sugandha Seafront Pharmacy",
+      "titleBn": "সুগন্ধা সি-ফ্রন্ট ফার্মেসি",
+      "category": "PHARMACY",
+      "summary": "First-aid supplies, sunscreen, and over-the-counter medicines.",
+      "latitude": 21.4222,
+      "longitude": 91.9781
+    },
+    {
+      "slug": "facility-ratargul-prayer",
+      "destinationSlug": "sylhet",
+      "spotSlug": "ratargul",
+      "title": "Ratargul Ghat Prayer Room & Washroom",
+      "titleBn": "রাতারগুল ঘাট নামাজ ঘর ও ওয়াশরুম",
+      "category": "PRAYER_ROOM",
+      "summary": "Covered prayer space and visitor washroom beside the boat ghat.",
+      "latitude": 25.0099,
+      "longitude": 91.9308
+    },
+    {
+      "slug": "facility-kaptai-hospital",
+      "destinationSlug": "rangamati",
+      "spotSlug": "kaptai-lake",
+      "title": "Rangamati Sadar Hospital Clinic",
+      "titleBn": "রাঙামাটি সদর হাসপাতাল ক্লিনিক",
+      "category": "HOSPITAL",
+      "summary": "24-hour emergency clinic near the Kaptai Lake boat terminal.",
+      "latitude": 22.6415,
+      "longitude": 92.1922
+    },
+    {
+      "slug": "facility-bandarban-atm",
+      "destinationSlug": "bandarban",
+      "spotSlug": "nilgiri",
+      "title": "Bandarban Town ATM & First Aid Point",
+      "titleBn": "বান্দরবান এটিএম ও ফার্স্ট এইড পয়েন্ট",
+      "category": "ATM",
+      "summary": "Cash withdrawal and travel pharmacy before heading up to Nilgiri.",
+      "latitude": 22.1945,
+      "longitude": 92.2191
+    },
+    {
+      "slug": "facility-karamjal-washroom",
+      "destinationSlug": "sundarbans",
+      "spotSlug": "karamjal",
+      "title": "Karamjal Jetty Visitor Washroom",
+      "titleBn": "করমজল জেটি ভিজিটর ওয়াশরুম",
+      "category": "WASHROOM",
+      "summary": "Maintained jetty washroom and shaded waiting pavilion.",
+      "latitude": 22.4281,
+      "longitude": 89.5895
+    },
+    {
+      "slug": "facility-sreemangal-washroom",
+      "destinationSlug": "sylhet",
+      "spotSlug": "sreemangal-lawachara",
+      "title": "Sreemangal Lawachara Gate Visitor Washroom & First Aid",
+      "titleBn": "লাউয়াছড়া গেট ওয়াশরুম ও প্রাথমিক চিকিৎসা",
+      "category": "WASHROOM",
+      "summary": "Clean visitor washroom, drinking water refill, and basic first-aid desk at Lawachara entry.",
+      "latitude": 24.3264,
+      "longitude": 91.7878
+    },
+    {
+      "slug": "facility-nilgiri-medical",
+      "destinationSlug": "bandarban",
+      "spotSlug": "nilgiri",
+      "title": "Nilgiri Ridge First-Aid & Prayer Room",
+      "titleBn": "নীলগিরি প্রাথমিক চিকিৎসা ও নামাজ ঘর",
+      "category": "PRAYER_ROOM",
+      "summary": "Hilltop prayer space, clean washrooms, and motion-sickness / first-aid support.",
+      "latitude": 21.9114,
+      "longitude": 92.3239
+    }
+  ]
+}
