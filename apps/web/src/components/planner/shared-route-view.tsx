@@ -1,6 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { DeleteSharedRouteButton } from './delete-shared-route-button';
+import { formatDateTime } from '@/lib/format';
+import { useLanguage } from '@/components/patterns/language';
 import type { SharedTourRouteDto } from '@coastline/api-contracts';
 import { ArrowLeft, Navigation, Route } from 'lucide-react';
 import { TourPlannerMap } from './tour-planner-map';
@@ -21,6 +24,7 @@ function formatDuration(seconds: number | null): string | null {
 }
 
 export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
+  const { lang } = useLanguage();
   const distanceText = formatDistance(route.distanceMeters);
   const durationText = formatDuration(route.durationSeconds);
 
@@ -39,6 +43,12 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
         </span>
       </div>
 
+      <p className="mb-4 text-sm text-muted">
+        {lang === 'bn' ? 'প্রকাশ্য লিংক · মুছে যাবে: ' : 'Public link · expires: '}
+        {formatDateTime(route.expiresAt, lang)}
+      </p>
+      <p className="mb-3 text-xs text-muted">{route.attribution}</p>
+      {route.canDelete && <DeleteSharedRouteButton shareCode={route.shareCode} />}
       <div className="rounded-3xl border border-line bg-surface p-5 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>

@@ -5,6 +5,8 @@ import type {
   CreateRideVehicleOfferInput,
   RideBidDto,
   RideJobDto,
+  RidePackageDto,
+  BookRidePackageInput,
   RideQuoteRequestDto,
   RideVehicleOfferDto,
 } from '@coastline/api-contracts';
@@ -152,5 +154,27 @@ export async function completeProviderRideJob(
   return clientApi<RideJobDto>(`/provider/rides/jobs/${ref}/complete`, {
     method: 'POST',
     body: JSON.stringify({ actualHours }),
+  });
+}
+
+export async function listRidePackages(destination?: string): Promise<RidePackageDto[]> {
+  return clientApi(
+    `/rides/packages${destination ? `?destination=${encodeURIComponent(destination)}` : ''}`,
+  );
+}
+export async function bookRidePackage(
+  slug: string,
+  input: BookRidePackageInput,
+): Promise<RideJobDto> {
+  return clientApi(`/rides/packages/${encodeURIComponent(slug)}/book`, {
+    method: 'POST',
+    headers: idempotencyHeaders(),
+    body: JSON.stringify(input),
+  });
+}
+export async function acceptRideVehicleCounter(ref: string): Promise<RideJobDto> {
+  return clientApi(`/rides/offers/${encodeURIComponent(ref)}/accept-counter`, {
+    method: 'POST',
+    headers: idempotencyHeaders(),
   });
 }

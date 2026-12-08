@@ -30,8 +30,17 @@ sign-in, so authorization is real from day one.
 
 Rules:
 
-- Deny by default. Provider scope comes from `provider_members`, desk scope from
-  `desk_assignments`, never from request input.
+- Deny by default. Provider scope comes from `provider_members` plus explicit approved
+  `provider_service_types`; owning an asset never grants a missing or revoked vertical capability.
+  Desk scope comes from active destinations in `desk_assignments`, never from request input.
+  Aggregate order reads/check-in/cancellation require every line to be in scope; a single owned
+  line cannot disclose or mutate another provider or destination. Mixed-scope aggregate orders
+  require an admin rather than granting broader staff access.
+- Desk photographer tickets omit private previews, original delivery links and conversation
+  messages. `PJOB-*` and `RIDE-*` tickets follow the same scoped lookup/check-in boundary as
+  other bookings. Ride starts are conditional, transactional and audited once.
+- Photography profile/pricing and ride bid/fare decisions require OWNER membership; operational
+  check-in and delivery remain available to authorized STAFF.
 - Provider vertical capabilities come from `APPROVED` rows in `provider_service_types`. A provider
   can only access operational endpoints, UI sections, and booking engines for their approved
   service types (e.g. a `DINING`-only provider receives `403` on `/provider/rides/*` or
@@ -117,31 +126,30 @@ compliance without assessment.
 - There is no AI model, so the original guide-model controls (prompt limits, call budget, Gemini
   key handling) do not apply yet. They must be specified again before any model is added.
 
-### 10.2 Open review items
+### 10.2 Planner review resolutions (2026-12-08)
 
-These differ from the controls originally specified for the prototype and need a decision before
-public use:
+1. External routing and discovery default to `fixture`. Hybrid mode additionally requires explicit
+   OSRM/Overpass endpoint configuration. Tests prohibit external calls. Operators must assess the
+   configured providers' licence, attribution, quotas and service terms before enabling them;
+   this implementation does not approve public launch or a third-party service.
+2. Autocomplete searches only active Coastline destinations/spots and versioned fixtures. It never
+   calls public Nominatim, including in hybrid mode. Free coordinates remain available via map pins.
+3. Planner endpoints enforce bounded, in-memory per-IP sliding windows: 60 reads and 20 writes per
+   minute by default, returning `429 RATE_LIMITED` plus `Retry-After`. IPs come from Express's trusted
+   request address, never an arbitrary forwarded header. Multi-instance deployments need a shared
+   limiter and an explicitly trusted proxy configuration before scaling beyond this prototype.
+4. Shared geometry, source, demo flag, distance and duration are recomputed through the server route
+   provider. Client-derived figures are ignored. Provider geometry is validated; source attribution
+   is stored and displayed. Unverified fixtures retain unknown travel times and a demo warning.
+5. User-approved policy: public shared routes expire after 30 days. Sharing requires a visitor
+   account and an explicit action after the public-link/privacy warning. The creator or admin can
+   delete sooner. Expired links immediately return 404; a startup/15-minute sweep physically removes
+   expired route content and clears ride links through `SET NULL`. Audits retain only IDs/actions,
+   not route names, coordinates or geometry. Existing routes are backfilled from creation time.
 
-1. **Public OSM services on by default.** Outside tests the mode defaults to `hybrid`, calling
-   the public OSRM demo server, `overpass-api.de` and `nominatim.openstreetmap.org`. Their usage
-   policies do not offer a service commitment; production should use `fixture` or self-hosted or
-   contracted endpoints.
-2. **Search-as-you-type against public Nominatim.** The planner calls `/tour-planner/geocode` from
-   a debounced input. The [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/)
-   forbids autocomplete on the public instance; the server-side cache and 1 req/s throttle reduce
-   but do not remove this. Replace with local-only search or a provider that permits it.
-3. **No per-IP rate limit** on the anonymous planner endpoints, including `POST
-   /tour-planner/routes`, which writes a row per call.
-4. **Client-supplied derived values.** Shared routes store the client's `geometry`,
-   `distanceMeters`, `durationSeconds` and `isDemoGeometry` as sent, contrary to the rule that
-   derived values are never trusted from the client. Recompute or verify them server-side, or label
-   shared values as visitor-provided.
-5. **Persistence and privacy.** Shared routes are stored indefinitely and may hold the creator's
-   user ID and free-text place names (including map-pin labels). Define retention, deletion and
-   disclosure, and assess ODbL obligations for stored OSM-derived geometry and names.
-
-These are prototype safeguards, not approval for public launch. Before production, also review
-data-source licences, quotas, reliability and abuse controls.
+Unshared planner state stays in the browser. Visit durations are visitor assumptions, and schedule
+estimates preserve unknown road timing. No location or route text is sent to a guide model by the
+ranking/schedule feature; Nautix remains a separate guide interface.
 
 ## 11. Virtual guide chatbot (`/guide`)
 

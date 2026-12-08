@@ -28,6 +28,8 @@ const SETTING_BOUNDS: Record<string, { min: number; max: number }> = {
   photo_deposit_percent: { min: 0, max: 100 },
   booking_hold_minutes: { min: 2, max: 120 },
   complaint_ack_hours: { min: 1, max: 72 },
+  desk_open_hour: { min: 0, max: 23 },
+  desk_close_hour: { min: 0, max: 24 },
   lost_found_hold_days: { min: 7, max: 365 },
 };
 
@@ -303,6 +305,11 @@ export class AdminPlatformService {
     requestId?: string,
   ): Promise<PlatformSettingDto[]> {
     for (const entry of dto.settings) {
+      if (
+        ['desk_open_hour', 'desk_close_hour'].includes(entry.key) &&
+        (typeof entry.value !== 'number' || !Number.isInteger(entry.value))
+      )
+        throw unprocessable(`${entry.key} must be an integer hour.`);
       const bounds = SETTING_BOUNDS[entry.key];
       if (bounds) {
         const numeric = Number(entry.value);
@@ -313,6 +320,18 @@ export class AdminPlatformService {
     }
 
     await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('coastline_platform_settings'))`;
+      const rows = await tx.setting.findMany({
+        where: { key: { in: ['desk_open_hour', 'desk_close_hour'] } },
+      });
+      const hours = new Map(rows.map((s) => [s.key, Number(s.value)]));
+      for (const entry of dto.settings)
+        if (entry.key === 'desk_open_hour' || entry.key === 'desk_close_hour')
+          hours.set(entry.key, Number(entry.value));
+      if ((hours.get('desk_open_hour') ?? 9) === (hours.get('desk_close_hour') ?? 17))
+        throw unprocessable(
+          'Desk opening and closing hours must differ; use 0–24 for a 24-hour desk.',
+        );
       const changed: Record<string, unknown> = {};
       for (const entry of dto.settings) {
         await tx.setting.upsert({

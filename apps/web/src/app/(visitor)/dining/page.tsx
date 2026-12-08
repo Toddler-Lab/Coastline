@@ -1,3 +1,5 @@
+import { getI18n } from '@/lib/i18n-server';
+import { translateBookingText } from '@/lib/booking-copy';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Clock, MapPin, Sparkles, UtensilsCrossed, ArrowRight } from '@/components/ui/icons';
@@ -30,6 +32,8 @@ export default async function DiningPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const { lang } = await getI18n();
+  const bookingCopy = (text: string) => translateBookingText(text, lang);
   const query = await searchParams;
   const currentFilter = typeof query.filter === 'string' ? query.filter : 'all';
 
@@ -42,7 +46,7 @@ export default async function DiningPage({
     return (
       <div className="page py-10">
         <ErrorState
-          title="Dining venues could not be loaded"
+          title={bookingCopy('Dining venues could not be loaded')}
           message={apiErrorMessage(error)}
           retryHref="/dining"
         />
@@ -70,8 +74,10 @@ export default async function DiningPage({
   return (
     <div className="page pb-24">
       <PageHeader
-        title="Seafood & Beach Dining"
-        subtitle="Order fresh catch delivered directly to your sunbed or reserve tables with scenic sea views"
+        title={bookingCopy('Seafood & Beach Dining')}
+        subtitle={bookingCopy(
+          'Order fresh catch delivered directly to your sunbed or reserve tables with scenic sea views',
+        )}
         className="lg:pt-6"
       />
 
@@ -90,7 +96,7 @@ export default async function DiningPage({
                   : 'glass-card text-muted hover:border-primary/40 hover:text-fg'
               }`}
             >
-              {tab.label}
+              {bookingCopy(tab.label)}
             </Link>
           );
         })}
@@ -98,30 +104,30 @@ export default async function DiningPage({
 
       {/* Spot quick links */}
       <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
-        <span className="font-medium text-muted">Spots in Cox&apos;s Bazar:</span>
+        <span className="font-medium text-muted">{bookingCopy("Spots in Cox's Bazar:")}</span>
         <Link
           href="/d/coxs-bazar/food"
           className="rounded-full bg-surface-alt px-3 py-1 font-medium text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
         >
-          All spots
+          {bookingCopy('All spots')}
         </Link>
         <Link
           href="/d/coxs-bazar/food?spot=laboni"
           className="rounded-full bg-surface-alt px-3 py-1 font-medium text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
         >
-          Laboni Beach
+          {bookingCopy('Laboni Beach')}
         </Link>
         <Link
           href="/d/coxs-bazar/food?spot=kolatoli"
           className="rounded-full bg-surface-alt px-3 py-1 font-medium text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
         >
-          Kolatoli
+          {bookingCopy('Kolatoli')}
         </Link>
         <Link
           href="/d/coxs-bazar/food?spot=sugandha"
           className="rounded-full bg-surface-alt px-3 py-1 font-medium text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
         >
-          Sugandha Beach
+          {bookingCopy('Sugandha Beach')}
         </Link>
       </div>
 
@@ -129,9 +135,11 @@ export default async function DiningPage({
         <div className="mt-10">
           <EmptyState
             icon={UtensilsCrossed}
-            title="No dining venues match this filter"
-            body="Try selecting another category or view all dining venues across destinations."
-            action={{ label: 'View all venues', href: '/dining' }}
+            title={bookingCopy('No dining venues match this filter')}
+            body={bookingCopy(
+              'Try selecting another category or view all dining venues across destinations.',
+            )}
+            action={{ label: bookingCopy('View all venues'), href: '/dining' }}
           />
         </div>
       ) : (
@@ -148,7 +156,7 @@ export default async function DiningPage({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={imageSrc}
-                    alt={venue.name}
+                    alt={lang === 'bn' ? venue.nameBn || venue.name : venue.name}
                     loading="lazy"
                     decoding="async"
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -156,11 +164,12 @@ export default async function DiningPage({
                   <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
                   {venue.deliveryEnabled ? (
                     <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#071316]/80 px-3 py-1 text-xs font-bold text-success backdrop-blur-md shadow-sm">
-                      <Sparkles className="size-3" /> Delivers to Sunbed
+                      <Sparkles className="size-3" />
+                      {bookingCopy('Delivers to Sunbed')}
                     </span>
                   ) : venue.reservationsEnabled ? (
                     <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#071316]/80 px-3 py-1 text-xs font-bold text-primary backdrop-blur-md shadow-sm">
-                      Reserve a Table
+                      {bookingCopy('Reserve a Table')}
                     </span>
                   ) : null}
                 </div>
@@ -168,7 +177,7 @@ export default async function DiningPage({
                 <div className="flex flex-1 flex-col justify-between p-5">
                   <div>
                     <h3 className="text-base font-bold text-fg group-hover:text-primary transition-colors">
-                      {venue.name}
+                      {lang === 'bn' ? venue.nameBn || venue.name : venue.name}
                     </h3>
                     {venue.nameBn ? (
                       <p className="font-bn text-xs text-muted mt-0.5">{venue.nameBn}</p>

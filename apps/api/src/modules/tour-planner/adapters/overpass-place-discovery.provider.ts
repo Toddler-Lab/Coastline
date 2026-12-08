@@ -52,8 +52,12 @@ export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
 
     // 3. Optionally query Overpass API along sampled route points
     let osmCandidates: TourStopCandidateDto[] = [];
-    const mode = this.config.get<string>('TOUR_PLANNER_PROVIDER_MODE') ?? 'hybrid';
-    if (mode !== 'fixture') {
+    const mode = this.config.get<string>('TOUR_PLANNER_PROVIDER_MODE') ?? 'fixture';
+    if (
+      mode === 'hybrid' &&
+      process.env.NODE_ENV !== 'test' &&
+      this.config.get<string>('TOUR_PLANNER_OVERPASS_URL')
+    ) {
       const osmRes = await this.queryOverpass(params.geometry, params.corridorMeters, retrievedAt);
       osmCandidates = osmRes.candidates;
       if (osmRes.limitation) {
@@ -104,13 +108,16 @@ export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
   private async queryCoastlinePlaces(retrievedAt: string): Promise<TourStopCandidateDto[]> {
     const [spots, listings, diningVenues] = await Promise.all([
       this.prisma.spot.findMany({
-        where: { isActive: true },
+        where: { isActive: true, destination: { isActive: true } },
         include: { destination: { select: { slug: true, name: true } } },
         take: 100,
       }),
       this.prisma.listing.findMany({
         where: {
           status: 'ACTIVE',
+          provider: { status: 'APPROVED' },
+          destination: { isActive: true },
+          spot: { isActive: true },
           spotId: { not: null },
         },
         include: {
@@ -119,7 +126,7 @@ export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
         take: 100,
       }),
       this.prisma.diningVenue.findMany({
-        where: { isActive: true },
+        where: { isActive: true, destination: { isActive: true } },
         include: {
           spot: { select: { latitude: true, longitude: true } },
           beachPoint: { select: { latitude: true, longitude: true } },
@@ -208,7 +215,7 @@ export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
         source: {
           name: 'Coastline Listing',
           ref: listing.publicId,
-          url: `/l/${listing.publicId}`,
+          url: `/l/activity-${listing.slug}`,
           attribution: 'Bookable on Coastline',
           retrievedAt,
         },

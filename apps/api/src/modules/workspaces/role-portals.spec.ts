@@ -428,6 +428,31 @@ describeDb('Role-scoped operational portals (Admin, Provider, Desk)', () => {
         .send({ settings: [{ key: 'default_commission_bps', value: 1200 }] })
         .expect(200);
 
+      await request(app.getHttpServer())
+        .patch(`${API}/admin/settings`)
+        .set(auth(TEST_USERS.admin))
+        .send({
+          settings: [
+            { key: 'desk_open_hour', value: 9 },
+            { key: 'desk_close_hour', value: 9 },
+          ],
+        })
+        .expect(422);
+      await request(app.getHttpServer())
+        .patch(`${API}/admin/settings`)
+        .set(auth(TEST_USERS.admin))
+        .send({ settings: [{ key: 'desk_open_hour', value: 9.5 }] })
+        .expect(422);
+      await request(app.getHttpServer())
+        .patch(`${API}/admin/settings`)
+        .set(auth(TEST_USERS.admin))
+        .send({
+          settings: [
+            { key: 'desk_open_hour', value: 22 },
+            { key: 'desk_close_hour', value: 6 },
+          ],
+        })
+        .expect(200);
       // Audit log contains our destination and setting transitions
       const auditRes = await request(app.getHttpServer())
         .get(`${API}/admin/audit-events?limit=20`)

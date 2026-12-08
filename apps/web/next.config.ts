@@ -2,7 +2,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 
-const apiUrl = process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:3001';
+const apiUrl = (process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:3001').replace(/\/$/, '');
 const monorepoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** The destination the pre-v2 routes belonged to. */

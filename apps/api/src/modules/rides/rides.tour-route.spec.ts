@@ -1,6 +1,7 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { Actor } from '../../common/auth/actor';
+import { RidePackagesService } from './ride-packages.service';
 import { RidesService } from './rides.service';
 
 const TOURIST_A: Actor = {
@@ -57,6 +58,7 @@ describe('RidesService.attachRouteToJob', () => {
       provider: { name: 'Dhaka Rides' },
       tourRoute: {
         id: 'route-1',
+        expiresAt: new Date(Date.now() + 86400000),
         shareCode: 'RT-ABC123',
         title: 'House Building → Diyabari',
         origin: {
@@ -80,13 +82,18 @@ describe('RidesService.attachRouteToJob', () => {
     const prisma = {
       rideJob: { findUnique: vi.fn().mockResolvedValue(mockJob) },
       tourRoute: {
-        findUnique: vi.fn().mockResolvedValue({ id: 'route-1', shareCode: 'RT-ABC123' }),
+        findFirst: vi.fn().mockResolvedValue({ id: 'route-1', shareCode: 'RT-ABC123' }),
       },
       $transaction: vi.fn().mockImplementation(async (cb) => cb(txMock)),
     };
 
     const audit = { record: vi.fn().mockResolvedValue(undefined) };
-    const service = new RidesService(prisma as never, {} as never, audit as never);
+    const service = new RidesService(
+      prisma as never,
+      {} as never,
+      audit as never,
+      new RidePackagesService(prisma as never),
+    );
 
     const updated = await service.attachRouteToJob(TOURIST_A, 'RIDE-1001', {
       tourRouteId: 'route-1',
@@ -114,7 +121,12 @@ describe('RidesService.attachRouteToJob', () => {
         }),
       },
     };
-    const service = new RidesService(prisma as never, {} as never, {} as never);
+    const service = new RidesService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      new RidePackagesService(prisma as never),
+    );
 
     await expect(
       service.attachRouteToJob(TOURIST_B, 'RIDE-1001', { tourRouteId: 'route-1' }),
@@ -131,9 +143,14 @@ describe('RidesService.attachRouteToJob', () => {
           status: 'CONFIRMED',
         }),
       },
-      tourRoute: { findUnique: vi.fn().mockResolvedValue(null) },
+      tourRoute: { findFirst: vi.fn().mockResolvedValue(null) },
     };
-    const service = new RidesService(prisma as never, {} as never, {} as never);
+    const service = new RidesService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      new RidePackagesService(prisma as never),
+    );
 
     await expect(
       service.attachRouteToJob(TOURIST_A, 'RIDE-1001', { tourRouteId: 'missing-id' }),

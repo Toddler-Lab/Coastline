@@ -886,6 +886,8 @@ export interface EmergencyContactDto {
 }
 
 export interface DestinationSummaryDto {
+  /** Public hero media; absent when no image has been uploaded. */
+  heroMediaId?: string | null;
   slug: string;
   name: string;
   nameBn: string | null;
@@ -901,6 +903,7 @@ export interface DestinationSummaryDto {
 }
 
 export interface SpotSummaryDto {
+  heroMediaId?: string | null;
   slug: string;
   name: string;
   nameBn: string | null;
@@ -1017,7 +1020,8 @@ export type DeskLookupDto =
         tourist: { id: string; name: string; email: string | null };
       };
     }
-  | { kind: 'photo_job'; job: import('./photographers').PhotoJobDto };
+  | { kind: 'photo_job'; job: import('./photographers').PhotoJobDto }
+  | { kind: 'ride_job'; booking: import('./portals').UnifiedPortalBookingDto };
 
 export * from './photographers';
 

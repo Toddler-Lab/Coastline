@@ -3,6 +3,7 @@ import { COMPLAINT_STATUSES, type ComplaintStatus } from '@coastline/api-contrac
 import {
   ackHours,
   acknowledgeDue,
+  parseDeskHours,
   canAcknowledge,
   canAssign,
   canEscalate,
@@ -37,6 +38,58 @@ describe('complaint rules (WP-22)', () => {
     expect(ackHours(500)).toBe(2);
     expect(ackHours(1.5)).toBe(2);
     expect(acknowledgeDue(now, 2).toISOString()).toBe('2026-12-06T10:00:00.000Z');
+  });
+
+  it('counts only open desk hours, carrying unfinished work into the next day', () => {
+    expect(acknowledgeDue(new Date('2026-12-06T10:00:00Z'), 2).toISOString()).toBe(
+      '2026-12-07T04:00:00.000Z',
+    ); // 16:00 -> next day 10:00 Dhaka
+    expect(acknowledgeDue(new Date('2026-12-06T12:00:00Z'), 2).toISOString()).toBe(
+      '2026-12-07T05:00:00.000Z',
+    ); // after closing
+    expect(acknowledgeDue(new Date('2026-12-06T00:00:00Z'), 2).toISOString()).toBe(
+      '2026-12-06T05:00:00.000Z',
+    ); // before opening
+    expect(acknowledgeDue(new Date('2026-12-06T03:00:00Z'), 8).toISOString()).toBe(
+      '2026-12-06T11:00:00.000Z',
+    ); // exactly closing
+    expect(acknowledgeDue(new Date('2026-12-06T11:00:00Z'), 2).toISOString()).toBe(
+      '2026-12-07T05:00:00.000Z',
+    );
+    expect(acknowledgeDue(new Date('2026-12-06T03:00:00Z'), 24).toISOString()).toBe(
+      '2026-12-08T11:00:00.000Z',
+    );
+  });
+
+  it('supports overnight shifts, 24-hour desks and narrow daily windows', () => {
+    const shift = { openHour: 22, closeHour: 6 };
+    expect(acknowledgeDue(new Date('2026-12-06T17:00:00Z'), 2, shift).toISOString()).toBe(
+      '2026-12-06T19:00:00.000Z',
+    );
+    expect(acknowledgeDue(new Date('2026-12-06T23:00:00Z'), 2, shift).toISOString()).toBe(
+      '2026-12-07T17:00:00.000Z',
+    );
+    expect(acknowledgeDue(now, 72, { openHour: 0, closeHour: 24 }).getTime() - now.getTime()).toBe(
+      72 * HOUR,
+    );
+    expect(
+      acknowledgeDue(new Date('2026-12-06T03:00:00Z'), 72, {
+        openHour: 9,
+        closeHour: 10,
+      }).toISOString(),
+    ).toBe('2027-02-15T04:00:00.000Z');
+    expect(parseDeskHours(0, 24)).toEqual({ openHour: 0, closeHour: 24 });
+    for (const bad of [
+      [9, 9],
+      [null, null],
+      [true, 17],
+      [25, 2],
+      [9, 17.5],
+    ])
+      expect(parseDeskHours(...(bad as [unknown, unknown]))).toEqual({
+        openHour: 9,
+        closeHour: 17,
+      });
   });
 
   it('is overdue only while still OPEN past the target', () => {

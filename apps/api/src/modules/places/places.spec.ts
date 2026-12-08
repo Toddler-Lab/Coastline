@@ -102,6 +102,45 @@ describeDb('Places API', () => {
     await app?.close();
   }, TIMEOUT);
 
+  it('publishes new regions, spots and hero media directly from the database', async () => {
+    const heroMediaId = '80000000-0000-4000-8000-000000000001';
+    const region = await prisma.destination.create({
+      data: {
+        slug: 'new-region',
+        name: 'New region',
+        tagline: 'Live region',
+        latitude: 24,
+        longitude: 91,
+        heroMediaId,
+      },
+    });
+    await prisma.spot.create({
+      data: {
+        destinationId: region.id,
+        slug: 'new-spot',
+        name: 'New spot',
+        kind: 'FOREST',
+        latitude: 24.1,
+        longitude: 91.1,
+        heroMediaId,
+      },
+    });
+    const index = await request(app.getHttpServer()).get(`${API}/destinations`).expect(200);
+    expect(index.body.data).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ slug: 'new-region', spotCount: 1, heroMediaId }),
+      ]),
+    );
+    const hub = await request(app.getHttpServer())
+      .get(`${API}/destinations/new-region`)
+      .expect(200);
+    expect(hub.body.data.spots).toEqual([
+      expect.objectContaining({ slug: 'new-spot', heroMediaId }),
+    ]);
+    await prisma.destination.update({ where: { id: region.id }, data: { isActive: false } });
+    await request(app.getHttpServer()).get(`${API}/destinations/new-region`).expect(404);
+  });
+
   it('lists only active destinations with service counts and the top active alert', async () => {
     const response = await request(app.getHttpServer()).get(`${API}/destinations`).expect(200);
     const data = response.body.data as DestinationSummaryDto[];

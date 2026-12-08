@@ -8,6 +8,7 @@ import type {
   ComplaintStaffDto,
   ComplaintStaffRowDto,
 } from '@coastline/api-contracts';
+import { acknowledgeDue } from './complaints.rules';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import {
   TEST_DESTINATION,
@@ -161,6 +162,40 @@ describeDb('complaints (WP-22) and desk queue (WP-23)', () => {
   /* ---------------------------------------------------------------------- */
   /* Filing                                                                 */
   /* ---------------------------------------------------------------------- */
+
+  it('snapshots configured operating-hour targets on filing and reopening', async () => {
+    const localHour = (new Date().getUTCHours() + 6) % 24;
+    const openHour = (localHour + 2) % 24,
+      closeHour = (localHour + 3) % 24;
+    for (const [key, value] of [
+      ['desk_open_hour', openHour],
+      ['desk_close_hour', closeHour],
+      ['complaint_ack_hours', 3],
+    ] as const)
+      await prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+    const res = await file();
+    expect(res.status).toBe(201);
+    const own = res.body.data as ComplaintOwnDto;
+    const expected = acknowledgeDue(new Date(own.createdAt), 3, { openHour, closeHour });
+    expect(Math.abs(new Date(own.acknowledgeDueAt).getTime() - expected.getTime())).toBeLessThan(
+      2000,
+    );
+    expect(new Date(own.acknowledgeDueAt).getTime() - Date.now()).toBeGreaterThan(
+      24 * 60 * 60 * 1000,
+    );
+    await prisma.complaint.update({
+      where: { publicRef: own.ref },
+      data: { status: 'RESOLVED', resolvedAt: new Date() },
+    });
+    await prisma.setting.update({ where: { key: 'complaint_ack_hours' }, data: { value: 1 } });
+    const reopened = await post(`/complaints/${own.ref}/reopen`, TEST_USERS.tourist, {
+      reason: 'The issue is still unresolved.',
+    });
+    expect(reopened.status).toBe(201);
+    expect(new Date(reopened.body.data.acknowledgeDueAt).getTime()).toBeLessThan(
+      new Date(own.acknowledgeDueAt).getTime(),
+    );
+  });
 
   it(
     'files a complaint linked to the tourist’s own booking with history and audit',
