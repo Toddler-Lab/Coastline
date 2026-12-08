@@ -205,7 +205,13 @@ describe('OsrmRouteProvider hybrid routing safeguards', () => {
         new Response(
           JSON.stringify({
             code: 'Ok',
-            routes: [{ distance: 26700, duration: 1800, geometry: { type: 'LineString', coordinates: coords } }],
+            routes: [
+              {
+                distance: 26700,
+                duration: 1800,
+                geometry: { type: 'LineString', coordinates: coords },
+              },
+            ],
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         ),
@@ -285,7 +291,13 @@ describe('OsrmRouteProvider hybrid routing safeguards', () => {
         new Response(
           JSON.stringify({
             code: 'Ok',
-            routes: [{ distance: 26700, duration: 1800, geometry: { type: 'LineString', coordinates: snappedCoords } }],
+            routes: [
+              {
+                distance: 26700,
+                duration: 1800,
+                geometry: { type: 'LineString', coordinates: snappedCoords },
+              },
+            ],
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         ),
@@ -294,7 +306,13 @@ describe('OsrmRouteProvider hybrid routing safeguards', () => {
         new Response(
           JSON.stringify({
             code: 'Ok',
-            routes: [{ distance: 26700, duration: 1800, geometry: { type: 'LineString', coordinates: mismatchedCoords } }],
+            routes: [
+              {
+                distance: 26700,
+                duration: 1800,
+                geometry: { type: 'LineString', coordinates: mismatchedCoords },
+              },
+            ],
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         ),

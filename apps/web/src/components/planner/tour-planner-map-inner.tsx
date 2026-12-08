@@ -359,7 +359,7 @@ function discoverVectorPlacesAlongRoute(
   const corridorMeters = spanMeters < 15_000 ? 1200 : spanMeters < 60_000 ? 2500 : 3500;
 
   const features: Array<{
-    geometry: GeoJSON.Geometry;
+    geometry: { type: string; coordinates?: unknown };
     properties?: Record<string, unknown> | null;
     sourceLayer?: string;
     id?: string | number;

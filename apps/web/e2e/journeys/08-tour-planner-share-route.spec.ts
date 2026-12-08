@@ -14,14 +14,23 @@ test('planner: Laboni -> Inani preset -> checkpoint -> labelled stops -> share -
   test.slow();
   const page = await openAs(tourist);
 
-  // 1. Load the Laboni -> Inani preset.
+  // 1. Pick Laboni -> Inani via the map place search bar.
   await page.goto('/planner');
+  const search = page.getByLabel('Search real map places');
+  await search.fill('Laboni');
   await page
-    .getByRole('group', { name: 'Preset routes' })
-    .getByRole('button', { name: 'Laboni Beach → Inani Beach' })
+    .getByRole('button', { name: /Laboni Beach/i })
+    .first()
     .click();
-  await expect(page.getByText('Laboni Beach Point').first()).toBeVisible();
-  await expect(page.getByText('Inani Beach').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Start (A)' }).click();
+  await search.fill('Inani');
+  await page
+    .getByRole('button', { name: /Inani Beach/i })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'End (B)' }).click();
+  await expect(page.getByText(/Laboni Beach/i).first()).toBeVisible();
+  await expect(page.getByText(/Inani Beach/i).first()).toBeVisible();
   // Fixture routing draws a preview line and never claims a road distance or time.
   await expect(page.getByText('Preview line (live road timing unavailable)')).toBeVisible();
 
@@ -53,8 +62,8 @@ test('planner: Laboni -> Inani preset -> checkpoint -> labelled stops -> share -
   const driver = await openAs(null);
   const shared = await driver.goto(`/routes/${shareCode}`);
   expect(shared?.status()).toBe(200);
-  await expect(driver.getByText('Laboni Beach Point').first()).toBeVisible();
-  await expect(driver.getByText('Inani Beach').first()).toBeVisible();
+  await expect(driver.getByText(/Laboni Beach/i).first()).toBeVisible();
+  await expect(driver.getByText(/Inani Beach/i).first()).toBeVisible();
   await expect(driver.getByText(CHECKPOINT).first()).toBeVisible();
   await expectNoHorizontalOverflow(driver);
 
@@ -62,8 +71,8 @@ test('planner: Laboni -> Inani preset -> checkpoint -> labelled stops -> share -
   await page.getByRole('link', { name: 'Hire a new ride for this route' }).click();
   await arrive(page, new RegExp(`/rides\\?route=${shareCode}$`));
   await expect(page.getByText(`Planned Route (${shareCode})`).first()).toBeVisible();
-  await expect(page.getByLabel('Pickup point')).toHaveValue('Laboni Beach Point');
-  await expect(page.getByLabel('Dropoff / route')).toHaveValue('Inani Beach');
+  await expect(page.getByLabel('Pickup point')).toHaveValue(/Laboni Beach/i);
+  await expect(page.getByLabel('Dropoff / route')).toHaveValue(/Inani Beach/i);
   await page.getByLabel('Ride date').fill(dhakaDayKey(2));
   await page.getByRole('button', { name: 'Post Request for Sealed Bids' }).click();
   const posted = page.getByText(/Request \S+ posted to verified/);
