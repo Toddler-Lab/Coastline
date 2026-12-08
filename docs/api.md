@@ -13,23 +13,23 @@ shared types in `packages/api-contracts`
 - Dates are ISO-8601 UTC; date-only parameters are Asia/Dhaka calendar dates (`2026-11-23`).
 - Money is integer minor units plus ISO currency (`{ "amountMinor": 12000, "currency": "BDT" }`).
 - Cursor pagination: default 20, maximum 100, stable sort.
-- `Idempotency-Key` header is supported (optional on create calls today; required once WP-10 checkout
-  sessions land) on calls that create a booking, payment, refund, bid acceptance or payout.
+- `Idempotency-Key` header is supported (optional; a missing header runs the request normally) on
+  calls that create a booking, payment, refund, bid acceptance or payout.
 - State changes are explicit commands (`POST .../cancel`), never a free status `PATCH`.
 - The server derives every price, total, commission, provider scope and role. Unknown body fields
   are rejected.
-- Identity: until sign-in exists, the web app sends the seeded account as `x-demo-user-id`
-  (enabled only when `DEMO_AUTH_ENABLED=true`). The sign-in phase replaces this with session
-  cookies; endpoints do not change.
+- Identity: the session cookie from sign-in (section 8). When `DEMO_AUTH_ENABLED=true` (local and
+  staging; refused in production) a request without a session may name a seeded account in
+  `x-demo-user-id`; guards and scopes are the same for both.
 
 ## 2. Implemented endpoints (on `dev`)
 
-Verified against the NestJS controllers on 2026-12-05. Sections 3–8 describe the full target API;
+Verified against the NestJS controllers on 2026-12-08. Sections 3–8 describe the full target API;
 where they differ, this table is what runs today.
 
 | Area | Endpoints |
 |---|---|
-| Identity | `GET /session`, `GET /demo/users` |
+| Auth & identity | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `POST /auth/logout-all`, `GET /auth/me`, `GET /auth/username-available`, `POST /auth/change-password` (section 8); `GET /session`, `GET /demo/users` (switcher, local/staging only) |
 | Places | `GET /destinations`, `GET /destinations/{destination}`, `GET /destinations/{destination}/spots/{spot}` |
 | Listings & search | `GET /listings`, `GET /listings/{slugOrId}`, `GET /providers/{publicId}`, `GET /search`, `GET /nearby` |
 | Media | `POST /media` (image upload, rate-limited per user), `GET /media/{id}` |
@@ -46,6 +46,8 @@ where they differ, this table is what runs today.
 | Lost and found | `GET /lost-found?destination=`, `GET /lost-found/me`, `POST /lost-found`, `GET /lost-found/{ref}`, `POST /lost-found/{ref}/claims\|close\|renew`, `POST /lost-found/claims/{ref}/cancel`; desk: `GET/POST /desk/lost-found`, `GET /desk/lost-found/{ref}`, `POST /desk/lost-found/{ref}/receive\|dispose`, `POST /desk/matches/{id}/confirm\|dismiss`, `GET /desk/claims`, `POST /desk/claims/{ref}/verify\|reject\|handover`; provider: `GET/POST /provider/lost-found`; admin: `GET /admin/lost-found`, `GET /admin/lost-found/{ref}` |
 | Complaints | `POST /complaints` (`Idempotency-Key`), `GET /complaints/me`, `GET /complaints/{ref}`, `POST /complaints/{ref}/reopen`; desk: `GET /desk/complaints?status=&q=` (`status` may be `ACTIVE`), `GET /desk/complaints/{ref}`, `POST /desk/complaints/{ref}/acknowledge\|note\|escalate\|resolve`; admin: `GET /admin/complaints?status=&destination=&category=&q=&assigned=me\|unassigned`, `GET /admin/complaints/{ref}`, `POST /admin/complaints/{ref}/assign\|note\|resolve` |
 | Inbox & Notifications | `POST /conversations`, `GET /inbox`, `GET /inbox/{conversationId}`, `POST /inbox/{conversationId}/messages`, `POST /notifications/read` |
+| Reviews | `POST /reviews`, `GET /reviews/bookings/{ref}`, `GET /listings/{publicId}/reviews`, `GET /providers/{publicId}/reviews`; provider: `GET /provider/reviews`, `POST /provider/reviews/{id}/reply`; admin: `GET /admin/reviews`, `POST /admin/reviews/{id}/hide|restore` |
+| Finance | admin: `GET/POST /admin/commission-rules`, `GET /admin/ledger`, `GET /admin/ledger/balances`, `GET /admin/payments`, `POST /admin/payments/{id}/refund`, `GET /admin/finance/summary`, `GET /admin/reports/export.csv`, `GET/POST /admin/payouts`, `POST /admin/payouts/{id}/approve|mark-paid`; provider: `GET /provider/earnings`, `GET /provider/payouts` |
 | Saved | `GET /saved`, `POST /saved`, `DELETE /saved` |
 | Provider (scoped by `provider_members` & `ProviderServiceType`) | `POST /provider/applications`, `GET /provider/me`, `PATCH /provider/me/{providerId}`, `GET /provider/dashboard`, `GET /provider/bookings`, `POST /provider/bookings/{engine}/{ref}/{check-in\|cancel\|no-show}`, `POST /provider/tickets/validate`, `GET/POST /provider/listings`, `GET/PATCH /provider/listings/{id}`, `POST /provider/listings/{id}/{submit\|archive\|offerings}`, `PATCH /provider/offerings/{id}`, `GET /provider/listings/{id}/slots`, `POST /provider/slots/{id}/block`, `PATCH /provider/room-types/{id}`, `PATCH /provider/hotel-rooms/{id}`, `PATCH /provider/beach-points/{code}`, `PATCH /provider/sunbeds/{id}`, `PATCH /provider/dining-tables/{id}`; `DINING`-gated `GET /provider/today`, `GET /provider/venues`, `PATCH /provider/venues/{code}`, `PATCH /provider/menu-items/{id}`, `GET /provider/reservations`, `POST /provider/reservations/{ref}/check-in\|cancel`, `GET /provider/food-orders`, `POST /provider/food-orders/{ref}/status`; `RIDE`-gated `GET /provider/rides/requests`, `POST /provider/rides/requests/{ref}/bids`, `POST /provider/rides/bids/{bidId}/withdraw`, `POST /provider/rides/counters/{counterId}/respond`, `GET /provider/rides/offers`, `POST /provider/rides/offers/{ref}/respond`, `GET /provider/rides/jobs`, `POST /provider/rides/jobs/{ref}/start\|complete`; `PHOTOGRAPHER`-gated `GET/PATCH /provider/photographer/profile`, `GET /provider/requests`, `POST /provider/requests/{ref}/bids`, `PATCH /provider/bids/{id}`, `POST /provider/bids/{id}/withdraw`, `POST /provider/counters/{id}/accept\|decline`, `GET /provider/jobs`, `POST /provider/jobs/{ref}/approve\|decline\|start\|deliver` |
 | Desk (scoped by `desk_assignments`) | `GET /desk/destinations`, `GET /desk/arrivals`, `GET /desk/unified-arrivals`, `POST /desk/lookup` (`BK`/`HTL`/`RS`/`ACT`/`PJ`), `POST /desk/bookings/{ref}/check-in`, `GET/POST /desk/alerts`, `POST /desk/alerts/{id}/end` |
@@ -59,7 +61,7 @@ booking are one step; the request carries no `paymentMethod` (400), which is cho
 pay-at-once create endpoints `POST /orders`, `POST /hotels/bookings`, `POST /dining/reservations`
 and `POST /dining/food-orders` were removed on 2026-12-06. Photographer and ride deposits and
 offering bookings still charge on their own endpoints.
-Old `/admin/dining/*` routes stay until the web app no longer uses them.
+The `/admin/dining/*` API routes remain (covered by the dining API specs); the web app no longer calls them and its old `/admin/dining` pages redirect to the provider portal.
 
 ## 3. Public
 
@@ -206,7 +208,7 @@ per IP (`VIRTUAL_GUIDE_RATE_LIMIT_PER_MIN`, default `12`/min, returning `429 RAT
 
 `GET /desk/destinations`, `GET /desk/arrivals`, `GET /desk/unified-arrivals`, `POST /desk/lookup`,
 `POST /desk/bookings/{ref}/check-in`, `GET/POST /desk/alerts`, `POST /desk/alerts/{id}/end`
-*(implemented)*; planned: `GET/POST /desk/lost-found`, `GET /desk/lost-found/{ref}`, `POST /desk/lost-found/{ref}/receive`,
+*(implemented)*; also implemented: `GET/POST /desk/lost-found`, `GET /desk/lost-found/{ref}`, `POST /desk/lost-found/{ref}/receive`,
 `POST /desk/matches/{id}/confirm|dismiss`, `GET /desk/claims`, `POST /desk/claims/{ref}/verify|reject`,
 `POST /desk/claims/{ref}/handover`, `POST /desk/lost-found/{ref}/dispose`,
 `GET /desk/complaints`, `GET /desk/complaints/{ref}`, `POST /desk/complaints/{ref}/acknowledge|note|escalate|resolve`

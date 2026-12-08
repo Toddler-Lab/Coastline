@@ -1,6 +1,7 @@
 import {
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -13,9 +14,10 @@ import {
   IsDateString,
 } from 'class-validator';
 import {
+  CHECKOUT_PAYMENT_METHODS,
   RIDE_PRICE_UNITS,
   VEHICLE_TYPES,
-  type PaymentMethodInput,
+  type CheckoutPaymentMethod,
   type RidePriceUnit,
   type VehicleType,
 } from '@coastline/api-contracts';
@@ -133,8 +135,8 @@ export class RespondRideCounterDto {
 
 export class PayRideDto {
   @IsOptional()
-  @IsString()
-  paymentMethod?: PaymentMethodInput;
+  @IsIn(CHECKOUT_PAYMENT_METHODS)
+  paymentMethod?: CheckoutPaymentMethod;
 }
 
 export class CompleteRideJobDto {

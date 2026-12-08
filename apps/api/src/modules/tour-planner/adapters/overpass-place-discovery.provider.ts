@@ -30,6 +30,10 @@ const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
   private readonly logger = new Logger(OverpassPlaceDiscoveryProvider.name);
   private readonly cache = new Map<string, CacheEntry>();
+  private readonly inFlight = new Map<
+    string,
+    Promise<{ candidates: TourStopCandidateDto[]; limitation?: string }>
+  >();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -53,12 +57,14 @@ export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
     // 3. Optionally query Overpass API along sampled route points
     let osmCandidates: TourStopCandidateDto[] = [];
     const mode = this.config.get<string>('TOUR_PLANNER_PROVIDER_MODE') ?? 'fixture';
-    if (
-      mode === 'hybrid' &&
-      process.env.NODE_ENV !== 'test' &&
-      this.config.get<string>('TOUR_PLANNER_OVERPASS_URL')
-    ) {
-      const osmRes = await this.queryOverpass(params.geometry, params.corridorMeters, retrievedAt);
+    const overpassUrl = this.config.get<string>('TOUR_PLANNER_OVERPASS_URL')?.trim();
+    if (mode === 'hybrid' && process.env.NODE_ENV !== 'test' && overpassUrl) {
+      const osmRes = await this.queryOverpass(
+        params.geometry,
+        params.corridorMeters,
+        retrievedAt,
+        overpassUrl,
+      );
       osmCandidates = osmRes.candidates;
       if (osmRes.limitation) {
         limitations.push(osmRes.limitation);
@@ -110,7 +116,7 @@ export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
       this.prisma.spot.findMany({
         where: { isActive: true, destination: { isActive: true } },
         include: { destination: { select: { slug: true, name: true } } },
-        take: 100,
+        take: 500,
       }),
       this.prisma.listing.findMany({
         where: {
@@ -123,7 +129,7 @@ export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
         include: {
           spot: { select: { latitude: true, longitude: true, name: true } },
         },
-        take: 100,
+        take: 500,
       }),
       this.prisma.diningVenue.findMany({
         where: { isActive: true, destination: { isActive: true } },
@@ -132,7 +138,7 @@ export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
           beachPoint: { select: { latitude: true, longitude: true } },
           destination: { select: { latitude: true, longitude: true, name: true } },
         },
-        take: 100,
+        take: 500,
       }),
     ]);
 
@@ -231,6 +237,7 @@ export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
     geometry: GeoJsonLineString,
     corridorMeters: number,
     retrievedAt: string,
+    baseUrl: string,
   ): Promise<{ candidates: TourStopCandidateDto[]; limitation?: string }> {
     const samples = samplePolyline(geometry.coordinates, 5);
     if (samples.length === 0) {
@@ -244,6 +251,31 @@ export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
       return { candidates: cached.candidates };
     }
 
+    const existing = this.inFlight.get(cacheKey);
+    if (existing) {
+      return existing;
+    }
+
+    const requestPromise = this.fetchOverpassCandidates(
+      cacheKey,
+      samples,
+      searchRadius,
+      retrievedAt,
+      baseUrl,
+    ).finally(() => {
+      this.inFlight.delete(cacheKey);
+    });
+    this.inFlight.set(cacheKey, requestPromise);
+    return requestPromise;
+  }
+
+  private async fetchOverpassCandidates(
+    cacheKey: string,
+    samples: [number, number][],
+    searchRadius: number,
+    retrievedAt: string,
+    baseUrl: string,
+  ): Promise<{ candidates: TourStopCandidateDto[]; limitation?: string }> {
     const aroundClauses = samples
       .map(
         ([lon, lat]) =>
@@ -254,9 +286,6 @@ export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
       .join('\n');
 
     const ql = `[out:json][timeout:8];(\n${aroundClauses}\n);out center 50;`;
-    const baseUrl =
-      this.config.get<string>('TOUR_PLANNER_OVERPASS_URL') ??
-      'https://overpass-api.de/api/interpreter';
 
     try {
       const res = await fetch(baseUrl, {

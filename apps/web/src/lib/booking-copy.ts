@@ -525,6 +525,35 @@ export const BOOKING_COPY: Record<string, string> = {
   'Reserve a Table': 'টেবিল বুক করুন',
   'Try selecting another category or view all dining venues across destinations.':
     'অন্য একটি বিভাগ বেছে নিন অথবা সব গন্তব্যের রেস্তোরাঁ দেখুন।',
+  // Photographer requests: live sealed bids
+  'Offers close': 'অফার বন্ধ হবে',
+  'Bidding window: 1 hour (preview)': 'বিডের সময়: ১ ঘণ্টা (প্রিভিউ)',
+  'Offers on this request': 'এই অনুরোধের অফার',
+  'Sealed bids · each photographer sees only their own offer.':
+    'সিল করা বিড · প্রত্যেক ফটোগ্রাফার শুধু নিজের অফার দেখেন।',
+  'Refresh offers': 'অফার রিফ্রেশ করুন',
+  'No offers yet.': 'এখনও কোনো অফার নেই।',
+  'Photographers here can send sealed offers while the request is open.':
+    'অনুরোধ খোলা থাকা পর্যন্ত এখানকার ফটোগ্রাফাররা সিল করা অফার পাঠাতে পারেন।',
+  'per photo': 'প্রতি ছবি',
+  'per hour': 'প্রতি ঘণ্টা',
+  'per package': 'প্রতি প্যাকেজ',
+  'photos included': 'টি ছবি অন্তর্ভুক্ত',
+  '-hour delivery': ' ঘণ্টায় ডেলিভারি',
+  'Your counter:': 'আপনার পাল্টা প্রস্তাব:',
+  'One counter per offer.': 'প্রতি অফারে একবারই পাল্টা প্রস্তাব।',
+  'awaiting the photographer': 'ফটোগ্রাফারের উত্তরের অপেক্ষায়',
+  'accepted by the photographer': 'ফটোগ্রাফার গ্রহণ করেছেন',
+  'declined; the original offer stands': 'প্রত্যাখ্যাত; মূল অফার বহাল',
+  'Open offer': 'খোলা অফার',
+  Accepted: 'গৃহীত',
+  Withdrawn: 'প্রত্যাহার করা',
+  Declined: 'প্রত্যাখ্যাত',
+  'Counter-offer used': 'পাল্টা প্রস্তাব ব্যবহৃত',
+  'Accept & pay deposit': 'গ্রহণ করে অগ্রিম দিন',
+  'Photographers here receive your brief and send sealed offers. Only you see every offer.':
+    'এখানকার ফটোগ্রাফাররা আপনার বিবরণ পেয়ে সিল করা অফার পাঠান। সব অফার শুধু আপনি দেখেন।',
+  'Post request': 'অনুরোধ পোস্ট করুন',
 };
 export function translateBookingText(text: string, lang: Language): string {
   return lang === 'bn' ? (BOOKING_COPY[text] ?? text) : text;

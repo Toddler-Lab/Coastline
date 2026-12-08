@@ -1,6 +1,5 @@
 @import 'tailwindcss';
 @import './scenic-landing.css';
-@import 'maplibre-gl/dist/maplibre-gl.css';
 
 /*
  * Coastline v2 design tokens (docs/design.md section 3).
@@ -86,24 +85,6 @@
   --media-primary: #38d6c7;
   --motion-ease: cubic-bezier(0.7, 0, 0.2, 1);
   --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-
-  /* Temporary legacy aliases: new consumers use role tokens; remove in WP-31. */
-  --brand: var(--primary);
-  --brand-ink: var(--primary-ink);
-  --mist: var(--surface-alt);
-  --card-bg: var(--surface);
-  --sea: var(--accent-sea);
-  --forest: var(--accent-forest);
-  --lake: var(--accent-lake);
-  --hill: var(--accent-hill);
-  --mangrove: var(--accent-forest);
-  --r: var(--radius-lg);
-  --ease: var(--motion-ease);
-  --ease-out: var(--motion-ease-out);
-  --sans: var(--font-sans);
-  --bn: var(--font-bangla);
-  --serif: var(--font-serif);
-  --mono: var(--font-mono-hud);
 
   --topbar-h: 64px;
   --bottombar-h: 64px;
@@ -506,11 +487,16 @@
 
 /* ---------------------------------------------------------------- Map ---- */
 
-.maplibregl-map {
+/*
+ * The MapLibre stylesheet is imported by the lazily loaded map components (design.md section 12:
+ * maps load only on views that show one), so it arrives after this file; `:root` keeps these
+ * overrides ahead of it.
+ */
+:root .maplibregl-map {
   font-family: var(--font-sans);
 }
 
-.maplibregl-ctrl-attrib {
+:root .maplibregl-ctrl-attrib {
   font-size: 11px;
 }
 

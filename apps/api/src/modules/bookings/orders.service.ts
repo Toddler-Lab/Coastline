@@ -40,6 +40,9 @@ import { TicketService } from './ticket.service';
 
 const HOURS_TAKEN_MESSAGE = 'Those hours were just booked by another visitor.';
 
+/** Receipts list payments in the order they happened (a decline before the retry that succeeded). */
+const PAYMENTS_IN_ORDER = { orderBy: { createdAt: 'asc' } } as const;
+
 /**
  * 409 details naming every bed that lost one or more requested hours, in the
  * order first seen, with the taken hours per bed (`conflicts`, kept for
@@ -316,7 +319,7 @@ export class OrdersService {
       include: {
         items: true,
         hotelBookings: true,
-        payments: true,
+        payments: PAYMENTS_IN_ORDER,
         tourist: true,
       },
     });
@@ -339,7 +342,7 @@ export class OrdersService {
       include: {
         items: true,
         hotelBookings: true,
-        payments: true,
+        payments: PAYMENTS_IN_ORDER,
         tourist: true,
       },
     });
@@ -359,7 +362,7 @@ export class OrdersService {
       include: {
         items: true,
         hotelBookings: true,
-        payments: true,
+        payments: PAYMENTS_IN_ORDER,
         tourist: true,
       },
     });
@@ -427,7 +430,7 @@ export class OrdersService {
         include: {
           items: true,
           hotelBookings: true,
-          payments: true,
+          payments: PAYMENTS_IN_ORDER,
           tourist: true,
         },
       });
@@ -493,7 +496,7 @@ export class OrdersService {
       include: {
         items: true,
         hotelBookings: true,
-        payments: true,
+        payments: PAYMENTS_IN_ORDER,
         tourist: true,
       },
     });
@@ -512,7 +515,7 @@ export class OrdersService {
   ): Promise<AdminOrderDto> {
     const order = await this.prisma.order.findUnique({
       where: { publicRef },
-      include: { items: true, hotelBookings: true, payments: true, tourist: true },
+      include: { items: true, hotelBookings: true, payments: PAYMENTS_IN_ORDER, tourist: true },
     });
 
     if (!order) {
@@ -564,7 +567,7 @@ export class OrdersService {
 
     const refreshed = await this.prisma.order.findUniqueOrThrow({
       where: { id: order.id },
-      include: { items: true, hotelBookings: true, payments: true, tourist: true },
+      include: { items: true, hotelBookings: true, payments: PAYMENTS_IN_ORDER, tourist: true },
     });
 
     return serializeAdminOrder(refreshed, this.ticketService);
@@ -578,7 +581,7 @@ export class OrdersService {
 
     const order = await this.prisma.order.findUnique({
       where: { publicRef: verified.publicRef },
-      include: { items: true, hotelBookings: true, payments: true, tourist: true },
+      include: { items: true, hotelBookings: true, payments: PAYMENTS_IN_ORDER, tourist: true },
     });
 
     if (!order) {

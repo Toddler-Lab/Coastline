@@ -12,14 +12,13 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import {
+  CHECKOUT_PAYMENT_METHODS,
   PHOTOGRAPHER_BOOKING_MODES,
   PHOTO_PRICE_UNITS,
-  type PaymentMethodInput,
+  type CheckoutPaymentMethod,
   type PhotographerBookingMode,
   type PhotoPriceUnit,
 } from '@coastline/api-contracts';
-
-const PAYMENT_METHOD_INPUTS = ['BKASH', 'NAGAD', 'CARD', 'MOCK'] as const;
 
 export class PhotographerListQueryDto {
   @IsOptional()
@@ -56,8 +55,8 @@ export class DirectBookPhotographerDto {
   timeSlot!: string;
 
   @IsOptional()
-  @IsIn(PAYMENT_METHOD_INPUTS)
-  paymentMethod?: PaymentMethodInput;
+  @IsIn(CHECKOUT_PAYMENT_METHODS)
+  paymentMethod?: CheckoutPaymentMethod;
 }
 
 export class CreateQuoteRequestDto {
@@ -182,8 +181,8 @@ export class CounterBidDto {
 
 export class AcceptBidDto {
   @IsOptional()
-  @IsIn(PAYMENT_METHOD_INPUTS)
-  paymentMethod?: PaymentMethodInput;
+  @IsIn(CHECKOUT_PAYMENT_METHODS)
+  paymentMethod?: CheckoutPaymentMethod;
 }
 
 export class PreviewItemInputDto {
@@ -227,8 +226,8 @@ export class SelectJobPhotosDto {
   selectedCount?: number;
 
   @IsOptional()
-  @IsIn(PAYMENT_METHOD_INPUTS)
-  paymentMethod?: PaymentMethodInput;
+  @IsIn(CHECKOUT_PAYMENT_METHODS)
+  paymentMethod?: CheckoutPaymentMethod;
 }
 
 export class DisputeJobDto {

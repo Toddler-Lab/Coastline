@@ -23,14 +23,45 @@ interface OsrmResponse {
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const MIN_REQUEST_INTERVAL_MS = 1000;
+const MAX_OUTPUT_POINTS = 5000;
+const MAX_RAW_OSRM_POINTS = 25_000;
+const MAX_ENDPOINT_SNAP_METERS = 5000;
+
+function downsampleCoordinates(
+  points: [number, number][],
+  maxPoints: number,
+): [number, number][] {
+  if (points.length <= maxPoints) return points;
+  const out: [number, number][] = [];
+  const step = (points.length - 1) / (maxPoints - 1);
+  for (let i = 0; i < maxPoints; i++) {
+    const idx = i === maxPoints - 1 ? points.length - 1 : Math.round(i * step);
+    out.push(points[idx]!);
+  }
+  return out;
+}
 
 @Injectable()
 export class OsrmRouteProvider implements RouteProvider {
   private readonly logger = new Logger(OsrmRouteProvider.name);
   private readonly cache = new Map<string, CacheEntry>();
+  private readonly inFlight = new Map<string, Promise<RouteComputationResult>>();
+  private throttleChain: Promise<void> = Promise.resolve();
   private lastRequestAt = 0;
 
   constructor(private readonly config: ConfigService) {}
+
+  private waitForThrottleSlot(): Promise<void> {
+    const slot = this.throttleChain.then(async () => {
+      const elapsed = Date.now() - this.lastRequestAt;
+      if (elapsed < MIN_REQUEST_INTERVAL_MS) {
+        await new Promise((resolve) => setTimeout(resolve, MIN_REQUEST_INTERVAL_MS - elapsed));
+      }
+      this.lastRequestAt = Date.now();
+    });
+    this.throttleChain = slot.catch(() => {});
+    return slot;
+  }
 
   async computeRoute(
     waypoints: Array<{ latitude: number; longitude: number }>,
@@ -41,12 +72,8 @@ export class OsrmRouteProvider implements RouteProvider {
     };
 
     const mode = this.config.get<string>('TOUR_PLANNER_PROVIDER_MODE') ?? 'fixture';
-    if (
-      mode !== 'hybrid' ||
-      process.env.NODE_ENV === 'test' ||
-      !this.config.get<string>('TOUR_PLANNER_OSRM_URL') ||
-      waypoints.length < 2
-    ) {
+    const baseUrl = this.config.get<string>('TOUR_PLANNER_OSRM_URL')?.trim();
+    if (mode !== 'hybrid' || process.env.NODE_ENV === 'test' || !baseUrl || waypoints.length < 2) {
       return {
         geometry: fallbackGeometry,
         geometrySource: 'Coastline demo preview line',
@@ -66,22 +93,37 @@ export class OsrmRouteProvider implements RouteProvider {
       return cached.result;
     }
 
-    const now = Date.now();
-    if (now - this.lastRequestAt < MIN_REQUEST_INTERVAL_MS) {
-      return {
-        geometry: fallbackGeometry,
-        geometrySource: 'Coastline demo preview line',
-        attribution: 'Coastline fixture geometry (rate-limit fallback)',
-        isDemoGeometry: true,
-        distanceMeters: null,
-        durationSeconds: null,
-        limitations: ['Routing provider throttled; showing direct waypoint preview.'],
-      };
+    const existing = this.inFlight.get(cacheKey);
+    if (existing) {
+      return existing;
     }
-    this.lastRequestAt = now;
 
-    const baseUrl =
-      this.config.get<string>('TOUR_PLANNER_OSRM_URL') ?? 'https://router.project-osrm.org';
+    const requestPromise = this.fetchRouteFromOsrm(
+      cacheKey,
+      baseUrl,
+      waypoints,
+      fallbackGeometry,
+    ).finally(() => {
+      this.inFlight.delete(cacheKey);
+    });
+    this.inFlight.set(cacheKey, requestPromise);
+    return requestPromise;
+  }
+
+  private async fetchRouteFromOsrm(
+    cacheKey: string,
+    baseUrl: string,
+    waypoints: Array<{ latitude: number; longitude: number }>,
+    fallbackGeometry: GeoJsonLineString,
+  ): Promise<RouteComputationResult> {
+    await this.waitForThrottleSlot();
+
+    // Re-check cache in case another request populated it while waiting for throttle slot
+    const cached = this.cache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.result;
+    }
+
     const coordPath = waypoints.map((wp) => `${wp.longitude},${wp.latitude}`).join(';');
     const url = `${baseUrl.replace(/\/$/, '')}/route/v1/driving/${coordPath}?overview=full&geometries=geojson`;
 
@@ -108,27 +150,34 @@ export class OsrmRouteProvider implements RouteProvider {
 
       const points = route.geometry.coordinates;
       if (
-        points.length > 5000 ||
+        points.length > MAX_RAW_OSRM_POINTS ||
         !points.every((p) => Array.isArray(p) && p.length === 2 && isWithinBangladesh(p[1], p[0]))
-      )
+      ) {
         throw new Error('Invalid routing coordinates');
-      const first = points[0],
-        last = points[points.length - 1];
+      }
+      const first = points[0];
+      const last = points[points.length - 1];
       if (
-        haversineMeters({ latitude: first[1], longitude: first[0] }, waypoints[0]) > 1000 ||
+        haversineMeters({ latitude: first[1], longitude: first[0] }, waypoints[0]) >
+          MAX_ENDPOINT_SNAP_METERS ||
         haversineMeters(
           { latitude: last[1], longitude: last[0] },
           waypoints[waypoints.length - 1],
-        ) > 1000
-      )
+        ) > MAX_ENDPOINT_SNAP_METERS
+      ) {
         throw new Error('Route endpoint mismatch');
-      for (const value of [route.distance, route.duration])
-        if (value !== undefined && (!Number.isFinite(value) || value < 0 || value > 2147483647))
+      }
+      for (const value of [route.distance, route.duration]) {
+        if (value !== undefined && (!Number.isFinite(value) || value < 0 || value > 2147483647)) {
           throw new Error('Invalid routing totals');
+        }
+      }
+
+      const coordinates = downsampleCoordinates(points, MAX_OUTPUT_POINTS);
       const result: RouteComputationResult = {
         geometry: {
           type: 'LineString',
-          coordinates: route.geometry.coordinates,
+          coordinates,
         },
         geometrySource: 'OSRM (OpenStreetMap road network)',
         attribution: '© OpenStreetMap contributors · Routing via OSRM',
@@ -140,7 +189,9 @@ export class OsrmRouteProvider implements RouteProvider {
       this.cache.set(cacheKey, { expiresAt: Date.now() + CACHE_TTL_MS, result });
       return result;
     } catch (err) {
-      this.logger.warn('External routing unavailable; using fixture geometry.');
+      this.logger.warn(
+        `External routing unavailable (${(err as Error).message}); using fixture geometry.`,
+      );
       return {
         geometry: fallbackGeometry,
         geometrySource: 'Coastline demo preview line',

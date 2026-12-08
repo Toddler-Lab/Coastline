@@ -221,8 +221,8 @@ reversed with a new entry. As built: a deferred constraint trigger rejects at co
 that has no lines or does not balance in each currency; triggers refuse updates and deletes on
 `ledger_entries`, `ledger_lines` and `payment_allocations`. `GATEWAY_CLEARING` lines carry no
 provider; `PROVIDER_PAYABLE` and `COMMISSION_REVENUE` lines carry the allocation's provider
-(null when the asset has no provider yet). Payouts and pay-at-venue postings arrive with WP-19
-and the checkout flow.
+(null when the asset has no provider yet). Payouts (WP-19) post a `PAYOUT_PAID` entry when marked
+paid (section 6.4).
 
 ### 6.4 Payouts
 
@@ -341,9 +341,10 @@ Store actor, action, entity, entity ID, time, reason, request ID and a safe befo
 7. **Failure behaviour.** Each external service fails independently to fixture or Coastline data
    with a visible limitation; the planner stays usable with all external services off.
 
-Not built: the AI or template "virtual guide", time-budget scheduling and interest-based ranking
-from the original design. Open security and privacy items are listed in
-[security.md](security.md) section 10.2.
+Also built: deterministic interest and available-time ranking with an estimated schedule
+(visitor-chosen visit durations; unknown fixture travel times stay unknown). The Nautix virtual
+guide is a separate feature at `/guide`; the planner sends nothing to a model. Security and
+privacy resolutions are in [security.md](security.md) section 10.2.
 
 ### WP-10/11 shared job checkout (2026-12-06)
 

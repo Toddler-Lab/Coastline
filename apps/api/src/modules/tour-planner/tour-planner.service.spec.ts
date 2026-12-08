@@ -181,3 +181,140 @@ describe('TourPlannerService', () => {
     await expect(service.getSharedRoute('RT-MISSING')).rejects.toBeInstanceOf(NotFoundException);
   });
 });
+
+describe('OsrmRouteProvider hybrid routing safeguards', () => {
+  function makeHybridConfig(): ConfigService {
+    return {
+      get: (key: string) => {
+        if (key === 'TOUR_PLANNER_PROVIDER_MODE') return 'hybrid';
+        if (key === 'TOUR_PLANNER_OSRM_URL') return 'https://router.project-osrm.org';
+        return undefined;
+      },
+    } as unknown as ConfigService;
+  }
+
+  it('coalesces concurrent identical route requests without returning a straight-line throttle fallback', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    const coords: [number, number][] = [
+      [91.9702, 21.4272],
+      [92.0031, 21.3845],
+      [92.0497, 21.2244],
+    ];
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            code: 'Ok',
+            routes: [{ distance: 26700, duration: 1800, geometry: { type: 'LineString', coordinates: coords } }],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+    );
+    try {
+      const provider = new OsrmRouteProvider(makeHybridConfig());
+      const preset = TOUR_PLANNER_PRESETS[0]!;
+      const [first, second] = await Promise.all([
+        provider.computeRoute([preset.origin, preset.destination]),
+        provider.computeRoute([preset.origin, preset.destination]),
+      ]);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(first.isDemoGeometry).toBe(false);
+      expect(second.isDemoGeometry).toBe(false);
+      expect(first.geometry.coordinates).toHaveLength(3);
+      expect(second.distanceMeters).toBe(26700);
+    } finally {
+      fetchMock.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('downsamples valid inter-city routes exceeding 5,000 OSRM points instead of falling back', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    const start: [number, number] = [92.1934, 22.6331];
+    const end: [number, number] = [91.9756, 21.4198];
+    const denseCoords: [number, number][] = Array.from({ length: 5271 }, (_, i) => {
+      const t = i / 5270;
+      return [start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t];
+    });
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          code: 'Ok',
+          routes: [
+            {
+              distance: 207790,
+              duration: 18900,
+              geometry: { type: 'LineString', coordinates: denseCoords },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    try {
+      const provider = new OsrmRouteProvider(makeHybridConfig());
+      const res = await provider.computeRoute([
+        { latitude: start[1], longitude: start[0] },
+        { latitude: end[1], longitude: end[0] },
+      ]);
+      expect(res.isDemoGeometry).toBe(false);
+      expect(res.geometry.coordinates).toHaveLength(5000);
+      expect(res.geometry.coordinates[0]).toEqual(start);
+      expect(res.geometry.coordinates[4999]).toEqual(end);
+      expect(res.distanceMeters).toBe(207790);
+    } finally {
+      fetchMock.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('accepts snapped road endpoints within 5 km and rejects wildly mismatched endpoints', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    // ~2.2 km offset on start point (e.g. beach/waterfall snapped to nearest road)
+    const snappedCoords: [number, number][] = [
+      [91.9702, 21.4472],
+      [92.0497, 21.2244],
+    ];
+    const mismatchedCoords: [number, number][] = [
+      [91.9702, 21.55], // > 13 km off
+      [92.0497, 21.2244],
+    ];
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 'Ok',
+            routes: [{ distance: 26700, duration: 1800, geometry: { type: 'LineString', coordinates: snappedCoords } }],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 'Ok',
+            routes: [{ distance: 26700, duration: 1800, geometry: { type: 'LineString', coordinates: mismatchedCoords } }],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    try {
+      const provider = new OsrmRouteProvider(makeHybridConfig());
+      const okRes = await provider.computeRoute([
+        { latitude: 21.4272, longitude: 91.9702 },
+        { latitude: 21.2244, longitude: 92.0497 },
+      ]);
+      expect(okRes.isDemoGeometry).toBe(false);
+
+      const badRes = await provider.computeRoute([
+        { latitude: 21.4272, longitude: 91.971 },
+        { latitude: 21.2244, longitude: 92.0497 },
+      ]);
+      expect(badRes.isDemoGeometry).toBe(true);
+    } finally {
+      fetchMock.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+});

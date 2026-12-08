@@ -44,7 +44,7 @@ describe('Bangla pre-checkout journeys', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ফটোশুটের অনুরোধ দিন' }));
     expect(screen.getByLabelText('ফটোশুটের তারিখ')).toBeTruthy();
     expect(screen.getByLabelText('মোট বাজেট (টাকা)')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'অনুরোধের ডেমো তৈরি করুন' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'অনুরোধ পোস্ট করুন' })).toBeTruthy();
   });
   it('translates ride sheet fields and fare actions without changing selection behaviour', async () => {
     render(

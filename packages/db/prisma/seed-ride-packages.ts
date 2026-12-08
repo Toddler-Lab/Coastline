@@ -8,7 +8,7 @@ export async function seedRidePackages(prisma: PrismaClient): Promise<void> {
     update: {},
     create: {
       id: '00000000-0000-4000-8000-000000000016',
-      username: 'rafiq_rides',
+      username: 'rafiq.rides',
       name: 'Rafiq Rides',
       email: 'rafiq.rides@coastline.demo',
       role: 'PROVIDER',

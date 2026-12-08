@@ -6,7 +6,6 @@ import type {
   ComputeTourRouteResponse,
   PlannerCatalogResponse,
   TourCheckpointDto,
-  TourRoutePresetDto,
   TourPlacePoint,
   TourStopCandidateDto,
   TourStopCategory,
@@ -16,6 +15,8 @@ import {
   ArrowUp,
   ArrowUpDown,
   Car,
+  ChevronDown,
+  ChevronUp,
   Compass,
   ExternalLink,
   Flag,
@@ -31,7 +32,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '@/components/patterns/language';
 import { Button } from '@/components/ui/button';
-import { computeTourRoute, geocodeTourPlaces, getTourPlannerPresets } from '@/lib/tour-planner-api';
+import { computeTourRoute, geocodeTourPlaces } from '@/lib/tour-planner-api';
 import { ShareRouteSheet } from './share-route-sheet';
 import { TourPlannerMap } from './tour-planner-map';
 import type { RealMapPlace } from './tour-planner-map-inner';
@@ -143,7 +144,11 @@ function CategoryIcon({ category }: { category: TourStopCategory }) {
   }
 }
 
-export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerCatalogResponse }) {
+export function TourPlannerStudio({
+  initialCatalog,
+}: {
+  initialCatalog: PlannerCatalogResponse;
+}) {
   const { lang } = useLanguage();
 
   const regions = useMemo(
@@ -170,21 +175,6 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
   });
 
   // Tourist's chosen route points (strictly from real map clicks or real map search)
-  const [presets, setPresets] = useState<TourRoutePresetDto[]>([]);
-  useEffect(() => {
-    let active = true;
-    getTourPlannerPresets()
-      .then((rows) => {
-        if (active) setPresets(rows);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
-  const [availableMinutes, setAvailableMinutes] = useState(240);
-  const [visitMinutes, setVisitMinutes] = useState(30);
-  const [interests, setInterests] = useState<TourStopCategory[]>([]);
   const [origin, setOrigin] = useState<RealMapPlace | null>(null);
   const [checkpoints, setCheckpoints] = useState<RealMapPlace[]>([]);
   const [destination, setDestination] = useState<RealMapPlace | null>(null);
@@ -200,10 +190,20 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
   // Computed road route & real along-the-way stops
   const routeVersion = useRef(0);
   const [routeData, setRouteData] = useState<ComputeTourRouteResponse | null>(null);
+  const [mapDiscoveredStops, setMapDiscoveredStops] = useState<TourStopCandidateDto[]>([]);
   const [loadingRoute, setLoadingRoute] = useState(false);
   const [routeError, setRouteError] = useState<string | null>(null);
   const [stopFilter, setStopFilter] = useState<'ALL' | TourStopCategory>('ALL');
+  const [panelCollapsed, setPanelCollapsed] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  // Stable references: the share sheet resets its approval and saved link whenever these change,
+  // so rebuilding them on every render would cancel an approved save mid-request.
+  const shareOrigin = useMemo(() => (origin ? toPlacePoint(origin) : null), [origin]);
+  const shareDestination = useMemo(
+    () => (destination ? toPlacePoint(destination) : null),
+    [destination],
+  );
+  const shareCheckpoints = useMemo(() => checkpoints.map(toCheckpointDto), [checkpoints]);
 
   // Match a clicked real map place to an active Coastline spot/listing if names match
   const enrichWithCoastlineMatch = useCallback(
@@ -277,9 +277,6 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
         origin: toPlacePoint(origin),
         destination: toPlacePoint(destination),
         checkpoints: checkpoints.map(toCheckpointDto),
-        availableMinutes: Math.max(30, Math.min(1440, availableMinutes)),
-        visitMinutes: Math.max(5, Math.min(240, visitMinutes)),
-        interests,
       });
       if (version === routeVersion.current) setRouteData(res);
     } catch (err) {
@@ -290,11 +287,22 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
     } finally {
       if (version === routeVersion.current) setLoadingRoute(false);
     }
-  }, [origin, destination, checkpoints, availableMinutes, visitMinutes, interests]);
+  }, [origin, destination, checkpoints]);
 
   useEffect(() => {
-    void refreshRoute();
-  }, [refreshRoute]);
+    if (!origin || !destination) {
+      routeVersion.current += 1;
+      setRouteData(null);
+      setMapDiscoveredStops([]);
+      setRouteError(null);
+      setLoadingRoute(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      void refreshRoute();
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [origin, destination, refreshRoute]);
 
   const handleFlyRegion = (region: (typeof regions)[number]) => {
     setActiveRegion(region.slug);
@@ -372,6 +380,7 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
     setCheckpoints([]);
     setDestination(null);
     setRouteData(null);
+    setMapDiscoveredStops([]);
     setActivePlace(null);
   };
 
@@ -383,56 +392,190 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
     return s;
   }, [origin, destination, checkpoints]);
 
-  // Real along-the-road POIs returned by OSRM + Overpass (only when a route exists)
+  const selectedNames = useMemo(() => {
+    const s = new Set<string>();
+    if (origin) s.add(origin.name.trim().toLowerCase());
+    if (destination) s.add(destination.name.trim().toLowerCase());
+    for (const cp of checkpoints) s.add(cp.name.trim().toLowerCase());
+    return s;
+  }, [origin, destination, checkpoints]);
+
+  // Merge real OpenStreetMap vector-map POIs + backend route candidates (deduped, map places first)
   const alongRouteStops = useMemo(() => {
     if (!routeData || !origin || !destination) return [];
-    return routeData.candidates
-      .filter((c) => !selectedIds.has(c.candidateId))
-      .filter((c) => stopFilter === 'ALL' || c.category === stopFilter);
-  }, [routeData, origin, destination, selectedIds, stopFilter]);
+    const merged: TourStopCandidateDto[] = [];
+    const seen = new Set<string>();
+
+    const addUnique = (c: TourStopCandidateDto) => {
+      const norm = c.name.trim().toLowerCase();
+      if (selectedIds.has(c.candidateId) || selectedNames.has(norm)) return;
+      if (seen.has(norm)) return;
+      seen.add(norm);
+      merged.push(c);
+    };
+
+    // Prioritize real OpenStreetMap places discovered directly on the vector map, plus Coastline/backend places
+    for (const c of mapDiscoveredStops) addUnique(c);
+    for (const c of routeData.candidates) addUnique(c);
+
+    merged.sort(
+      (a, b) =>
+        (a.distanceFromRouteMeters ?? Infinity) - (b.distanceFromRouteMeters ?? Infinity) ||
+        a.routeProgress - b.routeProgress,
+    );
+
+    return merged.filter((c) => stopFilter === 'ALL' || c.category === stopFilter);
+  }, [routeData, mapDiscoveredStops, origin, destination, selectedIds, selectedNames, stopFilter]);
 
   const distanceText = formatDistance(routeData?.distanceMeters ?? null);
   const durationText = formatDuration(routeData?.durationSeconds ?? null);
 
   return (
-    <div className="flex min-h-[calc(100dvh-var(--topbar-h))] flex-col bg-bg text-fg lg:h-[calc(100dvh-var(--topbar-h))] lg:overflow-hidden">
-      {/* Top Studio Bar */}
-      <header className="shrink-0 border-b border-line bg-surface/95 px-4 py-3 backdrop-blur-md sm:px-6">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2.5">
-              <span className="grid size-9 place-items-center rounded-xl bg-primary-soft text-primary">
-                <Route className="size-4.5" aria-hidden />
-              </span>
-              <div>
-                <h1 className="text-base font-bold leading-tight text-fg sm:text-lg">
-                  {lang === 'bn' ? 'কোস্টলাইন ট্যুর প্ল্যানার' : 'Coastline Tour Planner'}
-                </h1>
-                <p className="text-xs text-muted">
-                  {lang === 'bn'
-                    ? 'ম্যাপের যেকোনো আসল জায়গার নামে ক্লিক করে রুট ও চেকপয়েন্ট তৈরি করুন'
-                    : 'Click any real place name on the map to build your route & checkpoints'}
-                </p>
-              </div>
-            </div>
+    <div className="relative h-[calc(100dvh-7rem)] min-h-[560px] w-full overflow-hidden bg-bg text-fg">
+      {/* Full-Bleed Interactive Vector Map */}
+      <div className="absolute inset-0">
+        <TourPlannerMap
+          origin={origin}
+          checkpoints={checkpoints}
+          destination={destination}
+          activePlace={activePlace}
+          geometry={routeData?.geometry ?? null}
+          isDemoGeometry={routeData?.isDemoGeometry ?? true}
+          flyToTarget={flyToTarget}
+          onClickMapPlace={handleMapPlaceClick}
+          onDiscoverMapPlaces={setMapDiscoveredStops}
+        />
+      </div>
 
-            {/* Region Camera Jump Tabs */}
-            <div
-              role="tablist"
-              aria-label="Jump map to region"
-              className="flex flex-wrap items-center gap-1 rounded-full border border-line bg-surface-alt p-1"
+      {/* Top Floating Region & Action Pills (single row, offset right of the left floating stack on desktop) */}
+      <div className="pointer-events-none absolute left-4 right-14 top-4 z-20 hidden items-center justify-between gap-2 lg:left-[392px] lg:flex">
+        <div
+          role="tablist"
+          aria-label="Jump map to region"
+          className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-[var(--glass-edge)] bg-surface/88 p-1 shadow-xl backdrop-blur-xl"
+        >
+          {regions.map((region) => {
+            const active = activeRegion === region.slug;
+            return (
+              <button
+                key={region.slug}
+                role="tab"
+                type="button"
+                aria-selected={active}
+                onClick={() => handleFlyRegion(region)}
+                className={`inline-flex h-8 shrink-0 items-center rounded-full px-2.5 text-[11px] font-semibold transition ${
+                  active ? 'bg-primary text-on-primary shadow-sm' : 'text-muted hover:text-fg'
+                }`}
+              >
+                {lang === 'bn' && region.nameBn ? region.nameBn : region.name}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={!origin || !destination || !routeData}
+            onClick={() => setShareOpen(true)}
+            className="h-9 shrink-0 rounded-full px-3.5 shadow-xl"
+          >
+            <Car className="mr-1.5 size-3.5" aria-hidden />
+            {lang === 'bn' ? 'হায়ার করা গাড়িতে শেয়ার করুন' : 'Share with Hired Ride'}
+          </Button>
+        </div>
+      </div>
+
+      {/* Left Floating Glass Stack: Search -> Your Route -> Real Places Along This Route */}
+      <aside className="pointer-events-none absolute bottom-4 left-4 top-4 z-20 flex w-[calc(100%-4.5rem)] max-w-[364px] flex-col gap-2.5 sm:w-[364px]">
+        {/* 1. Floating Search & Title Pill (higher z-index so dropdown always floats above Your Route) */}
+        <div className="pointer-events-auto relative z-30 shrink-0 rounded-2xl border border-[var(--glass-edge)] bg-surface/92 p-3 shadow-2xl backdrop-blur-xl">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">
+                <Route className="size-4" aria-hidden />
+              </span>
+              <h1 className="truncate text-sm font-bold leading-tight text-fg">
+                {lang === 'bn' ? 'কোস্টলাইন ট্যুর প্ল্যানার' : 'Coastline Tour Planner'}
+              </h1>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPanelCollapsed((prev) => !prev)}
+              aria-label={panelCollapsed ? 'Expand route panel' : 'Collapse route panel'}
+              aria-expanded={!panelCollapsed}
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-alt/80 text-muted transition hover:text-fg"
             >
+              {panelCollapsed ? (
+                <ChevronDown className="size-4" aria-hidden />
+              ) : (
+                <ChevronUp className="size-4" aria-hidden />
+              )}
+            </button>
+          </div>
+
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <input
+              type="search"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder={
+                lang === 'bn'
+                  ? 'ম্যাপে যেকোনো জায়গা বা রেস্তোরাঁ খুঁজুন...'
+                  : 'Search any real place, beach, or restaurant...'
+              }
+              aria-label="Search real map places"
+              className="w-full rounded-xl border border-line bg-surface-alt/80 py-2 pl-9 pr-3 text-xs text-fg placeholder:text-muted focus:border-primary focus:outline-none"
+            />
+          </div>
+
+          {searchText.trim().length >= 2 && (searching || searchResults.length > 0) ? (
+            <ul className="absolute left-3 right-3 z-40 mt-1.5 max-h-60 overflow-auto rounded-2xl border border-[var(--glass-edge)] bg-surface/95 p-1.5 shadow-2xl backdrop-blur-xl">
+              {searching && searchResults.length === 0 ? (
+                <li className="px-3 py-2 text-xs text-muted">Searching real map…</li>
+              ) : (
+                searchResults.map((item, idx) => (
+                  <li key={`${item.id}:${idx}`}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActivePlace(item);
+                        setFlyToTarget({
+                          latitude: item.latitude,
+                          longitude: item.longitude,
+                          zoom: 15,
+                          nonce: Date.now(),
+                        });
+                        setSearchText('');
+                        setSearchResults([]);
+                      }}
+                      className="flex w-full flex-col rounded-xl px-3 py-2 text-left transition hover:bg-surface-alt"
+                    >
+                      <span className="text-xs font-semibold text-fg">{item.name}</span>
+                      <span className="truncate text-[11px] text-muted">{item.subtitle}</span>
+                    </button>
+                  </li>
+                ))
+              )}
+            </ul>
+          ) : null}
+
+          {/* Compact mobile region chips + Share button */}
+          {!panelCollapsed ? (
+            <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:hidden">
               {regions.map((region) => {
                 const active = activeRegion === region.slug;
                 return (
                   <button
                     key={region.slug}
-                    role="tab"
                     type="button"
-                    aria-selected={active}
                     onClick={() => handleFlyRegion(region)}
-                    className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                      active ? 'bg-primary text-on-primary shadow-sm' : 'text-muted hover:text-fg'
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                      active
+                        ? 'bg-primary text-on-primary'
+                        : 'border border-line bg-surface-alt text-muted'
                     }`}
                   >
                     {lang === 'bn' && region.nameBn ? region.nameBn : region.name}
@@ -440,87 +583,14 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
                 );
               })}
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/guide"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface-alt px-3.5 text-xs font-semibold text-fg transition hover:border-primary/40 hover:text-primary"
-            >
-              <Sparkles className="size-3.5 text-primary" aria-hidden />
-              {lang === 'bn' ? 'ভার্চুয়াল গাইড' : 'Ask Virtual Guide'}
-            </Link>
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={!origin || !destination || !routeData}
-              onClick={() => setShareOpen(true)}
-            >
-              <Car className="mr-1.5 size-4" aria-hidden />
-              {lang === 'bn' ? 'হায়ার করা গাড়িতে শেয়ার করুন' : 'Share with Hired Ride'}
-            </Button>
-          </div>
+          ) : null}
         </div>
-      </header>
 
-      {/* Main Split Workspace */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[400px_minmax(0,1fr)]">
-        {/* Left Focused Sidebar: Search -> Route Timeline -> On-the-Way Stops */}
-        <aside className="flex min-h-0 flex-col border-b border-line bg-surface lg:border-b-0 lg:border-r">
-          {/* 1. Real Map Search Bar */}
-          <div className="relative shrink-0 border-b border-line p-4">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-              <input
-                type="search"
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder={
-                  lang === 'bn'
-                    ? 'ম্যাপে যেকোনো জায়গা বা রেস্তোরাঁ খুঁজুন...'
-                    : 'Search any real place, beach, or restaurant...'
-                }
-                aria-label="Search real map places"
-                className="w-full rounded-xl border border-line bg-surface-alt py-2.5 pl-9 pr-3 text-xs text-fg placeholder:text-muted focus:border-primary focus:outline-none"
-              />
-            </div>
-
-            {searchText.trim().length >= 2 && (searching || searchResults.length > 0) ? (
-              <ul className="absolute left-4 right-4 z-30 mt-1.5 max-h-60 overflow-auto rounded-2xl border border-line bg-surface p-1.5 shadow-xl">
-                {searching && searchResults.length === 0 ? (
-                  <li className="px-3 py-2 text-xs text-muted">Searching real map…</li>
-                ) : (
-                  searchResults.map((item) => (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActivePlace(item);
-                          setFlyToTarget({
-                            latitude: item.latitude,
-                            longitude: item.longitude,
-                            zoom: 15,
-                            nonce: Date.now(),
-                          });
-                          setSearchText('');
-                          setSearchResults([]);
-                        }}
-                        className="flex w-full flex-col rounded-xl px-3 py-2 text-left transition hover:bg-surface-alt"
-                      >
-                        <span className="text-xs font-semibold text-fg">{item.name}</span>
-                        <span className="truncate text-[11px] text-muted">{item.subtitle}</span>
-                      </button>
-                    </li>
-                  ))
-                )}
-              </ul>
-            ) : null}
-          </div>
-
-          {/* 2. Route Timeline (A -> Checkpoints -> B) */}
-          <div className="shrink-0 border-b border-line bg-surface-alt/40 p-4">
+        {/* 2. Floating Route Timeline Card (A -> Checkpoints -> B) */}
+        {!panelCollapsed ? (
+          <div className="pointer-events-auto relative z-10 shrink-0 rounded-2xl border border-[var(--glass-edge)] bg-surface/90 p-3.5 shadow-2xl backdrop-blur-xl">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-xs font-bold uppercase tracking-[0.1em] text-primary">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.1em] text-primary">
                 {lang === 'bn' ? 'আপনার রুট' : 'Your Route'}
               </h2>
               <div className="flex items-center gap-2">
@@ -547,23 +617,20 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
             </div>
 
             {!origin && !destination ? (
-              <div className="mt-3 rounded-2xl border border-dashed border-line bg-surface p-4 text-center">
-                <MapPin className="mx-auto size-5 text-primary" aria-hidden />
-                <p className="mt-2 text-xs font-medium text-fg">
-                  {lang === 'bn' ? 'ম্যাপ থেকে যাত্রা শুরু করুন' : 'Click any name on the real map'}
-                </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-muted">
+              <div className="mt-2.5 flex items-start gap-2.5 rounded-xl border border-dashed border-line bg-surface-alt/50 p-3">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                <p className="text-[11px] leading-relaxed text-muted">
                   {lang === 'bn'
                     ? 'ম্যাপের যেকোনো সৈকত, রেস্তোরাঁ বা স্থানের নামে ক্লিক করে Start (A), চেকপয়েন্ট এবং Destination (B) বেছে নিন।'
                     : 'Click any beach, restaurant, hotel, or landmark label on the map to set Start (A), add checkpoints, and set Destination (B).'}
                 </p>
               </div>
             ) : (
-              <div className="mt-3 space-y-2">
-                <ol className="space-y-1.5">
+              <div className="mt-2.5 space-y-2">
+                <ol className="max-h-48 space-y-1.5 overflow-y-auto pr-0.5">
                   {/* Start (A) */}
-                  <li className="flex items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-2">
-                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#16a34a] text-xs font-bold text-white">
+                  <li className="flex items-center gap-2 rounded-xl border border-line bg-surface/90 px-2.5 py-1.5">
+                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[#16a34a] text-[11px] font-bold text-white">
                       A
                     </span>
                     <div className="min-w-0 flex-1">
@@ -588,9 +655,9 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
                   {checkpoints.map((cp, index) => (
                     <li
                       key={cp.id}
-                      className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary-soft/20 px-3 py-2"
+                      className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary-soft/20 px-2.5 py-1.5"
                     >
-                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-on-primary">
+                      <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-[11px] font-bold text-on-primary">
                         {index + 1}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -631,8 +698,8 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
                   ))}
 
                   {/* Destination (B) */}
-                  <li className="flex items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-2">
-                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#e11d48] text-xs font-bold text-white">
+                  <li className="flex items-center gap-2 rounded-xl border border-line bg-surface/90 px-2.5 py-1.5">
+                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[#e11d48] text-[11px] font-bold text-white">
                       B
                     </span>
                     <div className="min-w-0 flex-1">
@@ -655,347 +722,242 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
                 </ol>
 
                 {origin && destination ? (
-                  <div className="flex items-center justify-between pt-1 text-xs">
-                    <span className="font-semibold text-fg">
-                      {loadingRoute
-                        ? 'Computing real road route…'
-                        : distanceText || durationText
-                          ? `${distanceText ?? ''}${distanceText && durationText ? ' · ' : ''}${durationText ? `~${durationText} drive` : ''}`
-                          : routeData?.isDemoGeometry
-                            ? 'Preview line (live road timing unavailable)'
-                            : 'Route ready'}
-                    </span>
-                    {routeError ? (
-                      <button
-                        type="button"
-                        onClick={refreshRoute}
-                        className="font-semibold text-danger underline"
-                      >
-                        Retry
-                      </button>
+                  <div className="space-y-1 pt-0.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-fg">
+                        {loadingRoute
+                          ? 'Computing real road route…'
+                          : distanceText || durationText
+                            ? `${distanceText ?? ''}${distanceText && durationText ? ' · ' : ''}${durationText ? `~${durationText} drive` : ''}`
+                            : routeData?.isDemoGeometry
+                              ? 'Preview line (live road timing unavailable)'
+                              : 'Route ready'}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {routeError ? (
+                          <button
+                            type="button"
+                            onClick={refreshRoute}
+                            className="font-semibold text-danger underline"
+                          >
+                            Retry
+                          </button>
+                        ) : null}
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={!routeData}
+                          onClick={() => setShareOpen(true)}
+                          className="lg:hidden"
+                        >
+                          <Car className="mr-1 size-3.5" aria-hidden />
+                          Share
+                        </Button>
+                      </div>
+                    </div>
+                    {!loadingRoute &&
+                    routeData?.limitations &&
+                    routeData.limitations.length > 0 &&
+                    !(
+                      mapDiscoveredStops.length > 0 &&
+                      routeData.limitations.every((l) => l.toLowerCase().includes('openstreetmap'))
+                    ) ? (
+                      <p className="text-[11px] text-muted">{routeData.limitations[0]}</p>
                     ) : null}
                   </div>
                 ) : null}
               </div>
             )}
           </div>
+        ) : null}
 
-          <section
-            className="space-y-2 border-t border-line p-4"
-            aria-label={lang === 'bn' ? 'ডেমো রুট' : 'Demo routes'}
-          >
-            <p className="text-xs text-muted">
-              {lang === 'bn'
-                ? 'ডেমো রেখা যাচাই করা সড়কপথ নয়।'
-                : 'Demo lines are not verified road routes.'}
-            </p>
-            {presets.map((p) => (
-              <button
-                key={p.slug}
-                className="block text-left text-xs font-semibold text-primary underline"
-                onClick={() => {
-                  const point = (v: TourPlacePoint): RealMapPlace => ({
-                    id: v.placeRef || v.name,
-                    name: v.name,
-                    nameBn: v.nameBn,
-                    category: 'TOURIST_SPOT',
-                    subtitle: v.subtitle || 'Fixture',
-                    latitude: v.latitude,
-                    longitude: v.longitude,
-                    sourceName: 'Coastline fixture',
-                  });
-                  setOrigin(point(p.origin));
-                  setDestination(point(p.destination));
-                  setCheckpoints([]);
-                }}
-              >
-                {lang === 'bn' ? p.titleBn || p.title : p.title}
-              </button>
-            ))}
-          </section>
-          <section
-            className="space-y-3 border-t border-line p-4"
-            aria-label={lang === 'bn' ? 'সময় ও আগ্রহ' : 'Time and interests'}
-          >
-            <div className="grid grid-cols-2 gap-3">
-              <label className="text-xs font-semibold">
-                {lang === 'bn' ? 'উপলব্ধ সময় (মিনিট)' : 'Available time (minutes)'}
-                <input
-                  className="mt-1 w-full rounded-lg border border-line bg-surface p-2"
-                  type="number"
-                  min={30}
-                  max={1440}
-                  value={availableMinutes}
-                  onChange={(e) => setAvailableMinutes(Number(e.target.value))}
-                />
-              </label>
-              <label className="text-xs font-semibold">
-                {lang === 'bn' ? 'প্রতি বিরতি (মিনিট)' : 'Visit per stop (minutes)'}
-                <input
-                  className="mt-1 w-full rounded-lg border border-line bg-surface p-2"
-                  type="number"
-                  min={5}
-                  max={240}
-                  value={visitMinutes}
-                  onChange={(e) => setVisitMinutes(Number(e.target.value))}
-                />
-              </label>
-            </div>
-            <fieldset>
-              <legend className="mb-2 text-xs font-semibold">
-                {lang === 'bn' ? 'আগ্রহ' : 'Interests'}
-              </legend>
-              <div className="flex flex-wrap gap-2">
-                {ROUTE_STOP_FILTERS.filter((f) => f.key !== 'ALL').map((f) => (
-                  <label key={f.key} className="flex items-center gap-1 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={interests.includes(f.key as TourStopCategory)}
-                      onChange={(e) =>
-                        setInterests((old) =>
-                          e.target.checked
-                            ? [...old, f.key as TourStopCategory]
-                            : old.filter((k) => k !== f.key),
-                        )
-                      }
-                    />
+        {/* 3. Floating Real Places Along This Route Glass Card */}
+        {!panelCollapsed && origin && destination ? (
+          <div className="pointer-events-auto relative z-10 flex min-h-0 flex-1 flex-col rounded-2xl border border-[var(--glass-edge)] bg-surface/90 p-3.5 shadow-2xl backdrop-blur-xl">
+            <div className="shrink-0 space-y-2.5 pb-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-sun-ink dark:text-sun">
+                  <Sparkles className="size-3.5" aria-hidden />
+                  {lang === 'bn' ? 'এই রুটের পথের জায়গাগুলো' : 'Real Places Along This Route'}
+                </h3>
+                <span className="text-[11px] text-muted">
+                  {loadingRoute ? 'Scanning…' : `${alongRouteStops.length} found`}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {ROUTE_STOP_FILTERS.map((f) => (
+                  <button
+                    key={f.key}
+                    type="button"
+                    onClick={() => setStopFilter(f.key)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                      stopFilter === f.key
+                        ? 'bg-primary text-on-primary'
+                        : 'border border-line bg-surface-alt/80 text-muted hover:text-fg'
+                    }`}
+                  >
                     {lang === 'bn' ? f.labelBn : f.labelEn}
-                  </label>
+                  </button>
                 ))}
               </div>
-            </fieldset>
-            {routeData?.schedule && (
-              <div
-                className="rounded-xl bg-surface-alt p-3 text-xs"
-                aria-label={lang === 'bn' ? 'আনুমানিক সময়সূচি' : 'Estimated schedule'}
-              >
-                <p className="font-semibold">
-                  {lang === 'bn' ? 'আনুমানিক সময়সূচি' : 'Estimated schedule'}
+            </div>
+
+            {/* Focusable so keyboard users can scroll it (WCAG 2.1.1, axe scrollable-region-focusable). */}
+            <div
+              role="region"
+              tabIndex={0}
+              aria-label={lang === 'bn' ? 'পথের জায়গাগুলো' : 'Places along the route'}
+              className="min-h-0 flex-1 overflow-y-auto pr-0.5"
+            >
+              {alongRouteStops.length === 0 ? (
+                <p className="py-6 text-center text-xs text-muted">
+                  No places matched this filter along the road. You can also zoom into the route
+                  line and click any name directly on the map.
                 </p>
-                <p className="mt-1 text-muted">
-                  {routeData.schedule.travelMinutes === null
-                    ? lang === 'bn'
-                      ? 'সড়কপথের সময় জানা নেই। বিরতির সময় আপনার অনুমান; যাত্রার সময় আলাদা রাখুন।'
-                      : 'Road travel time is unknown. Visits use your estimate; allow extra time for travel.'
-                    : lang === 'bn'
-                      ? `যাত্রা ${routeData.schedule.travelMinutes} মিনিট · মোট প্রায় ${routeData.schedule.totalMinutes} মিনিট`
-                      : `Travel ${routeData.schedule.travelMinutes} min · total approximately ${routeData.schedule.totalMinutes} min`}
-                </p>
-                {routeData.schedule.exceedsAvailableTime && (
-                  <p className="mt-1 text-warn">
-                    {lang === 'bn'
-                      ? 'শুধু যাত্রার সময়ই আপনার সময়সীমার চেয়ে বেশি।'
-                      : 'Travel alone exceeds your available time.'}
-                  </p>
-                )}
-                <ol className="mt-2 space-y-1">
-                  {routeData.schedule.stops.map((stop) => (
-                    <li key={stop.candidateId}>
-                      {routeData.candidates.find((c) => c.candidateId === stop.candidateId)?.name} ·{' '}
-                      {stop.arrivalOffsetMinutes === null
-                        ? '—'
-                        : `+${stop.arrivalOffsetMinutes} min`}{' '}
-                      · {stop.visitMinutes} {lang === 'bn' ? 'মিনিট' : 'min'} ·{' '}
-                      {stop.reasonCode === 'MATCHES_INTEREST'
-                        ? lang === 'bn'
-                          ? 'আগ্রহের সঙ্গে মেলে'
-                          : 'Matches your interests'
-                        : lang === 'bn'
-                          ? 'পথের কাছে'
-                          : 'Along the route'}
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            )}
-          </section>
-
-          {/* 3. Real Food Shops & Spots Along This Route (Only shown after A & B are set) */}
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
-            {!origin || !destination ? (
-              <div className="rounded-2xl bg-surface-alt/40 p-4 text-xs leading-relaxed text-muted">
-                Once you pick a <strong className="text-fg">Start (A)</strong> and{' '}
-                <strong className="text-fg">Destination (B)</strong> on the real map, real
-                restaurants, cafes, and tourist spots along that road will appear here — or you can
-                keep clicking names directly on the map to add checkpoints.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-sun-ink dark:text-sun">
-                    <Sparkles className="size-3.5" aria-hidden />
-                    {lang === 'bn' ? 'এই রুটের পথের জায়গাগুলো' : 'Real Places Along This Route'}
-                  </h3>
-                  <span className="text-[11px] text-muted">
-                    {loadingRoute ? 'Scanning…' : `${alongRouteStops.length} found`}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {ROUTE_STOP_FILTERS.map((f) => (
-                    <button
-                      key={f.key}
-                      type="button"
-                      onClick={() => setStopFilter(f.key)}
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-                        stopFilter === f.key
-                          ? 'bg-primary text-on-primary'
-                          : 'border border-line bg-surface-alt text-muted hover:text-fg'
-                      }`}
-                    >
-                      {lang === 'bn' ? f.labelBn : f.labelEn}
-                    </button>
-                  ))}
-                </div>
-
-                {alongRouteStops.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-muted">
-                    No places matched this filter along the road. You can also zoom into the route
-                    line and click any name directly on the map.
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {alongRouteStops.map((cand) => {
-                      const place = enrichWithCoastlineMatch(candidateToRealPlace(cand));
-                      return (
-                        <div
-                          key={cand.candidateId}
-                          onClick={() => {
-                            setActivePlace(place);
-                            setFlyToTarget({
-                              latitude: place.latitude,
-                              longitude: place.longitude,
-                              zoom: 15,
-                              nonce: Date.now(),
-                            });
-                          }}
-                          className="cursor-pointer rounded-xl border border-line bg-surface-alt/50 p-3 transition hover:border-primary/40"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <CategoryIcon category={cand.category} />
-                                <p className="truncate text-xs font-semibold text-fg">
-                                  {lang === 'bn' && cand.nameBn ? cand.nameBn : cand.name}
-                                </p>
-                              </div>
-                              <p className="mt-0.5 text-[11px] text-muted">
-                                {cand.source.name}
-                                {cand.distanceFromRouteMeters !== null
-                                  ? ` · ~${cand.distanceFromRouteMeters}m off road`
-                                  : ''}
+              ) : (
+                <ul aria-label="Suggested stops" className="space-y-2">
+                  {alongRouteStops.map((cand) => {
+                    const place = enrichWithCoastlineMatch(candidateToRealPlace(cand));
+                    return (
+                      <li
+                        key={cand.candidateId}
+                        onClick={() => {
+                          setActivePlace(place);
+                          setFlyToTarget({
+                            latitude: place.latitude,
+                            longitude: place.longitude,
+                            zoom: 15,
+                            nonce: Date.now(),
+                          });
+                        }}
+                        className="cursor-pointer rounded-xl border border-line bg-surface-alt/65 p-2.5 transition hover:border-primary/40 hover:bg-surface-alt"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <CategoryIcon category={cand.category} />
+                              <p className="truncate text-xs font-semibold text-fg">
+                                {lang === 'bn' && cand.nameBn ? cand.nameBn : cand.name}
                               </p>
                             </div>
-                            <Button
-                              size="sm"
-                              variant="primary"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleAddCheckpoint(place);
-                              }}
-                            >
-                              <Plus className="mr-1 size-3" /> Stop
-                            </Button>
+                            <p className="mt-0.5 text-[11px] text-muted">
+                              <span
+                                className={`mr-1 inline-block rounded-full px-1.5 py-px font-semibold ${
+                                  cand.kind === 'COASTLINE_LISTING'
+                                    ? 'bg-primary-soft text-primary'
+                                    : 'border border-line bg-surface text-muted'
+                                }`}
+                              >
+                                {cand.kind === 'COASTLINE_LISTING'
+                                  ? lang === 'bn'
+                                    ? 'কোস্টলাইন লিস্টিং'
+                                    : 'Coastline listing'
+                                  : lang === 'bn'
+                                    ? 'সাধারণ জায়গা'
+                                    : 'General place'}
+                              </span>
+                              {cand.source.name}
+                              {cand.distanceFromRouteMeters !== null
+                                ? ` · ~${cand.distanceFromRouteMeters}m off road`
+                                : ''}
+                            </p>
                           </div>
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleAddCheckpoint(place);
+                            }}
+                          >
+                            <Plus className="mr-1 size-3" /> Stop
+                          </Button>
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
           </div>
-        </aside>
+        ) : null}
+      </aside>
 
-        {/* Right Full-Bleed Real Clickable Vector Map */}
-        <div className="relative h-[480px] lg:h-full">
-          <TourPlannerMap
-            origin={origin}
-            checkpoints={checkpoints}
-            destination={destination}
-            activePlace={activePlace}
-            geometry={routeData?.geometry ?? null}
-            isDemoGeometry={routeData?.isDemoGeometry ?? true}
-            flyToTarget={flyToTarget}
-            onClickMapPlace={handleMapPlaceClick}
-          />
-
-          {/* Floating Action Card for the clicked real map name */}
-          {activePlace ? (
-            <div className="absolute bottom-4 left-4 right-4 z-20 rounded-2xl border border-[var(--glass-edge)] bg-surface/95 p-4 shadow-2xl backdrop-blur-xl sm:right-auto sm:w-96">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <CategoryIcon category={activePlace.category} />
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-                      {activePlace.subtitle}
-                    </span>
-                  </div>
-                  <h3 className="mt-0.5 text-sm font-bold text-fg">
-                    {lang === 'bn' && activePlace.nameBn ? activePlace.nameBn : activePlace.name}
-                  </h3>
-                  <p className="mt-0.5 font-mono text-[10px] text-muted">
-                    {activePlace.latitude.toFixed(5)}, {activePlace.longitude.toFixed(5)} ·{' '}
-                    {activePlace.sourceName}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActivePlace(null)}
-                  aria-label="Close place actions"
-                  className="rounded-lg p-1 text-muted hover:bg-surface-alt hover:text-fg"
-                >
-                  <X className="size-4" />
-                </button>
+      {/* Bottom-Right Floating Action Card for the clicked real map name */}
+      {activePlace ? (
+        <div className="pointer-events-auto absolute bottom-16 left-4 right-4 z-30 rounded-2xl border border-[var(--glass-edge)] bg-surface/95 p-4 shadow-2xl backdrop-blur-2xl sm:left-auto sm:right-4 sm:w-96">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <CategoryIcon category={activePlace.category} />
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+                  {activePlace.subtitle}
+                </span>
               </div>
+              <h3 className="mt-0.5 text-sm font-bold text-fg">
+                {lang === 'bn' && activePlace.nameBn ? activePlace.nameBn : activePlace.name}
+              </h3>
+              <p className="mt-0.5 font-mono text-[10px] text-muted">
+                {activePlace.latitude.toFixed(5)}, {activePlace.longitude.toFixed(5)} ·{' '}
+                {activePlace.sourceName}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActivePlace(null)}
+              aria-label="Close place actions"
+              className="rounded-lg p-1 text-muted hover:bg-surface-alt hover:text-fg"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
 
-              {/* Action buttons */}
-              <div className="mt-3 grid grid-cols-3 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => handleSetOrigin(activePlace)}
-                  className="inline-flex items-center justify-center gap-1 rounded-xl border border-line bg-surface-alt px-2.5 py-2 text-xs font-semibold text-fg transition hover:border-[#16a34a] hover:text-[#16a34a]"
-                >
-                  <MapPin className="size-3.5" /> Start (A)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleAddCheckpoint(activePlace)}
-                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-primary px-2.5 py-2 text-xs font-semibold text-on-primary transition hover:opacity-90"
-                >
-                  <Plus className="size-3.5" /> Checkpoint
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSetDestination(activePlace)}
-                  className="inline-flex items-center justify-center gap-1 rounded-xl border border-line bg-surface-alt px-2.5 py-2 text-xs font-semibold text-fg transition hover:border-[#e11d48] hover:text-[#e11d48]"
-                >
-                  <Flag className="size-3.5" /> End (B)
-                </button>
-              </div>
+          {/* Action buttons */}
+          <div className="mt-3 grid grid-cols-3 gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleSetOrigin(activePlace)}
+              className="inline-flex items-center justify-center gap-1 rounded-xl border border-line bg-surface-alt px-2.5 py-2 text-xs font-semibold text-fg transition hover:border-[#16a34a] hover:text-[#16a34a]"
+            >
+              <MapPin className="size-3.5" /> Start (A)
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAddCheckpoint(activePlace)}
+              className="inline-flex items-center justify-center gap-1 rounded-xl bg-primary px-2.5 py-2 text-xs font-semibold text-on-primary transition hover:opacity-90"
+            >
+              <Plus className="size-3.5" /> Checkpoint
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSetDestination(activePlace)}
+              className="inline-flex items-center justify-center gap-1 rounded-xl border border-line bg-surface-alt px-2.5 py-2 text-xs font-semibold text-fg transition hover:border-[#e11d48] hover:text-[#e11d48]"
+            >
+              <Flag className="size-3.5" /> End (B)
+            </button>
+          </div>
 
-              {activePlace.href && activePlace.href.startsWith('/') ? (
-                <div className="mt-2.5 border-t border-line pt-2">
-                  <Link
-                    href={activePlace.href}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                  >
-                    Book / View on Coastline <ExternalLink className="size-3" />
-                  </Link>
-                </div>
-              ) : null}
+          {activePlace.href && activePlace.href.startsWith('/') ? (
+            <div className="mt-2.5 border-t border-line pt-2">
+              <Link
+                href={activePlace.href}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+              >
+                Book / View on Coastline <ExternalLink className="size-3" />
+              </Link>
             </div>
           ) : null}
         </div>
-      </div>
+      ) : null}
 
-      {origin && destination ? (
+      {shareOrigin && shareDestination ? (
         <ShareRouteSheet
           open={shareOpen}
           onClose={() => setShareOpen(false)}
-          origin={toPlacePoint(origin)}
-          destination={toPlacePoint(destination)}
-          checkpoints={checkpoints.map(toCheckpointDto)}
+          origin={shareOrigin}
+          destination={shareDestination}
+          checkpoints={shareCheckpoints}
           routeData={routeData}
           lang={lang}
         />
