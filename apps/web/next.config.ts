@@ -25,6 +25,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: 'https', hostname: 'images.unsplash.com' },
       { protocol: 'https', hostname: 'plus.unsplash.com' },
+      { protocol: 'https', hostname: 'upload.wikimedia.org' },
     ],
   },
   /** Every route from the map-centred build answers with a permanent redirect (design.md 6.3). */

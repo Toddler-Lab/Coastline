@@ -64,3 +64,28 @@ migrations as a release step, object storage with private buckets, backups with 
 rate limits, and a rollback or mitigation note for every migration. `DEMO_AUTH_ENABLED` and
 `DINING_IGNORE_TIME_RULES` must be off in production; a live payment adapter needs a separate
 approval.
+
+## 6. Online DB Clean-Wipe & Showcase Load Runbook
+
+All real showcase data lives as reviewable JSON files under `packages/db/data/`.
+
+### Full clean wipe + reload (removes mismatched old rows, keeps `_prisma_migrations`)
+```powershell
+$env:DATABASE_URL="postgresql://<user>:<pass>@<host>:<port>/<db>?sslmode=require"
+$env:SEED_DEMO_PASSWORD="<your-showcase-password>"
+pnpm db:migrate
+pnpm db:reset-showcase -- --confirm-wipe
+```
+
+### Non-destructive idempotent update (safe for already-live databases)
+```powershell
+$env:DATABASE_URL="postgresql://<user>:<pass>@<host>:<port>/<db>?sslmode=require"
+pnpm db:seed
+```
+
+### Optional: Bootstrap personal team / admin logins without committing credentials to git
+```powershell
+$env:DATABASE_URL="postgresql://<user>:<pass>@<host>:<port>/<db>?sslmode=require"
+$env:SEED_TEAM_ACCOUNTS_JSON='[{"username":"yourname","name":"Your Name","email":"you@example.com","role":"ADMIN","password":"StrongPassword123!","mustChangePassword":true}]'
+pnpm db:bootstrap-team
+```
