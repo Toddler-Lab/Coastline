@@ -1,0 +1,963 @@
+{
+  "venues": [
+    {
+      "code": "SUG-SEAFOOD",
+      "destinationSlug": "coxs-bazar",
+      "spotSlug": "sugandha-beach",
+      "beachPointCode": "SUG",
+      "name": "Sugandha Seafood Kitchen",
+      "nameBn": "সুগন্ধা সি-ফুড কিচেন",
+      "kind": "SEAFOOD_KITCHEN",
+      "description": "Open beachfront kitchen grilling the morning catch steps from the Sugandha sunbed line, with family seating and sunbed delivery.",
+      "address": "Sugandha Point Road, Cox's Bazar 4700",
+      "contactPhone": "+880 1841-416461",
+      "imageUrl": "https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Seafood", "Grill", "Coastal"],
+      "openHour": 11,
+      "closeHour": 22,
+      "reservationsEnabled": true,
+      "deliveryEnabled": true,
+      "reservationDepositMinor": 10000,
+      "sortOrder": 1,
+      "tableSeats": [2, 2, 4, 4, 6],
+      "menu": [
+        {
+          "name": "Grill & Fry",
+          "nameBn": "গ্রিল ও ফ্রাই",
+          "items": [
+            {
+              "name": "Rupchanda (Pomfret) Grill",
+              "nameBn": "রূপচাঁদা গ্রিল",
+              "priceMinor": 65000
+            },
+            {
+              "name": "Loitta Fry",
+              "nameBn": "লইট্টা ফ্রাই",
+              "priceMinor": 22000
+            },
+            {
+              "name": "Tiger Prawn Grill",
+              "nameBn": "বাগদা চিংড়ি গ্রিল",
+              "priceMinor": 120000
+            },
+            {
+              "name": "Crab Masala",
+              "nameBn": "কাঁকড়া মাসালা",
+              "priceMinor": 90000,
+              "isAvailable": false
+            }
+          ]
+        },
+        {
+          "name": "Rice & Sides",
+          "nameBn": "ভাত ও সাইড",
+          "items": [
+            {
+              "name": "Steamed Rice",
+              "nameBn": "সাদা ভাত",
+              "priceMinor": 4000
+            },
+            {
+              "name": "Shutki Bhorta",
+              "nameBn": "শুটকি ভর্তা",
+              "priceMinor": 12000
+            }
+          ]
+        },
+        {
+          "name": "Drinks",
+          "nameBn": "পানীয়",
+          "items": [
+            {
+              "name": "Fresh Coconut Water",
+              "nameBn": "ডাবের পানি",
+              "priceMinor": 8000
+            },
+            {
+              "name": "Lemon Soda",
+              "nameBn": "লেবু সোডা",
+              "priceMinor": 6000
+            }
+          ]
+        }
+      ],
+      "latitude": 21.4214,
+      "longitude": 91.9779
+    },
+    {
+      "code": "KOL-KITKOT",
+      "destinationSlug": "coxs-bazar",
+      "spotSlug": "kolatoli-beach",
+      "beachPointCode": "KOL",
+      "name": "Kolatoli Kitkot Stall",
+      "nameBn": "কলাতলী কিটকট স্টল",
+      "kind": "BEACH_STALL",
+      "description": "Beachfront kiosk for fresh coconut water, hot tea, and coastal snacks delivered directly to your booked Kolatoli sunbed.",
+      "address": "Kolatoli Beach Promenade, Cox's Bazar 4700",
+      "contactPhone": "+880 1700-000002",
+      "imageUrl": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Snacks", "Tea", "Beach Delivery"],
+      "openHour": 8,
+      "closeHour": 18,
+      "reservationsEnabled": false,
+      "deliveryEnabled": true,
+      "reservationDepositMinor": 0,
+      "sortOrder": 2,
+      "tableSeats": [],
+      "menu": [
+        {
+          "name": "Snacks",
+          "nameBn": "নাশতা",
+          "items": [
+            {
+              "name": "Jhal Muri",
+              "nameBn": "ঝালমুড়ি",
+              "priceMinor": 3000
+            },
+            {
+              "name": "Fried Chotpoti",
+              "nameBn": "ছোলার চটপটি",
+              "priceMinor": 6000
+            },
+            {
+              "name": "Singara (2 pcs)",
+              "nameBn": "সিঙ্গারা",
+              "priceMinor": 4000
+            }
+          ]
+        },
+        {
+          "name": "Drinks",
+          "nameBn": "পানীয়",
+          "items": [
+            {
+              "name": "Hot Milk Tea",
+              "nameBn": "দুধ চা",
+              "priceMinor": 2000
+            },
+            {
+              "name": "Fresh Coconut Water",
+              "nameBn": "ডাবের পানি",
+              "priceMinor": 8000
+            },
+            {
+              "name": "Bottled Water 500ml",
+              "nameBn": "পানির বোতল",
+              "priceMinor": 2500
+            }
+          ]
+        }
+      ],
+      "latitude": 21.4152,
+      "longitude": 91.9838
+    },
+    {
+      "code": "CXB-POUSHEE",
+      "destinationSlug": "coxs-bazar",
+      "spotSlug": "kolatoli-beach",
+      "beachPointCode": "KOL",
+      "name": "Poushee Restaurant",
+      "nameBn": "পউষী রেস্টুরেন্ট",
+      "kind": "RESTAURANT",
+      "description": "Cox's Bazar's most iconic traditional Bengali dining hall, renowned for diverse shutki bhortas, fresh sea fish curries, and hearty rice platters.",
+      "address": "Hotel Sayeman Road, Jhaotala, Cox's Bazar 4700",
+      "contactPhone": "+880 1881-222666",
+      "imageUrl": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Bengali", "Bhorta", "Sea Fish"],
+      "openHour": 8,
+      "closeHour": 23,
+      "reservationsEnabled": true,
+      "deliveryEnabled": true,
+      "reservationDepositMinor": 0,
+      "sortOrder": 3,
+      "tableSeats": [2, 4, 4, 6, 8],
+      "menu": [
+        {
+          "name": "Bhorta & Coastal Classics",
+          "nameBn": "ভর্তা ও সামুদ্রিক খাবার",
+          "items": [
+            {
+              "name": "Loitta Shutki Bhorta",
+              "nameBn": "লইট্টা শুটকি ভর্তা",
+              "priceMinor": 12000
+            },
+            {
+              "name": "Chingri Bhorta",
+              "nameBn": "চিংড়ি ভর্তা",
+              "priceMinor": 14000
+            },
+            {
+              "name": "Coral Fish Bhuna",
+              "nameBn": "কোরাল মাছ ভুনা",
+              "priceMinor": 45000
+            },
+            {
+              "name": "Rupchanda Fry (Whole)",
+              "nameBn": "আস্ত রূপচাঁদা ফ্রাই",
+              "priceMinor": 68000
+            }
+          ]
+        },
+        {
+          "name": "Mains & Rice",
+          "nameBn": "ভাত ও মাংস",
+          "items": [
+            {
+              "name": "Beef Kala Bhuna",
+              "nameBn": "গরুর কালা ভুনা",
+              "priceMinor": 38000
+            },
+            {
+              "name": "Deshi Duck Curry",
+              "nameBn": "হাঁসের মাংস",
+              "priceMinor": 42000
+            },
+            {
+              "name": "Steamed Miniket Rice",
+              "nameBn": "মিনিকেট সাদা ভাত",
+              "priceMinor": 4500
+            }
+          ]
+        }
+      ],
+      "latitude": 21.4256,
+      "longitude": 91.9772
+    },
+    {
+      "code": "CXB-JHAWBAN",
+      "destinationSlug": "coxs-bazar",
+      "spotSlug": "laboni-beach",
+      "beachPointCode": "LAB",
+      "name": "Jhawban Restaurant",
+      "nameBn": "ঝাউবন রেস্টুরেন্ট",
+      "kind": "RESTAURANT",
+      "description": "Beloved family restaurant on Hotel Sayeman Road serving fresh coastal fish fries, bhorta sets, and classic Bengali lunches near Laboni.",
+      "address": "Muktijoddha Sarani, Baharchara, Cox's Bazar 4700",
+      "contactPhone": "+880 1818-165941",
+      "imageUrl": "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Bengali", "Family", "Seafood"],
+      "openHour": 9,
+      "closeHour": 22,
+      "reservationsEnabled": true,
+      "deliveryEnabled": true,
+      "reservationDepositMinor": 0,
+      "sortOrder": 4,
+      "tableSeats": [2, 4, 4, 6],
+      "menu": [
+        {
+          "name": "Mains",
+          "nameBn": "প্রধান খাবার",
+          "items": [
+            {
+              "name": "Hilsa Curry with Rice",
+              "nameBn": "ইলিশ ভাত",
+              "priceMinor": 55000
+            },
+            {
+              "name": "Beef Bhuna with Rice",
+              "nameBn": "গরুর ভুনা ভাত",
+              "priceMinor": 36000
+            },
+            {
+              "name": "Loitta Fish Fry",
+              "nameBn": "লইট্টা ফ্রাই",
+              "priceMinor": 20000
+            },
+            {
+              "name": "Vegetable Khichuri",
+              "nameBn": "সবজি খিচুড়ি",
+              "priceMinor": 18000
+            }
+          ]
+        },
+        {
+          "name": "Sweets",
+          "nameBn": "মিষ্টি",
+          "items": [
+            {
+              "name": "Mishti Doi",
+              "nameBn": "মিষ্টি দই",
+              "priceMinor": 8000
+            }
+          ]
+        }
+      ],
+      "latitude": 21.4292,
+      "longitude": 91.9735
+    },
+    {
+      "code": "CXB-MERMAID-CAFE",
+      "destinationSlug": "coxs-bazar",
+      "spotSlug": "sugandha-beach",
+      "beachPointCode": "SUG",
+      "name": "Mermaid Cafe",
+      "nameBn": "মারমেড ক্যাফে",
+      "kind": "SEAFOOD_KITCHEN",
+      "description": "Open-air bamboo and timber beachfront cafe serving grilled Bay of Bengal lobster, calamari, fresh juices, and sunset platters.",
+      "address": "Kolatoli Road, Sugandha Beach Point, Cox's Bazar 4700",
+      "contactPhone": "+880 1841-416464",
+      "imageUrl": "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Seafood", "Cafe", "Beachfront"],
+      "openHour": 10,
+      "closeHour": 23,
+      "reservationsEnabled": true,
+      "deliveryEnabled": false,
+      "reservationDepositMinor": 15000,
+      "sortOrder": 5,
+      "tableSeats": [2, 2, 4, 4, 6],
+      "menu": [
+        {
+          "name": "Ocean Grill",
+          "nameBn": "সামুদ্রিক গ্রিল",
+          "items": [
+            {
+              "name": "Chargrilled Bay Lobster",
+              "nameBn": "গ্রিলড লবস্টার",
+              "priceMinor": 185000
+            },
+            {
+              "name": "Crispy Calamari Rings",
+              "nameBn": "ক্রিস্পি ক্যালামারি",
+              "priceMinor": 58000
+            },
+            {
+              "name": "Red Snapper Fillet",
+              "nameBn": "রেড স্ন্যাপার ফিলে",
+              "priceMinor": 82000
+            }
+          ]
+        },
+        {
+          "name": "Mocktails & Coffee",
+          "nameBn": "মকটেইল ও কফি",
+          "items": [
+            {
+              "name": "Mango Sunset Cooler",
+              "nameBn": "ম্যাঙ্গো সানসেট কুলার",
+              "priceMinor": 24000
+            },
+            {
+              "name": "Iced Coastal Latte",
+              "nameBn": "আইসড লাতে",
+              "priceMinor": 26000
+            }
+          ]
+        }
+      ],
+      "latitude": 21.4199,
+      "longitude": 91.9789
+    },
+    {
+      "code": "CXB-RUPOSHI",
+      "destinationSlug": "coxs-bazar",
+      "spotSlug": "sugandha-beach",
+      "beachPointCode": "SUG",
+      "name": "Ruposhi Bangla Restaurant",
+      "nameBn": "রূপসী বাংলা রেস্টুরেন্ট",
+      "kind": "RESTAURANT",
+      "description": "Spacious AC family dining hall at Sugandha Point serving coastal fish curries, biryanis, and group platters.",
+      "address": "New Beach Road, Sugandha Point, Cox's Bazar 4700",
+      "contactPhone": "+880 1762-633333",
+      "imageUrl": "https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Bengali", "Coastal", "Biryani"],
+      "openHour": 10,
+      "closeHour": 23,
+      "reservationsEnabled": true,
+      "deliveryEnabled": false,
+      "reservationDepositMinor": 0,
+      "sortOrder": 6,
+      "tableSeats": [4, 4, 6, 8],
+      "menu": [
+        {
+          "name": "Signature Platters",
+          "nameBn": "বিশেষ প্ল্যাটার",
+          "items": [
+            {
+              "name": "Kacchi Biryani (Mutton)",
+              "nameBn": "মাটন কাচ্চি বিরিয়ানি",
+              "priceMinor": 42000
+            },
+            {
+              "name": "Sea Fish Curry Platter",
+              "nameBn": "সামুদ্রিক মাছের প্ল্যাটার",
+              "priceMinor": 52000
+            },
+            {
+              "name": "Prawn Malai Curry",
+              "nameBn": "চিংড়ি মালাইকারি",
+              "priceMinor": 64000
+            }
+          ]
+        }
+      ],
+      "latitude": 21.422,
+      "longitude": 91.9786
+    },
+    {
+      "code": "SYL-PANSHI",
+      "destinationSlug": "sylhet",
+      "spotSlug": "ratargul",
+      "name": "Panshi Restaurant",
+      "nameBn": "পানসী রেস্টুরেন্ট",
+      "kind": "RESTAURANT",
+      "description": "Sylhet's legendary Zindabazar eatery famous for Shatkora beef, Akhni polao, haor fish curries, and 20+ regional bhortas.",
+      "address": "Jallarpar Road, Zindabazar, Sylhet 3100",
+      "contactPhone": "+880 1761-152939",
+      "imageUrl": "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Sylheti", "Shatkora", "Bhorta"],
+      "openHour": 8,
+      "closeHour": 23,
+      "reservationsEnabled": true,
+      "deliveryEnabled": false,
+      "reservationDepositMinor": 0,
+      "sortOrder": 7,
+      "tableSeats": [2, 4, 4, 6, 8],
+      "menu": [
+        {
+          "name": "Sylheti Signatures",
+          "nameBn": "সিলেটি ঐতিহ্য",
+          "items": [
+            {
+              "name": "Shatkora Beef Curry",
+              "nameBn": "সাতকরা গরুর মাংস",
+              "priceMinor": 32000
+            },
+            {
+              "name": "Sylheti Akhni Polao",
+              "nameBn": "সিলেটি আখনি পোলাও",
+              "priceMinor": 26000
+            },
+            {
+              "name": "Haor Boal Fish Bhuna",
+              "nameBn": "হাওরের বোয়াল ভুনা",
+              "priceMinor": 35000
+            },
+            {
+              "name": "Deshi Duck Roast",
+              "nameBn": "হাঁসের ভুনা",
+              "priceMinor": 38000
+            }
+          ]
+        },
+        {
+          "name": "Bhorta & Tea",
+          "nameBn": "ভর্তা ও চা",
+          "items": [
+            {
+              "name": "Shutki Shira & Rice",
+              "nameBn": "শুটকি শিরা",
+              "priceMinor": 15000
+            },
+            {
+              "name": "Sylhet Estate Lemon Tea",
+              "nameBn": "সিলেটি লেবু চা",
+              "priceMinor": 4000
+            }
+          ]
+        }
+      ],
+      "latitude": 24.8965,
+      "longitude": 91.8698
+    },
+    {
+      "code": "SYL-PACHBHAI",
+      "destinationSlug": "sylhet",
+      "spotSlug": "jaflong",
+      "name": "Pach Bhai Restaurant",
+      "nameBn": "পাঁচ ভাই রেস্টুরেন্ট",
+      "kind": "RESTAURANT",
+      "description": "Iconic bustling Sylhet restaurant beloved by travelers for piping-hot bhuna khichuri, duck curry, and fresh river fish.",
+      "address": "Jallarpar Road, Zindabazar, Sylhet 3100",
+      "contactPhone": "+880 1710-459607",
+      "imageUrl": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Sylheti", "Khichuri", "Family"],
+      "openHour": 8,
+      "closeHour": 23,
+      "reservationsEnabled": true,
+      "deliveryEnabled": false,
+      "reservationDepositMinor": 0,
+      "sortOrder": 8,
+      "tableSeats": [2, 4, 4, 6],
+      "menu": [
+        {
+          "name": "House Favourites",
+          "nameBn": "জনপ্রিয় খাবার",
+          "items": [
+            {
+              "name": "Beef Bhuna Khichuri",
+              "nameBn": "গরুর ভুনা খিচুড়ি",
+              "priceMinor": 28000
+            },
+            {
+              "name": "Mutton Shatkora",
+              "nameBn": "খাসির সাতকরা",
+              "priceMinor": 42000
+            },
+            {
+              "name": "Pabda Fish Curry",
+              "nameBn": "পাবদা মাছের ঝোল",
+              "priceMinor": 24000
+            }
+          ]
+        }
+      ],
+      "latitude": 24.8961,
+      "longitude": 91.8694
+    },
+    {
+      "code": "SYL-WOONDAAL",
+      "destinationSlug": "sylhet",
+      "spotSlug": "sreemangal-lawachara",
+      "name": "Woondaal King Kebab",
+      "nameBn": "উন্ডাল কিং কাবাব",
+      "kind": "RESTAURANT",
+      "description": "Upscale Zindabazar family grill house specializing in charcoal tandoori kebabs, Mughlai biryanis, and naan platters.",
+      "address": "465 East Zindabazar, Baruthkhana Road, Sylhet 3100",
+      "contactPhone": "+880 1717-020505",
+      "imageUrl": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Kebab", "Mughlai", "Grill"],
+      "openHour": 12,
+      "closeHour": 23,
+      "reservationsEnabled": true,
+      "deliveryEnabled": false,
+      "reservationDepositMinor": 10000,
+      "sortOrder": 9,
+      "tableSeats": [2, 4, 4, 6],
+      "menu": [
+        {
+          "name": "Charcoal Kebabs",
+          "nameBn": "কাবাব ও গ্রিল",
+          "items": [
+            {
+              "name": "Chicken Reshmi Kebab",
+              "nameBn": "চিকেন রেশমি কাবাব",
+              "priceMinor": 48000
+            },
+            {
+              "name": "Mutton Seekh Platter",
+              "nameBn": "মাটন শিক প্ল্যাটার",
+              "priceMinor": 62000
+            },
+            {
+              "name": "Hyderabadi Dum Biryani",
+              "nameBn": "হায়দ্রাবাদি দম বিরিয়ানি",
+              "priceMinor": 54000
+            }
+          ]
+        }
+      ],
+      "latitude": 24.8973,
+      "longitude": 91.8722
+    },
+    {
+      "code": "RAN-PEDATING",
+      "destinationSlug": "rangamati",
+      "spotSlug": "kaptai-lake",
+      "name": "Peda Ting Ting",
+      "nameBn": "পেদা টিং টিং",
+      "kind": "RESTAURANT",
+      "description": "Famous island dining pavilion in the middle of Kaptai Lake serving authentic Chakma bamboo chicken, kebang fish, and lake views.",
+      "address": "Kaptai Lake Island, Rangamati Sadar, Rangamati 4500",
+      "contactPhone": "+880 1741-102403",
+      "imageUrl": "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Chakma", "Bamboo Chicken", "Lakeside"],
+      "openHour": 10,
+      "closeHour": 20,
+      "reservationsEnabled": true,
+      "deliveryEnabled": false,
+      "reservationDepositMinor": 10000,
+      "sortOrder": 10,
+      "tableSeats": [2, 4, 4, 6, 8],
+      "menu": [
+        {
+          "name": "Indigenous Hill Specialties",
+          "nameBn": "পাহাড়ি ঐতিহ্যবাহী খাবার",
+          "items": [
+            {
+              "name": "Bamboo Chicken (Full)",
+              "nameBn": "ব্যাম্বু চিকেন",
+              "priceMinor": 55000
+            },
+            {
+              "name": "Kaptai Chapila Fish Fry",
+              "nameBn": "কাপ্তাই চাপিলা ফ্রাই",
+              "priceMinor": 28000
+            },
+            {
+              "name": "Kebang Fish in Banana Leaf",
+              "nameBn": "কেবাং মাছ",
+              "priceMinor": 38000
+            },
+            {
+              "name": "Sticky Hill Rice & Bamboo Shoot",
+              "nameBn": "বিন্নি ভাত ও বাঁশকোড়ল",
+              "priceMinor": 22000
+            }
+          ]
+        }
+      ],
+      "latitude": 22.6168,
+      "longitude": 92.2125
+    },
+    {
+      "code": "RAN-CHANGPANG",
+      "destinationSlug": "rangamati",
+      "spotSlug": "shuvolong",
+      "name": "Chang Pang Restaurant",
+      "nameBn": "চাং পাং রেস্টুরেন্ট",
+      "kind": "RESTAURANT",
+      "description": "Elevated bamboo-deck restaurant along the Kaptai Lake boat route to Shuvolong Waterfall with panoramic water views.",
+      "address": "Kaptai Lake Waterway, Shuvolong Route, Rangamati 4500",
+      "contactPhone": "+880 1820-549703",
+      "imageUrl": "https://images.unsplash.com/photo-1537047902294-62a40c20a6ae?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Hill Cuisine", "Lakeside", "Fresh Fish"],
+      "openHour": 10,
+      "closeHour": 19,
+      "reservationsEnabled": true,
+      "deliveryEnabled": false,
+      "reservationDepositMinor": 0,
+      "sortOrder": 11,
+      "tableSeats": [4, 4, 6, 8],
+      "menu": [
+        {
+          "name": "Lakeside Platters",
+          "nameBn": "হ্রদপাড়ের প্ল্যাটার",
+          "items": [
+            {
+              "name": "Chang Pang Bamboo Chicken",
+              "nameBn": "চাং পাং ব্যাম্বু চিকেন",
+              "priceMinor": 52000
+            },
+            {
+              "name": "Kaptai Katla Bhuna",
+              "nameBn": "কাপ্তাই কাতলা ভুনা",
+              "priceMinor": 34000
+            },
+            {
+              "name": "Hill Herb Chicken Soup",
+              "nameBn": "পাহাড়ি চিকেন স্যুপ",
+              "priceMinor": 22000
+            }
+          ]
+        }
+      ],
+      "latitude": 22.6582,
+      "longitude": 92.2441
+    },
+    {
+      "code": "RAN-POLWEL-CAFE",
+      "destinationSlug": "rangamati",
+      "spotSlug": "polwel-park",
+      "name": "Polwel Lakeside Pavilion",
+      "nameBn": "পলওয়েল লেকসাইড প্যাভিলিয়ন",
+      "kind": "RESTAURANT",
+      "description": "Waterfront dining terrace inside Polwel Park overlooking Kaptai Lake, ideal for sunset coffee, snacks, and family dinners.",
+      "address": "DC Bungalow Road, Polwel Park, Rangamati 4500",
+      "contactPhone": "+880 1877-725541",
+      "imageUrl": "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Cafe", "Lakeside", "Bengali"],
+      "openHour": 9,
+      "closeHour": 21,
+      "reservationsEnabled": true,
+      "deliveryEnabled": false,
+      "reservationDepositMinor": 0,
+      "sortOrder": 12,
+      "tableSeats": [2, 2, 4, 6],
+      "menu": [
+        {
+          "name": "All-Day Dining",
+          "nameBn": "খাবার ও স্ন্যাকস",
+          "items": [
+            {
+              "name": "Kaptai Fried Fish Platter",
+              "nameBn": "কাপ্তাই ফিশ ফ্রাই",
+              "priceMinor": 36000
+            },
+            {
+              "name": "Hill Arabica Filter Coffee",
+              "nameBn": "পাহাড়ি ফিল্টার কফি",
+              "priceMinor": 16000
+            },
+            {
+              "name": "Chicken Bhuna Khichuri",
+              "nameBn": "চিকেন ভুনা খিচুড়ি",
+              "priceMinor": 28000
+            }
+          ]
+        }
+      ],
+      "latitude": 22.6414,
+      "longitude": 92.1989
+    },
+    {
+      "code": "BAN-KALAPATA",
+      "destinationSlug": "bandarban",
+      "spotSlug": "nilachal",
+      "name": "Kalapata Restaurant",
+      "nameBn": "কলাপাতা রেস্টুরেন্ট",
+      "kind": "RESTAURANT",
+      "description": "Bandarban town's favourite stop for hearty Bengali and hill-tracts rice platters served before or after Nilachal and Nilgiri excursions.",
+      "address": "Bus Station Main Road, Bandarban Sadar 4600",
+      "contactPhone": "+880 1882-907000",
+      "imageUrl": "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Bengali", "Hill Tracts", "Family"],
+      "openHour": 8,
+      "closeHour": 22,
+      "reservationsEnabled": true,
+      "deliveryEnabled": false,
+      "reservationDepositMinor": 0,
+      "sortOrder": 13,
+      "tableSeats": [2, 4, 4, 6],
+      "menu": [
+        {
+          "name": "Traditional Meals",
+          "nameBn": "ঐতিহ্যবাহী খাবার",
+          "items": [
+            {
+              "name": "Hill Chicken Curry & Rice",
+              "nameBn": "পাহাড়ি মুরগি ও ভাত",
+              "priceMinor": 32000
+            },
+            {
+              "name": "Beef Kala Bhuna",
+              "nameBn": "গরুর কালা ভুনা",
+              "priceMinor": 36000
+            },
+            {
+              "name": "Sangu River Fish Fry",
+              "nameBn": "সাঙ্গু নদীর মাছ ভাজা",
+              "priceMinor": 28000
+            }
+          ]
+        }
+      ],
+      "latitude": 22.1951,
+      "longitude": 92.2186
+    },
+    {
+      "code": "BAN-REKHYAING",
+      "destinationSlug": "bandarban",
+      "spotSlug": "boga-lake",
+      "name": "Re Khyaing Indigenous Kitchen",
+      "nameBn": "রে খ্যাইং পাহাড়ি কিচেন",
+      "kind": "RESTAURANT",
+      "description": "Authentic Marma and hill-community restaurant in Ujani Para serving Mundi noodle bowls, bamboo shoot curry, and smoked bamboo chicken.",
+      "address": "Ujani Para, Bandarban Town 4600",
+      "contactPhone": "+880 1849-881324",
+      "imageUrl": "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Marma", "Mundi", "Bamboo Chicken"],
+      "openHour": 11,
+      "closeHour": 21,
+      "reservationsEnabled": true,
+      "deliveryEnabled": false,
+      "reservationDepositMinor": 10000,
+      "sortOrder": 14,
+      "tableSeats": [2, 4, 4, 6],
+      "menu": [
+        {
+          "name": "Marma & Hill Classics",
+          "nameBn": "মারমা ও পাহাড়ি খাবার",
+          "items": [
+            {
+              "name": "Traditional Marma Mundi Bowl",
+              "nameBn": "ঐতিহ্যবাহী মুন্ডি",
+              "priceMinor": 18000
+            },
+            {
+              "name": "Smoked Bamboo Chicken",
+              "nameBn": "স্মোকড ব্যাম্বু চিকেন",
+              "priceMinor": 58000
+            },
+            {
+              "name": "Bamboo Shoot & Shrimp Curry",
+              "nameBn": "বাঁশকোড়ল চিংড়ি",
+              "priceMinor": 32000
+            }
+          ]
+        }
+      ],
+      "latitude": 22.1982,
+      "longitude": 92.2211
+    },
+    {
+      "code": "BAN-GREENPRAIRIE",
+      "destinationSlug": "bandarban",
+      "spotSlug": "chimbuk",
+      "name": "Green Prairie Hilltop Cafe",
+      "nameBn": "গ্রীন প্রেইরি হিলটপ ক্যাফে",
+      "kind": "RESTAURANT",
+      "description": "Scenic pit-stop restaurant along the Chimbuk–Nilgiri highway offering valley views, fresh hill coffee, and hot lunch sets.",
+      "address": "Hafej Ghona, Chimbuk Road, Bandarban 4600",
+      "contactPhone": "+880 1845-995570",
+      "imageUrl": "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Cafe", "Hilltop", "Snacks"],
+      "openHour": 8,
+      "closeHour": 20,
+      "reservationsEnabled": true,
+      "deliveryEnabled": false,
+      "reservationDepositMinor": 0,
+      "sortOrder": 15,
+      "tableSeats": [2, 4, 6],
+      "menu": [
+        {
+          "name": "Ridge Refreshments",
+          "nameBn": "পাহাড়ি খাবার ও কফি",
+          "items": [
+            {
+              "name": "Bandarban Roasted Coffee",
+              "nameBn": "বান্দরবান কফি",
+              "priceMinor": 15000
+            },
+            {
+              "name": "Chicken Bhuna Khichuri",
+              "nameBn": "চিকেন ভুনা খিচুড়ি",
+              "priceMinor": 29000
+            },
+            {
+              "name": "Grilled Hill Corn & Herbs",
+              "nameBn": "পাহাড়ি ভুট্টা গ্রিল",
+              "priceMinor": 12000
+            }
+          ]
+        }
+      ],
+      "latitude": 22.054,
+      "longitude": 92.2535
+    },
+    {
+      "code": "SUN-ABBAS-CHUI",
+      "destinationSlug": "sundarbans",
+      "spotSlug": "karamjal",
+      "name": "Abbas Hotel Chui Jhal",
+      "nameBn": "আব্বাস হোটেল চুইঝাল",
+      "kind": "RESTAURANT",
+      "description": "Khulna's iconic culinary landmark serving slow-cooked mutton and beef infused with aromatic wild Chui Jhal pepper stems on the highway to Mongla.",
+      "address": "Zero Point, Khulna–Satkhira Highway, Khulna 9208",
+      "contactPhone": "+880 1623-584859",
+      "imageUrl": "https://images.unsplash.com/photo-1574484284002-952d92456975?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Chui Jhal", "Khulna Heritage", "Mutton"],
+      "openHour": 9,
+      "closeHour": 22,
+      "reservationsEnabled": true,
+      "deliveryEnabled": false,
+      "reservationDepositMinor": 0,
+      "sortOrder": 16,
+      "tableSeats": [2, 4, 4, 6, 8],
+      "menu": [
+        {
+          "name": "Chui Jhal Classics",
+          "nameBn": "চুইঝাল স্পেশাল",
+          "items": [
+            {
+              "name": "Chuknagar Mutton Chui Jhal",
+              "nameBn": "চুকনগর খাসির চুইঝাল",
+              "priceMinor": 45000
+            },
+            {
+              "name": "Beef Chui Jhal Curry",
+              "nameBn": "গরুর চুইঝাল",
+              "priceMinor": 38000
+            },
+            {
+              "name": "Golda Chingri Malai",
+              "nameBn": "গলদা চিংড়ি মালাই",
+              "priceMinor": 62000
+            }
+          ]
+        }
+      ],
+      "latitude": 22.7962,
+      "longitude": 89.5145
+    },
+    {
+      "code": "SUN-KAMRUL-CHUI",
+      "destinationSlug": "sundarbans",
+      "spotSlug": "harbaria",
+      "name": "Kamrul Hotel Chui Jhal",
+      "nameBn": "কামরুল হোটেল চুইঝাল",
+      "kind": "RESTAURANT",
+      "description": "Celebrated Khulna Zero Point kitchen favored by Sundarbans travelers for fiery Chui Jhal beef, river bhetki, and fresh paratha.",
+      "address": "Bypass Road, Zero Point, Khulna 9208",
+      "contactPhone": "+880 1735-472487",
+      "imageUrl": "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Chui Jhal", "River Fish", "Bengali"],
+      "openHour": 9,
+      "closeHour": 22,
+      "reservationsEnabled": true,
+      "deliveryEnabled": false,
+      "reservationDepositMinor": 0,
+      "sortOrder": 17,
+      "tableSeats": [2, 4, 4, 6],
+      "menu": [
+        {
+          "name": "Khulna Specialties",
+          "nameBn": "খুলনার ঐতিহ্য",
+          "items": [
+            {
+              "name": "Spicy Beef Chui Jhal",
+              "nameBn": "গরুর চুইঝাল ভুনা",
+              "priceMinor": 36000
+            },
+            {
+              "name": "Pashur River Bhetki Fry",
+              "nameBn": "পশুর নদীর ভেটকি ফ্রাই",
+              "priceMinor": 48000
+            },
+            {
+              "name": "Sundarban Raw Honey Tea",
+              "nameBn": "সুন্দরবনের মধু চা",
+              "priceMinor": 8000
+            }
+          ]
+        }
+      ],
+      "latitude": 22.7955,
+      "longitude": 89.5152
+    },
+    {
+      "code": "SUN-SAPPHIRE-ROYAL",
+      "destinationSlug": "sundarbans",
+      "spotSlug": "katka",
+      "name": "Sapphire Restaurant — Hotel Royal",
+      "nameBn": "স্যাফায়ার রেস্টুরেন্ট — হোটেল রয়্যাল",
+      "kind": "RESTAURANT",
+      "description": "Refined multi-cuisine dining room at Royal Mor in Khulna, offering fresh estuary prawn grills, Bengali fine dining, and continental dishes.",
+      "address": "A-33 KDA Avenue, Royal Mor, Khulna 9100",
+      "contactPhone": "+880 1332-550555",
+      "imageUrl": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
+      "cuisineTags": ["Fine Dining", "Seafood", "Multi-Cuisine"],
+      "openHour": 7,
+      "closeHour": 23,
+      "reservationsEnabled": true,
+      "deliveryEnabled": false,
+      "reservationDepositMinor": 10000,
+      "sortOrder": 18,
+      "tableSeats": [2, 4, 4, 6],
+      "menu": [
+        {
+          "name": "Estuary & Continental",
+          "nameBn": "বিশেষ মেনু",
+          "items": [
+            {
+              "name": "Jumbo Golda Prawn Grill",
+              "nameBn": "জাম্বো গলদা চিংড়ি গ্রিল",
+              "priceMinor": 95000
+            },
+            {
+              "name": "Royal Mutton Biryani",
+              "nameBn": "রয়্যাল মাটন বিরিয়ানি",
+              "priceMinor": 48000
+            },
+            {
+              "name": "Grilled Estuary Bhetki",
+              "nameBn": "গ্রিলড ভেটকি",
+              "priceMinor": 68000
+            }
+          ]
+        }
+      ],
+      "latitude": 22.8103,
+      "longitude": 89.5612
+    }
+  ]
+}
