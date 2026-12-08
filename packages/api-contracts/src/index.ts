@@ -163,12 +163,6 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export const CHECKOUT_PAYMENT_METHODS = ['BKASH', 'NAGAD', 'CARD'] as const;
 export type CheckoutPaymentMethod = (typeof CHECKOUT_PAYMENT_METHODS)[number];
 
-/**
- * Value accepted on create requests. `'MOCK'` and an absent method are the
- * legacy forms (stored with `method: null`); they are removed in WP-23.
- */
-export type PaymentMethodInput = PaymentMethod | 'MOCK';
-
 /** One entry of `GET /payments/methods`. A method name only; never a credential. */
 export interface PaymentMethodDto {
   code: PaymentMethod;

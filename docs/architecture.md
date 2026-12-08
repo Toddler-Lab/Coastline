@@ -1,6 +1,6 @@
 # System Architecture
 
-**Style:** TypeScript modular monolith · **Status:** v2 target
+**Style:** TypeScript modular monolith · **Status:** as built on `dev` (2026-12-08)
 
 ## 1. Context
 
@@ -16,9 +16,9 @@ local adapter so the system runs fully offline in development:
 | Notifications | In-app inbox (`notifications` table) | SMS and email |
 | Weather | None (alerts are entered by staff) | A weather data provider |
 | Maps | MapLibre with open tiles | Licensed tiles if needed |
-| Route geometry | `OsrmRouteProvider` (public OSRM by default) with a straight-line fixture fallback; `fixture` mode in tests | Self-hosted or contracted routing |
-| General places | Coastline places + `OverpassPlaceDiscoveryProvider` (OSM) + fixtures; place search via `NominatimGeocodingProvider` | A licensed places provider or maintained OSM-derived pipeline |
-| Guide model | Not implemented | A `GuideModel` port, specified and reviewed before any model is added |
+| Route geometry | `OsrmRouteProvider` in `hybrid` mode with a configured OSRM URL, otherwise a straight-line fixture; `.env.example` and tests use `fixture` | Self-hosted or contracted routing |
+| General places | Coastline places + fixtures; `OverpassPlaceDiscoveryProvider` (OSM) only in `hybrid` mode with a configured URL. Place search is local only (Coastline places and fixtures) | A licensed places provider or maintained OSM-derived pipeline |
+| Guide model | `GeminiChatProvider` behind the `virtual-guide` module when `GEMINI_API_KEY` is set, with rate and daily budget limits; a deterministic grounded fallback otherwise | Another reviewed model provider |
 
 ## 2. Technology
 
@@ -28,8 +28,10 @@ local adapter so the system runs fully offline in development:
 - **Data:** PostgreSQL 16+, Prisma for schema, migrations and ordinary queries; reviewed SQL for
   `SELECT ... FOR UPDATE` and ledger checks.
 - **Images:** `sharp` for validation, resizing and stripping metadata.
-- **Jobs:** an in-process scheduler for hold expiry, slot generation, quote and lost-and-found
-  expiry, and match scoring; each job is idempotent and works in small batches.
+- **Jobs:** in-process schedulers for checkout hold expiry, offering slot generation, complaint
+  close, lost-and-found expiry, ride request/offer expiry and shared-route expiry; each job is
+  idempotent and works in small batches. Photographer quote and job timeouts run from an admin
+  sweep endpoint.
 - **Monorepo:** pnpm workspaces; Docker Compose PostgreSQL in `infra/compose.yaml`.
 - **Tests:** Vitest (unit, API, PostgreSQL integration) and Playwright (browser journeys).
 
@@ -39,26 +41,33 @@ See [ADR-001-stack.md](ADR-001-stack.md) and [ADR-002-multi-destination-platform
 
 ```text
 apps/api/src/
-  common/            auth guards (roles, provider scope, desk scope), errors, http, prisma,
-                     time, idempotency, audit writer, storage port, payments port
+  common/            auth guards (session, roles, provider scope, desk scope), errors, http,
+                     prisma, time, idempotency, testing helpers
+  config/            environment validation
   modules/
+    auth/            username/email + password sign-in, sessions, CSRF, rate limits
+    identity/        users, session lookup, seeded-account switch (local/staging only)
     places/          destinations, spots, alerts, emergency contacts
-    tour-planner/    presets, catalogue, routing/place/geocoding adapters, shared routes
-    providers/       applications, members, service types
-    listings/        listings, revisions, media links, search, nearby
-    inventory/       offerings, schedules, slots (generic engine)
-    bookings/        generic bookings + trips aggregation across engines
-    sunbeds/         existing sunbed engine (renamed from bookings + catalogue)
-    hotels/          existing stay engine
-    dining/          existing dining engine
-    quotes/          requests, bids, counters, jobs, previews
-    checkout/        checkout sessions, payments, receipts, sandbox gateway
-    finance/         commission rules, ledger, payouts, reports
-    help/            lost and found, claims, matching, complaints
-    engagement/      conversations, messages, notifications, reviews, saved
+    catalogue/       beach points and sunbeds
+    bookings/        sunbed orders + trips aggregation across engines
+    hotels/          stay engine
+    dining/          dining engine (venues, reservations, food orders)
+    offerings/       generic engine for activities, boats, tours and tickets (schedules, slots)
+    listings/        listings, revisions, public provider profiles
+    search/          search and nearby
     media/           uploads and serving
-    identity/        users, seeded-account switch (sign-in last)
-    admin/           overview, settings, users, audit search
+    checkout/        held checkout, quotes, sandbox gateway, expiry job
+    payments/        payment-provider port (`SANDBOX`), payment accounting
+    finance/         commission rules, ledger, payouts, finance reports
+    photographers/   profiles, packages, quote requests, sealed bids, counters, jobs
+    rides/           fare and vehicle-hire marketplace, packages, expiry job
+    tour-planner/    presets, catalogue, routing/place/geocoding adapters, shared routes
+    virtual-guide/   Nautix guide chat (Gemini provider or deterministic fallback)
+    help/            complaints, lost and found, claims, their jobs
+    messaging/       conversations, messages, notifications
+    reviews/         reviews, provider replies, moderation
+    saved/           saved items
+    workspaces/      provider, desk and admin portals, provider applications and approvals
     audit/
   health/
 ```
@@ -66,40 +75,31 @@ apps/api/src/
 Each module owns its tables and invariants. Cross-module calls go through exported services, for
 example `checkout` asks each engine to confirm or release a booking through a small
 `BookableEngine` interface (`price`, `confirm`, `release`, `refundable`). Modules never write
-another module's tables directly. No microservices, broker or Kubernetes.
-
-The current `apps/api/src/modules/` layout on `dev` (2026-12-05) holds `audit`, `bookings` (sunbed
-orders and legacy admin orders), `catalogue` (beach points), `checkout` (quote engine), `dining`,
-`hotels`, `identity`, `listings` (listings and public provider profiles), `media`, `offerings`
-(generic engine for activities, boats, tours and tickets), `payments` (`SANDBOX` port),
-`photographers`, `places`, `rides` (fare and vehicle-hire marketplace), `saved`, `search` (search
-and nearby), `tour-planner` and `workspaces` (provider, desk and admin portals, including provider
-applications and approvals). Target modules still to land: `finance` (WP-10/19), `help` (WP-21/22;
-lost and found is in review on `feat/lost-and-found`) and `engagement` (WP-24/25). Rides and
-photographers kept separate modules rather than a shared `quotes` module.
+another module's tables directly. No microservices, broker or Kubernetes. Rides and photographers
+are separate modules rather than one shared `quotes` module.
 
 ## 4. Web app structure
-
-Target v2 layout (current `apps/web/src/components/` uses `ui/`, `patterns/`, `landing/`, `flows/`,
-`trips/`, `photographers/`, `workspace/`, `map/`):
 
 ```text
 apps/web/src/
   app/
     (visitor)/        Explore, /destinations, /stays, /dining, /sunbeds, /activities, /photographers,
-                      /rides, /planner, /routes/[shareCode], /become-a-provider,
+                      /planner, /routes/[shareCode], /guide, /become-a-provider,
                       destination, spot, lists, listing, sunbeds/[beachPoint],
-                      checkout/[draft], trips, inbox, saved, help, profile, search
+                      checkout/[draft], trips, inbox, saved, help, profile, search, nearby,
+                      sign-in, sign-up
     provider/         provider workspace
     desk/             desk workspace
     admin/            admin console
+    dev/components    component gallery (local only)
   components/
-    ui/               foundations (button, chip, sheet, dialog, tabs, field, ...)
-    patterns/         bars, cards, search, help, order summary, ticket, alerts, ...
-    landing/          drone stage hero, Bangladesh map, spots rail, spot hero, fly transition
+    ui/               foundations (button, chip, sheet, dialog, tabs, field, icons, ...)
+    patterns/         bars, cards, search, help, order summary, ticket, alerts, session, ...
+    landing/          scenic hero, video backdrop, destination and spot hubs, fly transition
     flows/            sunbed, stay, table, food-order, checkout flows
     workspace/        provider, desk and admin shared workspace UI
-    ...               (target feature folders as remaining WPs land)
+    activities/ auth/ complaints/ guide/ lost-found/ map/ motion/ photographers/ planner/
+    reviews/ rides/ trips/ dev/   feature folders
   lib/                api client, session, places, checkout, format, i18n, theme, imagery
 ```
 
@@ -115,15 +115,17 @@ own layout and navigation. Old routes redirect (see [design.md](design.md) secti
 - Public catalogue responses may be cached briefly; anything personal or money-related is not.
 - Tour planning has explicit ports in `tour-planner.ports.ts`: `RouteProvider` (OSRM),
   `PlaceDiscoveryProvider` (Coastline places + Overpass + fixtures) and `GeocodingProvider`
-  (Coastline places + fixtures + Nominatim). Adapters are injected into the NestJS module; the
-  browser never calls a provider. `TOUR_PLANNER_PROVIDER_MODE=fixture` (default in tests) keeps
-  everything local. Each adapter has a timeout and an in-memory cache (routing and geocoding
-  are also throttled to about one request per second), and falls back to fixture or Coastline data with a limitation message.
-- Only explicitly shared routes are persisted (`tour_routes`); computed routes and unshared plans
-  are not. Computed routes report distance and duration only from routing output. There is no
-  guide model. Open
-  items (public endpoints by default, autocomplete against Nominatim, client-supplied shared
-  geometry, retention) are tracked in [security.md](security.md) section 10.2.
+  (Coastline places + fixtures; autocomplete never calls Nominatim). Adapters are injected into
+  the NestJS module; the browser never calls a provider. `TOUR_PLANNER_PROVIDER_MODE=fixture`
+  (in `.env.example` and tests) keeps everything local; `hybrid` calls the configured OSRM and
+  Overpass URLs. Each adapter has a timeout and an in-memory cache, and falls back to fixture or
+  Coastline data with a limitation message.
+- Only explicitly shared routes are persisted (`tour_routes`, 30-day retention, geometry
+  recomputed by the server); computed routes and unshared plans are not. Computed routes report
+  distance and duration only from routing output. Controls and the operational requirements for
+  external providers are in [security.md](security.md) section 10.
+- The Nautix guide (`virtual-guide`) is separate from the planner; no route or location text from
+  the planner is sent to the model.
 - Health: `/health/live` (process) and `/health/ready` (database and storage).
 
 ## 6. Trade-offs

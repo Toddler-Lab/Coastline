@@ -15,7 +15,8 @@ journey.
 ## Decision
 
 1. Restart the redesign from `dev`; keep the API engines; preserve the earlier attempt on `wp/*`
-   branches for reference.
+   branches for reference (those branches were deleted on 2026-12-08; their unmerged commits are
+   kept as local `archive/wp/*` tags).
 2. Model places as **Destination -> Spot**, created by the operator. Services attach to a
    destination and optionally a spot.
 3. Introduce **providers** and a generic **listing** for every service type, with operator approval.
