@@ -9,7 +9,10 @@
 | `NODE_ENV`, `APP_ENV` (`local`, `staging`, `production`), `PORT`, `TZ=UTC` | Runtime |
 | `DATABASE_URL`, `TEST_DATABASE_URL`, `POSTGRES_PORT` | PostgreSQL |
 | `WEB_ORIGIN`, `API_INTERNAL_URL`, `CORS_ORIGINS` | Web and API wiring |
-| `DEMO_AUTH_ENABLED` | Seeded-account switcher; refused in production |
+| `DEMO_AUTH_ENABLED` | Seeded-account switcher as a fallback to sign-in sessions (local and staging); default `true`, refused in production |
+| `LOST_FOUND_ANSWER_SECRET`, `LOST_FOUND_HOLDING_DAYS` | HMAC secret for claim verification answers (required in production); default holding period for found items |
+| `GEMINI_API_KEY`, `VIRTUAL_GUIDE_MODEL`, `VIRTUAL_GUIDE_TIMEOUT_MS`, `VIRTUAL_GUIDE_MAX_OUTPUT_TOKENS`, `VIRTUAL_GUIDE_RATE_LIMIT_PER_MIN`, `VIRTUAL_GUIDE_DAILY_AI_BUDGET` | Nautix guide model; without a key the guide answers from its deterministic fallback. Defaults: `gemini-flash-lite-latest`, 12000 ms, 600 tokens, 12 per minute, 250 per day |
+| `TOUR_PLANNER_READ_LIMIT_PER_MIN`, `TOUR_PLANNER_WRITE_LIMIT_PER_MIN` | Planner per-IP rate limits; defaults 60 and 20 |
 | `PAYMENT_PROVIDER` (`sandbox`) | Payment adapter; any other value fails start-up until a live adapter exists |
 | `ALLOW_SANDBOX_PAYMENTS` (`true`/`false`) | Deliberate opt-in required to run `PAYMENT_PROVIDER=sandbox` in production |
 | `TICKET_SECRET` | QR ticket HMAC signing secret (optional in local dev) |
@@ -30,7 +33,7 @@ services with no availability guarantee and usage policies of their own (Nominat
 autocomplete on its public instance). Set `TOUR_PLANNER_PROVIDER_MODE=fixture` for offline work and
 for any public deployment until self-hosted or contracted endpoints are configured; see
 [security.md](security.md) section 10.2. Timeouts, throttles and cache lifetimes are fixed in code,
-not configuration. There is no guide model, so no AI keys are read.
+not configuration. The only AI key read is `GEMINI_API_KEY`, by the separate Nautix guide.
 
 ## 2. Local development
 
@@ -40,16 +43,19 @@ pnpm db:setup        # Docker PostgreSQL, migrations, seeds
 pnpm dev             # API on 3001, web on 3000
 ```
 
-Run `pnpm install` and `pnpm db:migrate` after every pull. Seeds create Cox's Bazar (with
-beach points, sunbeds, hotels, and dining venues), Sylhet and Rangamati (with spots and emergency
-contacts), one seeded provider (`Sea Breeze Dining`), and the seeded accounts listed in the README.
+Run `pnpm install` and `pnpm db:migrate` after every pull. Seeds create five destinations (Cox's
+Bazar, Sylhet, Rangamati, Bandarban, Sundarbans) with spots, emergency contacts and facilities;
+sunbeds, stays, dining, offerings, ride packages and photographers with their providers; demo
+bookings; and the seeded accounts listed in the README (shared demo password, demo data only).
 
 ## 3. Background jobs
 
-In-process scheduler: expire booking holds (every minute), generate offering slots (hourly, 30 days
-ahead), close quote requests at `bids_close_at`, auto-settle delivered jobs after 48 hours, expire
-lost-and-found items, score matches for new items. Jobs are idempotent and batch-limited; a second
-API instance must not run them (single scheduler flag) until a shared lock is added.
+In-process schedulers: expire checkout holds (every minute), expire ride requests and offers and
+settle covered fares (every minute), generate offering slots (every 6 hours), close resolved
+complaints and expire lost-and-found items (every 15 minutes), purge expired shared routes (at
+start-up and every 15 minutes). Photographer request and job timeouts run only from
+`POST /admin/photographers/sweep-timeouts`. Jobs are idempotent and batch-limited; a second API
+instance must not run them until a shared lock is added.
 
 ## 4. Health and observability
 
@@ -64,3 +70,28 @@ migrations as a release step, object storage with private buckets, backups with 
 rate limits, and a rollback or mitigation note for every migration. `DEMO_AUTH_ENABLED` and
 `DINING_IGNORE_TIME_RULES` must be off in production; a live payment adapter needs a separate
 approval.
+
+## 6. Online DB Clean-Wipe & Showcase Load Runbook
+
+All real showcase data lives as reviewable JSON files under `packages/db/data/`.
+
+### Full clean wipe + reload (removes mismatched old rows, keeps `_prisma_migrations`)
+```powershell
+$env:DATABASE_URL="postgresql://<user>:<pass>@<host>:<port>/<db>?sslmode=require"
+$env:SEED_DEMO_PASSWORD="<your-showcase-password>"
+pnpm db:migrate
+pnpm db:reset-showcase -- --confirm-wipe
+```
+
+### Non-destructive idempotent update (safe for already-live databases)
+```powershell
+$env:DATABASE_URL="postgresql://<user>:<pass>@<host>:<port>/<db>?sslmode=require"
+pnpm db:seed
+```
+
+### Optional: Bootstrap personal team / admin logins without committing credentials to git
+```powershell
+$env:DATABASE_URL="postgresql://<user>:<pass>@<host>:<port>/<db>?sslmode=require"
+$env:SEED_TEAM_ACCOUNTS_JSON='[{"username":"yourname","name":"Your Name","email":"you@example.com","role":"ADMIN","password":"StrongPassword123!","mustChangePassword":true}]'
+pnpm db:bootstrap-team
+```

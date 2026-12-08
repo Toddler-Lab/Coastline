@@ -55,7 +55,13 @@ describeDb('messaging, inbox & notifications (WP-24)', () => {
           email: 'prov-msg@test.example',
           role: 'PROVIDER',
         },
-        { id: DESK_USER, username: 'msg_desk', name: 'Cox Desk', email: 'desk-msg@test.example', role: 'DESK' },
+        {
+          id: DESK_USER,
+          username: 'msg_desk',
+          name: 'Cox Desk',
+          email: 'desk-msg@test.example',
+          role: 'DESK',
+        },
       ],
     });
 

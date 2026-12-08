@@ -9,7 +9,7 @@ This document describes the v2 model. Section 1 summarises what exists on `dev` 
 
 ## 1. What exists on `dev`
 
-Eighteen applied migrations (as of 2026-12-05). Tables by the migration that created them:
+42 applied migrations (as of 2026-12-08). Tables by the migration that created them:
 
 | Migration | Tables created |
 |---|---|
@@ -33,7 +33,7 @@ Eighteen applied migrations (as of 2026-12-05). Tables by the migration that cre
 | `20261202120000_role_portals_and_settings` | `settings`; adds `providers.review_note`, `providers.document_media_ids`, `listings.status_reason`, `beach_points.provider_id` |
 | `20261204205000_tour_planner_routes` | `tour_routes`; adds nullable `tour_route_id` to `ride_quote_requests` and `ride_jobs` |
 | `20261206090000_commission_and_ledger` | `commission_rules`, `payment_allocations`, `ledger_entries`, `ledger_lines`, `LedgerAccount`; adds `payments.commission_minor`/`provider_net_minor`; balance and append-only triggers; relabels `MOCK` payments `SANDBOX` |
-| `20261207193000_user_auth_sessions_username` | `user_sessions`; adds `users.username` (unique immutable), `phone`, `password_hash`, `must_change_password`, `locale` |
+| `20261206090001_add_payouts` | `payouts`, `payout_items`, `PayoutStatus`; adds `PAY_AT_VENUE` to `PaymentMethod` |
 | `20261206100000_checkout_pending_states` | Adds `PENDING_PAYMENT`/`EXPIRED` to `OrderStatus`, `PENDING` to `PaymentStatus`, `orders.hold_expires_at` |
 | `20261206100100_checkout_pending_constraints` | Hold and pending-commission checks; one pending charge per booking |
 | `20261206110000_dining_checkout_states` | `PENDING_PAYMENT`/`EXPIRED` for reservations and food orders; `hold_expires_at` on both |
@@ -43,6 +43,18 @@ Eighteen applied migrations (as of 2026-12-05). Tables by the migration that cre
 | `20261206140000_reviews` | `reviews`, `ReviewStatus`; one review per `booking_ref`; checks on rating 1-5, body and reply length, reply/`replied_at` pair and hidden reason/`hidden_at` pair |
 | `20261206150000_review_subjects_and_provider_ratings` | `providers.rating_avg`/`rating_count`; `reviews.listing_id` and `reviews.body` nullable (photo jobs and rides rate the provider; rating-only reviews); backfills earlier photo-job reviews and provider ratings |
 | `20261206160000_ratings_from_reviews` | Listing and photographer-profile rating defaults 0; recomputes existing ratings from published reviews |
+| `20261206170000_payment_purpose_job_checkout` | `PaymentPurpose`, `payments.purpose`; `hold_expires_at` and `checkout_purpose` on `photo_jobs` and `ride_jobs` (see below) |
+| `20261206170100_ride_payment_parent_constraint` | — (single-parent check on `payments` counts `ride_job_id`) |
+| `20261206170200_legacy_ledger_account` | — (adds `LEGACY_CLEARING` to `LedgerAccount`) |
+| `20261206170300_backfill_legacy_ledger` | — (appends missing historical postings; see below) |
+| `20261207090000_desk_service_hours` | — (desk service-hours `settings` rows for complaint acknowledgement targets) |
+| `20261207090100_repair_seeded_ratings` | — (recomputes listing, provider and photographer ratings from published reviews) |
+| `20261207193000_user_auth_sessions_username` | `user_sessions`; adds `users.username` (unique immutable), `phone`, `password_hash`, `must_change_password`, `locale` |
+| `20261208090000_shared_route_retention` | — (`tour_routes.expires_at`, 30 days from creation) |
+| `20261208090100_shared_route_attribution` | — (`tour_routes.attribution`) |
+| `20261208090200_ride_offer_snapshots` | — (`ride_vehicle_offers.package_snapshot`, `job_id`; withdraws legacy client-priced open offers with an audit event) |
+| `20261208090300_ride_timeout_indexes` | — (indexes for offer expiry and job auto-settle) |
+| `20261208090400_ride_policy_snapshot` | — (`ride_jobs.policy_snapshot`) |
 
 Notes on what these mean today:
 
@@ -85,7 +97,6 @@ Notes on what these mean today:
   published reviews in the same transaction (zero when none). Photo jobs keep `rating`,
   `review_comment` and `reviewed_at` mirrored for the photographer screens.
 
-Not yet on `dev`: payment `purpose`.
 
 ## 2. Places
 
@@ -165,7 +176,7 @@ the ride fare and vehicle-hire marketplace has its own tables (`ride_quote_reque
 | `ledger_entries` | `source_type`, `source_id`, `memo`, `posted_at`, `reverses_entry_id` nullable | Append-only |
 | `ledger_lines` | `entry_id`, `account` (`GATEWAY_CLEARING`, `PROVIDER_PAYABLE`, `COMMISSION_REVENUE`, `PAYOUTS_CLEARING`, `LEGACY_CLEARING`), `provider_id` nullable, `debit_minor`, `credit_minor`, `currency` | Each entry balances per currency (checked on posting and by a deferred trigger) |
 | `payouts` | `public_ref`, `provider_id`, `period_start`, `period_end`, `amount_minor`, `status` (`DRAFT`, `APPROVED`, `PAID`), `method_label`, `paid_at`, `reference` | Recorded by the operator; no money moves |
-| `payout_items` | `payout_id`, `payment_id` | A payment is in at most one payout |
+| `payout_items` | `payout_id`, `payment_id`, `payment_allocation_id` (unique), `amount_minor` | A payment allocation is in at most one payout |
 
 Posting rules are in [workflows.md](workflows.md) section 6.
 
@@ -258,13 +269,13 @@ External results are held only in bounded in-process caches (routes and geocodin
 6 hours); nothing from OSM services is written to PostgreSQL except the geometry and endpoint/
 checkpoint names a visitor chooses to share.
 
-**Open review items** (decisions the original design deferred and the implementation has taken
-implicitly; see [security.md](security.md) section 10):
+**Resolved review items** (2026-12-08; see [security.md](security.md) section 10.2):
 
-1. Shared routes are persisted and may be linked to a user. Retention, deletion and whether
-   shared routes should be listable per user need a product/privacy decision.
-2. Shared route geometry and names may be derived from OSM data; ODbL attribution and share-alike
-   implications of storing them have not been documented.
+1. Shared routes expire 30 days after creation (`20261208090000_shared_route_retention`); the
+   creator or an admin can delete sooner, and a sweep physically removes expired routes.
+2. Each shared route stores and displays its source attribution
+   (`20261208090100_shared_route_attribution`). Operators must still assess a provider's licence
+   and terms before enabling external providers.
 
 ### WP-10/11 payment purpose and job checkout (2026-12-06)
 
@@ -285,10 +296,11 @@ confirmation and expiry. The existing shared pending-charge index covers both jo
 Rollback is operational: disable new job checkout, retain purpose, receipts and financial history.
 Never drop or rewrite payment, ledger or audit data to roll back this feature.
 
-Fresh-database caveat inherited from `dev`: `20261206044411_add_payouts` references
-`payment_allocations`, which is created by the later `20261206090000_commission_and_ledger`.
-An empty database needs the commission migration applied/recorded before payouts. Applied migration
-files are unchanged; validation used an isolated database with that dependency ordered manually.
+The payouts migration is `20261206090001_add_payouts`, ordered after
+`20261206090000_commission_and_ledger` whose `payment_allocations` it references, so an empty
+database migrates cleanly. Local databases that recorded the earlier name
+`20261206044411_add_payouts` (same SQL) need that `_prisma_migrations.migration_name` renamed
+before `migrate deploy`.
 
 ### Historical refund ledger repair
 

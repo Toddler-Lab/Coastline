@@ -127,7 +127,10 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
   async function submit() {
     if (!draft) return;
     if (!user) {
-      requireAuth(() => void submit(), t('Sign in to complete your booking.', 'বুকিং সম্পন্ন করতে সাইন ইন করুন।'));
+      requireAuth(
+        () => void submit(),
+        t('Sign in to complete your booking.', 'বুকিং সম্পন্ন করতে সাইন ইন করুন।'),
+      );
       return;
     }
     setSubmitting(true);

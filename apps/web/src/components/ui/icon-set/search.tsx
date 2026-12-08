@@ -1,0 +1,9 @@
+import { createSolarIcon, type SolarIconData } from './create';
+
+const SOLAR_MAGNIFER_BOLD_DUOTONE: SolarIconData = {
+  body: '<path fill="currentColor" d="M20.313 11.157a9.157 9.157 0 1 1-18.313 0a9.157 9.157 0 0 1 18.313 0" opacity=".5"/><path fill="currentColor" d="m17.1 18.122l3.666 3.666a.723.723 0 0 0 1.023-1.022L18.122 17.1a9 9 0 0 1-1.022 1.022"/>',
+  width: 24,
+  height: 24,
+};
+
+export const Search = /* @__PURE__ */ createSolarIcon('Search', SOLAR_MAGNIFER_BOLD_DUOTONE);

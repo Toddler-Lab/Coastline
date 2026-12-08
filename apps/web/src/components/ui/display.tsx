@@ -117,16 +117,17 @@ export function Avatar({ name, className }: { name: string; className?: string }
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join('');
+  // Decorative: the initials are drawn as generated content, not a text node, so a button that
+  // wraps an avatar keeps an accessible name that matches its visible label (WCAG 2.5.3).
   return (
     <span
       aria-hidden
+      data-initials={initials || '?'}
       className={cn(
-        'inline-grid size-10 flex-none place-items-center rounded-full bg-primary-soft text-label text-primary',
+        'inline-grid size-10 flex-none place-items-center rounded-full bg-primary-soft text-label text-primary before:content-[attr(data-initials)]',
         className,
       )}
-    >
-      {initials || '?'}
-    </span>
+    />
   );
 }
 

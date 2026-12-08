@@ -96,7 +96,13 @@ describeDb('complaints (WP-22) and desk queue (WP-23)', () => {
         { id: USERS.desk, username: 'comp_desk', name: 'Desk', role: 'DESK' },
         { id: USERS.otherDesk, username: 'comp_other_desk', name: 'Other Desk', role: 'DESK' },
         { id: USERS.provider, username: 'comp_provider', name: 'Provider', role: 'PROVIDER' },
-        { id: USERS.inactiveAdmin, username: 'comp_inactive_admin', name: 'Former Admin', role: 'ADMIN', isActive: false },
+        {
+          id: USERS.inactiveAdmin,
+          username: 'comp_inactive_admin',
+          name: 'Former Admin',
+          role: 'ADMIN',
+          isActive: false,
+        },
       ],
     });
     await prisma.deskAssignment.createMany({

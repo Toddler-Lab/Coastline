@@ -95,7 +95,7 @@ export function HelpShortcuts({ lang = 'en' }: { lang?: Language }) {
         body={m('help.lostFoundBody')}
       />
       <RowLink
-        href="/help/report"
+        href="/help/complaints/new"
         icon={Flag}
         title={m('help.report')}
         body={m('help.reportBody')}

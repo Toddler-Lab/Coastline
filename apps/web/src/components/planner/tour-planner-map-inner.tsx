@@ -10,7 +10,12 @@ import {
 } from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
 import type { LayerSpecification, StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
-import type { GeoJsonLineString, TourStopCategory } from '@coastline/api-contracts';
+import type {
+  GeoJsonLineString,
+  TourStopCandidateDto,
+  TourStopCategory,
+} from '@coastline/api-contracts';
+import 'maplibre-gl/dist/maplibre-gl.css';
 
 export interface RealMapPlace {
   id: string;
@@ -41,6 +46,8 @@ export interface TourPlannerMapProps {
   flyToTarget?: { latitude: number; longitude: number; zoom: number; nonce: number } | null;
   /** Called when the tourist clicks any real place name/icon drawn on the vector map. */
   onClickMapPlace?: (place: RealMapPlace) => void;
+  /** Called with real OpenStreetMap POIs discovered from loaded vector tiles along the active route. */
+  onDiscoverMapPlaces?: (places: TourStopCandidateDto[]) => void;
   readOnly?: boolean;
 }
 
@@ -279,6 +286,183 @@ function classifyVectorFeature(
   return { category: 'TOURIST_SPOT', label: sub || cls || 'Place on Map' };
 }
 
+function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+function pointToPolylineMeters(
+  lat: number,
+  lon: number,
+  coords: [number, number][],
+): { distanceMeters: number; routeProgress: number } {
+  if (coords.length < 2) {
+    return { distanceMeters: Number.POSITIVE_INFINITY, routeProgress: 0 };
+  }
+  const metersPerDegLat = 111_320;
+  const metersPerDegLon = 111_320 * Math.cos((lat * Math.PI) / 180);
+
+  let totalLength = 0;
+  const segLengths: number[] = [];
+  for (let i = 0; i < coords.length - 1; i++) {
+    const [lon1, lat1] = coords[i]!;
+    const [lon2, lat2] = coords[i + 1]!;
+    const len = haversineMeters(lat1, lon1, lat2, lon2);
+    segLengths.push(len);
+    totalLength += len;
+  }
+
+  let minDist = Number.POSITIVE_INFINITY;
+  let bestAlong = 0;
+  let accumulated = 0;
+
+  for (let i = 0; i < coords.length - 1; i++) {
+    const [lon1, lat1] = coords[i]!;
+    const [lon2, lat2] = coords[i + 1]!;
+    const ax = (lon1 - lon) * metersPerDegLon;
+    const ay = (lat1 - lat) * metersPerDegLat;
+    const bx = (lon2 - lon) * metersPerDegLon;
+    const by = (lat2 - lat) * metersPerDegLat;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lenSq = dx * dx + dy * dy;
+    const t = lenSq > 0 ? Math.max(0, Math.min(1, (-ax * dx - ay * dy) / lenSq)) : 0;
+    const dist = Math.hypot(ax + t * dx, ay + t * dy);
+    if (dist < minDist) {
+      minDist = dist;
+      bestAlong = accumulated + t * (segLengths[i] ?? 0);
+    }
+    accumulated += segLengths[i] ?? 0;
+  }
+
+  return {
+    distanceMeters: Math.round(minDist),
+    routeProgress: totalLength > 0 ? Math.max(0, Math.min(1, bestAlong / totalLength)) : 0,
+  };
+}
+
+function discoverVectorPlacesAlongRoute(
+  map: MapLibreMap,
+  geometry: GeoJsonLineString,
+): TourStopCandidateDto[] {
+  const coords = geometry.coordinates;
+  if (coords.length < 2) return [];
+
+  const first = coords[0]!;
+  const last = coords[coords.length - 1]!;
+  const spanMeters = haversineMeters(first[1], first[0], last[1], last[0]);
+  const corridorMeters = spanMeters < 15_000 ? 1200 : spanMeters < 60_000 ? 2500 : 3500;
+
+  const features: Array<{
+    geometry: GeoJSON.Geometry;
+    properties?: Record<string, unknown> | null;
+    sourceLayer?: string;
+    id?: string | number;
+  }> = [];
+
+  // 1. All OSM POIs in loaded vector tiles (includes POIs whose labels are hidden by zoom/collision)
+  try {
+    const sources = map.getStyle()?.sources ?? {};
+    const vectorSourceId = Object.entries(sources).find(([, s]) => s.type === 'vector')?.[0];
+    if (vectorSourceId) {
+      const poiFeatures = map.querySourceFeatures(vectorSourceId, { sourceLayer: 'poi' });
+      features.push(...poiFeatures);
+    }
+  } catch {
+    // Ignore if style/source is transitioning
+  }
+
+  // 2. Rendered clickable landmark/place labels currently visible on the map
+  try {
+    const layers = CLICKABLE_SYMBOL_LAYERS.filter((id) => Boolean(map.getLayer(id)));
+    if (layers.length > 0) {
+      features.push(...map.queryRenderedFeatures({ layers }));
+    }
+  } catch {
+    // Ignore if style is transitioning
+  }
+
+  const retrievedAt = new Date().toISOString();
+  const seen: Array<{ norm: string; lat: number; lon: number }> = [];
+  const results: TourStopCandidateDto[] = [];
+
+  for (const feat of features) {
+    if (!feat.geometry || feat.geometry.type !== 'Point') continue;
+    const [lon, lat] = feat.geometry.coordinates as [number, number];
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+
+    const props = (feat.properties ?? {}) as Record<string, unknown>;
+    const name = String(
+      props['name:en'] ?? props['name'] ?? props['name:latin'] ?? props['name_en'] ?? '',
+    ).trim();
+    if (!name || name.length < 2) continue;
+
+    // Skip generic administrative/country/road labels; focus on real POIs & tourist spots
+    const sourceLayer = feat.sourceLayer ?? '';
+    const cls = String(props.class ?? '').toLowerCase();
+    if (
+      sourceLayer === 'place' &&
+      ['country', 'state', 'province', 'continent', 'ocean', 'sea'].includes(cls)
+    ) {
+      continue;
+    }
+
+    const { distanceMeters, routeProgress } = pointToPolylineMeters(lat, lon, coords);
+    if (distanceMeters > corridorMeters) continue;
+
+    const norm = name.toLowerCase();
+    const isDuplicate = seen.some(
+      (s) => s.norm === norm && haversineMeters(s.lat, s.lon, lat, lon) < 150,
+    );
+    if (isDuplicate) continue;
+    seen.push({ norm, lat, lon });
+
+    const nameBn = props['name:bn'] ? String(props['name:bn']).trim() : null;
+    const { category, label } = classifyVectorFeature(props, sourceLayer);
+    const cleanLabel = label.replace(/_/g, ' ');
+    const refId =
+      feat.id !== undefined && feat.id !== null
+        ? String(feat.id)
+        : `${lat.toFixed(4)},${lon.toFixed(4)}`;
+
+    results.push({
+      candidateId: `osm-map:${norm.replace(/[^a-z0-9]+/g, '-').slice(0, 32)}:${lat.toFixed(4)},${lon.toFixed(4)}`,
+      name,
+      nameBn,
+      category,
+      kind: 'GENERAL_PLACE',
+      latitude: Number(lat.toFixed(6)),
+      longitude: Number(lon.toFixed(6)),
+      description: cleanLabel.charAt(0).toUpperCase() + cleanLabel.slice(1),
+      distanceFromRouteMeters: distanceMeters,
+      routeProgress: Number(routeProgress.toFixed(4)),
+      source: {
+        name: 'OpenStreetMap',
+        ref: refId,
+        url: null,
+        attribution: '© OpenStreetMap contributors',
+        retrievedAt,
+      },
+      freshness: 'RECENT',
+      listingPublicId: null,
+    });
+  }
+
+  // Sort by closeness to the road & route progress
+  results.sort(
+    (a, b) =>
+      (a.distanceFromRouteMeters ?? Infinity) - (b.distanceFromRouteMeters ?? Infinity) ||
+      a.routeProgress - b.routeProgress,
+  );
+
+  return results.slice(0, 50);
+}
+
 const ROUTE_SOURCE_ID = 'coastline-planner-route';
 const ROUTE_HALO_ID = 'coastline-planner-route-halo';
 const ROUTE_LINE_ID = 'coastline-planner-route-line';
@@ -347,6 +531,7 @@ export default function TourPlannerMapInner({
   isDemoGeometry,
   flyToTarget = null,
   onClickMapPlace,
+  onDiscoverMapPlaces,
   readOnly = false,
 }: TourPlannerMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -358,6 +543,8 @@ export default function TourPlannerMapInner({
 
   const onClickMapPlaceRef = useRef(onClickMapPlace);
   onClickMapPlaceRef.current = onClickMapPlace;
+  const onDiscoverMapPlacesRef = useRef(onDiscoverMapPlaces);
+  onDiscoverMapPlacesRef.current = onDiscoverMapPlaces;
   const readOnlyRef = useRef(readOnly);
   readOnlyRef.current = readOnly;
 
@@ -509,23 +696,48 @@ export default function TourPlannerMapInner({
     });
   }, [flyToTarget]);
 
-  // Sync route polyline & fit bounds when route exists
+  // Sync route polyline, fit bounds, and harvest real OpenStreetMap POIs along the route from vector tiles
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !styleLoaded) return;
 
     syncRouteLayers(map, geometry, isDemoGeometry, theme === 'dark');
 
-    if (geometry && geometry.coordinates.length >= 2) {
-      const bounds = new LngLatBounds();
-      for (const [lon, lat] of geometry.coordinates) {
-        bounds.extend([lon, lat]);
-      }
-      if (!bounds.isEmpty()) {
-        map.fitBounds(bounds, { padding: 76, maxZoom: 15, duration: 550 });
-      }
+    if (!geometry || geometry.coordinates.length < 2) {
+      onDiscoverMapPlacesRef.current?.([]);
+      return;
     }
-  }, [styleLoaded, geometry, isDemoGeometry, theme]);
+
+    const bounds = new LngLatBounds();
+    for (const [lon, lat] of geometry.coordinates) {
+      bounds.extend([lon, lat]);
+    }
+    if (!bounds.isEmpty()) {
+      const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
+      map.fitBounds(bounds, {
+        padding: isDesktop ? { top: 120, bottom: 96, left: 404, right: 80 } : 72,
+        maxZoom: 15,
+        duration: 550,
+      });
+    }
+
+    if (baseLayer !== 'vector' || !onDiscoverMapPlacesRef.current) return;
+
+    const harvest = () => {
+      const places = discoverVectorPlacesAlongRoute(map, geometry);
+      if (places.length > 0) {
+        onDiscoverMapPlacesRef.current?.(places);
+      }
+    };
+
+    // Harvest once tiles settle after fitBounds, and again on map idle/zoom so zoomed-in POIs appear too
+    map.on('idle', harvest);
+    const initialTimer = window.setTimeout(harvest, 750);
+    return () => {
+      map.off('idle', harvest);
+      window.clearTimeout(initialTimer);
+    };
+  }, [styleLoaded, geometry, isDemoGeometry, theme, baseLayer]);
 
   // Render ONLY the tourist's chosen route markers (A, 1, 2..., B) + active clicked focus pin
   useEffect(() => {
@@ -636,9 +848,9 @@ export default function TourPlannerMapInner({
     <div className="relative h-full w-full overflow-hidden bg-surface-alt">
       <div ref={containerRef} className="h-full w-full" />
 
-      {/* Minimal Coastline Map | Satellite toggle */}
-      <div className="pointer-events-none absolute left-4 top-4 z-10 flex items-center gap-2">
-        <div className="pointer-events-auto inline-flex rounded-full border border-line bg-surface/90 p-1 text-xs shadow-sm backdrop-blur-md">
+      {/* Floating Map | Satellite toggle at bottom-right above attribution strip */}
+      <div className="pointer-events-none absolute bottom-8 right-4 z-10 flex items-center gap-2">
+        <div className="pointer-events-auto inline-flex rounded-full border border-[var(--glass-edge)] bg-surface/90 p-1 text-xs shadow-lg backdrop-blur-xl">
           <button
             type="button"
             onClick={() => setBaseLayer('vector')}
@@ -660,12 +872,6 @@ export default function TourPlannerMapInner({
             Satellite
           </button>
         </div>
-
-        {!readOnly ? (
-          <span className="hidden rounded-full border border-line bg-surface/90 px-3 py-1.5 text-[11px] font-medium text-muted shadow-sm backdrop-blur-md md:inline-block">
-            Click any place name on the map to add it to your route
-          </span>
-        ) : null}
       </div>
     </div>
   );

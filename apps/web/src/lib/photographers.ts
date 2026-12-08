@@ -73,6 +73,11 @@ export async function listMyQuoteRequests(): Promise<QuoteRequestDto[]> {
   return clientApi<QuoteRequestDto[]>('/quote-requests/me');
 }
 
+/** One of the caller's own requests, with every sealed bid sent to it. */
+export async function getQuoteRequest(ref: string): Promise<QuoteRequestDto> {
+  return clientApi<QuoteRequestDto>(`/quote-requests/${encodeURIComponent(ref)}`);
+}
+
 export async function cancelQuoteRequest(ref: string): Promise<QuoteRequestDto> {
   return clientApi<QuoteRequestDto>(`/quote-requests/${encodeURIComponent(ref)}/cancel`, {
     method: 'POST',

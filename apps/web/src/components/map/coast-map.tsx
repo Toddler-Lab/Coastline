@@ -9,6 +9,7 @@ import {
   setWorkerUrl,
 } from 'maplibre-gl';
 import type { StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
+import 'maplibre-gl/dist/maplibre-gl.css';
 
 export interface MapPointData {
   code: string;

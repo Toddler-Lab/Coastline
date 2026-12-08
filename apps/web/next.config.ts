@@ -25,6 +25,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: 'https', hostname: 'images.unsplash.com' },
       { protocol: 'https', hostname: 'plus.unsplash.com' },
+      { protocol: 'https', hostname: 'upload.wikimedia.org' },
     ],
   },
   /** Every route from the map-centred build answers with a permanent redirect (design.md 6.3). */
@@ -46,6 +47,9 @@ const nextConfig: NextConfig = {
       { source: '/bookings/:ref', destination: '/trips/:ref', permanent: true },
       { source: '/rides', destination: `/d/${LEGACY_DESTINATION}/rides`, permanent: true },
       { source: '/login', destination: '/sign-in', permanent: true },
+      // "Report a problem" became the complaint form; `ref`/`destination` pass through.
+      { source: '/help/report', destination: '/help/complaints/new', permanent: true },
+      { source: '/desk/reports', destination: '/desk/complaints', permanent: true },
       {
         source: '/admin/points',
         destination: `/admin/destinations/${LEGACY_DESTINATION}`,

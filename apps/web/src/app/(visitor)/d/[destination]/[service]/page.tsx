@@ -69,7 +69,10 @@ export default async function DestinationServicePage({
         />
       </DestinationServiceShell>
     );
-  if (service === 'rides')
+  if (service === 'rides') {
+    // `/rides?route=<code>` (the planner's "Hire a new ride for this route") redirects here.
+    const { route } = await searchParams;
+    const initialRouteCode = typeof route === 'string' && route ? route : undefined;
     return (
       <DestinationServiceShell
         destination={destination}
@@ -83,11 +86,17 @@ export default async function DestinationServicePage({
               : undefined
           }
           key={destination.slug}
-          destination={{ slug: destination.slug, name: destination.name, accent: destination.accent }}
+          destination={{
+            slug: destination.slug,
+            name: destination.name,
+            accent: destination.accent,
+          }}
+          initialRouteCode={initialRouteCode}
           embeddedInShell
         />
       </DestinationServiceShell>
     );
+  }
   if (service === 'sunbeds') {
     const query = await searchParams;
     const today = dhakaDateKey();
@@ -152,7 +161,11 @@ export default async function DestinationServicePage({
           code={selectedCode}
           initialDate={date}
           today={today}
-          destination={{ slug: destination.slug, name: destination.name, accent: destination.accent }}
+          destination={{
+            slug: destination.slug,
+            name: destination.name,
+            accent: destination.accent,
+          }}
           routeMode="destination"
           embeddedInShell
         />

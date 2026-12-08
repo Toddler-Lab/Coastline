@@ -2,8 +2,22 @@ vi.mock(
   '@/lib/rides-api',
   async () => (await import('@/lib/rides-api.test-fixture')).rideApiFixture,
 );
-const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
+const { pushMock, sessionState } = vi.hoisted(() => ({
+  pushMock: vi.fn(),
+  sessionState: { user: null as null | { id: string } },
+}));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: pushMock }) }));
+vi.mock('@/components/patterns/session', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/patterns/session')>();
+  return {
+    ...actual,
+    useSession: () => ({
+      user: sessionState.user,
+      userId: sessionState.user?.id ?? '',
+      accounts: [],
+    }),
+  };
+});
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { listRidePackages, bookRidePackage } from '@/lib/rides-api';
@@ -102,5 +116,32 @@ describe('RidesDirectory', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Package was hidden');
     expect(pushMock).not.toHaveBeenCalled();
     expect(screen.queryByText(/Reservation held/)).toBeNull();
+  });
+
+  it('keeps a single request form when the signed-in user arrives after the first render', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      sessionState.user = null;
+      const view = render(<RidesDirectory />);
+      fireEvent.click(screen.getByRole('button', { name: /Custom Request & Sealed Bids/i }));
+      // The session loads after hydration: user-keyed children remount for the new account.
+      sessionState.user = { id: 'user-tourist-1' } as never;
+      view.rerender(<RidesDirectory />);
+      await waitFor(() =>
+        expect(
+          screen.getAllByRole('heading', { name: /Post a custom vehicle request/i }),
+        ).toHaveLength(1),
+      );
+      expect(screen.getAllByRole('button', { name: 'Post Request for Sealed Bids' })).toHaveLength(
+        1,
+      );
+      const duplicateKeys = errors.mock.calls.filter((call) =>
+        String(call[0]).includes('same key'),
+      );
+      expect(duplicateKeys).toEqual([]);
+    } finally {
+      sessionState.user = null;
+      errors.mockRestore();
+    }
   });
 });
