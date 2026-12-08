@@ -13,6 +13,7 @@ import { HOTELS } from './seed-hotels';
 import { seedDining } from './seed-dining';
 import { seedComplaints } from './seed-complaints';
 import { seedLostFound } from './seed-lost-found';
+import { seedRidePackages } from './seed-ride-packages';
 import { seedOfferings } from './seed-offerings';
 import { seedPhotographers } from './seed-photographers';
 import { syncEngineListingsAndProviders } from './seed-portal-sync';
@@ -636,6 +637,7 @@ async function main(): Promise<void> {
 
   await seedOfferings(prisma);
   await syncEngineListingsAndProviders(prisma);
+  await seedRidePackages(prisma);
   await seedLostFound(prisma);
   await seedComplaints(prisma);
 

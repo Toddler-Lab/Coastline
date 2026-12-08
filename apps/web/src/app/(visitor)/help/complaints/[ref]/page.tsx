@@ -87,6 +87,14 @@ export default async function ComplaintDetailPage({
           ) : null}
         </Card>
 
+        {complaint.status === 'OPEN' && (
+          <p className="text-body-sm text-muted">
+            {lang === 'bn'
+              ? 'ডেস্কের উত্তর দেওয়ার লক্ষ্য (ডেস্ক খোলা থাকার সময় অনুযায়ী): '
+              : 'Desk acknowledgement target (during desk operating hours): '}
+            {formatDateTime(complaint.acknowledgeDueAt, lang)}
+          </p>
+        )}
         {complaint.status === 'ESCALATED' ? (
           <Notice tone="info" title={status.label}>
             {t(

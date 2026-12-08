@@ -15,6 +15,8 @@ import type {
 } from '@coastline/api-contracts';
 import type { TourRoute } from '@coastline/db';
 import type { Actor } from '../../common/auth/actor';
+import { unauthenticated } from '../../common/errors/api-errors';
+import { rankAndSchedule } from './planner-ranking';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { NominatimGeocodingProvider } from './adapters/nominatim-geocoding.provider';
 import { OsrmRouteProvider } from './adapters/osrm-route.provider';
@@ -90,7 +92,7 @@ export class TourPlannerService {
       this.prisma.spot.findMany({
         where: {
           isActive: true,
-          ...(destinationSlug ? { destination: { slug: destinationSlug } } : {}),
+          destination: { isActive: true, ...(destinationSlug ? { slug: destinationSlug } : {}) },
         },
         include: {
           destination: { select: { slug: true, name: true } },
@@ -171,14 +173,22 @@ export class TourPlannerService {
       checkpoints,
     );
 
+    const ranked = rankAndSchedule(
+      discoveryResult.candidates,
+      routeResult.durationSeconds,
+      dto.availableMinutes,
+      dto.interests,
+      dto.visitMinutes,
+    );
     return {
+      schedule: ranked.schedule,
       geometry: routeResult.geometry,
       geometrySource: routeResult.geometrySource,
       attribution: routeResult.attribution,
       isDemoGeometry: routeResult.isDemoGeometry,
       distanceMeters: routeResult.distanceMeters,
       durationSeconds: routeResult.durationSeconds,
-      candidates: discoveryResult.candidates,
+      candidates: ranked.candidates,
       limitations: [...routeResult.limitations, ...discoveryResult.limitations],
       externalNavigationUrl,
     };
@@ -188,6 +198,12 @@ export class TourPlannerService {
     actor: Actor | null,
     dto: CreateSharedTourRouteDto,
   ): Promise<SharedTourRouteDto> {
+    if (!actor) throw unauthenticated('Choose a visitor account before sharing a route.');
+    const verified = await this.router.computeRoute([
+      dto.origin,
+      ...dto.checkpoints,
+      dto.destination,
+    ]);
     const title = dto.title?.trim() || `${dto.origin.name} → ${dto.destination.name}`;
 
     let created: TourRoute | null = null;
@@ -197,16 +213,18 @@ export class TourPlannerService {
         created = await this.prisma.tourRoute.create({
           data: {
             shareCode,
-            creatorId: actor?.id ?? null,
+            creatorId: actor.id,
+            expiresAt: new Date(Date.now() + 30 * 86400000),
             title,
             origin: dto.origin as unknown as object,
             destination: dto.destination as unknown as object,
             checkpoints: dto.checkpoints as unknown as object,
-            geometry: dto.geometry as unknown as object,
-            geometrySource: dto.geometrySource,
-            isDemoGeometry: dto.isDemoGeometry,
-            distanceMeters: dto.distanceMeters ?? null,
-            durationSeconds: dto.durationSeconds ?? null,
+            geometry: verified.geometry as unknown as object,
+            geometrySource: verified.geometrySource,
+            attribution: verified.attribution,
+            isDemoGeometry: verified.isDemoGeometry,
+            distanceMeters: verified.distanceMeters,
+            durationSeconds: verified.durationSeconds,
           },
         });
         break;
@@ -219,25 +237,68 @@ export class TourPlannerService {
       throw new Error('Failed to create shared tour route');
     }
 
-    return this.mapFullRoute(created);
+    return this.mapFullRoute(created, actor);
   }
 
-  async getSharedRoute(shareCode: string): Promise<SharedTourRouteDto> {
+  async getSharedRoute(shareCode: string, actor: Actor | null = null): Promise<SharedTourRouteDto> {
     const route = await this.prisma.tourRoute.findUnique({
       where: { shareCode: shareCode.trim().toUpperCase() },
     });
-    if (!route) {
+    if (!route || route.expiresAt.getTime() <= Date.now()) {
       throw new NotFoundException(`Shared route ${shareCode} not found`);
     }
-    return this.mapFullRoute(route);
+    return this.mapFullRoute(route, actor);
   }
 
-  private mapFullRoute(route: TourRoute): SharedTourRouteDto {
+  async deleteSharedRoute(actor: Actor, shareCode: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const route = await tx.tourRoute.findFirst({
+        where: {
+          shareCode: shareCode.trim().toUpperCase(),
+          ...(actor.role === 'ADMIN' ? {} : { creatorId: actor.id }),
+        },
+      });
+      if (!route) throw new NotFoundException('Shared route not found.');
+      const deleted = await tx.tourRoute.deleteMany({ where: { id: route.id } });
+      if (deleted.count)
+        await tx.auditEvent.create({
+          data: {
+            actorUserId: actor.id,
+            action: 'tour_route.deleted',
+            entityType: 'TourRoute',
+            entityId: route.id,
+          },
+        });
+    });
+  }
+
+  async purgeExpiredRoutes(now = new Date()): Promise<number> {
+    return this.prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<
+        Array<{ id: string }>
+      >`DELETE FROM tour_routes WHERE expires_at <= ${now} RETURNING id`;
+      if (rows.length)
+        await tx.auditEvent.createMany({
+          data: rows.map((r) => ({
+            actorUserId: null,
+            action: 'tour_route.expired',
+            entityType: 'TourRoute',
+            entityId: r.id,
+          })),
+        });
+      return rows.length;
+    });
+  }
+
+  private mapFullRoute(route: TourRoute, actor: Actor | null = null): SharedTourRouteDto {
     return {
       ...mapTourRouteSummary(route),
       geometry: route.geometry as unknown as GeoJsonLineString,
       geometrySource: route.geometrySource,
       createdAt: route.createdAt.toISOString(),
+      expiresAt: route.expiresAt.toISOString(),
+      attribution: route.attribution,
+      canDelete: !!actor && (actor.role === 'ADMIN' || actor.id === route.creatorId),
     };
   }
 }

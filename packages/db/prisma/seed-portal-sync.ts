@@ -602,6 +602,17 @@ export async function syncEngineListingsAndProviders(prisma: PrismaClient): Prom
       description: 'Minutes inventory is held while a pending checkout completes',
     },
     {
+      key: 'desk_open_hour',
+      value: 9,
+      description: 'Daily desk opening hour in Asia/Dhaka (0–23)',
+    },
+    {
+      key: 'desk_close_hour',
+      value: 17,
+      description:
+        'Daily desk closing hour in Asia/Dhaka (0–24); earlier than opening means overnight',
+    },
+    {
       key: 'complaint_ack_hours',
       value: 2,
       description: 'Target desk acknowledgement window in hours for visitor complaints',

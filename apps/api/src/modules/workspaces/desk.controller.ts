@@ -32,7 +32,7 @@ class DeskLookupBody {
 const ORDER_REF = /^(BK|HTL|SEED|HOTEL)-[A-Z0-9-]{3,40}$/i;
 const RESERVATION_REF = /^RS-[A-Z0-9-]{4,40}$/i;
 const OFFERING_REF = /^ACT-[A-Z0-9-]{4,40}$/i;
-const PHOTO_JOB_REF = /^(PJ|PH)-[A-Z0-9-]{4,40}$/i;
+const PHOTO_JOB_REF = /^(PJOB|PJ|PH)-[A-Z0-9-]{4,40}$/i;
 
 /**
  * Spot desk (`/desk`, api.md section 6): find a booking by ticket or
@@ -122,6 +122,10 @@ export class DeskController {
         },
       };
     }
+    if (/^RIDE-/i.test(reference)) {
+      await this.portalBookings.checkInBooking(actor, 'desk', 'RIDE_JOB', reference, requestId);
+      return { data: await this.portalBookings.lookupExtendedTicket(actor, 'desk', reference) };
+    }
     if (OFFERING_REF.test(reference)) {
       await this.portalBookings.checkInBooking(actor, 'desk', 'OFFERING', reference, requestId);
       return { data: await this.portalBookings.lookupExtendedTicket(actor, 'desk', reference) };
@@ -185,7 +189,7 @@ export class DeskController {
       }
       return { kind: 'reservation', reservation: await this.reservations.adminGet(ref) };
     }
-    if (OFFERING_REF.test(ref) || PHOTO_JOB_REF.test(ref)) {
+    if (OFFERING_REF.test(ref) || PHOTO_JOB_REF.test(ref) || /^RIDE-/i.test(ref)) {
       return this.portalBookings.lookupExtendedTicket(actor, 'desk', ref);
     }
     if (/^FO-/i.test(ref)) {

@@ -15,12 +15,9 @@ import {
 } from '@/components/ui/icons';
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import type { SearchEntry } from '@/lib/search';
-import { DRONE_DESTINATIONS } from '@/lib/scenic-places-data';
 import { useSession } from '@/components/patterns/session';
 import { TIDAL_EASE, TIDAL_SPRING } from '@/components/motion/primitives';
 import { AmbientAudioControl } from './ambient-audio-control';
-
-const DEFAULT_SEEDED = new Set(['coxs-bazar', 'sylhet', 'rangamati', 'bandarban', 'sundarbans']);
 
 const LAUNCHER_SERVICES = [
   { key: 'all', en: 'Explore all', bn: 'সবকিছু দেখুন' },
@@ -47,7 +44,6 @@ const heroItem = {
     transition: { duration: 0.52, ease: TIDAL_EASE },
   },
 };
-
 export function DroneStage({
   lang = 'en',
   destinations = [],
@@ -72,29 +68,14 @@ export function DroneStage({
   const heroY = useTransform(scrollYProgress, [0, 1], [0, -56]);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.25]);
 
-  const seededSlugs =
-    destinations.length > 0 ? new Set(destinations.map((d) => d.slug)) : DEFAULT_SEEDED;
-
-  const destOptions =
-    destinations && destinations.length > 0
-      ? destinations.map((d) => ({
-          id: d.slug,
-          name: d.name,
-          bn: d.nameBn,
-        }))
-      : DRONE_DESTINATIONS.filter((d) => seededSlugs.has(d.id)).map((d) => ({
-          id: d.id,
-          name: d.name,
-          bn: d.bn,
-        }));
+  const destOptions = destinations.map((d) => ({ id: d.slug, name: d.name, bn: d.nameBn }));
 
   const handleLaunchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
     const where =
-      (form.elements.namedItem('where') as HTMLSelectElement)?.value ||
-      destOptions[0]?.id ||
-      'coxs-bazar';
+      (form.elements.namedItem('where') as HTMLSelectElement)?.value || destOptions[0]?.id;
+    if (!where) return;
     const service = (form.elements.namedItem('service') as HTMLSelectElement)?.value || 'all';
     router.push(service === 'all' ? `/d/${where}` : `/d/${where}/${service}`);
   };
@@ -140,7 +121,12 @@ export function DroneStage({
         >
           <div className="dl-field">
             <label htmlFor="q-where">{lang === 'bn' ? 'গন্তব্য' : 'Destination'}</label>
-            <select id="q-where" name="where" defaultValue={destOptions[0]?.id || 'coxs-bazar'}>
+            <select
+              id="q-where"
+              name="where"
+              defaultValue={destOptions[0]?.id}
+              disabled={!destOptions.length}
+            >
               {destOptions.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name} {d.bn ? `(${d.bn})` : ''}
@@ -158,7 +144,7 @@ export function DroneStage({
               ))}
             </select>
           </div>
-          <button className="dl-btn dl-btn-primary" type="submit">
+          <button className="dl-btn dl-btn-primary" type="submit" disabled={!destOptions.length}>
             <span>{lang === 'bn' ? 'ঘুরে দেখুন' : 'Explore'}</span>
             <ArrowRight aria-hidden className="size-4" />
           </button>

@@ -27,12 +27,12 @@ import {
   MAX_HOURS_PER_ITEM,
 } from '@coastline/api-contracts';
 import { getViewer } from '@/lib/session';
-import { apiErrorMessage, loadInventory, loadSpot } from '@/lib/places-server';
+import { apiErrorMessage, loadDestination, loadInventory, loadSpot } from '@/lib/places-server';
 import { servicesPresent, spotInventory, spotKindLabel } from '@/lib/places';
 import { formatMoney, hoursRange, localizeDigits } from '@/lib/format';
 import { getI18n } from '@/lib/i18n-server';
 import { localizedName, translate } from '@/lib/i18n';
-import { findDroneDestination, findDroneSpot } from '@/lib/scenic-places-data';
+import { placeHero } from '@/lib/place-media';
 import { SpotHero, type SpotHeroSpot } from '@/components/landing/spot-hero';
 import { FixedVideoBackdrop } from '@/components/landing/fixed-video-backdrop';
 import { buttonClass } from '@/components/ui/button';
@@ -41,7 +41,7 @@ import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 import { AlertList } from '@/components/patterns/alerts';
 import { HotelCard, VenueCard } from '@/components/patterns/listing-cards';
 import { ActivityCard } from '@/components/activities/activity-card';
-import { getActivitiesForSpot } from '@/lib/activities-data';
+import { listingSummaryToActivityItem } from '@/lib/activities-data';
 import {
   EmergencyContacts,
   HelpShortcuts,
@@ -103,67 +103,56 @@ export default async function SpotPageContent({
   const inventory = await loadInventory(viewer.userId, destination.slug);
   const here = spotInventory(inventory, spot.slug);
   const point = here.spots[0] ?? null;
-  const spotActivities = getActivitiesForSpot(destination.slug, spot.slug);
+  const destinationDetail = await loadDestination(destination.slug, viewer.userId).catch(
+    () => null,
+  );
+  const spotActivities = (here.offerings ?? []).map(listingSummaryToActivityItem);
   const baseServices = servicesPresent(spot.services);
   const services =
     spotActivities.length > 0 ? [...baseServices, 'activities' as const] : baseServices;
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${spot.latitude},${spot.longitude}`;
   const firstNumber = spot.emergencyContacts[0] ?? NATIONAL_EMERGENCY;
   const hours = spot.openHours ? hoursRange(spot.openHours.open, spot.openHours.close, lang) : null;
-  const spotName =
-    lang === 'bn'
-      ? spot.nameBn?.trim() || findDroneSpot(destination.slug, spot.slug)?.bn || spot.name
-      : spot.name;
-  const destinationName =
-    lang === 'bn' && droneDestinationBn(destination.slug)
-      ? (droneDestinationBn(destination.slug) as string)
-      : destination.name;
+  const spotName = localizedName(spot, lang);
+  const destinationName = destinationDetail
+    ? localizedName(destinationDetail, lang)
+    : destination.name;
   const kindLabel = spotKindLabel(spot.kind, lang);
   const phone = (value: string) => localizeDigits(value, lang);
 
-  // Drone media metadata lookup — every spot becomes a nested hero background.
-  const droneSpot = findDroneSpot(destination.slug, spot.slug);
-  const droneDest = findDroneDestination(destination.slug);
-  const heroSpots: SpotHeroSpot[] = (droneDest?.spots ?? []).map((s) => ({
-    slug: s === droneSpot ? spot.slug : s.id,
+  const heroSpots: SpotHeroSpot[] = (destinationDetail?.spots ?? [spot]).map((s) => ({
+    slug: s.slug,
     name: s.name,
-    nameBn: s.bn,
+    nameBn: s.nameBn,
     kind: s.kind,
-    img: s.img,
+    img: placeHero(s),
   }));
-  if (heroSpots.length === 0) {
-    heroSpots.push({
-      slug: spot.slug,
-      name: spot.name,
-      nameBn: spot.nameBn,
-      kind: spot.kind,
-      img: droneSpot?.img ?? 'coxs_laboni',
-    });
-  }
-  const currentHeroIdx = heroSpots.findIndex((s) => s.slug === spot.slug);
+  const currentHeroIdx = Math.max(
+    0,
+    heroSpots.findIndex((s) => s.slug === spot.slug),
+  );
   const nextSpotHero =
     heroSpots.length > 1 ? heroSpots[(currentHeroIdx + 1) % heroSpots.length] : null;
-
-  const spotPoster = `/media/places/${droneSpot?.img ?? heroSpots[0].img}.webp`;
+  const spotPoster = placeHero(spot);
 
   return (
     <div data-accent={destination.accent} className="drone-landing-scope relative w-full text-fg">
-      <FixedVideoBackdrop video={droneDest?.video} poster={spotPoster} scrimVariant="destination" />
+      <FixedVideoBackdrop poster={spotPoster} scrimVariant="destination" />
 
       <div className="relative z-10 pb-24">
         {/* Full-bleed scenic spot stage */}
         <SpotHero
           destinationSlug={destination.slug}
           destinationName={destination.name}
-          destinationNameBn={droneDest?.bn}
+          destinationNameBn={destinationDetail?.nameBn}
           spots={heroSpots}
           currentSlug={spot.slug}
-          nameBn={spot.nameBn ?? droneSpot?.bn}
+          nameBn={spot.nameBn}
           kindLabel={kindLabel}
           description={spot.description}
           coords={`${spot.latitude.toFixed(2)}°N, ${spot.longitude.toFixed(2)}°E`}
-          alt={droneDest?.alt ?? '120'}
-          bestTime={droneDest?.best}
+
+          bestTime={destinationDetail?.content.bestTime}
           headerAction={
             <SaveButton
               type="SPOT"
@@ -384,13 +373,13 @@ export default async function SpotPageContent({
                       <Section id="know" title={m('know.title')}>
                         <div className="space-y-4">
                           {/* Local tips (scenic guide copy, English only for now) */}
-                          {droneSpot && droneSpot.know.length > 0 ? (
+                          {spot.content.tips.length > 0 ? (
                             <KnowCard icon={Sparkles} title={m('know.localTips')}>
                               <ul
                                 lang="en"
                                 className="grid gap-2.5 sm:grid-cols-2 text-sm text-muted"
                               >
-                                {droneSpot.know.map((tip) => (
+                                {spot.content.tips.map((tip) => (
                                   <li
                                     key={tip}
                                     className="flex items-start gap-2 rounded-xl bg-white/[0.04] border border-white/[0.08] p-3"
@@ -548,12 +537,12 @@ export default async function SpotPageContent({
               <Link
                 href={`/d/${destination.slug}/s/${nextSpotHero.slug}`}
                 data-fly
-                data-flyimg={`/media/places/${nextSpotHero.img}.webp`}
+                data-flyimg={nextSpotHero.img}
                 className="glass-card group relative mt-8 block overflow-hidden rounded-3xl"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={`/media/places/${nextSpotHero.img}.webp`}
+                  src={nextSpotHero.img}
                   alt=""
                   loading="lazy"
                   className="h-56 w-full object-cover transition-transform duration-700 group-hover:scale-105 md:h-72"
@@ -578,10 +567,6 @@ export default async function SpotPageContent({
       </div>
     </div>
   );
-}
-
-function droneDestinationBn(slug: string): string | null {
-  return findDroneDestination(slug)?.bn ?? null;
 }
 
 function KnowCard({

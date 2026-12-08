@@ -1,4 +1,5 @@
 'use client';
+import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import Link from 'next/link';
 import { ArrowLeft, X } from '@/components/ui/icons';
@@ -31,6 +32,7 @@ export function FlowShell({
   children: React.ReactNode;
 }) {
   const { lang, t } = useLanguage();
+  const bookingCopy = useBookingCopy();
   return (
     <div className="page max-w-[1100px]">
       <div className="flex items-center gap-2 py-2 lg:py-4">
@@ -59,20 +61,25 @@ export function FlowShell({
               `Step ${step + 1} of ${steps.length}`,
               `ধাপ ${localizeDigits(step + 1, lang)}/${localizeDigits(steps.length, lang)}`,
             )}{' '}
-            · {steps[step]}
+            · {bookingCopy(steps[step])}{' '}
           </p>
         </div>
       </div>
       <ol aria-label={t('Progress', 'অগ্রগতি')} className="flex gap-1.5">
         {steps.map((label, index) => (
           <li
-            key={label}
+            key={bookingCopy(label)}
             aria-current={index === step ? 'step' : undefined}
             className={cn('h-1.5 flex-1 rounded-full', index <= step ? 'bg-primary' : 'bg-line')}
           >
             <span className="sr-only">
-              {label}
-              {index < step ? ' (done)' : index === step ? ' (current)' : ''}
+              {' '}
+              {bookingCopy(label)}{' '}
+              {index < step
+                ? t(' (done)', ' (সম্পন্ন)')
+                : index === step
+                  ? t(' (current)', ' (বর্তমান)')
+                  : ''}
             </span>
           </li>
         ))}
@@ -80,7 +87,7 @@ export function FlowShell({
 
       <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,640px)_minmax(0,1fr)] lg:gap-10">
         <div>
-          <h1 className="text-title-lg">{steps[step]}</h1>
+          <h1 className="text-title-lg"> {bookingCopy(steps[step])} </h1>
           <div className="mt-5">{children}</div>
           <div className="h-28 lg:hidden" aria-hidden />
           <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 shadow-soft lg:static lg:mt-8 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
@@ -113,15 +120,16 @@ export function DateStrip({
   label: string;
   disabledBefore?: string;
 }) {
+  const bookingCopy = useBookingCopy();
   const keys = Array.from({ length: days }, (_, index) => addDays(today, index));
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2 text-label">{label}</legend>
+      <legend className="mb-2 text-label"> {bookingCopy(label)} </legend>
       <div className="bleed-row scrollbar-none flex gap-2 overflow-x-auto pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
         {keys.map((key) => {
           const selected = key === value;
           const disabled = Boolean(disabledBefore && key < disabledBefore);
-          const [weekday, day, month] = formatDateKey(key).split(' ');
+          const [weekday, day, month] = formatDateKey(key, bookingCopy.lang).split(' ');
           const relative = relativeDateLabel(key, today);
           return (
             <label
@@ -136,14 +144,16 @@ export function DateStrip({
             >
               <input
                 type="radio"
-                name={label}
+                name={bookingCopy(label)}
                 value={key}
                 checked={selected}
                 disabled={disabled}
                 onChange={() => onChange(key)}
                 className="sr-only"
               />
-              <span className="text-caption">{relative === 'Today' ? 'Today' : weekday}</span>
+              <span className="text-caption">
+                {relative === 'Today' ? bookingCopy('Today') : weekday}
+              </span>
               <span className="tabular text-title-sm leading-6">{day}</span>
               <span className="text-caption text-muted">{month}</span>
             </label>

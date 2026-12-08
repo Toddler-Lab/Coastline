@@ -1,4 +1,5 @@
 'use client';
+import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useRouter } from 'next/navigation';
 import { saveJobDraft } from '@/lib/checkout';
@@ -14,8 +15,6 @@ import {
   Users,
 } from '@/components/ui/icons';
 import {
-  INITIAL_RIDE_JOBS,
-  INITIAL_RIDE_REQUESTS,
   PRICE_UNIT_LABELS,
   VEHICLE_CLASSES,
   VEHICLE_META_MAP,
@@ -63,18 +62,17 @@ export function RideCustomBids({
   initialDestination = 'coxs-bazar',
   initialRouteCode,
 }: {
-  initialDestination?: 'coxs-bazar' | 'sylhet' | 'rangamati';
+  initialDestination?: string;
   initialRouteCode?: string;
 }) {
+  const bookingCopy = useBookingCopy();
   const checkoutRouter = useRouter();
-  const [requests, setRequests] = useState<RideQuoteRequest[]>(INITIAL_RIDE_REQUESTS);
-  const [jobs, setJobs] = useState<RideJob[]>(INITIAL_RIDE_JOBS);
+  const [requests, setRequests] = useState<RideQuoteRequest[]>([]);
+  const [jobs, setJobs] = useState<RideJob[]>([]);
   const [attachedRoute, setAttachedRoute] = useState<SharedTourRouteDto | null>(null);
 
   // New request form state
-  const [destSlug, setDestSlug] = useState<'coxs-bazar' | 'sylhet' | 'rangamati'>(
-    initialDestination,
-  );
+  const [destSlug, setDestSlug] = useState<string>(initialDestination);
   const [vehicleType, setVehicleType] = useState<VehicleType>('MICROBUS');
   const [withDriver, setWithDriver] = useState(true);
   const [rideDate, setRideDate] = useState(todayDhaka);
@@ -213,7 +211,12 @@ export function RideCustomBids({
         }
       })
       .catch(() => {
-        // Keep demo data when offline or unauthenticated
+        if (active)
+          setFormNotice(
+            bookingCopy.lang === 'bn'
+              ? 'রাইডের তথ্য লোড করা যায়নি।'
+              : 'Could not load your rides. Please refresh.',
+          );
       });
     return () => {
       active = false;
@@ -222,7 +225,10 @@ export function RideCustomBids({
 
   const handleCreateRequest = async (e: FormEvent) => {
     e.preventDefault();
-    const dest = DESTINATIONS.find((d) => d.slug === destSlug) ?? DESTINATIONS[0];
+    const dest = DESTINATIONS.find((d) => d.slug === destSlug) ?? {
+      slug: destSlug,
+      name: destSlug,
+    };
     const budgetNum = Number(budgetBdt);
     const budgetMinor =
       Number.isFinite(budgetNum) && budgetNum > 0 ? Math.round(budgetNum * 100) : undefined;
@@ -273,37 +279,12 @@ export function RideCustomBids({
       setFormNotice(`Request ${apiCreated.publicRef} posted to verified ${dest.name} operators.`);
       return;
     } catch {
-      // Offline / demo fallback
+      setFormNotice(
+        bookingCopy.lang === 'bn'
+          ? 'অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।'
+          : 'Could not post the request. Please retry.',
+      );
     }
-
-    const token = Math.random().toString(16).slice(2, 8).toUpperCase();
-    const created: RideQuoteRequest = {
-      id: `rreq-${Date.now()}`,
-      publicRef: `RREQ-${token}`,
-      destinationSlug: dest.slug,
-      destinationName: dest.name,
-      vehicleType,
-      withDriver: selectedMeta.supportsSelfDrive ? withDriver : true,
-      rideDate,
-      timeWindow: timeWindow.trim() || '09:00 – 17:00',
-      pickupPoint: pickupPoint.trim() || `${dest.name} Hotel Zone`,
-      dropoffPoint: dropoffPoint.trim() || 'Custom sightseeing route',
-      passengerCount: Math.max(1, passengerCount),
-      priceUnit,
-      estimatedHours: Math.max(1, estimatedHours),
-      budgetMinor: budgetMinor ?? null,
-      notes: notes.trim(),
-      bidsCloseLabel: 'Open for sealed bids',
-      status: 'OPEN',
-      bids: [],
-    };
-    setRequests((prev) => [created, ...prev]);
-    setPickupPoint('');
-    setDropoffPoint('');
-    setNotes('');
-    setFormNotice(
-      `Demo preview: ${created.publicRef} added locally (sign in to broadcast to live ${dest.name} operators).`,
-    );
   };
 
   const handleSendCounter = async (requestId: string, bid: RideBid) => {
@@ -316,7 +297,12 @@ export function RideCustomBids({
         message: counterMsg.trim() || undefined,
       });
     } catch {
-      // Fallback to local state update
+      setFormNotice(
+        bookingCopy.lang === 'bn'
+          ? 'পাল্টা প্রস্তাব পাঠানো যায়নি।'
+          : 'Could not send the counter-offer.',
+      );
+      return;
     }
     setRequests((prev) =>
       prev.map((req) =>
@@ -346,123 +332,35 @@ export function RideCustomBids({
     setCounterMsg('');
   };
 
-  const handleAcceptBid = async (req: RideQuoteRequest, bid: RideBid) => {
+  const handleAcceptBid = async (_req: RideQuoteRequest, bid: RideBid) => {
     try {
-      const apiJob = await acceptRideBid(bid.id);
+      const job = await acceptRideBid(bid.id);
       checkoutRouter.push(
-        `/checkout/${saveJobDraft('ride', apiJob.publicRef, apiJob.vehicleLabel, apiJob.depositMinor, `${apiJob.rideDate} · ${apiJob.timeWindow}`)}`,
+        `/checkout/${saveJobDraft('ride', job.publicRef, job.vehicleLabel, job.depositMinor, `${job.rideDate} · ${job.timeWindow}`)}`,
       );
-      setJobs((prev) => [
-        {
-          id: apiJob.id,
-          publicRef: apiJob.publicRef,
-          requestRef: req.publicRef,
-          providerName: apiJob.providerName,
-          destinationName: apiJob.destinationName,
-          vehicleType: apiJob.vehicleType,
-          vehicleLabel: apiJob.vehicleLabel,
-          withDriver: apiJob.withDriver,
-          pickupPoint: apiJob.pickupPoint,
-          dropoffPoint: apiJob.dropoffPoint,
-          rideDate: apiJob.rideDate,
-          timeWindow: apiJob.timeWindow,
-          passengerCount: apiJob.passengerCount,
-          priceUnit: apiJob.priceUnit,
-          unitPriceMinor: apiJob.unitPriceMinor,
-          includedHours: apiJob.includedHours,
-          extraHourPriceMinor: apiJob.extraHourPriceMinor,
-          estimatedTotalMinor: apiJob.estimatedTotalMinor,
-          depositMinor: apiJob.depositMinor,
-          actualHours: apiJob.actualHours,
-          finalTotalMinor: apiJob.finalTotalMinor,
-          balanceMinor: apiJob.balanceMinor,
-          status: 'PENDING_DEPOSIT',
-        },
-        ...prev,
-      ]);
-      setRequests((prev) =>
-        prev.map((r) =>
-          r.id !== req.id
-            ? r
-            : {
-                ...r,
-                status: 'ACCEPTED',
-                bids: r.bids.map((b) => ({
-                  ...b,
-                  status: b.id === bid.id ? 'ACCEPTED' : 'DECLINED',
-                })),
-              },
-        ),
-      );
-      return;
     } catch {
-      if (/^[0-9a-f]{8}-/i.test(bid.id)) {
-        setFormNotice('The ride could not be booked. Nothing was charged. Try again.');
-        return;
-      }
+      setFormNotice(
+        bookingCopy.lang === 'bn'
+          ? 'বুকিং করা যায়নি। কোনো টাকা নেওয়া হয়নি।'
+          : 'The ride could not be booked. Nothing was charged. Please retry.',
+      );
     }
-    const depositMinor = computeRideDepositMinor(bid.estimatedTotalMinor, 20);
-    const token = Math.random().toString(16).slice(2, 8).toUpperCase();
-    const newJob: RideJob = {
-      id: `rjob-${Date.now()}`,
-      publicRef: `RIDE-${token}`,
-      requestRef: req.publicRef,
-      providerName: bid.providerName,
-      destinationName: req.destinationName,
-      vehicleType: bid.vehicleType,
-      vehicleLabel: bid.vehicleLabel,
-      withDriver: bid.withDriver,
-      pickupPoint: req.pickupPoint,
-      dropoffPoint: req.dropoffPoint,
-      rideDate: req.rideDate,
-      timeWindow: req.timeWindow,
-      passengerCount: req.passengerCount,
-      priceUnit: bid.priceUnit,
-      unitPriceMinor: bid.unitPriceMinor,
-      includedHours: bid.includedHours,
-      extraHourPriceMinor: bid.extraHourPriceMinor,
-      estimatedTotalMinor: bid.estimatedTotalMinor,
-      depositMinor,
-      actualHours: null,
-      finalTotalMinor: null,
-      balanceMinor: null,
-      status: 'CONFIRMED',
-    };
-
-    setJobs((prev) => [newJob, ...prev]);
-    setRequests((prev) =>
-      prev.map((r) =>
-        r.id !== req.id
-          ? r
-          : {
-              ...r,
-              status: 'ACCEPTED',
-              bids: r.bids.map((b) => ({
-                ...b,
-                status: b.id === bid.id ? 'ACCEPTED' : 'DECLINED',
-              })),
-            },
-      ),
-    );
   };
-
   const handleSettleJob = async (jobId: string) => {
     const target = jobs.find((j) => j.id === jobId);
-    if (target) {
-      try {
-        const job = await settleRideJob(target.publicRef);
-        checkoutRouter.push(
-          `/checkout/${saveJobDraft('ride', job.publicRef, 'Ride balance', job.balanceMinor ?? 0, `${job.rideDate} · ${job.timeWindow}`)}`,
-        );
-        return;
-      } catch {
-        if (/^[0-9a-f]{8}-/i.test(target.id)) {
-          setFormNotice('Checkout could not be opened. Nothing was charged. Try again.');
-          return;
-        }
-      }
+    if (!target) return;
+    try {
+      const job = await settleRideJob(target.publicRef);
+      checkoutRouter.push(
+        `/checkout/${saveJobDraft('ride', job.publicRef, 'Ride balance', job.balanceMinor ?? 0, `${job.rideDate} · ${job.timeWindow}`)}`,
+      );
+    } catch {
+      setFormNotice(
+        bookingCopy.lang === 'bn'
+          ? 'চেকআউট খোলা যায়নি।'
+          : 'Checkout could not be opened. Please retry.',
+      );
     }
-    setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, status: 'SETTLED' } : j)));
   };
 
   return (
@@ -474,14 +372,17 @@ export function RideCustomBids({
             <div className="flex items-center gap-2">
               <Badge tone="primary">
                 <LockKeyhole className="size-3.5" aria-hidden />
-                Sealed Bids
+                {bookingCopy('Sealed Bids')}
               </Badge>
-              <span className="text-xs text-muted">20% deposit on accept</span>
+              <span className="text-xs text-muted">{bookingCopy('20% deposit on accept')}</span>
             </div>
-            <h2 className="text-lg font-bold text-fg">Post a custom vehicle request</h2>
+            <h2 className="text-lg font-bold text-fg">
+              {bookingCopy('Post a custom vehicle request')}
+            </h2>
             <p className="text-xs leading-relaxed text-muted">
-              Need a Hiace for a family day out, a bike for 3 days, or a Chander Gari convoy?
-              Verified local operators send sealed fares.
+              {bookingCopy(
+                'Need a Hiace for a family day out, a bike for 3 days, or a Chander Gari convoy? Verified local operators send sealed fares.',
+              )}
             </p>
           </div>
 
@@ -494,7 +395,7 @@ export function RideCustomBids({
 
           <form onSubmit={handleCreateRequest} className="space-y-3.5">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Destination" htmlFor="req-dest">
+              <Field label={bookingCopy('Destination')} htmlFor="req-dest">
                 <Select
                   id="req-dest"
                   value={destSlug}
@@ -510,7 +411,7 @@ export function RideCustomBids({
                 </Select>
               </Field>
 
-              <Field label="Vehicle class" htmlFor="req-vehicle">
+              <Field label={bookingCopy('Vehicle class')} htmlFor="req-vehicle">
                 <Select
                   id="req-vehicle"
                   value={vehicleType}
@@ -527,7 +428,9 @@ export function RideCustomBids({
 
             {selectedMeta.supportsSelfDrive && (
               <div className="flex items-center justify-between rounded-xl border border-line bg-surface-alt/50 px-3.5 py-2.5">
-                <span className="text-xs font-semibold text-fg">Driver preference</span>
+                <span className="text-xs font-semibold text-fg">
+                  {bookingCopy('Driver preference')}
+                </span>
                 <div className="flex gap-1.5">
                   <button
                     type="button"
@@ -536,7 +439,7 @@ export function RideCustomBids({
                       !withDriver ? 'bg-action-bg text-action-fg' : 'text-muted hover:text-fg'
                     }`}
                   >
-                    Self-drive
+                    {bookingCopy('Self-drive')}
                   </button>
                   <button
                     type="button"
@@ -545,35 +448,35 @@ export function RideCustomBids({
                       withDriver ? 'bg-action-bg text-action-fg' : 'text-muted hover:text-fg'
                     }`}
                   >
-                    With rider
+                    {bookingCopy('With rider')}
                   </button>
                 </div>
               </div>
             )}
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Pickup point" htmlFor="req-pickup">
+              <Field label={bookingCopy('Pickup point')} htmlFor="req-pickup">
                 <Input
                   id="req-pickup"
                   required
                   value={pickupPoint}
                   onChange={(e) => setPickupPoint(e.target.value)}
-                  placeholder="e.g. Kolatoli Hotel Gate"
+                  placeholder={bookingCopy('e.g. Kolatoli Hotel Gate')}
                 />
               </Field>
-              <Field label="Dropoff / route" htmlFor="req-dropoff">
+              <Field label={bookingCopy('Dropoff / route')} htmlFor="req-dropoff">
                 <Input
                   id="req-dropoff"
                   required
                   value={dropoffPoint}
                   onChange={(e) => setDropoffPoint(e.target.value)}
-                  placeholder="e.g. Inani + Teknaf round trip"
+                  placeholder={bookingCopy('e.g. Inani + Teknaf round trip')}
                 />
               </Field>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Ride date" htmlFor="req-date">
+              <Field label={bookingCopy('Ride date')} htmlFor="req-date">
                 <Input
                   id="req-date"
                   type="date"
@@ -582,7 +485,7 @@ export function RideCustomBids({
                   onChange={(e) => setRideDate(e.target.value)}
                 />
               </Field>
-              <Field label="Time window" htmlFor="req-time">
+              <Field label={bookingCopy('Time window')} htmlFor="req-time">
                 <Input
                   id="req-time"
                   value={timeWindow}
@@ -593,7 +496,7 @@ export function RideCustomBids({
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Passengers" htmlFor="req-pax">
+              <Field label={bookingCopy('Passengers')} htmlFor="req-pax">
                 <Input
                   id="req-pax"
                   type="number"
@@ -603,19 +506,19 @@ export function RideCustomBids({
                   onChange={(e) => setPassengerCount(Number(e.target.value) || 1)}
                 />
               </Field>
-              <Field label="Pricing mode" htmlFor="req-unit">
+              <Field label={bookingCopy('Pricing mode')} htmlFor="req-unit">
                 <Select
                   id="req-unit"
                   value={priceUnit}
                   onChange={(e) => setPriceUnit(e.target.value as RidePriceUnit)}
                 >
-                  <option value="FULL_DAY">Full Day</option>
-                  <option value="PER_TRIP">Per Trip</option>
-                  <option value="PER_HOUR">Per Hour</option>
-                  <option value="PER_SEAT">Per Seat</option>
+                  <option value="FULL_DAY">{bookingCopy('Full Day')}</option>
+                  <option value="PER_TRIP">{bookingCopy('Per Trip')}</option>
+                  <option value="PER_HOUR">{bookingCopy('Per Hour')}</option>
+                  <option value="PER_SEAT">{bookingCopy('Per Seat')}</option>
                 </Select>
               </Field>
-              <Field label="Budget (Tk)" htmlFor="req-budget">
+              <Field label={bookingCopy('Budget (Tk)')} htmlFor="req-budget">
                 <Input
                   id="req-budget"
                   type="number"
@@ -628,19 +531,21 @@ export function RideCustomBids({
               </Field>
             </div>
 
-            <Field label="Trip notes (AC, luggage, stops)" htmlFor="req-notes">
+            <Field label={bookingCopy('Trip notes (AC, luggage, stops)')} htmlFor="req-notes">
               <TextArea
                 id="req-notes"
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Mention AC requirement, child seats, or airport pickup..."
+                placeholder={bookingCopy(
+                  'Mention AC requirement, child seats, or airport pickup...',
+                )}
               />
             </Field>
 
             <Button type="submit" className="w-full" size="lg">
               <Send className="size-4" aria-hidden />
-              Post Request for Sealed Bids
+              {bookingCopy('Post Request for Sealed Bids')}
             </Button>
             {attachedRoute ? <AttachedRouteBadge route={attachedRoute} /> : null}
           </form>
@@ -651,10 +556,11 @@ export function RideCustomBids({
       <div className="space-y-6 lg:col-span-7">
         {/* Active Ride Jobs (Deposit / Settlement tracker) */}
         {jobs.length > 0 && (
-          <section className="space-y-3" aria-label="Active ride bookings">
+          <section className="space-y-3" aria-label={bookingCopy('Active ride bookings')}>
             <div className="flex items-center justify-between">
               <h2 className="text-base font-bold text-fg">
-                Active custom rides &amp; settlement ({jobs.length})
+                {bookingCopy('Active custom rides & settlement (')}
+                {jobs.length})
               </h2>
             </div>
             <div className="space-y-3">
@@ -685,10 +591,15 @@ export function RideCustomBids({
                     </div>
                     <div className="text-right">
                       <p className="text-xs text-muted">
-                        {job.finalTotalMinor ? 'Final fare' : 'Estimated fare'}
+                        {job.finalTotalMinor
+                          ? bookingCopy('Final fare')
+                          : bookingCopy('Estimated fare')}
                       </p>
                       <p className="text-base font-extrabold text-fg tabular">
-                        {formatBdtMinor(job.finalTotalMinor ?? job.estimatedTotalMinor)}
+                        {formatBdtMinor(
+                          job.finalTotalMinor ?? job.estimatedTotalMinor,
+                          bookingCopy.lang,
+                        )}
                       </p>
                     </div>
                   </div>
@@ -696,26 +607,26 @@ export function RideCustomBids({
                   <DetailRows
                     rows={[
                       {
-                        label: '20% Deposit paid',
+                        label: bookingCopy('20% Deposit paid'),
                         value: (
                           <span className="tabular font-semibold text-ok">
-                            {formatBdtMinor(job.depositMinor)}
+                            {formatBdtMinor(job.depositMinor, bookingCopy.lang)}
                           </span>
                         ),
                       },
                       {
-                        label: 'Included / Actual hours',
+                        label: bookingCopy('Included / Actual hours'),
                         value: job.actualHours
                           ? `${job.includedHours}h included · ${job.actualHours}h used`
-                          : `${job.includedHours}h included (overtime ${formatBdtMinor(job.extraHourPriceMinor)}/hr)`,
+                          : `${job.includedHours}h included (overtime ${formatBdtMinor(job.extraHourPriceMinor, bookingCopy.lang)}/hr)`,
                       },
                       ...(job.balanceMinor !== null
                         ? [
                             {
-                              label: 'Remaining balance',
+                              label: bookingCopy('Remaining balance'),
                               value: (
                                 <span className="tabular font-bold text-fg">
-                                  {formatBdtMinor(job.balanceMinor)}
+                                  {formatBdtMinor(job.balanceMinor, bookingCopy.lang)}
                                 </span>
                               ),
                             },
@@ -724,13 +635,27 @@ export function RideCustomBids({
                     ]}
                   />
 
-                  {job.status === 'COMPLETED' && job.balanceMinor !== null && (
-                    <div className="flex items-center justify-end gap-2 pt-1">
-                      <Button size="sm" onClick={() => handleSettleJob(job.id)}>
-                        Settle Balance ({formatBdtMinor(job.balanceMinor)})
-                      </Button>
-                    </div>
+                  {job.status === 'PENDING_DEPOSIT' && (
+                    <Button
+                      onClick={() =>
+                        checkoutRouter.push(
+                          `/checkout/${saveJobDraft('ride', job.publicRef, job.vehicleLabel, job.depositMinor, `${job.rideDate} · ${job.timeWindow}`)}`,
+                        )
+                      }
+                    >
+                      {bookingCopy('Continue to checkout')}
+                    </Button>
                   )}
+                  {job.status === 'COMPLETED' &&
+                    job.balanceMinor !== null &&
+                    job.balanceMinor > 0 && (
+                      <div className="flex items-center justify-end gap-2 pt-1">
+                        <Button size="sm" onClick={() => handleSettleJob(job.id)}>
+                          {bookingCopy('Settle Balance (')}
+                          {formatBdtMinor(job.balanceMinor, bookingCopy.lang)})
+                        </Button>
+                      </div>
+                    )}
                 </Card>
               ))}
             </div>
@@ -738,10 +663,14 @@ export function RideCustomBids({
         )}
 
         {/* Open Quote Requests & Sealed Bids */}
-        <section className="space-y-4" aria-label="Ride quote requests and sealed bids">
+        <section
+          className="space-y-4"
+          aria-label={bookingCopy('Ride quote requests and sealed bids')}
+        >
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-fg">
-              My ride requests &amp; sealed bids ({requests.length})
+              {bookingCopy('My ride requests & sealed bids (')}
+              {requests.length})
             </h2>
           </div>
 
@@ -761,7 +690,7 @@ export function RideCustomBids({
                       />
                       <Badge tone="neutral">
                         <VehicleIcon type={req.vehicleType} className="size-3.5" />
-                        {vMeta.label}
+                        {bookingCopy(vMeta.label)}
                       </Badge>
                     </div>
                     <h3 className="text-sm font-bold text-fg">
@@ -774,9 +703,15 @@ export function RideCustomBids({
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Users className="size-3.5 text-primary/80" aria-hidden />
-                        {req.passengerCount} pax · {PRICE_UNIT_LABELS[req.priceUnit]}
+                        {req.passengerCount} {bookingCopy('pax ·')}{' '}
+                        {PRICE_UNIT_LABELS[req.priceUnit]}
                       </span>
-                      {req.budgetMinor && <span>Target: {formatBdtMinor(req.budgetMinor)}</span>}
+                      {req.budgetMinor && (
+                        <span>
+                          {bookingCopy('Target:')}{' '}
+                          {formatBdtMinor(req.budgetMinor, bookingCopy.lang)}
+                        </span>
+                      )}
                     </div>
                     {req.notes && <p className="pt-1 text-xs text-muted">{req.notes}</p>}
                     {req.tourRoute ? <AttachedRouteBadge route={req.tourRoute} /> : null}
@@ -787,9 +722,10 @@ export function RideCustomBids({
                 {/* Sealed Bids list */}
                 {req.bids.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-line bg-surface-alt/40 p-4 text-center text-xs text-muted">
-                    Waiting for verified {req.destinationName} operators to submit sealed bids.
-                    Switch to <span className="font-semibold text-fg">/provider/rides</span> to
-                    simulate an operator bid.
+                    {bookingCopy('Waiting for verified')} {req.destinationName}{' '}
+                    {bookingCopy('operators to submit sealed bids. Switch to')}{' '}
+                    <span className="font-semibold text-fg">/provider/rides</span>{' '}
+                    {bookingCopy('to simulate an operator bid.')}
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -811,24 +747,29 @@ export function RideCustomBids({
                                   {bid.providerRating.toFixed(1)}
                                 </span>
                                 <span className="text-xs text-muted">
-                                  ({bid.completedTrips} trips)
+                                  ({bid.completedTrips} {bookingCopy('trips)')}
                                 </span>
                               </div>
                               <p className="text-xs font-medium text-fg">
-                                {bid.vehicleLabel} · {bid.withDriver ? 'With driver' : 'Self-drive'}
+                                {bid.vehicleLabel} ·{' '}
+                                {bid.withDriver
+                                  ? bookingCopy('With driver')
+                                  : bookingCopy('Self-drive')}
                               </p>
                               <p className="text-xs text-muted">{bid.message}</p>
                             </div>
 
                             <div className="text-right">
                               <p className="text-base font-extrabold text-primary tabular">
-                                {formatBdtMinor(bid.estimatedTotalMinor)}
+                                {formatBdtMinor(bid.estimatedTotalMinor, bookingCopy.lang)}
                               </p>
                               <p className="text-[11px] text-muted tabular">
-                                20% deposit: {formatBdtMinor(deposit)}
+                                {bookingCopy('20% deposit:')}{' '}
+                                {formatBdtMinor(deposit, bookingCopy.lang)}
                               </p>
                               <p className="text-[11px] text-muted tabular">
-                                +{formatBdtMinor(bid.extraHourPriceMinor)}/hr overtime
+                                +{formatBdtMinor(bid.extraHourPriceMinor, bookingCopy.lang)}
+                                {bookingCopy('/hr overtime')}
                               </p>
                             </div>
                           </div>
@@ -837,10 +778,11 @@ export function RideCustomBids({
                             <div className="flex items-center justify-between rounded-xl bg-primary-soft/60 px-3 py-2 text-xs">
                               <span className="flex items-center gap-1.5 text-fg">
                                 <MessageSquare className="size-3.5 text-primary" aria-hidden />
-                                Counter-offer:{' '}
+                                {bookingCopy('Counter-offer:')}
                                 <strong>
-                                  {formatBdtMinor(bid.counter.proposedTotalMinor)}
-                                </strong> — {bid.counter.message}
+                                  {formatBdtMinor(bid.counter.proposedTotalMinor, bookingCopy.lang)}
+                                </strong>{' '}
+                                — {bid.counter.message}
                               </span>
                               <StatusBadge tone="warn" label={bid.counter.status} />
                             </div>
@@ -850,7 +792,8 @@ export function RideCustomBids({
                             <div className="space-y-2.5 pt-1">
                               <div className="flex flex-wrap items-center gap-2">
                                 <Button size="sm" onClick={() => handleAcceptBid(req, bid)}>
-                                  Accept &amp; Pay 20% Deposit ({formatBdtMinor(deposit)})
+                                  {bookingCopy('Accept & Pay 20% Deposit (')}
+                                  {formatBdtMinor(deposit, bookingCopy.lang)})
                                 </Button>
                                 {!bid.counter && (
                                   <Button
@@ -863,7 +806,9 @@ export function RideCustomBids({
                                       );
                                     }}
                                   >
-                                    {isCounterOpen ? 'Cancel Counter' : 'Counter-Offer (1 round)'}
+                                    {isCounterOpen
+                                      ? bookingCopy('Cancel Counter')
+                                      : bookingCopy('Counter-Offer (1 round)')}
                                   </Button>
                                 )}
                               </div>
@@ -875,17 +820,17 @@ export function RideCustomBids({
                                     min={100}
                                     value={counterPriceBdt}
                                     onChange={(e) => setCounterPriceBdt(e.target.value)}
-                                    placeholder="Proposed Tk"
-                                    aria-label="Counter offer amount in Tk"
+                                    placeholder={bookingCopy('Proposed Tk')}
+                                    aria-label={bookingCopy('Counter offer amount in Tk')}
                                   />
                                   <Input
                                     value={counterMsg}
                                     onChange={(e) => setCounterMsg(e.target.value)}
-                                    placeholder="Optional note to operator"
-                                    aria-label="Counter offer message"
+                                    placeholder={bookingCopy('Optional note to operator')}
+                                    aria-label={bookingCopy('Counter offer message')}
                                   />
                                   <Button size="sm" onClick={() => handleSendCounter(req.id, bid)}>
-                                    Send Counter
+                                    {bookingCopy('Send Counter')}
                                   </Button>
                                 </div>
                               )}
@@ -893,7 +838,7 @@ export function RideCustomBids({
                           )}
 
                           {bid.status === 'ACCEPTED' && (
-                            <Badge tone="success">Accepted · Deposit paid</Badge>
+                            <Badge tone="success">{bookingCopy('Accepted · Deposit paid')}</Badge>
                           )}
                         </div>
                       );
