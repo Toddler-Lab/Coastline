@@ -1,0 +1,266 @@
+{
+  "settings": [
+    {
+      "key": "default_commission_bps",
+      "value": 1000,
+      "description": "Default platform commission in basis points (1000 = 10%)"
+    },
+    {
+      "key": "photo_deposit_percent",
+      "value": 20,
+      "description": "Default deposit percentage for accepted photographer and guide bids"
+    },
+    {
+      "key": "booking_hold_minutes",
+      "value": 10,
+      "description": "Minutes inventory is held while a pending checkout completes"
+    },
+    {
+      "key": "desk_open_hour",
+      "value": 9,
+      "description": "Daily desk opening hour in Asia/Dhaka (0–23)"
+    },
+    {
+      "key": "desk_close_hour",
+      "value": 17,
+      "description": "Daily desk closing hour in Asia/Dhaka (0–24); earlier than opening means overnight"
+    },
+    {
+      "key": "complaint_ack_hours",
+      "value": 2,
+      "description": "Target desk acknowledgement window in hours for visitor complaints"
+    },
+    {
+      "key": "lost_found_hold_days",
+      "value": 30,
+      "description": "Days unclaimed found items are held before expiry review"
+    }
+  ],
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "username": "admin",
+      "name": "Coastline Admin",
+      "email": "admin@coastline.demo",
+      "role": "ADMIN"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "username": "rafiq",
+      "name": "Rafiq Hasan",
+      "email": "rafiq@coastline.demo",
+      "role": "TOURIST"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "username": "nusrat",
+      "name": "Nusrat Jahan",
+      "email": "nusrat@coastline.demo",
+      "role": "TOURIST"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "username": "tanvir",
+      "name": "Tanvir Ahmed",
+      "email": "tanvir@coastline.demo",
+      "role": "TOURIST"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000021",
+      "username": "mehedi",
+      "name": "Mehedi Chowdhury",
+      "email": "mehedi@coastline.demo",
+      "role": "TOURIST"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000022",
+      "username": "anika",
+      "name": "Anika Tabassum",
+      "email": "anika@coastline.demo",
+      "role": "TOURIST"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "username": "karim",
+      "name": "Karim Uddin",
+      "email": "karim@coastline.demo",
+      "role": "PROVIDER"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "username": "shila",
+      "name": "Shila Akter",
+      "email": "shila@coastline.demo",
+      "role": "PROVIDER"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "username": "tarek",
+      "name": "Tarek Adventures",
+      "email": "tarek@coastline.demo",
+      "role": "PROVIDER"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "username": "farhana",
+      "name": "Farhana Tea Resort",
+      "email": "farhana@coastline.demo",
+      "role": "PROVIDER"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "username": "nadia.stay",
+      "name": "Nadia Resort Manager",
+      "email": "nadia.stay@coastline.demo",
+      "role": "PROVIDER"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "username": "kamal.sunbed",
+      "name": "Kamal Beach Ops",
+      "email": "kamal.sunbed@coastline.demo",
+      "role": "PROVIDER"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "username": "rafiq.rides",
+      "name": "Rafiq Rides",
+      "email": "rafiq.rides@coastline.demo",
+      "role": "PROVIDER"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000023",
+      "username": "kyaw.bandarban",
+      "name": "Kyaw Marma Eco-Camp",
+      "email": "kyaw.bandarban@coastline.demo",
+      "role": "PROVIDER"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "username": "rana.desk",
+      "name": "Rana Desk (Cox's Bazar)",
+      "email": "rana@coastline.demo",
+      "role": "DESK"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000024",
+      "username": "sadia.desk",
+      "name": "Sadia Desk (Sylhet)",
+      "email": "sadia.desk@coastline.demo",
+      "role": "DESK"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000025",
+      "username": "bipu.desk",
+      "name": "Bipu Chakma Desk (Rangamati)",
+      "email": "bipu.desk@coastline.demo",
+      "role": "DESK"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000026",
+      "username": "mong.desk",
+      "name": "Mong Marma Desk (Bandarban)",
+      "email": "mong.desk@coastline.demo",
+      "role": "DESK"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000027",
+      "username": "hasib.desk",
+      "name": "Hasib Desk (Sundarbans)",
+      "email": "hasib.desk@coastline.demo",
+      "role": "DESK"
+    }
+  ],
+  "deskAssignments": [
+    { "userId": "00000000-0000-4000-8000-000000000007", "destinationSlug": "coxs-bazar" },
+    { "userId": "00000000-0000-4000-8000-000000000024", "destinationSlug": "sylhet" },
+    { "userId": "00000000-0000-4000-8000-000000000025", "destinationSlug": "rangamati" },
+    { "userId": "00000000-0000-4000-8000-000000000026", "destinationSlug": "bandarban" },
+    { "userId": "00000000-0000-4000-8000-000000000027", "destinationSlug": "sundarbans" }
+  ],
+  "coreProviders": [
+    {
+      "id": "50000000-0000-4000-8000-000000000001",
+      "publicId": "PRV-SEABREEZE",
+      "name": "Sea Breeze Dining",
+      "nameBn": "সি ব্রিজ ডাইনিং",
+      "kindSummary": "Beachfront Dining & Seafood",
+      "destinationSlug": "coxs-bazar",
+      "phone": "+880 1841-416461",
+      "email": "seabreeze@coastline.demo",
+      "about": "Beachfront restaurants serving fresh coastal seafood, table reservations, and sunbed delivery along Sugandha and Kolatoli.",
+      "payoutMethodLabel": "bKash Merchant · 01700-***001",
+      "status": "APPROVED",
+      "serviceTypes": ["DINING"],
+      "members": [
+        { "userId": "00000000-0000-4000-8000-000000000005", "role": "OWNER" },
+        { "userId": "00000000-0000-4000-8000-000000000006", "role": "STAFF" }
+      ],
+      "venueCodes": ["SUG-SEAFOOD", "KOL-KITKOT"]
+    },
+    {
+      "id": "50000000-0000-4000-8000-000000000014",
+      "publicId": "PRV-SAYEMAN",
+      "name": "Sayeman Beach Resort",
+      "nameBn": "সায়মন বিচ রিসোর্ট",
+      "kindSummary": "Beachfront Hotel & Stays",
+      "destinationSlug": "coxs-bazar",
+      "phone": "+880 1755-691917",
+      "email": "reservation@sayemanresort.com",
+      "about": "Iconic oceanfront rooms, suites, and coastal resort stays on Kolatoli Beach, Cox's Bazar.",
+      "payoutMethodLabel": "City Bank · ****4110",
+      "status": "APPROVED",
+      "serviceTypes": ["STAY"],
+      "members": [{ "userId": "00000000-0000-4000-8000-000000000014", "role": "OWNER" }],
+      "hotelSlugs": ["sayeman-beach-resort"]
+    },
+    {
+      "id": "50000000-0000-4000-8000-000000000015",
+      "publicId": "PRV-KOL-SUNBED",
+      "name": "Kolatoli Sunbed Operations",
+      "nameBn": "কলাতলী সানবেড অপারেশনস",
+      "kindSummary": "Beach Sunbeds & Umbrellas",
+      "destinationSlug": "coxs-bazar",
+      "phone": "+880 1700-000015",
+      "email": "kamal.sunbed@coastline.demo",
+      "about": "Front-row beach umbrellas, shaded loungers, and hourly sunbed service at Kolatoli Beach.",
+      "payoutMethodLabel": "bKash Merchant · 01700-***015",
+      "status": "APPROVED",
+      "serviceTypes": ["SUNBED"],
+      "members": [{ "userId": "00000000-0000-4000-8000-000000000015", "role": "OWNER" }],
+      "beachPointCodes": ["KOL"]
+    }
+  ],
+  "pendingApplications": [
+    {
+      "id": "50000000-0000-4000-8000-000000000099",
+      "publicId": "PRV-APP-0099",
+      "name": "Sylhet Tea Trails Eco-Resort",
+      "nameBn": "সিলেট টি ট্রেইলস ইকো-রিসোর্ট",
+      "kindSummary": "Eco-stay & guided tea estate walks",
+      "destinationSlug": "sylhet",
+      "phone": "+880 1700-000099",
+      "email": "farhana@coastline.demo",
+      "about": "Family-run hillside cottages overlooking Malnicherra tea gardens with guided morning walks.",
+      "payoutMethodLabel": "Nagad Business · 01700-***099",
+      "status": "APPLIED",
+      "serviceTypes": ["STAY", "TOUR"],
+      "ownerUserId": "00000000-0000-4000-8000-000000000013"
+    },
+    {
+      "id": "50000000-0000-4000-8000-000000000098",
+      "publicId": "PRV-APP-0098",
+      "name": "Ruma Valley Cloud Camp",
+      "nameBn": "রুমা ভ্যালি ক্লাউড ক্যাম্প",
+      "kindSummary": "Hilltop eco-cottages & Boga Lake treks",
+      "destinationSlug": "bandarban",
+      "phone": "+880 1700-000098",
+      "email": "kyaw.bandarban@coastline.demo",
+      "about": "Community-run bamboo cottages near Boga Lake with certified local mountain guides.",
+      "payoutMethodLabel": "bKash Merchant · 01700-***098",
+      "status": "APPLIED",
+      "serviceTypes": ["STAY", "ACTIVITY"],
+      "ownerUserId": "00000000-0000-4000-8000-000000000023"
+    }
+  ]
+}

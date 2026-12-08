@@ -1,0 +1,437 @@
+{
+  "destinations": [
+    {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "slug": "coxs-bazar",
+      "name": "Cox's Bazar",
+      "nameBn": "কক্সবাজার",
+      "tagline": "The world's longest natural unbroken sea beach on the Bay of Bengal",
+      "accent": "SEA",
+      "latitude": 21.385,
+      "longitude": 91.995,
+      "mapZoom": 12,
+      "sortOrder": 1,
+      "content": {
+        "about": "Cox's Bazar stretches 120 km along the Bay of Bengal in southeastern Bangladesh. Laboni, Sugandha, and Kolatoli are the lively town beaches; Himchari, Inani, and Patuartek line the scenic Marine Drive; and Teknaf connects boats to Saint Martin's Island.",
+        "bestTime": "November to March brings dry skies, calm seas, and mild evenings. Monsoon months (June–September) bring dramatic waves and lush coastal cliffs.",
+        "gettingThere": "Direct domestic flights from Dhaka land at Cox's Bazar Airport (CXB). Overnight AC trains (Cox's Bazar Express, Parjatak Express) and highway coaches also connect from Dhaka and Chattogram."
+      },
+      "spots": [
+        {
+          "slug": "patuartek",
+          "name": "Patuartek Beach",
+          "nameBn": "পাটুয়ারটেক সৈকত",
+          "kind": "BEACH",
+          "description": "Quiet coral-stone shoreline along Marine Drive south of Inani, prized for sunset views and uncrowded sands.",
+          "latitude": 21.1742,
+          "longitude": 92.0544
+        },
+        {
+          "slug": "saint-martins-island",
+          "name": "Saint Martin's Island",
+          "nameBn": "সেন্ট মার্টিন দ্বীপ",
+          "kind": "ISLAND",
+          "description": "Bangladesh's only coral island, known for turquoise water, coconut groves, and Chera Dwip tidal reef.",
+          "latitude": 20.6272,
+          "longitude": 92.3228
+        }
+      ],
+      "emergencyContacts": [
+        {
+          "id": "31000000-0000-4000-8000-000000000001",
+          "label": "National Emergency Service",
+          "labelBn": "জাতীয় জরুরি সেবা",
+          "phone": "999",
+          "kind": "NATIONAL",
+          "sortOrder": 0
+        },
+        {
+          "id": "31000000-0000-4000-8000-000000000011",
+          "label": "Cox's Bazar 250 Bed Sadar Hospital",
+          "labelBn": "কক্সবাজার ২৫০ শয্যা সদর হাসপাতাল",
+          "phone": "+880 341-64066",
+          "kind": "HOSPITAL",
+          "sortOrder": 1
+        }
+      ],
+      "alerts": [
+        {
+          "id": "32000000-0000-4000-8000-000000000001",
+          "kind": "NOTICE",
+          "severity": "INFO",
+          "title": "Peak winter season: beachfront sunbeds fill up by midday on weekends",
+          "body": "Reserve sunbeds and sunset Marine Drive rides ahead in Coastline to lock your slot.",
+          "durationDays": 60
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000002",
+      "slug": "sylhet",
+      "name": "Sylhet",
+      "nameBn": "সিলেট",
+      "tagline": "Emerald tea estates, freshwater swamp forests, and crystal hill rivers",
+      "accent": "FOREST",
+      "latitude": 25.05,
+      "longitude": 91.93,
+      "mapZoom": 10,
+      "sortOrder": 2,
+      "content": {
+        "about": "Sylhet in northeastern Bangladesh pairs rolling tea gardens around Malnicherra and Sreemangal with crystal-clear pebble rivers flowing down from the Meghalaya hills at Jaflong, Bichanakandi, and Sada Pathor.",
+        "bestTime": "Monsoon and early autumn (July–October) flood Ratargul Swamp Forest and fill the stone rivers; winter (November–February) is crisp and ideal for Sreemangal tea estates and Lawachara rainforest walks.",
+        "gettingThere": "Direct flights land at Osmani International Airport (ZYL). Intercity trains (Parabat, Jayantika, Upaban) and AC buses run daily from Dhaka."
+      },
+      "spots": [
+        {
+          "slug": "ratargul",
+          "name": "Ratargul Swamp Forest",
+          "nameBn": "রাতারগুল জলাবন",
+          "kind": "FOREST",
+          "description": "Bangladesh's only freshwater swamp forest, explored silently by hand-rowed wooden country boats under Koroch and Hijol canopies.",
+          "latitude": 25.0097,
+          "longitude": 91.9311
+        },
+        {
+          "slug": "jaflong",
+          "name": "Jaflong",
+          "nameBn": "জাফলং",
+          "kind": "RIVER",
+          "description": "Stony banks of the Piyain River beneath the Khasi hills, famous for Zero Point, Sangram Punji waterfall, and Khasia villages.",
+          "latitude": 25.1636,
+          "longitude": 92.0175
+        },
+        {
+          "slug": "bichanakandi",
+          "name": "Bichanakandi",
+          "nameBn": "বিছানাকান্দি",
+          "kind": "RIVER",
+          "description": "Shallow boulder-strewn river bed where terraced Meghalaya hill streams converge into clear pools.",
+          "latitude": 25.1806,
+          "longitude": 91.8919
+        },
+        {
+          "slug": "sada-pathor",
+          "name": "Sada Pathor (Bholaganj)",
+          "nameBn": "সাদা পাথর (ভোলাগঞ্জ)",
+          "kind": "RIVER",
+          "description": "Dazzling white river-stone delta on the Dholai River at the Companiganj border, reached by short engine boat from Bholaganj Ghat.",
+          "latitude": 25.1744,
+          "longitude": 91.7511
+        },
+        {
+          "slug": "sreemangal-lawachara",
+          "name": "Sreemangal & Lawachara",
+          "nameBn": "শ্রীমঙ্গল ও লাউয়াছড়া",
+          "kind": "PARK",
+          "description": "The tea capital of Bangladesh, home to seven-layer tea cabins, Finlay estates, and Lawachara National Park's Hoolock gibbons.",
+          "latitude": 24.3065,
+          "longitude": 91.7296
+        }
+      ],
+      "emergencyContacts": [
+        {
+          "id": "31000000-0000-4000-8000-000000000002",
+          "label": "National Emergency Service",
+          "labelBn": "জাতীয় জরুরি সেবা",
+          "phone": "999",
+          "kind": "NATIONAL",
+          "sortOrder": 0
+        },
+        {
+          "id": "31000000-0000-4000-8000-000000000012",
+          "label": "MAG Osmani Medical College Hospital",
+          "labelBn": "এমএজি ওসমানী মেডিকেল কলেজ হাসপাতাল",
+          "phone": "+880 821-713667",
+          "kind": "HOSPITAL",
+          "sortOrder": 1
+        }
+      ],
+      "alerts": [
+        {
+          "id": "32000000-0000-4000-8000-000000000002",
+          "kind": "WEATHER",
+          "severity": "INFO",
+          "title": "Ratargul & Sada Pathor: morning departures offer the calmest water",
+          "body": "Arrive at Motorghat or Bholaganj Ghat before 10:00 AM for clear views and shorter boat queues.",
+          "durationDays": 60
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000003",
+      "slug": "rangamati",
+      "name": "Rangamati",
+      "nameBn": "রাঙামাটি",
+      "tagline": "Misty hills, indigenous craft villages, and the vast waters of Kaptai Lake",
+      "accent": "LAKE",
+      "latitude": 22.65,
+      "longitude": 92.2,
+      "mapZoom": 10,
+      "sortOrder": 3,
+      "content": {
+        "about": "Rangamati sits in the Chittagong Hill Tracts surrounding South Asia's largest man-made reservoir, Kaptai Lake, and stretches north to the cloud-wrapped ridge of Sajek Valley.",
+        "bestTime": "October to March offers clear lake skies and cool nights in Sajek; July to September fills Shuvolong Waterfall to full cascade.",
+        "gettingThere": "Direct AC and non-AC buses run from Dhaka and Chattogram to Rangamati Reserve Bazar; Sajek Valley is reached by convoy Chander Gari 4x4 via Khagrachhari."
+      },
+      "spots": [
+        {
+          "slug": "kaptai-lake",
+          "name": "Kaptai Lake",
+          "nameBn": "কাপ্তাই হ্রদ",
+          "kind": "LAKE",
+          "description": "Emerald hill-ringed reservoir dotted with forested islands, floating markets, and lakeside bamboo restaurants.",
+          "latitude": 22.6,
+          "longitude": 92.21
+        },
+        {
+          "slug": "hanging-bridge",
+          "name": "Hanging Bridge (Jhulonto Bridge)",
+          "nameBn": "ঝুলন্ত সেতু",
+          "kind": "OTHER",
+          "description": "Iconic 335-foot suspension footbridge linking two forested hills over an arm of Kaptai Lake at the Parjatan complex.",
+          "latitude": 22.6386,
+          "longitude": 92.1867
+        },
+        {
+          "slug": "shuvolong",
+          "name": "Shuvolong Waterfall",
+          "nameBn": "শুভলং ঝরনা",
+          "kind": "WATERFALL",
+          "description": "Dramatic cliffside waterfall on Kaptai Lake reached by a scenic 90-minute engine boat cruise through hill gorges.",
+          "latitude": 22.6847,
+          "longitude": 92.2683
+        },
+        {
+          "slug": "sajek-valley",
+          "name": "Sajek Valley",
+          "nameBn": "সাজেক ভ্যালি",
+          "kind": "HILL",
+          "description": "The Roof of Rangamati at Ruilui Para and Konglak Hill, famous for sea-of-clouds sunrises over the Mizoram border.",
+          "latitude": 23.3819,
+          "longitude": 92.2938
+        },
+        {
+          "slug": "polwel-park",
+          "name": "Polwel Park & Love Point",
+          "nameBn": "পলওয়েল পার্ক",
+          "kind": "PARK",
+          "description": "Scenic lakeside park and waterfront cottage promenade overlooking the broadest stretch of Kaptai Lake.",
+          "latitude": 22.6414,
+          "longitude": 92.1989
+        }
+      ],
+      "emergencyContacts": [
+        {
+          "id": "31000000-0000-4000-8000-000000000003",
+          "label": "National Emergency Service",
+          "labelBn": "জাতীয় জরুরি সেবা",
+          "phone": "999",
+          "kind": "NATIONAL",
+          "sortOrder": 0
+        },
+        {
+          "id": "31000000-0000-4000-8000-000000000013",
+          "label": "Rangamati General Hospital",
+          "labelBn": "রাঙামাটি জেনারেল হাসপাতাল",
+          "phone": "+880 351-62111",
+          "kind": "HOSPITAL",
+          "sortOrder": 1
+        }
+      ],
+      "alerts": [
+        {
+          "id": "32000000-0000-4000-8000-000000000003",
+          "kind": "NOTICE",
+          "severity": "INFO",
+          "title": "Sajek Valley escort convoy departs Baghaihat at 10:30 AM and 3:00 PM",
+          "body": "Plan your Chander Gari departure from Khagrachhari at least 2 hours before the convoy window.",
+          "durationDays": 60
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000004",
+      "slug": "bandarban",
+      "name": "Bandarban",
+      "nameBn": "বান্দরবান",
+      "tagline": "Cloud-kissed mountain ridges, crater lakes, and remote Sangu river treks",
+      "accent": "HILL",
+      "latitude": 22.1953,
+      "longitude": 92.2184,
+      "mapZoom": 10,
+      "sortOrder": 4,
+      "content": {
+        "about": "Bandarban is Bangladesh's highest and wildest hill district, home to Nilgiri's drifting clouds, Nilachal's sunset panoramas, high-altitude Boga Lake, and the Sangu River cascades at Nafakhum.",
+        "bestTime": "October to March brings dry trekking trails and dramatic winter morning clouds; post-monsoon (September–November) delivers roaring waterfalls.",
+        "gettingThere": "Overnight AC buses run directly from Dhaka to Bandarban town, or via Chattogram (2.5-hour scenic hill drive)."
+      },
+      "spots": [
+        {
+          "slug": "nilgiri",
+          "name": "Nilgiri Hill",
+          "nameBn": "নীলগিরি পাহাড়",
+          "kind": "HILL",
+          "description": "High-altitude 2,400 ft ridge viewpoint along the Thanchi road where morning clouds drift right across the terrace.",
+          "latitude": 21.9114,
+          "longitude": 92.3239
+        },
+        {
+          "slug": "boga-lake",
+          "name": "Boga Lake",
+          "nameBn": "বগা লেক",
+          "kind": "LAKE",
+          "description": "Serene natural mountain lake 1,246 ft above sea level in Ruma Upazila, gateway to Keokradong treks.",
+          "latitude": 21.9817,
+          "longitude": 92.4694
+        },
+        {
+          "slug": "nafakhum",
+          "name": "Nafakhum Waterfall",
+          "nameBn": "নাফাখুম ঝরনা",
+          "kind": "WATERFALL",
+          "description": "Bangladesh's widest waterfall cascade on the Sangu River, reached by engine boat to Remakri and a guided river-bed trek.",
+          "latitude": 21.7475,
+          "longitude": 92.5197
+        },
+        {
+          "slug": "chimbuk",
+          "name": "Chimbuk Hill",
+          "nameBn": "চিম্বুক পাহাড়",
+          "kind": "HILL",
+          "description": "Iconic third-highest accessible ridge along the Bandarban–Thanchi highway with sweeping Sangu Valley vistas.",
+          "latitude": 22.0289,
+          "longitude": 92.2636
+        },
+        {
+          "slug": "nilachal",
+          "name": "Nilachal",
+          "nameBn": "নীলাচল",
+          "kind": "HILL",
+          "description": "Tiger Hill viewpoint just 5 km from Bandarban town at 2,000 ft elevation, celebrated for golden sunset panoramas.",
+          "latitude": 22.1725,
+          "longitude": 92.2031
+        }
+      ],
+      "emergencyContacts": [
+        {
+          "id": "31000000-0000-4000-8000-000000000004",
+          "label": "National Emergency Service",
+          "labelBn": "জাতীয় জরুরি সেবা",
+          "phone": "999",
+          "kind": "NATIONAL",
+          "sortOrder": 0
+        },
+        {
+          "id": "31000000-0000-4000-8000-000000000014",
+          "label": "Bandarban Sadar Hospital",
+          "labelBn": "বান্দরবান সদর হাসপাতাল",
+          "phone": "+880 361-62211",
+          "kind": "HOSPITAL",
+          "sortOrder": 1
+        }
+      ],
+      "alerts": [
+        {
+          "id": "32000000-0000-4000-8000-000000000004",
+          "kind": "WEATHER",
+          "severity": "CAUTION",
+          "title": "Early morning hill fog along Chimbuk–Nilgiri Road",
+          "body": "Use experienced local 4x4 Chander Gari drivers and keep headlights on before 8:00 AM.",
+          "durationDays": 60
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000005",
+      "slug": "sundarbans",
+      "name": "Sundarbans",
+      "nameBn": "সুন্দরবন",
+      "tagline": "The world's largest mangrove forest, tidal creeks, and wildlife river cruises",
+      "accent": "FOREST",
+      "latitude": 21.9497,
+      "longitude": 89.1833,
+      "mapZoom": 9,
+      "sortOrder": 5,
+      "content": {
+        "about": "The UNESCO World Heritage Sundarbans spans a vast labyrinth of tidal rivers, Sundari mangrove groves, and wildlife sanctuaries navigated by permitted river cruisers departing Khulna and Mongla.",
+        "bestTime": "November to February offers calm estuaries, cool nights aboard cruisers, and peak migratory bird and spotted deer sightings.",
+        "gettingThere": "Fly to Jashore (JSR) or take trains/buses over the Padma Bridge to Khulna and Mongla Jetty, where cruise vessels embark."
+      },
+      "spots": [
+        {
+          "slug": "karamjal",
+          "name": "Karamjal Wildlife Center",
+          "nameBn": "করমজল বন্যপ্রাণী কেন্দ্র",
+          "kind": "FOREST",
+          "description": "Most accessible mangrove eco-station near Mongla with elevated wooden trails, observation tower, and estuarine crocodile breeding center.",
+          "latitude": 22.4283,
+          "longitude": 89.5892
+        },
+        {
+          "slug": "katka",
+          "name": "Katka Sanctuary",
+          "nameBn": "কটকা অভয়ারণ্য",
+          "kind": "FOREST",
+          "description": "Remote southern wildlife sanctuary featuring Jamtala sea beach, Office Paar meadows, and herds of spotted deer.",
+          "latitude": 21.8558,
+          "longitude": 89.7764
+        },
+        {
+          "slug": "hiron-point",
+          "name": "Hiron Point (Nilkamal)",
+          "nameBn": "হিরণ পয়েন্ট (নীলকমল)",
+          "kind": "RIVER",
+          "description": "Protected estuary junction in the southern Sundarbans famed for monitor lizards, kingfishers, and tranquil mangrove creeks.",
+          "latitude": 21.7789,
+          "longitude": 89.4619
+        },
+        {
+          "slug": "harbaria",
+          "name": "Harbaria Eco-Park",
+          "nameBn": "হাড়বাড়িয়া ইকোপার্ক",
+          "kind": "PARK",
+          "description": "Elevated timber walkway winding over tidal mudflats and dense Golpata palms along the Pashur River.",
+          "latitude": 22.2972,
+          "longitude": 89.6114
+        },
+        {
+          "slug": "dublar-char",
+          "name": "Dublar Char Island",
+          "nameBn": "দুবলার চর",
+          "kind": "ISLAND",
+          "description": "Seasonal fishing island at the outer mouth of the Sundarbans known for coastal sunrise views and traditional dried-fish camps.",
+          "latitude": 21.7412,
+          "longitude": 89.5664
+        }
+      ],
+      "emergencyContacts": [
+        {
+          "id": "31000000-0000-4000-8000-000000000005",
+          "label": "National Emergency Service",
+          "labelBn": "জাতীয় জরুরি সেবা",
+          "phone": "999",
+          "kind": "NATIONAL",
+          "sortOrder": 0
+        },
+        {
+          "id": "31000000-0000-4000-8000-000000000015",
+          "label": "Khulna Medical College Hospital",
+          "labelBn": "খুলনা মেডিকেল কলেজ হাসপাতাল",
+          "phone": "+880 41-760350",
+          "kind": "HOSPITAL",
+          "sortOrder": 1
+        }
+      ],
+      "alerts": [
+        {
+          "id": "32000000-0000-4000-8000-000000000005",
+          "kind": "NOTICE",
+          "severity": "INFO",
+          "title": "Carry NID or passport copy for Sundarbans cruise vessel embarkation",
+          "body": "Cruise operators register passenger manifests at Mongla and Khulna Forest Stations before departure.",
+          "durationDays": 60
+        }
+      ]
+    }
+  ]
+}

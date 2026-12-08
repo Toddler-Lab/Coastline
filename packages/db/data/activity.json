@@ -1,0 +1,509 @@
+{
+  "sunbedOrders": [
+    {
+      "ref": "SEED-001",
+      "method": "BKASH",
+      "touristId": "00000000-0000-4000-8000-000000000002",
+      "dayOffset": 0,
+      "lines": [
+        { "code": "KOL-001", "hour": 9, "hours": 2 },
+        { "code": "KOL-002", "hour": 9, "hours": 2 }
+      ]
+    },
+    {
+      "ref": "SEED-002",
+      "method": "NAGAD",
+      "touristId": "00000000-0000-4000-8000-000000000003",
+      "dayOffset": 0,
+      "lines": [{ "code": "KOL-003", "hour": 11, "hours": 2 }]
+    },
+    {
+      "ref": "SEED-003",
+      "method": "CARD",
+      "touristId": "00000000-0000-4000-8000-000000000002",
+      "dayOffset": 0,
+      "lines": [
+        { "code": "KOL-005", "hour": 14, "hours": 3 },
+        { "code": "KOL-006", "hour": 14, "hours": 3 }
+      ]
+    },
+    {
+      "ref": "SEED-004",
+      "method": "BKASH",
+      "touristId": "00000000-0000-4000-8000-000000000004",
+      "dayOffset": 0,
+      "lines": [{ "code": "SUG-001", "hour": 10, "hours": 2 }]
+    },
+    {
+      "ref": "SEED-005",
+      "method": "BKASH",
+      "touristId": "00000000-0000-4000-8000-000000000003",
+      "dayOffset": 1,
+      "lines": [{ "code": "KOL-001", "hour": 10, "hours": 3 }]
+    },
+    {
+      "ref": "SEED-006",
+      "method": "NAGAD",
+      "touristId": "00000000-0000-4000-8000-000000000002",
+      "dayOffset": 1,
+      "lines": [
+        { "code": "LAB-001", "hour": 9, "hours": 2 },
+        { "code": "LAB-002", "hour": 9, "hours": 2 },
+        { "code": "LAB-003", "hour": 9, "hours": 2 }
+      ]
+    },
+    {
+      "ref": "SEED-007",
+      "method": "CARD",
+      "touristId": "00000000-0000-4000-8000-000000000004",
+      "dayOffset": 2,
+      "lines": [{ "code": "HIM-001", "hour": 11, "hours": 4 }]
+    },
+    {
+      "ref": "SEED-008",
+      "method": "BKASH",
+      "touristId": "00000000-0000-4000-8000-000000000002",
+      "dayOffset": 0,
+      "lines": [{ "code": "KOL-008", "hour": 16, "hours": 1 }],
+      "cancelled": true
+    },
+    {
+      "ref": "SEED-009",
+      "method": "BKASH",
+      "touristId": "00000000-0000-4000-8000-000000000021",
+      "dayOffset": -3,
+      "checkedIn": true,
+      "lines": [{ "code": "KOL-004", "hour": 10, "hours": 2 }]
+    }
+  ],
+  "hotelOrders": [
+    {
+      "ref": "HOTEL-001",
+      "touristId": "00000000-0000-4000-8000-000000000002",
+      "hotelSlug": "sayeman-beach-resort",
+      "roomTypeCode": "SAY-DLX-SEA",
+      "roomNumber": "301",
+      "checkInOffsetDays": 0,
+      "nights": 2,
+      "guestsCount": 2,
+      "method": "CARD",
+      "status": "RESERVED"
+    },
+    {
+      "ref": "HOTEL-002",
+      "touristId": "00000000-0000-4000-8000-000000000003",
+      "hotelSlug": "sayeman-beach-resort",
+      "roomTypeCode": "SAY-DLX-SEA",
+      "roomNumber": "302",
+      "checkInOffsetDays": -5,
+      "nights": 2,
+      "guestsCount": 2,
+      "method": "BKASH",
+      "status": "CHECKED_IN"
+    },
+    {
+      "ref": "HOTEL-003",
+      "touristId": "00000000-0000-4000-8000-000000000021",
+      "hotelSlug": "grand-sultan-tea-resort-golf",
+      "roomTypeCode": "GSR-KING-DLX",
+      "roomNumber": "101",
+      "checkInOffsetDays": -6,
+      "nights": 2,
+      "guestsCount": 2,
+      "method": "CARD",
+      "status": "CHECKED_IN"
+    },
+    {
+      "ref": "HOTEL-004",
+      "touristId": "00000000-0000-4000-8000-000000000022",
+      "hotelSlug": "sairu-hill-resort-bandarban",
+      "roomTypeCode": "SRU-SANGU-VW",
+      "roomNumber": "S01",
+      "checkInOffsetDays": 2,
+      "nights": 2,
+      "guestsCount": 2,
+      "method": "CARD",
+      "status": "RESERVED"
+    },
+    {
+      "ref": "HOTEL-005",
+      "touristId": "00000000-0000-4000-8000-000000000004",
+      "hotelSlug": "meghpunji-resort-sajek",
+      "roomTypeCode": "MGP-CLOUD-COT",
+      "roomNumber": "M01",
+      "checkInOffsetDays": -4,
+      "nights": 1,
+      "guestsCount": 2,
+      "method": "NAGAD",
+      "status": "CHECKED_IN"
+    }
+  ],
+  "diningReservations": [
+    {
+      "publicRef": "RS-SEED0001",
+      "touristId": "00000000-0000-4000-8000-000000000002",
+      "venueCode": "SUG-SEAFOOD",
+      "tableIndex": 2,
+      "dayOffset": 0,
+      "hour": 19,
+      "partySize": 4,
+      "status": "CONFIRMED",
+      "note": "Window table facing Sugandha sunset if possible."
+    },
+    {
+      "publicRef": "RS-SEED0002",
+      "touristId": "00000000-0000-4000-8000-000000000003",
+      "venueCode": "SUG-SEAFOOD",
+      "tableIndex": 0,
+      "dayOffset": -2,
+      "hour": 13,
+      "partySize": 2,
+      "status": "CHECKED_IN",
+      "note": "Lunch after sunbed session."
+    },
+    {
+      "publicRef": "RS-SEED0003",
+      "touristId": "00000000-0000-4000-8000-000000000021",
+      "venueCode": "SYL-PANSHI",
+      "tableIndex": 1,
+      "dayOffset": -4,
+      "hour": 14,
+      "partySize": 4,
+      "status": "CHECKED_IN",
+      "note": "Shatkora beef lunch platter."
+    }
+  ],
+  "sunbedFoodOrders": [
+    {
+      "publicRef": "FD-SEED0001",
+      "touristId": "00000000-0000-4000-8000-000000000002",
+      "venueCode": "KOL-KITKOT",
+      "sunbedOrderRef": "SEED-001",
+      "status": "PLACED",
+      "items": [
+        { "name": "Fresh Coconut Water", "qty": 2 },
+        { "name": "Jhal Muri", "qty": 2 }
+      ],
+      "note": "Deliver to KOL-001 with extra green chili."
+    },
+    {
+      "publicRef": "FD-SEED0002",
+      "touristId": "00000000-0000-4000-8000-000000000004",
+      "venueCode": "SUG-SEAFOOD",
+      "sunbedOrderRef": "SEED-004",
+      "status": "PREPARING",
+      "items": [
+        { "name": "Loitta Fry", "qty": 1 },
+        { "name": "Lemon Soda", "qty": 2 }
+      ],
+      "note": "Crispy fry, deliver to SUG-001."
+    },
+    {
+      "publicRef": "FD-SEED0003",
+      "touristId": "00000000-0000-4000-8000-000000000003",
+      "venueCode": "KOL-KITKOT",
+      "sunbedOrderRef": "SEED-002",
+      "status": "DELIVERED",
+      "items": [
+        { "name": "Hot Milk Tea", "qty": 2 },
+        { "name": "Singara (2 pcs)", "qty": 1 }
+      ],
+      "note": "Delivered warm to KOL-003."
+    }
+  ],
+  "offeringBookings": [
+    {
+      "publicRef": "ACT-SEED0001",
+      "touristId": "00000000-0000-4000-8000-000000000002",
+      "listingSlug": "laboni-parasailing-bay",
+      "dayOffset": 1,
+      "qty": 2,
+      "status": "CONFIRMED",
+      "method": "BKASH"
+    },
+    {
+      "publicRef": "ACT-SEED0002",
+      "touristId": "00000000-0000-4000-8000-000000000021",
+      "listingSlug": "ratargul-swamp-boat",
+      "dayOffset": -2,
+      "qty": 1,
+      "status": "COMPLETED",
+      "method": "NAGAD"
+    },
+    {
+      "publicRef": "ACT-SEED0003",
+      "touristId": "00000000-0000-4000-8000-000000000004",
+      "listingSlug": "kaptai-lake-shuvolong-cruise",
+      "dayOffset": -3,
+      "qty": 2,
+      "status": "COMPLETED",
+      "method": "CARD"
+    },
+    {
+      "publicRef": "ACT-SEED0004",
+      "touristId": "00000000-0000-4000-8000-000000000022",
+      "listingSlug": "bandarban-nilgiri-sunrise-tour",
+      "dayOffset": 2,
+      "qty": 2,
+      "status": "CONFIRMED",
+      "method": "BKASH"
+    },
+    {
+      "publicRef": "ACT-SEED0005",
+      "touristId": "00000000-0000-4000-8000-000000000003",
+      "listingSlug": "sundarbans-karamjal-boardwalk-pass",
+      "dayOffset": -4,
+      "qty": 2,
+      "status": "COMPLETED",
+      "method": "CARD"
+    }
+  ],
+  "tourRoutes": [
+    {
+      "shareCode": "COXS-MARINE-DEMO",
+      "creatorId": "00000000-0000-4000-8000-000000000002",
+      "title": "Marine Drive Golden-Hour Coastline Loop",
+      "origin": { "name": "Laboni Beach", "lat": 21.4285, "lng": 91.9705 },
+      "destination": { "name": "Inani Beach", "lat": 21.2135, "lng": 92.048 },
+      "checkpoints": [
+        { "name": "Kolatoli Beach", "lat": 21.415, "lng": 91.9835 },
+        { "name": "Himchari Cliff Viewpoint", "lat": 21.35, "lng": 92.028 }
+      ],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [91.9705, 21.4285],
+          [91.9835, 21.415],
+          [92.028, 21.35],
+          [92.048, 21.2135]
+        ]
+      },
+      "geometrySource": "fixture",
+      "isDemoGeometry": true,
+      "distanceMeters": 28400,
+      "durationSeconds": 2700
+    }
+  ],
+  "photoQuoteRequests": [
+    {
+      "publicRef": "REQ-DEMO-001",
+      "touristId": "00000000-0000-4000-8000-000000000002",
+      "destinationSlug": "coxs-bazar",
+      "spotSlug": "laboni-beach",
+      "dayOffset": 1,
+      "timeWindow": "16:30 – 17:30 (Golden hour)",
+      "partySize": "2 people",
+      "style": "Couple",
+      "expectedCount": 20,
+      "budgetMinor": 15000,
+      "notes": "Sunset portraits near Laboni Beach."
+    },
+    {
+      "publicRef": "REQ-DEMO-002",
+      "touristId": "00000000-0000-4000-8000-000000000022",
+      "destinationSlug": "bandarban",
+      "spotSlug": "nilgiri",
+      "dayOffset": 3,
+      "timeWindow": "06:00 – 07:30 (Sunrise clouds)",
+      "partySize": "2 people",
+      "style": "Drone",
+      "expectedCount": 25,
+      "budgetMinor": 350000,
+      "notes": "Drone reel and couple stills above the morning clouds at Nilgiri."
+    }
+  ],
+  "rideQuoteRequests": [
+    {
+      "publicRef": "RREQ-SEED001",
+      "touristId": "00000000-0000-4000-8000-000000000002",
+      "destinationSlug": "coxs-bazar",
+      "spotSlug": "kolatoli-beach",
+      "routeShareCode": "COXS-MARINE-DEMO",
+      "pickupLabel": "Sayeman Beach Resort, Kolatoli",
+      "dropoffLabel": "Inani Coral Beach & Patuartek",
+      "vehicleType": "CAR",
+      "passengers": 3,
+      "dayOffset": 1,
+      "timeWindow": "14:00 – 19:00",
+      "budgetMinor": 420000,
+      "notes": "Looking for clean AC sedan with photo stops at Himchari and Inani.",
+      "bids": [
+        {
+          "providerName": "SeaBreeze Fleet BD",
+          "amountMinor": 400000,
+          "message": "Toyota Premio AC with chilled water and all tolls included."
+        },
+        {
+          "providerName": "Marine Drive Riders Co.",
+          "amountMinor": 380000,
+          "message": "Clean Toyota Axio AC, 10-minute pickup from Sayeman lobby."
+        }
+      ]
+    }
+  ],
+  "reviews": [
+    {
+      "bookingRef": "HOTEL-002",
+      "listingSlug": "hotel-sayeman-beach-resort",
+      "touristId": "00000000-0000-4000-8000-000000000003",
+      "rating": 5,
+      "body": "Unobstructed ocean view from room 302 and effortless QR check-in at the desk. Infinity pool at sunset was unforgettable.",
+      "reply": "Thank you Nusrat! We loved hosting you at Sayeman Beach Resort and look forward to welcoming you back."
+    },
+    {
+      "bookingRef": "HOTEL-003",
+      "listingSlug": "hotel-grand-sultan-tea-resort-golf",
+      "touristId": "00000000-0000-4000-8000-000000000021",
+      "rating": 5,
+      "body": "Waking up to the Sreemangal tea hills from our balcony was magical. Breakfast spread and heated pool were spotless.",
+      "reply": "Delighted you enjoyed your tea-valley getaway, Mehedi!"
+    },
+    {
+      "bookingRef": "HOTEL-005",
+      "listingSlug": "hotel-meghpunji-resort-sajek",
+      "touristId": "00000000-0000-4000-8000-000000000004",
+      "rating": 5,
+      "body": "Literally woke up above a sea of clouds on the Ruilui ridge. Warm bamboo cottage and super helpful staff."
+    },
+    {
+      "bookingRef": "SEED-009",
+      "listingSlug": "sunbed-kol",
+      "touristId": "00000000-0000-4000-8000-000000000021",
+      "rating": 5,
+      "body": "Front-row shaded beds ready right on time, no haggling, and coconut water arrived straight to our umbrella."
+    },
+    {
+      "bookingRef": "RS-SEED0002",
+      "listingSlug": "dining-sug-seafood",
+      "touristId": "00000000-0000-4000-8000-000000000003",
+      "rating": 5,
+      "body": "Freshly grilled Rupchanda and crispy Loitta fry right beside Sugandha Beach. Fast service and fair menu prices.",
+      "reply": "Shukriya Nusrat! Fresh catch hits the grill every morning — see you on your next Cox's trip."
+    },
+    {
+      "bookingRef": "RS-SEED0003",
+      "listingSlug": "dining-syl-panshi",
+      "touristId": "00000000-0000-4000-8000-000000000021",
+      "rating": 5,
+      "body": "Best Shatkora beef and Akhni polao in Zindabazar! Reserving a table ahead saved us a 30-minute weekend wait."
+    },
+    {
+      "bookingRef": "ACT-SEED0002",
+      "listingSlug": "ratargul-swamp-boat",
+      "touristId": "00000000-0000-4000-8000-000000000021",
+      "rating": 5,
+      "body": "Peaceful morning glide beneath the flooded Koroch canopy. Our boatman knew every quiet creek."
+    },
+    {
+      "bookingRef": "ACT-SEED0003",
+      "listingSlug": "kaptai-lake-shuvolong-cruise",
+      "touristId": "00000000-0000-4000-8000-000000000004",
+      "rating": 4,
+      "body": "Gorgeous boat ride through the Kaptai gorge to Shuvolong Waterfall with a stop at Peda Ting Ting for lunch."
+    },
+    {
+      "bookingRef": "ACT-SEED0005",
+      "listingSlug": "sundarbans-karamjal-boardwalk-pass",
+      "touristId": "00000000-0000-4000-8000-000000000003",
+      "rating": 5,
+      "body": "Smooth boat transfer from Mongla Jetty and spotted deer right beside the wooden mangrove walkway!"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "81000000-0000-4000-8000-000000000001",
+      "subjectType": "BOOKING",
+      "subjectId": "HOTEL-001",
+      "touristId": "00000000-0000-4000-8000-000000000002",
+      "providerId": "50000000-0000-4000-8000-000000000014",
+      "messages": [
+        {
+          "senderId": "00000000-0000-4000-8000-000000000002",
+          "body": "Hi, our flight lands at Cox's Bazar at 13:15. Could we request early check-in for room 301?"
+        },
+        {
+          "senderId": "00000000-0000-4000-8000-000000000014",
+          "body": "Welcome Rafiq! Room 301 will be ready by 13:30 — just show your Coastline QR ticket at the lobby desk."
+        }
+      ]
+    },
+    {
+      "id": "81000000-0000-4000-8000-000000000002",
+      "subjectType": "BOOKING",
+      "subjectId": "RS-SEED0001",
+      "touristId": "00000000-0000-4000-8000-000000000002",
+      "providerId": "50000000-0000-4000-8000-000000000001",
+      "messages": [
+        {
+          "senderId": "00000000-0000-4000-8000-000000000002",
+          "body": "Do you have fresh whole Rupchanda available for tonight's 7 PM table?"
+        },
+        {
+          "senderId": "00000000-0000-4000-8000-000000000005",
+          "body": "Yes! We set aside two fresh medium Rupchandas from the morning catch for your table."
+        }
+      ]
+    }
+  ],
+  "notifications": [
+    {
+      "id": "82000000-0000-4000-8000-000000000001",
+      "userId": "00000000-0000-4000-8000-000000000002",
+      "kind": "BOOKING_CONFIRMED",
+      "title": "Stay confirmed: Sayeman Beach Resort",
+      "body": "Your 2-night reservation (HOTEL-001) is confirmed. Show your QR ticket in Trips at check-in.",
+      "link": "/trips"
+    },
+    {
+      "id": "82000000-0000-4000-8000-000000000002",
+      "userId": "00000000-0000-4000-8000-000000000002",
+      "kind": "RIDE_BID",
+      "title": "2 new sealed bids on your Marine Drive ride request",
+      "body": "Compare offers on RREQ-SEED001 and accept your preferred vehicle before bids close.",
+      "link": "/d/coxs-bazar/rides"
+    },
+    {
+      "id": "82000000-0000-4000-8000-000000000003",
+      "userId": "00000000-0000-4000-8000-000000000005",
+      "kind": "FOOD_ORDER",
+      "title": "New sunbed food order FD-SEED0002",
+      "body": "Loitta Fry & Lemon Soda requested for Sugandha bed SUG-001.",
+      "link": "/provider/orders"
+    }
+  ],
+  "extraLostFound": [
+    {
+      "id": "71000000-0000-4000-8000-000000000006",
+      "publicRef": "LF-SEED0006",
+      "kind": "FOUND",
+      "destinationSlug": "sylhet",
+      "spotSlug": "ratargul",
+      "category": "ELECTRONICS",
+      "title": "Canon camera lens cap & pouch",
+      "publicDescription": "Black lens pouch found inside a wooden country boat at Ratargul Motorghat.",
+      "privateDetails": "Canon 50mm lens pouch with a yellow microfiber cloth inside.",
+      "hoursAgo": 14,
+      "reportedById": "00000000-0000-4000-8000-000000000024",
+      "storageLocation": "Sylhet Desk, cabinet 2",
+      "questions": [
+        ["What camera brand is written on the pouch?", "canon"],
+        ["What colour is the cleaning cloth inside?", "yellow"]
+      ]
+    }
+  ],
+  "extraComplaints": [
+    {
+      "id": "73000000-0000-4000-8000-000000000004",
+      "publicRef": "CMP-SEED0004",
+      "touristId": "00000000-0000-4000-8000-000000000004",
+      "destinationSlug": "rangamati",
+      "spotSlug": "kaptai-lake",
+      "category": "PROVIDER_CONDUCT",
+      "description": "Our lake cruise departed 25 minutes late due to life-jacket restocking at the ghat.",
+      "status": "ACKNOWLEDGED",
+      "hoursAgo": 12,
+      "assignedToId": "00000000-0000-4000-8000-000000000025",
+      "acknowledgedHoursAgo": 11
+    }
+  ]
+}
