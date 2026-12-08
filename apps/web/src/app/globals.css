@@ -43,11 +43,6 @@
   --ink: #0c1a19;
   --ink-2: #3b4a48;
   --coral: #e2603f;
-  --accent-sea-alt: #1679a6;
-  --accent-forest-alt: #2f7d46;
-  --accent-lake-alt: #1e8c9a;
-  --accent-hill-alt: #6b7f2a;
-  --accent-mangrove: #3e6b4a;
   --primary-hover: #7be1d8;
   --on-primary-dark: #00302d;
   --danger-deep: #2a0f0b;
@@ -59,11 +54,13 @@
   --sun-soft-fg: #5c3d00;
   --sun-soft-bg-dark: #241d10;
   --stage-scrim:
-    linear-gradient(180deg,
+    linear-gradient(
+      180deg,
       rgba(6, 16, 15, 0.55) 0%,
       rgba(6, 16, 15, 0) 26%,
       rgba(6, 16, 15, 0) 50%,
-      rgba(6, 16, 15, 0.78) 100%),
+      rgba(6, 16, 15, 0.78) 100%
+    ),
     radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.45) 100%);
   --success: #1e7b3a;
   --warn: #9a5b00;
@@ -79,6 +76,33 @@
   --accent-heritage: #8e3b46;
   --accent-neutral: #4f5b62;
   --accent: var(--accent-neutral);
+
+  /* Media overlays keep their contrast independently of the page theme. */
+  --shadow-ink: #000000;
+  --media-scrim-ink: #06100f;
+  --media-panel-ink: #071316;
+  --media-chrome-ink: #09191a;
+  --media-primary: #38d6c7;
+  --motion-ease: cubic-bezier(0.7, 0, 0.2, 1);
+  --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Temporary legacy aliases: new consumers use role tokens; remove in WP-31. */
+  --brand: var(--primary);
+  --brand-ink: var(--primary-ink);
+  --mist: var(--surface-alt);
+  --card-bg: var(--surface);
+  --sea: var(--accent-sea);
+  --forest: var(--accent-forest);
+  --lake: var(--accent-lake);
+  --hill: var(--accent-hill);
+  --mangrove: var(--accent-forest);
+  --r: var(--radius-lg);
+  --ease: var(--motion-ease);
+  --ease-out: var(--motion-ease-out);
+  --sans: var(--font-sans);
+  --bn: var(--font-bangla);
+  --serif: var(--font-serif);
+  --mono: var(--font-mono-hud);
 
   --topbar-h: 64px;
   --bottombar-h: 64px;
@@ -469,7 +493,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   *,
   *::before,
   *::after {
@@ -880,7 +903,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   *,
   *::before,
   *::after {

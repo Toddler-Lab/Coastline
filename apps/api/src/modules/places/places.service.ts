@@ -280,6 +280,7 @@ export class PlacesService {
   ): DestinationSummaryDto {
     return {
       slug: destination.slug,
+      heroMediaId: destination.heroMediaId,
       name: destination.name,
       nameBn: destination.nameBn,
       tagline: destination.tagline,
@@ -299,6 +300,7 @@ export class PlacesService {
   ): SpotSummaryDto {
     return {
       slug: spot.slug,
+      heroMediaId: spot.heroMediaId,
       name: spot.name,
       nameBn: spot.nameBn,
       kind: spot.kind,

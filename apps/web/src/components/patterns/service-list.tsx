@@ -1,3 +1,4 @@
+import { translateBookingText } from '@/lib/booking-copy';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -20,16 +21,11 @@ import type { PlaceInventory } from '@/lib/places';
 import { sunbedPickerHref } from '@/lib/places';
 import { SERVICES, type ServiceKey } from '@/lib/services';
 import { formatMoney, hoursRange, slotLabel } from '@/lib/format';
-import { findDroneSpot } from '@/lib/scenic-places-data';
+import { DiscoveryMap, type DiscoveryPin } from '@/components/map/discovery-map';
 import { ChipLink, ChipRow } from '@/components/ui/chip';
 import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 import { ActivityCard } from '@/components/activities/activity-card';
-import {
-  getActivitiesByCategory,
-  getActivitiesForDestination,
-  getActivitiesForSpot,
-  listingSummaryToActivityItem,
-} from '@/lib/activities-data';
+import { listingSummaryToActivityItem } from '@/lib/activities-data';
 import { HotelCard, VenueCard } from './listing-cards';
 import type { Language } from '@/lib/i18n';
 import { AerialImage, PageHeader } from './spot-hub-sections';
@@ -48,10 +44,8 @@ function withParams(base: string, params: Record<string, string | undefined>): s
   return query ? `${base}?${query}` : base;
 }
 
-function SunbedPointCard({ point }: { point: BeachPointSummary }) {
-  const droneSpot = findDroneSpot(point.destinationSlug, point.spotSlug);
-  const heroImageSrc = droneSpot?.img ? `/media/places/${droneSpot.img}.webp` : null;
-
+function SunbedPointCard({ point, lang }: { point: BeachPointSummary; lang: Language }) {
+  const bookingCopy = (text: string) => translateBookingText(text, lang);
   return (
     <Link
       href={sunbedPickerHref({
@@ -62,26 +56,15 @@ function SunbedPointCard({ point }: { point: BeachPointSummary }) {
       className="glass-card group flex h-full overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
     >
       <div className="relative aspect-square w-32 flex-none overflow-hidden bg-surface-alt md:w-44">
-        {heroImageSrc ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={heroImageSrc}
-            alt={point.name}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
-        ) : (
-          <AerialImage
-            latitude={point.latitude}
-            longitude={point.longitude}
-            zoom={17}
-            cols={1}
-            rows={1}
-            label={`Aerial view of ${point.name}`}
-            className="h-full w-full"
-          />
-        )}
+        <AerialImage
+          latitude={point.latitude}
+          longitude={point.longitude}
+          zoom={17}
+          cols={1}
+          rows={1}
+          label={`Aerial view of ${point.name}`}
+          className="h-full w-full"
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent md:hidden" />
       </div>
 
@@ -93,30 +76,33 @@ function SunbedPointCard({ point }: { point: BeachPointSummary }) {
             </h2>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-0.5 text-xs font-semibold text-success">
               <span className="size-1.5 rounded-full bg-success animate-pulse" />
-              {point.freeBeds} free
+              {point.freeBeds} {bookingCopy('free')}
             </span>
           </div>
 
           <p className="mt-1 text-xs text-muted">
-            {hoursRange(point.openHour, point.closeHour)} · {point.totalBeds} total sunbeds
+            {hoursRange(point.openHour, point.closeHour, lang)} · {point.totalBeds}{' '}
+            {bookingCopy('total sunbeds')}
           </p>
 
           <p className="mt-1 text-xs text-muted">
-            Reference slot:{' '}
-            <span className="font-medium text-fg">{slotLabel(point.referenceSlotLabel)}</span>
+            {bookingCopy('Reference slot:')}
+            <span className="font-medium text-fg">{slotLabel(point.referenceSlotLabel, lang)}</span>
           </p>
         </div>
 
         <div className="mt-3 flex items-center justify-between border-t border-line/60 pt-3">
           <div>
-            <span className="text-[10px] uppercase tracking-wider text-muted">Hourly Rate</span>
+            <span className="text-[10px] uppercase tracking-wider text-muted">
+              {bookingCopy('Hourly Rate')}
+            </span>
             <p className="text-sm font-bold text-fg">
-              {formatMoney(point.defaultHourlyPriceMinor, point.currency)}
-              <span className="text-xs font-normal text-muted"> / hr</span>
+              {formatMoney(point.defaultHourlyPriceMinor, point.currency, lang)}
+              <span className="text-xs font-normal text-muted"> {bookingCopy('/ hr')}</span>
             </p>
           </div>
           <span className="inline-flex items-center rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors group-hover:bg-action-bg group-hover:text-action-fg">
-            Select Beds →
+            {bookingCopy('Select Beds →')}
           </span>
         </div>
       </div>
@@ -142,11 +128,18 @@ export function ServiceListView({
   params: ListParams;
   offline: boolean;
 }) {
+  const bookingCopy = (text: string) => translateBookingText(text, lang);
   const meta = SERVICES[service];
   const base = spot
     ? `/d/${destination.slug}/s/${spot.slug}/${service}`
     : `/d/${destination.slug}/${service}`;
-  const placeName = spot ? spot.name : destination.name;
+  const placeName = spot
+    ? lang === 'bn'
+      ? spot.nameBn || spot.name
+      : spot.name
+    : lang === 'bn'
+      ? destination.nameBn || destination.name
+      : destination.name;
   const backHref = spot ? `/d/${destination.slug}/s/${spot.slug}` : `/d/${destination.slug}`;
   const sort = one(params.sort) ?? 'recommended';
   const filter = one(params.filter);
@@ -155,6 +148,26 @@ export function ServiceListView({
 
   let body: React.ReactNode = null;
   let count = 0;
+  let mapItems: DiscoveryPin[] = [];
+  const pinForSpot = (
+    id: string,
+    title: string,
+    slug: string | null,
+    href: string,
+  ): DiscoveryPin[] => {
+    const location = destination.spots.find((s) => s.slug === slug);
+    return location
+      ? [
+          {
+            id,
+            title: `${title} · ${location.name}`,
+            latitude: location.latitude,
+            longitude: location.longitude,
+            href,
+          },
+        ]
+      : [];
+  };
   const filters: React.ReactNode[] = [];
 
   if (!spot && (service === 'stay' || service === 'food')) {
@@ -169,15 +182,20 @@ export function ServiceListView({
       filters.push(
         <ChipLink
           key="all"
-          href={withParams(base, { sort: sort === 'recommended' ? undefined : sort, filter })}
+          href={withParams(base, {
+            view: one(params.view),
+            sort: sort === 'recommended' ? undefined : sort,
+            filter,
+          })}
           selected={!spotFilter}
         >
-          All spots
+          {bookingCopy('All spots')}
         </ChipLink>,
         ...slugs.map((slug) => (
           <ChipLink
             key={slug}
             href={withParams(base, {
+              view: one(params.view),
               spot: slug,
               sort: sort === 'recommended' ? undefined : sort,
               filter,
@@ -202,6 +220,13 @@ export function ServiceListView({
             : Number(b.isFeatured) - Number(a.isFeatured) || b.starRating - a.starRating,
       );
     count = hotels.length;
+    mapItems = hotels.map((h) => ({
+      id: h.id,
+      title: h.name,
+      latitude: h.latitude,
+      longitude: h.longitude,
+      href: `/l/hotel-${h.slug}`,
+    }));
     body = (
       <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {hotels.map((hotel) => (
@@ -217,6 +242,7 @@ export function ServiceListView({
     );
   } else if (service === 'food') {
     const keep = {
+      view: one(params.view),
       spot: spot ? undefined : one(params.spot),
       sort: sort === 'recommended' ? undefined : sort,
     };
@@ -226,14 +252,14 @@ export function ServiceListView({
         href={withParams(base, { ...keep, filter: filter === 'reserve' ? undefined : 'reserve' })}
         selected={filter === 'reserve'}
       >
-        Reserve a table
+        {bookingCopy('Reserve a table')}
       </ChipLink>,
       <ChipLink
         key="delivers"
         href={withParams(base, { ...keep, filter: filter === 'delivers' ? undefined : 'delivers' })}
         selected={filter === 'delivers'}
       >
-        Delivers to your sunbed
+        {bookingCopy('Delivers to your sunbed')}
       </ChipLink>,
     );
     const venues = inventory.venues
@@ -249,6 +275,9 @@ export function ServiceListView({
         sort === 'price' ? (a.priceFromMinor ?? Infinity) - (b.priceFromMinor ?? Infinity) : 0,
       );
     count = venues.length;
+    mapItems = venues.flatMap((v) =>
+      pinForSpot(v.id, v.name, v.spotSlug, `/l/dining-${v.code.toLowerCase()}`),
+    );
     body = (
       <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {venues.map((venue) => (
@@ -263,123 +292,32 @@ export function ServiceListView({
       (item) => item.totalBeds > 0 && (!spot || item.spotSlug === spot.slug),
     );
     count = points.length;
+    mapItems = points.map((p) => ({
+      id: p.code,
+      title: p.name,
+      latitude: p.latitude,
+      longitude: p.longitude,
+      href: sunbedPickerHref(p),
+    }));
     body = (
       <ul className="grid gap-4 md:grid-cols-2">
         {points.map((item) => (
           <li key={item.code}>
-            <SunbedPointCard point={item} />
+            <SunbedPointCard point={item} lang={lang} />
           </li>
         ))}
       </ul>
     );
   } else if (service === 'photographers') {
-    const packages = [
-      {
-        id: 'portraits',
-        title: 'Beach Walk & Sunset Portraits',
-        price: 'Tk 5',
-        unit: '/ keeper photo',
-        desc: `Beach portrait photographers at ${placeName}. Pay only for the shots you select and keep.`,
-        features: [
-          'Direct wireless phone transfer (AirDrop / WhatsApp)',
-          'No minimum order quantity',
-          'Instant review on camera display',
-        ],
-        icon: Camera,
-        badge: 'Pay Per Photo',
-        cta: 'Request On Beach',
-        href: `/inbox?new=photographer&type=portrait&dest=${destination.slug}`,
-      },
-      {
-        id: 'drone',
-        title: '4K Drone Cinematography',
-        price: 'Tk 1,500',
-        unit: '/ 20-min flight',
-        desc: `Dramatic overhead 4K aerial reels of your group along ${placeName}.`,
-        features: [
-          'Professional drone operator',
-          'Color-graded 4K 60FPS video reels',
-          'Delivery within 2 hours',
-        ],
-        icon: Video,
-        badge: 'Popular',
-        cta: 'Book Drone Operator',
-        href: `/inbox?new=photographer&type=drone&dest=${destination.slug}`,
-      },
-      {
-        id: 'story',
-        title: 'Half-Day Coastal Story',
-        price: 'Tk 3,500',
-        unit: '/ 4 hours',
-        desc: `Dedicated personal photographer traveling with your party across ${destination.name} viewpoints.`,
-        features: [
-          '4 hours comprehensive coverage',
-          'Unlimited edited high-res digital photos',
-          'Permanent cloud gallery link',
-        ],
-        icon: Sparkles,
-        badge: 'Full Story',
-        cta: 'Request Coverage',
-        href: `/inbox?new=photographer&type=story&dest=${destination.slug}`,
-      },
-    ];
-    count = packages.length;
     body = (
-      <div className="space-y-6">
-        <ul className="grid gap-6 md:grid-cols-3">
-          {packages.map((pkg) => {
-            const Icon = pkg.icon;
-            return (
-              <li
-                key={pkg.id}
-                className="glass-card group flex flex-col justify-between rounded-3xl p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="grid size-12 place-items-center rounded-2xl bg-primary/12 text-primary">
-                      <Icon className="size-6" />
-                    </span>
-                    <span className="glass-tile rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-muted">
-                      {pkg.badge}
-                    </span>
-                  </div>
-                  <h3 className="mt-4 text-base font-bold text-fg group-hover:text-primary transition-colors">
-                    {pkg.title}
-                  </h3>
-                  <p className="mt-1 text-xs text-muted leading-relaxed">{pkg.desc}</p>
-                  <ul className="mt-4 space-y-2 text-xs text-muted">
-                    {pkg.features.map((f) => (
-                      <li key={f} className="flex items-center gap-2">
-                        <CheckCircle2 className="size-3.5 flex-none text-primary" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="mt-6 border-t border-line/60 pt-4">
-                  <p className="text-base font-extrabold text-fg">
-                    {pkg.price} <span className="text-xs font-normal text-muted">{pkg.unit}</span>
-                  </p>
-                  <Link
-                    href={pkg.href}
-                    className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-action-bg px-4 py-2 text-xs font-bold text-action-fg shadow-md transition-all hover:bg-[#148f85]"
-                  >
-                    {pkg.cta} <ArrowRight className="size-3.5" />
-                  </Link>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="glass-card flex items-start gap-3 rounded-2xl p-4 text-xs text-muted">
-          <ShieldCheck className="size-4 flex-none text-primary mt-0.5" />
-          <div>
-            <span className="font-bold text-fg">Sealed Bids & Identity Checked:</span> Photographers
-            in Coastline&apos;s network go through identity checks. All custom requests receive
-            sealed private bids so you get the fairest beach market rates.
-          </div>
-        </div>
-      </div>
+      <Link
+        className="glass-card block rounded-2xl p-6 font-semibold text-primary"
+        href={`/photographers?destination=${encodeURIComponent(destination.slug)}`}
+      >
+        {lang === 'bn'
+          ? 'ফটোগ্রাফার ও তাঁদের বর্তমান প্যাকেজ দেখুন →'
+          : bookingCopy('Browse photographers and their current packages →')}
+      </Link>
     );
   } else if (
     service === 'activities' ||
@@ -396,14 +334,10 @@ export function ServiceListView({
       if (service === 'rides') return l.type === 'RIDE';
       return true;
     });
-    const rawItems =
-      liveOfferings.length > 0
-        ? liveOfferings.map(listingSummaryToActivityItem)
-        : service === 'activities'
-          ? spotFilter
-            ? getActivitiesForSpot(destination.slug, spotFilter)
-            : getActivitiesForDestination(destination.slug)
-          : getActivitiesByCategory(service, destination.slug, spotFilter);
+    const rawItems = liveOfferings.map(listingSummaryToActivityItem);
+    mapItems = liveOfferings.flatMap((l) =>
+      pinForSpot(l.id, l.title, l.spotSlug, `/l/activity-${l.slug}`),
+    );
     const items = [...rawItems].sort((a, b) =>
       sort === 'price' ? a.priceMinor - b.priceMinor : b.rating - a.rating,
     );
@@ -432,17 +366,17 @@ export function ServiceListView({
     <>
       {filters.length > 0 ? (
         <div className="mt-2">
-          <ChipRow label="Filters" className="min-w-0">
+          <ChipRow label={bookingCopy('Filters')} className="min-w-0">
             {filters}
           </ChipRow>
         </div>
       ) : null}
 
-      {sortable ? (
+      {count > 0 ? (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-body-sm">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={sortable ? 'flex flex-wrap items-center gap-2' : 'hidden'}>
             <ArrowUpDown aria-hidden className="size-4 text-muted" />
-            <span className="text-muted">Sort by:</span>
+            <span className="text-muted">{bookingCopy('Sort by:')}</span>
             {(service === 'stay'
               ? ['recommended', 'price', 'distance']
               : ['recommended', 'price']
@@ -463,10 +397,10 @@ export function ServiceListView({
                 }
               >
                 {option === 'recommended'
-                  ? 'Recommended'
+                  ? bookingCopy('Recommended')
                   : option === 'price'
-                    ? 'Price'
-                    : 'Distance'}
+                    ? bookingCopy('Price')
+                    : bookingCopy('Distance')}
               </Link>
             ))}
           </div>
@@ -486,7 +420,7 @@ export function ServiceListView({
               }
             >
               <List className="size-3.5" aria-hidden />
-              List
+              {bookingCopy('List')}
             </Link>
             <Link
               href={withParams(base, {
@@ -503,7 +437,7 @@ export function ServiceListView({
               }
             >
               <MapIcon className="size-3.5" aria-hidden />
-              Map
+              {bookingCopy('Map')}
             </Link>
           </div>
         </div>
@@ -512,35 +446,33 @@ export function ServiceListView({
       <div className="mt-6">
         {offline ? (
           <ErrorState
-            message="Coastline's booking service did not answer. Try again in a moment."
+            message={bookingCopy(
+              "Coastline's booking service did not answer. Try again in a moment.",
+            )}
             retryHref={base}
           />
-        ) : count > 0 ? (
+        ) : count > 0 || service === 'photographers' ? (
           one(params.view) === 'map' ? (
             <div className="space-y-6">
-              <div className="glass-card overflow-hidden rounded-3xl">
-                <AerialImage
-                  latitude={spot?.latitude ?? destination.latitude}
-                  longitude={spot?.longitude ?? destination.longitude}
-                  zoom={spot ? 15 : 12}
-                  cols={2}
-                  rows={1}
-                  label={`Map overview of ${meta.label} in ${placeName}`}
-                  className="h-64 w-full"
+              {mapItems.length ? (
+                <DiscoveryMap
+                  items={mapItems}
+                  label={`${bookingCopy(meta.label)} · ${placeName}`}
                 />
-                <div className="flex items-center justify-between gap-3 p-4 text-xs text-muted">
-                  <span>
-                    Centered on <strong className="text-fg">{placeName}</strong> ({count}{' '}
-                    {count === 1 ? 'listing' : 'listings'})
-                  </span>
-                  <Link
-                    href={`/nearby?destination=${destination.slug}`}
-                    className="font-semibold text-primary hover:underline"
-                  >
-                    Open Nearby 5 km explorer
-                  </Link>
-                </div>
-              </div>
+              ) : (
+                <p className="text-muted">
+                  {lang === 'bn'
+                    ? 'এই ফলাফলের অবস্থান দেওয়া নেই।'
+                    : bookingCopy('Locations have not been added for these results.')}
+                </p>
+              )}
+              {service !== 'stay' && service !== 'sunbeds' ? (
+                <p className="text-sm text-muted">
+                  {lang === 'bn'
+                    ? 'পিনে সংশ্লিষ্ট স্পটের অবস্থান দেখানো হয়েছে।'
+                    : bookingCopy('Pins show the associated spot location.')}
+                </p>
+              ) : null}
               {body}
             </div>
           ) : (
@@ -549,22 +481,28 @@ export function ServiceListView({
         ) : (
           <EmptyState
             icon={meta.icon}
-            title={`No ${meta.noun} ${spot ? 'at' : 'in'} ${placeName} yet`}
+            title={
+              lang === 'bn'
+                ? `${placeName}-এ এখনও ${bookingCopy(meta.label)} নেই`
+                : `No ${meta.noun} ${spot ? bookingCopy('at') : bookingCopy('in')} ${placeName} yet`
+            }
             body={
               spot
-                ? `See all ${meta.noun} across ${destination.name}.`
+                ? lang === 'bn'
+                  ? `${destination.nameBn || destination.name}-এর সব ${bookingCopy(meta.label)} দেখুন।`
+                  : `See all ${meta.noun} across ${destination.name}.`
                 : filter || spotFilter
-                  ? 'Try removing a filter.'
-                  : 'Providers have not listed any here yet. Check back soon.'
+                  ? bookingCopy('Try removing a filter.')
+                  : bookingCopy('Providers have not listed any here yet. Check back soon.')
             }
             action={
               spot
                 ? {
-                    label: `${meta.label} in ${destination.name}`,
+                    label: `${bookingCopy(meta.label)} in ${destination.name}`,
                     href: `/d/${destination.slug}/${service}`,
                   }
                 : filter || spotFilter
-                  ? { label: 'Clear filters', href: base }
+                  ? { label: bookingCopy('Clear filters'), href: base }
                   : { label: `Back to ${destination.name}`, href: `/d/${destination.slug}` }
             }
           />
@@ -578,7 +516,13 @@ export function ServiceListView({
       <DestinationServiceShell
         destination={destination}
         service={service}
-        countLabel={count > 0 ? `${count} ${count === 1 ? 'place' : 'places'}` : undefined}
+        countLabel={
+          count > 0
+            ? lang === 'bn'
+              ? `${count.toLocaleString('bn-BD')}টি স্থান`
+              : `${count} ${count === 1 ? 'place' : 'places'}`
+            : undefined
+        }
       >
         {content}
       </DestinationServiceShell>
@@ -590,7 +534,7 @@ export function ServiceListView({
       {/* Spot-level Navigation Header */}
       <div className="flex items-center gap-2 py-2 text-xs text-muted">
         <Link href="/" className="hover:text-fg">
-          Bangladesh
+          {bookingCopy('Bangladesh')}
         </Link>
         <span>/</span>
         <Link href={`/d/${destination.slug}`} className="hover:text-fg">
@@ -601,14 +545,20 @@ export function ServiceListView({
           {spot.name}
         </Link>
         <span>/</span>
-        <span className="font-semibold text-fg">{meta.label}</span>
+        <span className="font-semibold text-fg">{bookingCopy(meta.label)}</span>
       </div>
 
       <PageHeader
-        title={`${meta.label} at ${placeName}`}
-        subtitle={count > 0 ? `${count} ${count === 1 ? 'place' : 'places'} available` : undefined}
+        title={`${bookingCopy(meta.label)} ${bookingCopy('at')} ${placeName}`}
+        subtitle={
+          count > 0
+            ? lang === 'bn'
+              ? `${count.toLocaleString('bn-BD')}টি স্থান পাওয়া যাচ্ছে`
+              : `${count} ${count === 1 ? 'place' : 'places'} available`
+            : undefined
+        }
         backHref={backHref}
-        backLabel={`Back to ${placeName}`}
+        backLabel={lang === 'bn' ? `${placeName}-এ ফিরে যান` : `Back to ${placeName}`}
         className="lg:pt-4"
       />
       {content}

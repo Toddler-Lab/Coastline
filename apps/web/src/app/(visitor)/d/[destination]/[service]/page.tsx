@@ -13,7 +13,6 @@ import { DestinationServiceShell } from '@/components/patterns/destination-servi
 import { getLanguage } from '@/lib/i18n-server';
 import { DestinationDroneView } from '@/components/landing/destination-scenic-view';
 import { PhotographerMarketplace } from '@/components/photographers/marketplace';
-import { ActivitiesMarketplace } from '@/components/activities/marketplace';
 import { RidesDirectory } from '@/components/rides/rides-directory';
 import { SunbedPicker } from '@/components/flows/sunbed-picker';
 
@@ -56,20 +55,6 @@ export default async function DestinationServicePage({
     );
   }
   if (!destination) notFound();
-  if (service === 'activities')
-    return (
-      <DestinationServiceShell
-        destination={destination}
-        service="activities"
-        subtitle={`Boats, guided tours, coastal rentals and passes in ${destination.name}.`}
-      >
-        <ActivitiesMarketplace
-          key={destination.slug}
-          destination={{ slug: destination.slug, name: destination.name }}
-          embeddedInShell
-        />
-      </DestinationServiceShell>
-    );
   if (service === 'photographers')
     return (
       <DestinationServiceShell
@@ -95,6 +80,11 @@ export default async function DestinationServicePage({
         subtitle={`Hire bikes, TomToms, cars, Hiace & jeeps in ${destination.name} with clear fares or custom bids.`}
       >
         <RidesDirectory
+          initialPackageSlug={
+            typeof (await searchParams).package === 'string'
+              ? ((await searchParams).package as string)
+              : undefined
+          }
           key={destination.slug}
           destination={{
             slug: destination.slug,
@@ -201,7 +191,15 @@ export default async function DestinationServicePage({
       service={service}
       inventory={inventory}
       params={await searchParams}
-      offline={inventory.offline}
+      offline={inventory.failed.includes(
+        service === 'stay'
+          ? 'hotels'
+          : service === 'food'
+            ? 'venues'
+            : service === 'sunbeds'
+              ? 'spots'
+              : 'offerings',
+      )}
     />
   );
 }

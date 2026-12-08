@@ -1,6 +1,7 @@
+import { RidePackagesService, type RidePackageSnapshot } from './ride-packages.service';
 import { TicketService } from '../bookings/ticket.service';
 import { serializePayment } from '../bookings/orders.serializer';
-import type { Payment } from '@coastline/db';
+import type { Payment, Prisma } from '@coastline/db';
 import {
   BadRequestException,
   ConflictException,
@@ -23,6 +24,7 @@ import { PaymentsService } from '../payments/payments.service';
 import { mapTourRouteSummary } from '../tour-planner/tour-planner.service';
 import type {
   AttachRideRouteDto,
+  BookRidePackageDto,
   CompleteRideJobDto,
   CounterRideBidDto,
   CreateRideQuoteRequestDto,
@@ -45,20 +47,26 @@ export class RidesService {
     private readonly prisma: PrismaService,
     private readonly payments: PaymentsService,
     private readonly audit: AuditService,
+    private readonly packages: RidePackagesService,
   ) {}
 
-  private async resolveActorProviderId(actor: Actor): Promise<string> {
+  private async resolveActorProviderId(actor: Actor, ownerOnly = false): Promise<string> {
     const rideMember = await this.prisma.providerMember.findFirst({
       where: {
         userId: actor.id,
+        ...(ownerOnly ? { role: 'OWNER' as const } : {}),
         provider: {
           status: 'APPROVED',
           serviceTypes: { some: { listingType: 'RIDE', status: 'APPROVED' } },
         },
       },
-      select: { providerId: true },
+      select: { providerId: true, role: true },
     });
     if (rideMember) {
+      if (ownerOnly && rideMember.role === 'STAFF')
+        throw new ForbiddenException(
+          'Only the business owner can change ride prices or accept fare offers.',
+        );
       return rideMember.providerId;
     }
     if (actor.role === 'ADMIN') {
@@ -70,11 +78,6 @@ export class RidesService {
         select: { id: true },
       });
       if (rideProvider) return rideProvider.id;
-      const anyProvider = await this.prisma.provider.findFirst({
-        where: { status: 'APPROVED' },
-        select: { id: true },
-      });
-      if (anyProvider) return anyProvider.id;
     }
     throw new ForbiddenException('Your provider account is not approved for RIDE operations.');
   }
@@ -159,10 +162,14 @@ export class RidesService {
       tourRoute?: TourRoute | null;
       bids: Parameters<RidesService['serializeBid']>[0][];
     },
-    viewerProviderId?: string,
+    viewerProviderId?: string | string[],
   ): RideQuoteRequestDto {
     const visibleBids = viewerProviderId
-      ? req.bids.filter((b) => b.providerId === viewerProviderId)
+      ? req.bids.filter((b) =>
+          Array.isArray(viewerProviderId)
+            ? viewerProviderId.includes(b.providerId)
+            : b.providerId === viewerProviderId,
+        )
       : req.bids;
     return {
       id: req.id,
@@ -185,7 +192,10 @@ export class RidesService {
       bidsCloseAt: req.bidsCloseAt.toISOString(),
       status: req.status,
       bids: visibleBids.map((b) => this.serializeBid(b)),
-      tourRoute: req.tourRoute ? mapTourRouteSummary(req.tourRoute) : null,
+      tourRoute:
+        req.tourRoute && req.tourRoute.expiresAt > new Date()
+          ? mapTourRouteSummary(req.tourRoute)
+          : null,
       createdAt: req.createdAt.toISOString(),
     };
   }
@@ -267,12 +277,16 @@ export class RidesService {
       startedAt: job.startedAt?.toISOString() ?? null,
       completedAt: job.completedAt?.toISOString() ?? null,
       settledAt: job.settledAt?.toISOString() ?? null,
-      tourRoute: job.tourRoute ? mapTourRouteSummary(job.tourRoute) : null,
+      tourRoute:
+        job.tourRoute && job.tourRoute.expiresAt > new Date()
+          ? mapTourRouteSummary(job.tourRoute)
+          : null,
       createdAt: job.createdAt.toISOString(),
     };
   }
 
   private serializeVehicleOffer(offer: {
+    job?: { publicRef: string } | null;
     id: string;
     publicRef: string;
     touristId: string;
@@ -301,6 +315,7 @@ export class RidesService {
       touristId: offer.touristId,
       providerId: offer.providerId,
       providerName: offer.provider.name,
+      jobRef: offer.job?.publicRef ?? null,
       packageSlug: offer.packageSlug,
       packageTitle: offer.packageTitle,
       vehicleType: offer.vehicleType,
@@ -348,8 +363,8 @@ export class RidesService {
     }
 
     if (dto.tourRouteId) {
-      const route = await this.prisma.tourRoute.findUnique({
-        where: { id: dto.tourRouteId },
+      const route = await this.prisma.tourRoute.findFirst({
+        where: { id: dto.tourRouteId, expiresAt: { gt: new Date() } },
         select: { id: true },
       });
       if (!route) {
@@ -401,7 +416,7 @@ export class RidesService {
     if (req.touristId !== actor.id && actor.role !== 'ADMIN') {
       throw new ForbiddenException('Not allowed to cancel this request.');
     }
-    if (req.status !== 'OPEN') {
+    if (req.status !== 'OPEN' || req.bidsCloseAt <= new Date()) {
       throw new ConflictException(`Cannot cancel request in status ${req.status}.`);
     }
 
@@ -426,7 +441,11 @@ export class RidesService {
     if (bid.request.touristId !== actor.id) {
       throw new ForbiddenException('Only the request owner can counter-offer.');
     }
-    if (bid.request.status !== 'OPEN' || bid.status !== 'ACTIVE') {
+    if (
+      bid.request.status !== 'OPEN' ||
+      bid.request.bidsCloseAt <= new Date() ||
+      bid.status !== 'ACTIVE'
+    ) {
       throw new ConflictException('Bid is no longer active.');
     }
     if (bid.counter) {
@@ -470,14 +489,31 @@ export class RidesService {
     if (bid.request.touristId !== actor.id) {
       throw new ForbiddenException('Only the request owner can accept a bid.');
     }
-    if (bid.request.status !== 'OPEN' || bid.status !== 'ACTIVE') {
+    if (
+      bid.request.status !== 'OPEN' ||
+      bid.request.bidsCloseAt <= new Date() ||
+      bid.status !== 'ACTIVE'
+    ) {
       throw new ConflictException('This bid is no longer available to accept.');
     }
 
-    const depositMinor = computeRideDepositMinor(bid.estimatedTotalMinor);
+    const requestId = bid.requestId,
+      acceptedBidId = bid.id;
     const jobRef = generateRidePublicRef('RIDE');
 
     const createdJob = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM ride_quote_requests WHERE id=${requestId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM ride_bids WHERE id=${acceptedBidId}::uuid FOR UPDATE`;
+      const bid = await tx.rideBid.findUniqueOrThrow({
+        where: { id: acceptedBidId },
+        include: { request: { include: { destination: { select: { name: true } } } } },
+      });
+      if (
+        bid.status !== 'ACTIVE' ||
+        bid.request.status !== 'OPEN' ||
+        bid.request.bidsCloseAt <= new Date()
+      )
+        throw new ConflictException('This bid is no longer available.');
       const job = await tx.rideJob.create({
         data: {
           publicRef: jobRef,
@@ -500,7 +536,7 @@ export class RidesService {
           includedHours: bid.includedHours,
           extraHourPriceMinor: bid.extraHourPriceMinor,
           estimatedTotalMinor: bid.estimatedTotalMinor,
-          depositMinor,
+          depositMinor: computeRideDepositMinor(bid.estimatedTotalMinor),
           depositPaidMinor: 0,
           checkoutPurpose: 'DEPOSIT',
           holdExpiresAt: new Date(Date.now() + 10 * 60_000),
@@ -538,7 +574,7 @@ export class RidesService {
           details: {
             jobRef,
             bidId: bid.id,
-            depositMinor,
+            depositMinor: computeRideDepositMinor(bid.estimatedTotalMinor),
             estimatedTotalMinor: bid.estimatedTotalMinor,
           },
         },
@@ -551,60 +587,219 @@ export class RidesService {
     return this.serializeJob(createdJob);
   }
 
+  async listPackages(destination?: string) {
+    return this.packages.list(destination);
+  }
+
+  private async assertRideProvider(
+    actor: Actor,
+    providerId: string,
+    ownerOnly = false,
+  ): Promise<void> {
+    const provider = await this.prisma.provider.findFirst({
+      where: {
+        id: providerId,
+        status: 'APPROVED',
+        serviceTypes: { some: { listingType: 'RIDE', status: 'APPROVED' } },
+      },
+      select: { id: true },
+    });
+    if (!provider) throw new NotFoundException('Ride provider not found.');
+    if (actor.role === 'ADMIN') return;
+    const member = await this.prisma.providerMember.findUnique({
+      where: { providerId_userId: { providerId, userId: actor.id } },
+    });
+    if (!member) throw new NotFoundException('Record not found.');
+    if (ownerOnly && member.role !== 'OWNER')
+      throw new ForbiddenException('Only the provider owner can accept fares.');
+  }
+
+  private readonly offerInclude = {
+    provider: { select: { name: true } },
+    job: { select: { publicRef: true } },
+  };
+
+  private async createPackageJob(
+    tx: Prisma.TransactionClient,
+    touristId: string,
+    s: RidePackageSnapshot,
+    input: BookRidePackageDto,
+    agreedFareMinor?: number,
+  ) {
+    const total = agreedFareMinor ?? s.listedTotalMinor;
+    const destination = await tx.destination.findUniqueOrThrow({
+      where: { slug: s.destinationSlug },
+      select: { id: true },
+    });
+    const request = await tx.rideQuoteRequest.create({
+      data: {
+        publicRef: generateRidePublicRef('RREQ'),
+        touristId,
+        destinationId: destination.id,
+        vehicleType: s.vehicleType,
+        withDriver: s.selectedWithDriver,
+        rideDate: input.rideDate,
+        timeWindow: input.pickupTime,
+        pickupPoint: input.pickupPoint.trim(),
+        dropoffPoint: s.routeDestination,
+        passengerCount: s.passengerCount,
+        priceUnit: s.priceUnit,
+        estimatedHours: s.estimatedHours,
+        budgetMinor: total,
+        currency: s.currency,
+        status: 'ACCEPTED',
+        bidsCloseAt: new Date(),
+      },
+    });
+    return tx.rideJob.create({
+      data: {
+        publicRef: generateRidePublicRef('RIDE'),
+        policySnapshot: (s.cancellationPolicy ?? {}) as Prisma.InputJsonValue,
+        touristId,
+        providerId: s.providerId,
+        requestId: request.id,
+        vehicleType: s.vehicleType,
+        vehicleLabel: s.vehicleModel,
+        withDriver: s.selectedWithDriver,
+        destinationName: s.destinationName,
+        pickupPoint: input.pickupPoint.trim(),
+        dropoffPoint: s.routeDestination,
+        rideDate: input.rideDate,
+        timeWindow: input.pickupTime,
+        passengerCount: s.passengerCount,
+        priceUnit: s.priceUnit,
+        unitPriceMinor: s.fareMinor,
+        includedHours:
+          agreedFareMinor === undefined
+            ? s.includedHours
+            : Math.max(s.includedHours, s.estimatedHours),
+        extraHourPriceMinor: s.extraHourRateMinor,
+        estimatedTotalMinor: total,
+        depositMinor: computeRideDepositMinor(total),
+        depositPaidMinor: 0,
+        currency: s.currency,
+        status: 'PENDING_DEPOSIT',
+        checkoutPurpose: 'DEPOSIT',
+        holdExpiresAt: new Date(Date.now() + 10 * 60000),
+      },
+      include: this.jobInclude,
+    });
+  }
+
+  async bookPackage(actor: Actor, slug: string, input: BookRidePackageDto): Promise<RideJobDto> {
+    const snapshot = await this.packages.snapshot(slug, input);
+    const job = await this.prisma.$transaction(async (tx) => {
+      const job = await this.createPackageJob(tx, actor.id, snapshot, input);
+      await this.audit.record(
+        {
+          actorUserId: actor.id,
+          action: 'ride.package.held',
+          entityType: 'RideJob',
+          entityId: job.id,
+          details: { packageSlug: slug, totalMinor: snapshot.listedTotalMinor },
+        },
+        tx,
+      );
+      return job;
+    });
+    return this.serializeJob(job);
+  }
+
   async createVehicleOffer(
     actor: Actor,
     dto: CreateRideVehicleOfferDto,
   ): Promise<RideVehicleOfferDto> {
-    let providerId = dto.providerId;
-    if (!providerId) {
-      const provider = await this.prisma.provider.findFirst({
-        where: {
-          status: 'APPROVED',
-          serviceTypes: { some: { listingType: 'RIDE', status: 'APPROVED' } },
+    const snapshot = await this.packages.snapshot(dto.packageSlug, dto);
+    const created = await this.prisma.$transaction(async (tx) => {
+      const offer = await tx.rideVehicleOffer.create({
+        data: {
+          publicRef: generateRidePublicRef('OFFR'),
+          touristId: actor.id,
+          providerId: snapshot.providerId,
+          packageSlug: snapshot.slug,
+          packageTitle: snapshot.title,
+          vehicleType: snapshot.vehicleType,
+          vehicleModel: snapshot.vehicleModel,
+          withDriver: snapshot.selectedWithDriver,
+          destinationSlug: snapshot.destinationSlug,
+          listedFareMinor: snapshot.listedTotalMinor,
+          offeredFareMinor: dto.offeredFareMinor,
+          rideDate: dto.rideDate,
+          pickupTime: dto.pickupTime,
+          pickupPoint: dto.pickupPoint.trim(),
+          message: dto.message?.trim() ?? null,
+          currency: snapshot.currency,
+          packageSnapshot: snapshot as unknown as Prisma.InputJsonValue,
         },
-        select: { id: true },
+        include: this.offerInclude,
       });
-      if (provider) {
-        providerId = provider.id;
-      } else {
-        const fallback = await this.prisma.provider.findFirst({
-          where: { status: 'APPROVED' },
-          select: { id: true },
-        });
-        if (!fallback) throw new BadRequestException('No active provider available.');
-        providerId = fallback.id;
-      }
-    }
-
-    const created = await this.prisma.rideVehicleOffer.create({
-      data: {
-        publicRef: generateRidePublicRef('OFFR'),
-        touristId: actor.id,
-        providerId,
-        packageSlug: dto.packageSlug,
-        packageTitle: dto.packageTitle,
-        vehicleType: dto.vehicleType,
-        vehicleModel: dto.vehicleModel,
-        withDriver: dto.withDriver ?? true,
-        destinationSlug: dto.destinationSlug,
-        listedFareMinor: dto.listedFareMinor,
-        offeredFareMinor: dto.offeredFareMinor,
-        rideDate: dto.rideDate,
-        pickupTime: dto.pickupTime,
-        pickupPoint: dto.pickupPoint.trim(),
-        message: dto.message?.trim() ?? null,
-      },
-      include: { provider: { select: { name: true } } },
+      await this.audit.record(
+        {
+          actorUserId: actor.id,
+          action: 'ride.offer.created',
+          entityType: 'RideVehicleOffer',
+          entityId: offer.id,
+        },
+        tx,
+      );
+      return offer;
     });
-
     return this.serializeVehicleOffer(created);
+  }
+
+  async acceptVehicleCounter(actor: Actor, ref: string): Promise<RideJobDto> {
+    const result = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM ride_vehicle_offers WHERE public_ref=${ref} FOR UPDATE`;
+      const offer = await tx.rideVehicleOffer.findUnique({ where: { publicRef: ref } });
+      if (!offer || offer.touristId !== actor.id)
+        throw new NotFoundException('Vehicle offer not found.');
+      if (offer.status === 'ACCEPTED' && offer.jobId)
+        return tx.rideJob.findUniqueOrThrow({
+          where: { id: offer.jobId },
+          include: this.jobInclude,
+        });
+      if (
+        offer.status !== 'COUNTERED' ||
+        !offer.counterFareMinor ||
+        !offer.packageSnapshot ||
+        offer.createdAt.getTime() + 86400000 <= Date.now()
+      )
+        throw new ConflictException('The counter-offer is no longer available.');
+      const snapshot = offer.packageSnapshot as unknown as RidePackageSnapshot;
+      const current = await this.packages.get(offer.packageSlug);
+      if (current.providerId !== offer.providerId)
+        throw new ConflictException('Package provider changed. Please request a new offer.');
+      const job = await this.createPackageJob(
+        tx,
+        actor.id,
+        snapshot,
+        { rideDate: offer.rideDate, pickupTime: offer.pickupTime, pickupPoint: offer.pickupPoint },
+        offer.counterFareMinor,
+      );
+      await tx.rideVehicleOffer.update({
+        where: { id: offer.id },
+        data: { status: 'ACCEPTED', jobId: job.id },
+      });
+      await this.audit.record(
+        {
+          actorUserId: actor.id,
+          action: 'ride.offer.counter_accepted',
+          entityType: 'RideVehicleOffer',
+          entityId: offer.id,
+          details: { jobId: job.id },
+        },
+        tx,
+      );
+      return job;
+    });
+    return this.serializeJob(result);
   }
 
   async listMyVehicleOffers(actor: Actor): Promise<RideVehicleOfferDto[]> {
     const rows = await this.prisma.rideVehicleOffer.findMany({
       where: { touristId: actor.id },
       orderBy: { createdAt: 'desc' },
-      include: { provider: { select: { name: true } } },
+      include: this.offerInclude,
     });
     return rows.map((o) => this.serializeVehicleOffer(o));
   }
@@ -630,8 +825,8 @@ export class RidesService {
       throw new BadRequestException(`Cannot attach a route to a ${job.status} ride job.`);
     }
 
-    const route = await this.prisma.tourRoute.findUnique({
-      where: { id: dto.tourRouteId },
+    const route = await this.prisma.tourRoute.findFirst({
+      where: { id: dto.tourRouteId, expiresAt: { gt: new Date() } },
       select: { id: true, shareCode: true },
     });
     if (!route) {
@@ -681,23 +876,27 @@ export class RidesService {
   // -------------------------------------------------------------------------
 
   async listProviderRequests(actor: Actor): Promise<RideQuoteRequestDto[]> {
-    const providerId = await this.resolveActorProviderId(actor);
+    const providerIds = await this.actorRideProviderIds(actor);
+    if (!providerIds.length && actor.role !== 'ADMIN')
+      throw new ForbiddenException('Approved RIDE provider access required.');
     const rows = await this.prisma.rideQuoteRequest.findMany({
       where: { status: 'OPEN' },
       orderBy: { createdAt: 'desc' },
       include: this.requestInclude,
     });
     // Sealed bids: provider only sees their own bid on each request.
-    return rows.map((r) => this.serializeRequest(r, providerId));
+    return rows.map((r) =>
+      this.serializeRequest(r, actor.role === 'ADMIN' ? undefined : providerIds),
+    );
   }
 
   async submitBid(actor: Actor, requestRef: string, dto: SubmitRideBidDto): Promise<RideBidDto> {
-    const providerId = await this.resolveActorProviderId(actor);
+    const providerId = await this.resolveActorProviderId(actor, true);
     const req = await this.prisma.rideQuoteRequest.findUnique({
       where: { publicRef: requestRef },
     });
     if (!req) throw new NotFoundException('Ride request not found.');
-    if (req.status !== 'OPEN') {
+    if (req.status !== 'OPEN' || req.bidsCloseAt <= new Date()) {
       throw new ConflictException('This request is no longer open for bidding.');
     }
 
@@ -719,46 +918,75 @@ export class RidesService {
       req.passengerCount,
     );
 
-    const created = await this.prisma.rideBid.create({
-      data: {
-        requestId: req.id,
-        providerId,
-        vehicleType: req.vehicleType,
-        vehicleLabel: dto.vehicleLabel.trim(),
-        withDriver: req.withDriver,
-        priceUnit: dto.priceUnit,
-        unitPriceMinor: dto.unitPriceMinor,
-        includedHours,
-        extraHourPriceMinor,
-        estimatedTotalMinor,
-        message: dto.message?.trim() ?? null,
-      },
-      include: {
-        provider: { select: { name: true } },
-        counter: true,
-      },
-    });
+    const created = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM ride_quote_requests WHERE id=${req.id}::uuid FOR UPDATE`;
+      const current = await tx.rideQuoteRequest.findUniqueOrThrow({ where: { id: req.id } });
+      if (current.status !== 'OPEN' || current.bidsCloseAt <= new Date())
+        throw new ConflictException('Request closed for bidding.');
+      if (
+        await tx.rideBid.findFirst({ where: { requestId: req.id, providerId, status: 'ACTIVE' } })
+      )
+        throw new ConflictException('An active bid already exists.');
+      const created = await tx.rideBid.create({
+        data: {
+          requestId: req.id,
+          providerId,
+          vehicleType: req.vehicleType,
+          vehicleLabel: dto.vehicleLabel.trim(),
+          withDriver: req.withDriver,
+          priceUnit: dto.priceUnit,
+          unitPriceMinor: dto.unitPriceMinor,
+          includedHours,
+          extraHourPriceMinor,
+          estimatedTotalMinor,
+          message: dto.message?.trim() ?? null,
+        },
+        include: {
+          provider: { select: { name: true } },
+          counter: true,
+        },
+      });
 
+      await this.audit.record(
+        {
+          actorUserId: actor.id,
+          action: 'ride.bid.submitted',
+          entityType: 'RideBid',
+          entityId: created.id,
+        },
+        tx,
+      );
+      return created;
+    });
     return this.serializeBid(created);
   }
 
   async withdrawBid(actor: Actor, bidId: string): Promise<RideBidDto> {
-    const providerId = await this.resolveActorProviderId(actor);
-    const bid = await this.prisma.rideBid.findUnique({ where: { id: bidId } });
-    if (!bid) throw new NotFoundException('Bid not found.');
-    if (bid.providerId !== providerId && actor.role !== 'ADMIN') {
-      throw new ForbiddenException('Not allowed to withdraw another provider bid.');
-    }
-    if (bid.status !== 'ACTIVE') {
-      throw new ConflictException('Only active bids can be withdrawn.');
-    }
-
-    const updated = await this.prisma.rideBid.update({
-      where: { id: bid.id },
-      data: { status: 'WITHDRAWN' },
-      include: { provider: { select: { name: true } }, counter: true },
+    const initial = await this.prisma.rideBid.findUnique({ where: { id: bidId } });
+    if (!initial) throw new NotFoundException('Bid not found.');
+    await this.assertRideProvider(actor, initial.providerId, true);
+    const bid = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM ride_quote_requests WHERE id=${initial.requestId}::uuid FOR UPDATE`;
+      const changed = await tx.rideBid.updateMany({
+        where: { id: bidId, status: 'ACTIVE' },
+        data: { status: 'WITHDRAWN' },
+      });
+      if (!changed.count) throw new ConflictException('Only active bids can be withdrawn.');
+      await this.audit.record(
+        {
+          actorUserId: actor.id,
+          action: 'ride.bid.withdrawn',
+          entityType: 'RideBid',
+          entityId: bidId,
+        },
+        tx,
+      );
+      return tx.rideBid.findUniqueOrThrow({
+        where: { id: bidId },
+        include: { provider: { select: { name: true } }, counter: true },
+      });
     });
-    return this.serializeBid(updated);
+    return this.serializeBid(bid);
   }
 
   async respondToCounter(
@@ -766,49 +994,70 @@ export class RidesService {
     counterId: string,
     dto: RespondRideCounterDto,
   ): Promise<RideBidDto> {
-    const providerId = await this.resolveActorProviderId(actor);
-    const counter = await this.prisma.rideBidCounter.findUnique({
+    const initial = await this.prisma.rideBidCounter.findUnique({
       where: { id: counterId },
       include: { bid: true },
     });
-    if (!counter) throw new NotFoundException('Counter-offer not found.');
-    if (counter.bid.providerId !== providerId && actor.role !== 'ADMIN') {
-      throw new ForbiddenException('Not allowed to respond to this counter-offer.');
-    }
-    if (counter.status !== 'PENDING') {
-      throw new ConflictException('Counter-offer already resolved.');
-    }
-
-    await this.prisma.$transaction(async (tx) => {
-      await tx.rideBidCounter.update({
-        where: { id: counter.id },
-        data: { status: dto.decision },
+    if (!initial) throw new NotFoundException('Counter-offer not found.');
+    await this.assertRideProvider(actor, initial.bid.providerId, true);
+    const result = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM ride_quote_requests WHERE id=${initial.bid.requestId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM ride_bids WHERE id=${initial.bidId}::uuid FOR UPDATE`;
+      const counter = await tx.rideBidCounter.findUniqueOrThrow({
+        where: { id: counterId },
+        include: { bid: { include: { request: true } } },
       });
-      if (dto.decision === 'ACCEPTED') {
-        await tx.rideBid.update({
-          where: { id: counter.bidId },
-          data: {
-            unitPriceMinor: counter.proposedUnitPriceMinor,
-            estimatedTotalMinor: counter.proposedTotalMinor,
-            revision: { increment: 1 },
-          },
-        });
-      }
+      if (
+        counter.status !== 'PENDING' ||
+        counter.bid.status !== 'ACTIVE' ||
+        counter.bid.request.status !== 'OPEN' ||
+        counter.bid.request.bidsCloseAt <= new Date()
+      )
+        throw new ConflictException('Counter-offer is no longer available.');
+      await tx.rideBidCounter.update({ where: { id: counter.id }, data: { status: dto.decision } });
+      const bid = await tx.rideBid.update({
+        where: { id: counter.bidId },
+        data:
+          dto.decision === 'ACCEPTED'
+            ? {
+                unitPriceMinor: counter.proposedUnitPriceMinor,
+                estimatedTotalMinor: counter.proposedTotalMinor,
+                revision: { increment: 1 },
+              }
+            : {},
+        include: { provider: { select: { name: true } }, counter: true },
+      });
+      await this.audit.record(
+        {
+          actorUserId: actor.id,
+          action: `ride.bid.counter_${dto.decision.toLowerCase()}`,
+          entityType: 'RideBid',
+          entityId: bid.id,
+        },
+        tx,
+      );
+      return bid;
     });
-
-    const updatedBid = await this.prisma.rideBid.findUniqueOrThrow({
-      where: { id: counter.bidId },
-      include: { provider: { select: { name: true } }, counter: true },
-    });
-    return this.serializeBid(updatedBid);
+    return this.serializeBid(result);
   }
 
+  private async actorRideProviderIds(actor: Actor): Promise<string[]> {
+    const rows = await this.prisma.provider.findMany({
+      where: {
+        status: 'APPROVED',
+        serviceTypes: { some: { listingType: 'RIDE', status: 'APPROVED' } },
+        ...(actor.role === 'ADMIN' ? {} : { members: { some: { userId: actor.id } } }),
+      },
+      select: { id: true },
+    });
+    return rows.map((p) => p.id);
+  }
   async listProviderVehicleOffers(actor: Actor): Promise<RideVehicleOfferDto[]> {
-    const providerId = await this.resolveActorProviderId(actor);
+    const providerIds = await this.actorRideProviderIds(actor);
     const rows = await this.prisma.rideVehicleOffer.findMany({
-      where: { providerId },
+      where: { providerId: { in: providerIds } },
       orderBy: { createdAt: 'desc' },
-      include: { provider: { select: { name: true } } },
+      include: this.offerInclude,
     });
     return rows.map((o) => this.serializeVehicleOffer(o));
   }
@@ -818,36 +1067,73 @@ export class RidesService {
     offerRef: string,
     dto: RespondVehicleOfferDto,
   ): Promise<RideVehicleOfferDto> {
-    const providerId = await this.resolveActorProviderId(actor);
-    const offer = await this.prisma.rideVehicleOffer.findUnique({
+    const initial = await this.prisma.rideVehicleOffer.findUnique({
       where: { publicRef: offerRef },
     });
-    if (!offer) throw new NotFoundException('Vehicle offer not found.');
-    if (offer.providerId !== providerId && actor.role !== 'ADMIN') {
-      throw new ForbiddenException('Not allowed to respond to this offer.');
-    }
-    if (offer.status !== 'PENDING') {
-      throw new ConflictException(`Offer already in status ${offer.status}.`);
-    }
-    if (dto.decision === 'COUNTERED' && !dto.counterFareMinor) {
-      throw new BadRequestException('counterFareMinor is required when countering.');
-    }
-
-    const updated = await this.prisma.rideVehicleOffer.update({
-      where: { id: offer.id },
-      data: {
-        status: dto.decision,
-        counterFareMinor: dto.decision === 'COUNTERED' ? dto.counterFareMinor : null,
-      },
-      include: { provider: { select: { name: true } } },
+    if (!initial) throw new NotFoundException('Vehicle offer not found.');
+    await this.assertRideProvider(actor, initial.providerId, true);
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM ride_vehicle_offers WHERE id=${initial.id}::uuid FOR UPDATE`;
+      const offer = await tx.rideVehicleOffer.findUniqueOrThrow({ where: { id: initial.id } });
+      if (dto.decision === 'ACCEPTED' && offer.status === 'ACCEPTED' && offer.jobId)
+        return tx.rideVehicleOffer.findUniqueOrThrow({
+          where: { id: offer.id },
+          include: this.offerInclude,
+        });
+      if (
+        offer.status !== 'PENDING' ||
+        !offer.packageSnapshot ||
+        offer.createdAt.getTime() + 86400000 <= Date.now()
+      )
+        throw new ConflictException('The fare offer is no longer available.');
+      if (dto.decision === 'COUNTERED' && !dto.counterFareMinor)
+        throw new BadRequestException('counterFareMinor is required when countering.');
+      let jobId: string | null = null;
+      if (dto.decision === 'ACCEPTED') {
+        const current = await this.packages.get(offer.packageSlug);
+        if (current.providerId !== offer.providerId)
+          throw new ConflictException('Package provider changed.');
+        const job = await this.createPackageJob(
+          tx,
+          offer.touristId,
+          offer.packageSnapshot as unknown as RidePackageSnapshot,
+          {
+            rideDate: offer.rideDate,
+            pickupTime: offer.pickupTime,
+            pickupPoint: offer.pickupPoint,
+          },
+          offer.offeredFareMinor,
+        );
+        jobId = job.id;
+      }
+      const row = await tx.rideVehicleOffer.update({
+        where: { id: offer.id },
+        data: {
+          status: dto.decision,
+          counterFareMinor: dto.decision === 'COUNTERED' ? dto.counterFareMinor : null,
+          jobId,
+        },
+        include: this.offerInclude,
+      });
+      await this.audit.record(
+        {
+          actorUserId: actor.id,
+          action: `ride.offer.${dto.decision.toLowerCase()}`,
+          entityType: 'RideVehicleOffer',
+          entityId: offer.id,
+          details: { jobId },
+        },
+        tx,
+      );
+      return row;
     });
     return this.serializeVehicleOffer(updated);
   }
 
   async listProviderJobs(actor: Actor): Promise<RideJobDto[]> {
-    const providerId = await this.resolveActorProviderId(actor);
+    const providerIds = await this.actorRideProviderIds(actor);
     const rows = await this.prisma.rideJob.findMany({
-      where: { providerId },
+      where: { providerId: { in: providerIds } },
       orderBy: { createdAt: 'desc' },
       include: this.jobInclude,
     });
@@ -855,36 +1141,49 @@ export class RidesService {
   }
 
   async startJob(actor: Actor, ref: string): Promise<RideJobDto> {
-    const providerId = await this.resolveActorProviderId(actor);
     const job = await this.prisma.rideJob.findUnique({ where: { publicRef: ref } });
     if (!job) throw new NotFoundException('Ride job not found.');
-    if (job.providerId !== providerId && actor.role !== 'ADMIN') {
-      throw new ForbiddenException('Not allowed to start another provider ride.');
-    }
+    await this.assertRideProvider(actor, job.providerId);
     if (job.status !== 'CONFIRMED') {
       throw new ConflictException(`Cannot start ride in status ${job.status}.`);
     }
 
-    const updated = await this.prisma.rideJob.update({
-      where: { id: job.id },
-      data: { status: 'IN_PROGRESS', startedAt: new Date() },
-      include: { provider: { select: { name: true } } },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM ride_jobs WHERE id=${job.id}::uuid FOR UPDATE`;
+      const current = await tx.rideJob.findUniqueOrThrow({ where: { id: job.id } });
+      if (!['CONFIRMED'].includes(current.status))
+        throw new ConflictException('Ride state changed.');
+      const updated = await tx.rideJob.update({
+        where: { id: job.id },
+        data: { status: 'IN_PROGRESS', startedAt: new Date() },
+        include: { provider: { select: { name: true } } },
+      });
+      await this.audit.record(
+        {
+          actorUserId: actor.id,
+          action: 'ride.job.started',
+          entityType: 'RideJob',
+          entityId: job.id,
+        },
+        tx,
+      );
+      return updated;
     });
     return this.serializeJob(updated);
   }
 
   async completeJob(actor: Actor, ref: string, dto: CompleteRideJobDto): Promise<RideJobDto> {
-    const providerId = await this.resolveActorProviderId(actor);
-    const job = await this.prisma.rideJob.findUnique({ where: { publicRef: ref } });
+    const job = await this.prisma.rideJob.findUnique({
+      where: { publicRef: ref },
+      include: { vehicleOffer: true },
+    });
     if (!job) throw new NotFoundException('Ride job not found.');
-    if (job.providerId !== providerId && actor.role !== 'ADMIN') {
-      throw new ForbiddenException('Not allowed to complete another provider ride.');
-    }
+    await this.assertRideProvider(actor, job.providerId);
     if (job.status !== 'IN_PROGRESS' && job.status !== 'CONFIRMED') {
       throw new ConflictException(`Cannot complete ride in status ${job.status}.`);
     }
 
-    const finalTotalMinor = computeRideEstimatedTotal(
+    let finalTotalMinor = computeRideEstimatedTotal(
       job.priceUnit,
       job.unitPriceMinor,
       job.includedHours,
@@ -892,21 +1191,178 @@ export class RidesService {
       dto.actualHours,
       job.passengerCount,
     );
+    if (job.vehicleOffer?.packageSnapshot) {
+      const agreed = job.vehicleOffer.counterFareMinor ?? job.vehicleOffer.offeredFareMinor;
+      finalTotalMinor =
+        agreed +
+        (job.priceUnit === 'PER_SEAT'
+          ? 0
+          : Math.max(0, dto.actualHours - job.includedHours) * job.extraHourPriceMinor);
+    }
     const balanceMinor = Math.max(0, finalTotalMinor - job.depositPaidMinor);
     const autoSettleAt = new Date(Date.now() + RIDE_AUTO_SETTLE_HOURS * 3600_000);
 
-    const updated = await this.prisma.rideJob.update({
-      where: { id: job.id },
-      data: {
-        actualHours: dto.actualHours,
-        finalTotalMinor,
-        balanceMinor,
-        status: 'COMPLETED',
-        completedAt: new Date(),
-        autoSettleAt,
-      },
-      include: { provider: { select: { name: true } } },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM ride_jobs WHERE id=${job.id}::uuid FOR UPDATE`;
+      const current = await tx.rideJob.findUniqueOrThrow({ where: { id: job.id } });
+      if (!['CONFIRMED', 'IN_PROGRESS'].includes(current.status))
+        throw new ConflictException('Ride state changed.');
+      const updated = await tx.rideJob.update({
+        where: { id: job.id },
+        data: {
+          actualHours: dto.actualHours,
+          finalTotalMinor,
+          balanceMinor,
+          status: 'COMPLETED',
+          completedAt: new Date(),
+          autoSettleAt,
+        },
+        include: { provider: { select: { name: true } } },
+      });
+      await this.audit.record(
+        {
+          actorUserId: actor.id,
+          action: 'ride.job.completed',
+          entityType: 'RideJob',
+          entityId: job.id,
+        },
+        tx,
+      );
+      return updated;
     });
     return this.serializeJob(updated);
+  }
+  async sweepTimeouts(now = new Date()): Promise<{
+    expiredRequests: number;
+    expiredOffers: number;
+    settledJobs: number;
+    balanceDueJobs: number;
+  }> {
+    const counts = { expiredRequests: 0, expiredOffers: 0, settledJobs: 0, balanceDueJobs: 0 };
+    const requests = await this.prisma.rideQuoteRequest.findMany({
+      where: { status: 'OPEN', bidsCloseAt: { lte: now } },
+      select: { id: true },
+      take: 200,
+    });
+    for (const row of requests)
+      await this.prisma.$transaction(async (tx) => {
+        const changed = await tx.rideQuoteRequest.updateMany({
+          where: { id: row.id, status: 'OPEN', bidsCloseAt: { lte: now } },
+          data: { status: 'EXPIRED' },
+        });
+        if (!changed.count) return;
+        await tx.rideBid.updateMany({
+          where: { requestId: row.id, status: { in: ['ACTIVE', 'COUNTERED'] } },
+          data: { status: 'CLOSED' },
+        });
+        await tx.rideBidCounter.updateMany({
+          where: { bid: { requestId: row.id }, status: 'PENDING' },
+          data: { status: 'DECLINED' },
+        });
+        await this.audit.record(
+          {
+            actorUserId: null,
+            action: 'ride.request.expired',
+            entityType: 'RideQuoteRequest',
+            entityId: row.id,
+          },
+          tx,
+        );
+        counts.expiredRequests++;
+      });
+    const offers = await this.prisma.rideVehicleOffer.findMany({
+      where: {
+        status: { in: ['PENDING', 'COUNTERED'] },
+        createdAt: { lte: new Date(now.getTime() - 86400000) },
+      },
+      select: { id: true },
+      take: 200,
+    });
+    for (const row of offers)
+      await this.prisma.$transaction(async (tx) => {
+        const changed = await tx.rideVehicleOffer.updateMany({
+          where: { id: row.id, status: { in: ['PENDING', 'COUNTERED'] } },
+          data: { status: 'DECLINED' },
+        });
+        if (!changed.count) return;
+        await this.audit.record(
+          {
+            actorUserId: null,
+            action: 'ride.offer.expired',
+            entityType: 'RideVehicleOffer',
+            entityId: row.id,
+          },
+          tx,
+        );
+        counts.expiredOffers++;
+      });
+    const jobs = await this.prisma.rideJob.findMany({
+      where: { status: 'COMPLETED', autoSettleAt: { lte: now } },
+      select: { id: true },
+      take: 200,
+    });
+    for (const row of jobs)
+      await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM ride_jobs WHERE id=${row.id}::uuid FOR UPDATE`;
+        const job = await tx.rideJob.findUniqueOrThrow({ where: { id: row.id } });
+        if (
+          job.status !== 'COMPLETED' ||
+          !job.autoSettleAt ||
+          job.autoSettleAt > now ||
+          job.finalTotalMinor === null
+        )
+          return;
+        const balance = job.finalTotalMinor - job.depositPaidMinor - job.balancePaidMinor;
+        if (balance > 0) {
+          await tx.rideJob.update({
+            where: { id: job.id },
+            data: { checkoutPurpose: 'BALANCE', autoSettleAt: null },
+          });
+          await tx.notification.create({
+            data: {
+              userId: job.touristId,
+              kind: 'BOOKING',
+              title: 'Ride balance ready for checkout',
+              body: 'Approve the remaining balance through the SANDBOX checkout. No automatic charge was made.',
+              link: `/trips/${job.publicRef}`,
+            },
+          });
+          counts.balanceDueJobs++;
+        } else {
+          await tx.payment.updateMany({
+            where: { rideJobId: job.id, type: 'CHARGE', status: 'PENDING' },
+            data: { status: 'FAILED' },
+          });
+          if (balance < 0)
+            await this.payments.refund(tx, {
+              target: { rideJobId: job.id },
+              amountMinor: -balance,
+              currency: job.currency,
+              reference: `${job.publicRef}-AUTO-REFUND`,
+            });
+          await tx.rideJob.update({
+            where: { id: job.id },
+            data: {
+              status: 'SETTLED',
+              settledAt: now,
+              autoSettleAt: null,
+              checkoutPurpose: null,
+              holdExpiresAt: null,
+            },
+          });
+          counts.settledJobs++;
+        }
+        await this.audit.record(
+          {
+            actorUserId: null,
+            action: balance > 0 ? 'ride.job.balance_due' : 'ride.job.auto_settled',
+            entityType: 'RideJob',
+            entityId: job.id,
+            details: { finalTotalMinor: job.finalTotalMinor, balanceMinor: balance },
+          },
+          tx,
+        );
+      });
+    return counts;
   }
 }

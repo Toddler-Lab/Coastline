@@ -73,7 +73,7 @@ export function TicketScanner({ mode = 'desk' }: { mode?: 'desk' | 'provider' })
             ? found.order.publicRef
             : found.kind === 'reservation'
               ? found.reservation.publicRef
-              : found.kind === 'offering'
+              : found.kind === 'offering' || found.kind === 'ride_job'
                 ? found.booking.publicRef
                 : found.job.publicRef;
         const updated = await clientApi<DeskLookupDto>(
@@ -92,13 +92,15 @@ export function TicketScanner({ mode = 'desk' }: { mode?: 'desk' | 'provider' })
               ? 'TABLE'
               : found.kind === 'offering'
                 ? 'OFFERING'
-                : 'PHOTO_JOB';
+                : found.kind === 'ride_job'
+                  ? 'RIDE_JOB'
+                  : 'PHOTO_JOB';
         const ref =
           found.kind === 'order'
             ? found.order.publicRef
             : found.kind === 'reservation'
               ? found.reservation.publicRef
-              : found.kind === 'offering'
+              : found.kind === 'offering' || found.kind === 'ride_job'
                 ? found.booking.publicRef
                 : found.job.publicRef;
         await clientApi(`/provider/bookings/${engine}/${encodeURIComponent(ref)}/check-in`, {
@@ -239,6 +241,27 @@ export function TicketScanner({ mode = 'desk' }: { mode?: 'desk' | 'provider' })
             value: `${b.destinationName}${b.spotName ? ` · ${b.spotName}` : ''}`,
           },
           { label: 'Total', value: `${formatMoney(b.totalMinor, b.currency)} (SANDBOX)` },
+        ],
+      };
+    }
+    if (found.kind === 'ride_job') {
+      const b = found.booking;
+      return {
+        title: b.title,
+        ref: b.publicRef,
+        status: {
+          tone: b.status === 'CANCELLED' || b.isDisputed ? ('danger' as const) : ('info' as const),
+          label: b.status.replace(/_/g, ' '),
+        },
+        canCheckIn: b.canCheckIn,
+        rows: [
+          { label: 'Guest', value: b.tourist.name },
+          { label: 'When', value: b.subtitle },
+          { label: 'Provider', value: b.providerName ?? '—' },
+          {
+            label: 'Total',
+            value: `${formatMoney(b.totalMinor, b.currency)} (${b.paymentProvider})`,
+          },
         ],
       };
     }

@@ -12,7 +12,6 @@ import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 import { ServiceListView, type ListParams } from '@/components/patterns/service-list';
 import { getLanguage } from '@/lib/i18n-server';
 import SpotPageContent from '@/components/landing/spot-page-content';
-import { ActivitiesMarketplace } from '@/components/activities/marketplace';
 import { RidesDirectory } from '@/components/rides/rides-directory';
 import { SunbedPicker } from '@/components/flows/sunbed-picker';
 
@@ -66,14 +65,6 @@ export default async function SpotServicePage({
   }
   const spot = destination?.spots.find((item) => item.slug === spotSlug);
   if (!destination || !spot) notFound();
-  if (service === 'activities')
-    return (
-      <ActivitiesMarketplace
-        key={`${destination.slug}/${spot.slug}`}
-        destination={{ slug: destination.slug, name: destination.name }}
-        spotSlug={spot.slug}
-      />
-    );
   if (service === 'rides')
     return (
       <RidesDirectory
@@ -157,7 +148,9 @@ export default async function SpotServicePage({
       service={service}
       inventory={spotInventory(inventory, spot.slug)}
       params={await searchParams}
-      offline={inventory.offline}
+      offline={inventory.failed.includes(
+        service === 'stay' ? 'hotels' : service === 'food' ? 'venues' : 'offerings',
+      )}
     />
   );
 }

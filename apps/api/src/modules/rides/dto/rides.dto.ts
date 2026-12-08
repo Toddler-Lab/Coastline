@@ -9,6 +9,8 @@ import {
   MaxLength,
   Min,
   MinLength,
+  Matches,
+  IsDateString,
 } from 'class-validator';
 import {
   RIDE_PRICE_UNITS,
@@ -142,61 +144,18 @@ export class CompleteRideJobDto {
   actualHours!: number;
 }
 
-export class CreateRideVehicleOfferDto {
-  @IsOptional()
-  @IsString()
-  providerId?: string;
-
-  @IsString()
-  @MinLength(2)
-  packageSlug!: string;
-
-  @IsString()
-  @MinLength(2)
-  @MaxLength(160)
-  packageTitle!: string;
-
-  @IsEnum(VEHICLE_TYPES)
-  vehicleType!: VehicleType;
-
-  @IsString()
-  @MinLength(2)
-  @MaxLength(120)
-  vehicleModel!: string;
-
-  @IsOptional()
-  @IsBoolean()
-  withDriver?: boolean;
-
-  @IsString()
-  @MinLength(2)
-  destinationSlug!: string;
-
-  @IsInt()
-  @Min(100)
-  listedFareMinor!: number;
-
-  @IsInt()
-  @Min(100)
-  offeredFareMinor!: number;
-
-  @IsString()
-  @MinLength(8)
-  rideDate!: string;
-
-  @IsString()
-  @MinLength(3)
-  pickupTime!: string;
-
-  @IsString()
-  @MinLength(2)
-  @MaxLength(160)
-  pickupPoint!: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(400)
-  message?: string;
+export class BookRidePackageDto {
+  @IsOptional() @IsBoolean() withDriver?: boolean;
+  @IsOptional() @IsInt() @Min(1) @Max(60) passengerCount?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(24) estimatedHours?: number;
+  @IsDateString() @Matches(/^\d{4}-\d{2}-\d{2}$/) rideDate!: string;
+  @IsString() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) pickupTime!: string;
+  @IsString() @MinLength(2) @MaxLength(160) pickupPoint!: string;
+  @IsOptional() @IsString() @MaxLength(400) message?: string;
+}
+export class CreateRideVehicleOfferDto extends BookRidePackageDto {
+  @IsString() @MinLength(2) @MaxLength(160) packageSlug!: string;
+  @IsInt() @Min(100) @Max(2147483647) offeredFareMinor!: number;
 }
 
 export class RespondVehicleOfferDto {
@@ -207,4 +166,13 @@ export class RespondVehicleOfferDto {
   @IsInt()
   @Min(100)
   counterFareMinor?: number;
+}
+
+export class RidePackageQueryDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(160)
+  @Matches(/^[a-z0-9][a-z0-9-]*$/)
+  destination?: string;
 }

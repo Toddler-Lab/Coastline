@@ -31,7 +31,12 @@ export default defineConfig({
   use: {
     baseURL,
     trace: 'on-first-retry',
-    launchOptions: { args: [OFFLINE_EXCEPT_LOOPBACK] },
+    launchOptions: {
+      args: [OFFLINE_EXCEPT_LOOPBACK],
+      ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+        ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
+        : {}),
+    },
   },
   projects: [
     { name: 'setup', testMatch: /auth\.setup\.ts$/ },

@@ -1,4 +1,5 @@
 'use client';
+import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -95,6 +96,7 @@ export function SunbedPicker({
   routeMode = 'standalone',
   embeddedInShell = false,
 }: SunbedPickerProps) {
+  const bookingCopy = useBookingCopy();
   const router = useRouter();
   const toast = useToast();
   const { user } = useSession();
@@ -301,7 +303,15 @@ export function SunbedPicker({
     return {
       slot,
       disabled: past || !fits,
-      why: past ? (bn ? 'অতীত' : 'past') : !fits ? (bn ? 'বন্ধের পরে' : 'after closing') : null,
+      why: past
+        ? bn
+          ? 'অতীত'
+          : bookingCopy('past')
+        : !fits
+          ? bn
+            ? 'বন্ধের পরে'
+            : bookingCopy('after closing')
+          : null,
     };
   });
   const freeCount =
@@ -319,7 +329,7 @@ export function SunbedPicker({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-body-sm text-muted">
           <span className="flex flex-wrap items-center gap-1.5">
             <Umbrella aria-hidden className="size-4 text-primary" />
-            <span>{bn ? 'কোস্টলাইন সানবেড' : 'Coastline sunbeds'}</span>
+            <span>{bn ? 'কোস্টলাইন সানবেড' : bookingCopy('Coastline sunbeds')}</span>
             {destination ? (
               <>
                 <span aria-hidden>/</span>
@@ -361,14 +371,14 @@ export function SunbedPicker({
             {!embeddedInShell ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
                 <Umbrella className="size-3.5" aria-hidden />
-                {bn ? 'বিচ সানবেড ও ছাতা বুকিং' : 'Beach Sunbeds & Umbrellas'}
+                {bn ? 'বিচ সানবেড ও ছাতা বুকিং' : bookingCopy('Beach Sunbeds & Umbrellas')}
               </span>
             ) : null}
             <h2 className="text-xl font-bold tracking-tight text-fg sm:text-2xl">{point.name}</h2>
             <p className="text-sm leading-relaxed text-muted">
               {bn
-                ? `ঘণ্টাপ্রতি ${formatMoney(point.defaultHourlyPriceMinor, point.currency)} থেকে ফ্রন্ট-রো সানবেড বেছে নিন। শুরুর ${CANCEL_CUTOFF_MINUTES} মিনিট আগে পর্যন্ত বিনামূল্যে বাতিল করা যাবে।`
-                : `Pick exact front-row loungers from ${formatMoney(point.defaultHourlyPriceMinor, point.currency)} / hour. Free cancellation up to ${CANCEL_CUTOFF_MINUTES} minutes before start.`}
+                ? `ঘণ্টাপ্রতি ${formatMoney(point.defaultHourlyPriceMinor, point.currency, bookingCopy.lang)} থেকে ফ্রন্ট-রো সানবেড বেছে নিন। শুরুর ${CANCEL_CUTOFF_MINUTES} মিনিট আগে পর্যন্ত বিনামূল্যে বাতিল করা যাবে।`
+                : `Pick exact front-row loungers from ${formatMoney(point.defaultHourlyPriceMinor, point.currency, bookingCopy.lang)} / hour. Free cancellation up to ${CANCEL_CUTOFF_MINUTES} minutes before start.`}
             </p>
           </div>
 
@@ -377,10 +387,10 @@ export function SunbedPicker({
               <Clock className="size-4 text-primary" aria-hidden />
               <div>
                 <p className="text-[10px] uppercase tracking-wider text-muted">
-                  {bn ? 'সময়' : 'Hours'}
+                  {bn ? 'সময়' : bookingCopy('Hours')}
                 </p>
                 <p className="font-semibold text-fg">
-                  {hoursRange(point.openHour, point.closeHour)}
+                  {hoursRange(point.openHour, point.closeHour, bookingCopy.lang)}
                 </p>
               </div>
             </div>
@@ -388,11 +398,13 @@ export function SunbedPicker({
               <Sparkles className="size-4 text-primary" aria-hidden />
               <div>
                 <p className="text-[10px] uppercase tracking-wider text-muted">
-                  {bn ? 'রেট' : 'Rate'}
+                  {bn ? 'রেট' : bookingCopy('Rate')}
                 </p>
                 <p className="font-semibold text-fg tabular">
-                  {formatMoney(point.defaultHourlyPriceMinor, point.currency)}
-                  <span className="font-normal text-muted">/{bn ? 'ঘণ্টা' : 'hr'}</span>
+                  {formatMoney(point.defaultHourlyPriceMinor, point.currency, bookingCopy.lang)}
+                  <span className="font-normal text-muted">
+                    /{bn ? 'ঘণ্টা' : bookingCopy('hr')}
+                  </span>
                 </p>
               </div>
             </div>
@@ -400,9 +412,11 @@ export function SunbedPicker({
               <ShieldCheck className="size-4 text-primary" aria-hidden />
               <div>
                 <p className="text-[10px] uppercase tracking-wider text-muted">
-                  {bn ? 'ডিজিটাল পাস' : 'Digital Pass'}
+                  {bn ? 'ডিজিটাল পাস' : bookingCopy('Digital Pass')}
                 </p>
-                <p className="font-semibold text-fg">{bn ? 'কিউআর চেক-ইন' : 'Instant QR'}</p>
+                <p className="font-semibold text-fg">
+                  {bn ? 'কিউআর চেক-ইন' : bookingCopy('Instant QR')}
+                </p>
               </div>
             </div>
           </div>
@@ -414,16 +428,16 @@ export function SunbedPicker({
             <div className="flex items-center justify-between text-xs text-muted">
               <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
                 <MapPin className="size-3.5 text-primary" aria-hidden />
-                {bn ? 'বিচ পয়েন্ট নির্বাচন করুন' : 'Select a beach point'}
+                {bn ? 'বিচ পয়েন্ট নির্বাচন করুন' : bookingCopy('Select a beach point')}
               </span>
               <span>
-                {points.length} {bn ? 'টি বিচ' : 'beaches'}
+                {points.length} {bn ? 'টি বিচ' : bookingCopy('beaches')}
               </span>
             </div>
             <div
               className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6"
               role="group"
-              aria-label={bn ? 'বিচ পয়েন্টসমূহ' : 'Beach points'}
+              aria-label={bn ? 'বিচ পয়েন্টসমূহ' : bookingCopy('Beach points')}
             >
               {points.map((item) => {
                 const active = item.code === activeCode;
@@ -459,7 +473,7 @@ export function SunbedPicker({
                       )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
                       <span className="absolute right-2 top-2 rounded-full bg-[#071316]/80 px-2 py-0.5 text-[10px] font-bold text-emerald-300 backdrop-blur-sm tabular">
-                        {item.freeBeds} {bn ? 'খালি' : 'free'}
+                        {item.freeBeds} {bn ? 'খালি' : bookingCopy('free')}
                       </span>
                     </div>
                     <div className="flex flex-1 flex-col justify-between p-2.5">
@@ -472,8 +486,8 @@ export function SunbedPicker({
                         {shortPointName(item.name)}
                       </p>
                       <p className="mt-0.5 text-[11px] font-semibold text-muted tabular">
-                        {formatMoney(item.defaultHourlyPriceMinor, item.currency)}/
-                        {bn ? 'ঘণ্টা' : 'hr'}
+                        {formatMoney(item.defaultHourlyPriceMinor, item.currency, bookingCopy.lang)}
+                        /{bn ? 'ঘণ্টা' : bookingCopy('hr')}
                       </p>
                     </div>
                   </button>
@@ -486,7 +500,7 @@ export function SunbedPicker({
 
       {/* Date, Start Time & Duration Controls */}
       <section
-        aria-label={bn ? 'তারিখ ও সময় নির্বাচন' : 'Date and time selection'}
+        aria-label={bn ? 'তারিখ ও সময় নির্বাচন' : bookingCopy('Date and time selection')}
         className="glass-panel rounded-3xl p-4 sm:p-5"
       >
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-end">
@@ -495,9 +509,13 @@ export function SunbedPicker({
             days={MAX_ADVANCE_DAYS + 1}
             value={date}
             onChange={changeDate}
-            label={bn ? 'তারিখ' : 'Date'}
+            label={bn ? 'তারিখ' : bookingCopy('Date')}
           />
-          <Field label={bn ? 'শুরুর সময়' : 'Start Time'} htmlFor="start" className="lg:w-44">
+          <Field
+            label={bn ? 'শুরুর সময়' : bookingCopy('Start Time')}
+            htmlFor="start"
+            className="lg:w-44"
+          >
             <Select
               id="start"
               value={startIso ?? ''}
@@ -507,10 +525,12 @@ export function SunbedPicker({
                 setNotice(null);
               }}
             >
-              {startIso ? null : <option value="">{bn ? 'কোনো সময় নেই' : 'No start time'}</option>}
+              {startIso ? null : (
+                <option value="">{bn ? 'কোনো সময় নেই' : bookingCopy('No start time')}</option>
+              )}
               {startOptions.map(({ slot, disabled, why }) => (
                 <option key={slot.startsAt} value={slot.startsAt} disabled={disabled}>
-                  {formatIsoTime(slot.startsAt)}
+                  {formatIsoTime(slot.startsAt, bookingCopy.lang)}
                   {why ? ` (${why})` : ''}
                 </option>
               ))}
@@ -518,7 +538,7 @@ export function SunbedPicker({
           </Field>
           <ChoiceGroup
             name="hours"
-            legend={bn ? 'সময়কাল' : 'Duration'}
+            legend={bn ? 'সময়কাল' : bookingCopy('Duration')}
             value={hours}
             onChange={setHours}
             columns={4}
@@ -544,27 +564,33 @@ export function SunbedPicker({
           tone="warn"
           icon={Info}
           title={
-            bn ? 'বুক করতে ভিজিটর অ্যাকাউন্টে সুইচ করুন' : 'Switch to a visitor account to book'
+            bn
+              ? 'বুক করতে ভিজিটর অ্যাকাউন্টে সুইচ করুন'
+              : bookingCopy('Switch to a visitor account to book')
           }
         >
           {bn
             ? 'আপনি প্রাপ্যতা দেখতে পারবেন। বুক করতে অ্যাকাউন্ট মেনু থেকে ভিজিটর অ্যাকাউন্ট নির্বাচন করুন।'
-            : 'You can browse availability. Open the account menu to switch accounts.'}
+            : bookingCopy('You can browse availability. Open the account menu to switch accounts.')}
         </Notice>
       ) : null}
       {detail && startOptions.every((option) => option.disabled) ? (
         <Notice
           tone="warn"
           icon={TriangleAlert}
-          title={bn ? 'এই তারিখে আর কোনো স্লট বাকি নেই' : 'No bookable hours left on this date'}
+          title={
+            bn
+              ? 'এই তারিখে আর কোনো স্লট বাকি নেই'
+              : bookingCopy('No bookable hours left on this date')
+          }
         >
-          {bn ? 'উপর থেকে অন্য একটি দিন নির্বাচন করুন।' : 'Pick another day above.'}
+          {bn ? 'উপর থেকে অন্য একটি দিন নির্বাচন করুন।' : bookingCopy('Pick another day above.')}
         </Notice>
       ) : null}
 
       {/* Interactive 2D MapLibre Shoreline Map */}
       <section
-        aria-label={bn ? 'বিচ ম্যাপ' : 'Shoreline map'}
+        aria-label={bn ? 'বিচ ম্যাপ' : bookingCopy('Shoreline map')}
         className="glass-card overflow-hidden rounded-3xl"
       >
         <div className="h-[54dvh] min-h-[340px] lg:h-[520px]">
@@ -577,7 +603,7 @@ export function SunbedPicker({
           />
         </div>
         <ul
-          aria-label="Map key"
+          aria-label={bookingCopy('Map key')}
           className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[var(--glass-edge)] bg-surface/85 px-5 py-3 text-xs backdrop-blur-md"
         >
           <li className="flex items-center gap-2">
@@ -602,7 +628,7 @@ export function SunbedPicker({
           {freeCount !== null ? (
             <li className="ml-auto font-medium text-muted">
               <span className="tabular font-bold text-primary">{freeCount}</span>{' '}
-              {bn ? 'টি সানবেড এই সময়ে খালি আছে' : 'beds available for this time'}
+              {bn ? 'টি সানবেড এই সময়ে খালি আছে' : bookingCopy('beds available for this time')}
             </li>
           ) : null}
         </ul>
@@ -612,9 +638,12 @@ export function SunbedPicker({
       <details className="glass-card group rounded-3xl" open>
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-5 text-sm font-semibold text-fg">
           <List aria-hidden className="size-5 text-primary" />
-          {bn ? 'সানবেড গ্রিড তালিকা' : 'Sunbed Grid List'}
+          {bn ? 'সানবেড গ্রিড তালিকা' : bookingCopy('Sunbed Grid List')}
           <span className="text-xs font-normal text-muted">
-            · {bn ? 'ম্যাপ ছাড়াই সরাসরি সানবেড বেছে নিন' : 'choose beds directly without map'}
+            ·{' '}
+            {bn
+              ? 'ম্যাপ ছাড়াই সরাসরি সানবেড বেছে নিন'
+              : bookingCopy('choose beds directly without map')}
           </span>
         </summary>
         <div className="border-t border-[var(--glass-edge)] p-5">
@@ -631,13 +660,13 @@ export function SunbedPicker({
                   ? error.message
                   : bn
                     ? 'প্রাপ্যতা লোড করা যায়নি।'
-                    : 'Availability could not be loaded.'
+                    : bookingCopy('Availability could not be loaded.')
               }
               onRetry={() => void mutate()}
             />
           ) : detail ? (
             <fieldset>
-              <legend className="sr-only">Sunbeds</legend>
+              <legend className="sr-only">{bookingCopy('Sunbeds')}</legend>
               <div className="grid grid-cols-3 gap-2.5 md:grid-cols-6 lg:grid-cols-8">
                 {detail.sunbeds.map((bed) => {
                   const selected = selectedIds.includes(bed.id);
@@ -691,12 +720,20 @@ export function SunbedPicker({
             {selectedBeds.length > 0 && startIso ? (
               <>
                 <p className="tabular text-base font-extrabold text-fg">
-                  {selectedBeds.length} {bn ? 'টি বেড' : selectedBeds.length === 1 ? 'bed' : 'beds'}{' '}
-                  · {hours} {bn ? 'ঘণ্টা' : hours === 1 ? 'hr' : 'hrs'} ·{' '}
-                  <span className="text-primary">{formatMoney(totalMinor)}</span>
+                  {selectedBeds.length}{' '}
+                  {bn
+                    ? 'টি বেড'
+                    : selectedBeds.length === 1
+                      ? bookingCopy('bed')
+                      : bookingCopy('beds')}{' '}
+                  · {hours} {bn ? 'ঘণ্টা' : hours === 1 ? bookingCopy('hr') : bookingCopy('hrs')} ·{' '}
+                  <span className="text-primary">
+                    {formatMoney(totalMinor, undefined, bookingCopy.lang)}
+                  </span>
                 </p>
                 <p className="truncate text-xs text-muted">
-                  {formatDateKey(date)}, {formatIsoTime(startIso)} ·{' '}
+                  {formatDateKey(date, bookingCopy.lang)},{' '}
+                  {formatIsoTime(startIso, bookingCopy.lang)} ·{' '}
                   {selectedBeds.map((bed) => bed.code).join(', ')}
                 </p>
               </>
@@ -704,7 +741,7 @@ export function SunbedPicker({
               <p className="text-xs text-muted">
                 {bn
                   ? 'বুক করতে উপরের ম্যাপ বা গ্রিড থেকে খালি সানবেড বেছে নিন।'
-                  : 'Select open sunbeds on the map or grid above to reserve.'}
+                  : bookingCopy('Select open sunbeds on the map or grid above to reserve.')}
               </p>
             )}
           </div>
@@ -714,7 +751,7 @@ export function SunbedPicker({
             disabled={!canBook || selectedBeds.length === 0 || !windowReady}
             onClick={continueToCheckout}
           >
-            {bn ? 'নিশ্চিত ও বুক করুন →' : 'Confirm & Reserve →'}
+            {bn ? 'নিশ্চিত ও বুক করুন →' : bookingCopy('Confirm & Reserve →')}
           </Button>
         </div>
       </div>

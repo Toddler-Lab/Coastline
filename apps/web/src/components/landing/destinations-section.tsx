@@ -2,6 +2,9 @@
 
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import { DistrictMap } from './district-map';
+import { useState } from 'react';
+import Link from 'next/link';
+import { buttonClass } from '@/components/ui/button';
 
 export function DestinationsSection({
   lang = 'en',
@@ -10,6 +13,7 @@ export function DestinationsSection({
   lang?: 'en' | 'bn';
   destinations?: DestinationSummaryDto[];
 }) {
+  const [view, setView] = useState<'list' | 'map'>('map');
   return (
     <section className="dl-sec py-16 md:py-24" id="destinations">
       <div className="dl-wrap">
@@ -35,7 +39,43 @@ export function DestinationsSection({
           </p>
         </div>
 
-        <DistrictMap destinations={destinations} lang={lang} />
+        <div
+          className="mt-6 flex gap-2"
+          aria-label={lang === 'bn' ? 'দেখার ধরন' : 'Destination view'}
+        >
+          <button
+            className={buttonClass('secondary')}
+            aria-pressed={view === 'list'}
+            onClick={() => setView('list')}
+          >
+            {lang === 'bn' ? 'তালিকা' : 'List'}
+          </button>
+          <button
+            className={buttonClass('secondary')}
+            aria-pressed={view === 'map'}
+            onClick={() => setView('map')}
+          >
+            {lang === 'bn' ? 'ম্যাপ' : 'Map'}
+          </button>
+        </div>
+        {view === 'map' && <DistrictMap destinations={destinations} lang={lang} />}
+        <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {destinations.map((d) => (
+            <li key={d.slug}>
+              <Link href={`/d/${d.slug}`} className="glass-card block rounded-2xl p-5">
+                <h3 className="text-xl font-bold">{lang === 'bn' ? d.nameBn || d.name : d.name}</h3>
+                {view === 'list' && <p className="mt-2 text-sm text-muted">{d.tagline}</p>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {!destinations.length && (
+          <p className="mt-6 text-muted">
+            {lang === 'bn'
+              ? 'গন্তব্য লোড করা যায়নি। আবার চেষ্টা করুন।'
+              : 'No destinations are available. Please try again.'}
+          </p>
+        )}
       </div>
     </section>
   );
