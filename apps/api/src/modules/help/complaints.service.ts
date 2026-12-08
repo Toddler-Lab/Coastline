@@ -27,6 +27,7 @@ import {
   REOPEN_DENIAL_MESSAGE,
   ackHours,
   acknowledgeDue,
+  parseDeskHours,
   canAcknowledge,
   canAssign,
   canEscalate,
@@ -145,6 +146,7 @@ export class ComplaintsService {
       bookingRef: row.bookingRef,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
+      acknowledgeDueAt: row.acknowledgeDueAt.toISOString(),
     } satisfies ComplaintOwnSummaryDto;
   }
 
@@ -311,12 +313,17 @@ export class ComplaintsService {
     return null;
   }
 
-  private async ackTargetHours(): Promise<number> {
-    const setting = await this.prisma.setting.findUnique({
-      where: { key: 'complaint_ack_hours' },
-      select: { value: true },
+  private async acknowledgementTarget(from: Date): Promise<Date> {
+    const settings = await this.prisma.setting.findMany({
+      where: { key: { in: ['complaint_ack_hours', 'desk_open_hour', 'desk_close_hour'] } },
+      select: { key: true, value: true },
     });
-    return ackHours(setting?.value);
+    const values = new Map(settings.map((s) => [s.key, s.value]));
+    return acknowledgeDue(
+      from,
+      ackHours(values.get('complaint_ack_hours')),
+      parseDeskHours(values.get('desk_open_hour'), values.get('desk_close_hour')),
+    );
   }
 
   /** Links uploaded photos; they must be the actor's own unlinked COMPLAINT uploads. */
@@ -501,7 +508,7 @@ export class ComplaintsService {
       }
     }
     await this.checkCreateRate(actor.id, now);
-    const hours = await this.ackTargetHours();
+    const acknowledgeDueAt = await this.acknowledgementTarget(now);
 
     const ref = await this.prisma.$transaction(async (tx) => {
       const complaint = await tx.complaint.create({
@@ -515,7 +522,7 @@ export class ComplaintsService {
           category: dto.category,
           description: dto.description,
           status: 'OPEN',
-          acknowledgeDueAt: acknowledgeDue(now, hours),
+          acknowledgeDueAt,
         },
         select: { id: true, publicRef: true },
       });
@@ -594,7 +601,7 @@ export class ComplaintsService {
   /** Once, within 7 days of resolution (workflows.md section 8). */
   async reopen(actor: Actor, ref: string, dto: ReopenComplaintDto): Promise<ComplaintOwnDto> {
     const now = new Date();
-    const hours = await this.ackTargetHours();
+    const acknowledgeDueAt = await this.acknowledgementTarget(now);
     const publicRef = await this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM complaints
@@ -611,7 +618,7 @@ export class ComplaintsService {
           status: 'OPEN',
           reopenCount: { increment: 1 },
           resolvedAt: null,
-          acknowledgeDueAt: acknowledgeDue(now, hours),
+          acknowledgeDueAt,
         },
       });
       await this.appendEvents(tx, id, actor.id, 'REOPENED', 'RESOLVED', 'OPEN', {

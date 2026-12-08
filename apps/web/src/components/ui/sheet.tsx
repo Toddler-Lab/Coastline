@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { X } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
+import { useLanguage } from '@/components/patterns/language';
 import { IconButton } from './button';
 
 /**
@@ -27,6 +28,7 @@ export function Sheet({
   className?: string;
   children?: React.ReactNode;
 }) {
+  const { t } = useLanguage();
   const ref = useRef<HTMLDialogElement | null>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -76,7 +78,7 @@ export function Sheet({
                 </p>
               ) : null}
             </div>
-            <IconButton label="Close" onClick={onClose} className="-mr-2 -mt-1">
+            <IconButton label={t('Close', 'বন্ধ করুন')} onClick={onClose} className="-mr-2 -mt-1">
               <X aria-hidden className="size-6" />
             </IconButton>
           </header>

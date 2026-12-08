@@ -1,4 +1,5 @@
 'use client';
+import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useRouter } from 'next/navigation';
 import { saveJobDraft } from '@/lib/checkout';
@@ -136,6 +137,7 @@ export function PhotographerMarketplace({
   destination?: { slug: string; name: string };
   embeddedInShell?: boolean;
 } = {}) {
+  const bookingCopy = useBookingCopy();
   const checkoutRouter = useRouter();
   const [view, setView] = useState<View>('discover');
   const [livePhotographers, setLivePhotographers] = useState<Photographer[]>([...photographers]);
@@ -465,10 +467,10 @@ export function PhotographerMarketplace({
               <Camera aria-hidden className="size-4 text-primary" /> Coastline experiences{' '}
               <span aria-hidden>/</span>{' '}
               <span className="text-fg">
-                {destination ? `${destination.name} · Photographers` : 'Photographers'}
+                {destination ? `${destination.name} · Photographers` : bookingCopy('Photographers')}
               </span>
             </span>
-            <Badge tone="success">Live booking</Badge>
+            <Badge tone="success">{bookingCopy('Live booking')}</Badge>
           </div>
 
           <section
@@ -498,16 +500,16 @@ export function PhotographerMarketplace({
                     document.getElementById('marketplace')?.scrollIntoView({ behavior: 'instant' })
                   }
                 >
-                  <Search aria-hidden className="size-4" /> Find a photographer
+                  <Search aria-hidden className="size-4" /> {bookingCopy('Find a photographer')}
                 </Button>
                 <Button size="lg" variant="secondary" onClick={() => setRequestOpen(true)}>
-                  Post a shoot request
+                  {bookingCopy('Post a shoot request')}
                 </Button>
               </div>
               <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-body-sm text-muted">
                 <span className="flex items-center gap-1.5">
-                  <ShieldCheck aria-hidden className="size-4 text-primary" /> Identity & portfolio
-                  checks
+                  <ShieldCheck aria-hidden className="size-4 text-primary" /> Identity &amp;
+                  portfolio checks
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Heart aria-hidden className="size-4 text-primary" /> Choose your keepers
@@ -556,7 +558,7 @@ export function PhotographerMarketplace({
             </span>
           </div>
           <Button size="sm" variant="secondary" onClick={() => setRequestOpen(true)}>
-            Post a shoot request
+            {bookingCopy('Post a shoot request')}
           </Button>
         </div>
       )}
@@ -565,17 +567,17 @@ export function PhotographerMarketplace({
         {[
           {
             icon: Search,
-            title: 'Find your fit',
+            title: bookingCopy('Find your fit'),
             text: 'Explore portfolios or get offers for your idea.',
           },
           {
             icon: Camera,
-            title: 'Make the memories',
+            title: bookingCopy('Make the memories'),
             text: 'Choose a time, meet your photographer, relax.',
           },
           {
             icon: Images,
-            title: 'Keep what you love',
+            title: bookingCopy('Keep what you love'),
             text: 'Pick your favourites, settle up, get the originals.',
           },
         ].map((item) => (
@@ -599,10 +601,10 @@ export function PhotographerMarketplace({
         >
           {(
             [
-              { id: 'discover', label: 'Discover photographers', icon: Camera },
-              { id: 'requests', label: 'My requests', icon: MessageSquare },
-              { id: 'shoots', label: 'My shoots', icon: Images },
-              { id: 'studio', label: 'For photographers', icon: ImagePlus },
+              { id: 'discover', label: bookingCopy('Discover photographers'), icon: Camera },
+              { id: 'requests', label: bookingCopy('My requests'), icon: MessageSquare },
+              { id: 'shoots', label: bookingCopy('My shoots'), icon: Images },
+              { id: 'studio', label: bookingCopy('For photographers'), icon: ImagePlus },
             ] as const
           ).map((tab) => (
             <Chip
@@ -640,20 +642,20 @@ export function PhotographerMarketplace({
                   Local eyes for the places you’ll remember.
                 </p>
               </div>
-              <Field label="Sort by" htmlFor="photographer-sort">
+              <Field label={bookingCopy('Sort by')} htmlFor="photographer-sort">
                 <Select
                   id="photographer-sort"
                   value={sort}
                   onChange={(e) => setSort(e.target.value)}
                 >
-                  <option value="recommended">Recommended</option>
-                  <option value="rating">Highest rated</option>
-                  <option value="response">Fastest response</option>
+                  <option value="recommended">{bookingCopy('Recommended')}</option>
+                  <option value="rating">{bookingCopy('Highest rated')}</option>
+                  <option value="response">{bookingCopy('Fastest response')}</option>
                 </Select>
               </Field>
             </div>
             <div className="glass-card grid gap-4 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Field label="Destination" htmlFor="photo-destination">
+              <Field label={bookingCopy('Destination')} htmlFor="photo-destination">
                 <Select
                   id="photo-destination"
                   value={location}
@@ -669,7 +671,7 @@ export function PhotographerMarketplace({
                 </Select>
               </Field>
               <Field
-                label="Preferred date"
+                label={bookingCopy('Preferred date')}
                 htmlFor="photo-date"
                 hint="Carried into booking; not live availability."
               >
@@ -682,27 +684,31 @@ export function PhotographerMarketplace({
                   aria-describedby="photo-date-hint"
                 />
               </Field>
-              <Field label="Name or spot" htmlFor="photo-search">
+              <Field label={bookingCopy('Name or spot')} htmlFor="photo-search">
                 <Input
                   id="photo-search"
-                  placeholder="Try Laboni Beach…"
+                  placeholder={bookingCopy('Try Laboni Beach…')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </Field>
-              <Field label="Starting budget" htmlFor="photo-budget">
+              <Field label={bookingCopy('Starting budget')} htmlFor="photo-budget">
                 <Select
                   id="photo-budget"
                   value={budget}
                   onChange={(e) => setBudget(e.target.value)}
                 >
-                  <option value="all">Any budget</option>
-                  <option value="under100">Up to Tk 100 / package</option>
+                  <option value="all">{bookingCopy('Any budget')}</option>
+                  <option value="under100">{bookingCopy('Up to Tk 100 / package')}</option>
                 </Select>
               </Field>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Shooting style">
+              <div
+                className="flex flex-wrap gap-2"
+                role="group"
+                aria-label={bookingCopy('Shooting style')}
+              >
                 {styles.map((s) => (
                   <Chip key={s} selected={style === s} onClick={() => setStyle(s)}>
                     {s}
@@ -710,7 +716,7 @@ export function PhotographerMarketplace({
                 ))}
               </div>
               <span aria-live="polite" className="text-body-sm text-muted">
-                {visible.length} demo photographers
+                {visible.length} {bookingCopy('demo photographers')}
               </span>
             </div>
             <div className="grid gap-6 md:grid-cols-2">
@@ -729,11 +735,12 @@ export function PhotographerMarketplace({
                         tone="primary"
                         className="border border-white/20 bg-[#071316]/82 text-primary backdrop-blur-md shadow-sm"
                       >
-                        <ShieldCheck aria-hidden className="size-3.5" /> Demo
+                        <ShieldCheck aria-hidden className="size-3.5" />
+                        {bookingCopy('Demo')}
                       </Badge>
                     </div>
                     <button
-                      aria-label={`${saved.includes(p.id) ? 'Unsave' : 'Save'} ${p.name}`}
+                      aria-label={`${saved.includes(p.id) ? bookingCopy('Unsave') : bookingCopy('Save')} ${p.name}`}
                       aria-pressed={saved.includes(p.id)}
                       onClick={() =>
                         setSaved(
@@ -770,20 +777,22 @@ export function PhotographerMarketplace({
                       <Badge>{p.style}</Badge>
                       <Badge>{p.mode}</Badge>
                       <span className="ml-auto inline-flex items-center gap-1 text-body-sm text-muted">
-                        <Clock3 aria-hidden className="size-3.5" /> Replies in {p.response}
+                        <Clock3 aria-hidden className="size-3.5" /> {bookingCopy('Replies in')}{' '}
+                        {p.response}
                       </span>
                     </div>
                     <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                       <p className="text-body-sm text-muted">
-                        From{' '}
+                        {bookingCopy('From')}
                         <Money
                           minor={p.id === 'sami' ? 150000 : 10000}
                           className="text-title-sm text-fg"
                         />{' '}
-                        / {p.id === 'sami' ? 'hour' : '20 photos'}
+                        / {p.id === 'sami' ? bookingCopy('hour') : bookingCopy('20 photos')}
                       </p>
                       <Button variant="secondary" onClick={() => openProfile(p)}>
-                        View {p.name.split(' ')[0]}’s profile
+                        {bookingCopy('View')} {p.name.split(' ')[0]}
+                        {bookingCopy('’s profile')}
                       </Button>
                     </div>
                   </div>
@@ -793,8 +802,10 @@ export function PhotographerMarketplace({
             {visible.length === 0 && (
               <Card className="p-10 text-center">
                 <SlidersHorizontal aria-hidden className="mx-auto mb-3 size-8 text-muted" />
-                <h3 className="text-title">No matches this time</h3>
-                <p className="mt-2 text-muted">Try another destination, style or budget.</p>
+                <h3 className="text-title">{bookingCopy('No matches this time')}</h3>
+                <p className="mt-2 text-muted">
+                  {bookingCopy('Try another destination, style or budget.')}
+                </p>
                 <Button
                   className="mt-4"
                   variant="secondary"
@@ -805,7 +816,7 @@ export function PhotographerMarketplace({
                     setBudget('all');
                   }}
                 >
-                  Clear filters
+                  {bookingCopy('Clear filters')}
                 </Button>
               </Card>
             )}
@@ -816,13 +827,15 @@ export function PhotographerMarketplace({
                   Share your plan. Compare sealed offers at your own pace.
                 </p>
               </div>
-              <Button onClick={() => setRequestOpen(true)}>Create a shoot request</Button>
+              <Button onClick={() => setRequestOpen(true)}>
+                {bookingCopy('Create a shoot request')}
+              </Button>
             </Card>
           </div>
         )}
 
         {view === 'requests' && (
-          <section className="mt-6 space-y-5" aria-label="My requests">
+          <section className="mt-6 space-y-5" aria-label={bookingCopy('My requests')}>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="text-title-lg">A shoot, on your terms.</h2>
@@ -830,7 +843,7 @@ export function PhotographerMarketplace({
                   Only you can compare the offers on your request.
                 </p>
               </div>
-              <Button onClick={() => setRequestOpen(true)}>New request</Button>
+              <Button onClick={() => setRequestOpen(true)}>{bookingCopy('New request')}</Button>
             </div>
             {!request ? (
               <Card className="p-10 text-center">
@@ -841,7 +854,7 @@ export function PhotographerMarketplace({
                   hoping for.
                 </p>
                 <Button className="mt-5" onClick={() => setRequestOpen(true)}>
-                  Post your first request
+                  {bookingCopy('Post your first request')}
                 </Button>
               </Card>
             ) : (
@@ -858,12 +871,13 @@ export function PhotographerMarketplace({
                         {request.style} shoot at {request.location}
                       </h3>
                       <p className="mt-2 text-body-sm text-muted">
-                        {displayDate(request.date)} · {request.time} Asia/Dhaka · {request.people}{' '}
-                        people · {request.count} photos
+                        {displayDate(request.date)} · {request.time} Asia/Dhaka · {request.people}
+                        {bookingCopy('people ·')} {request.count} {bookingCopy('photos')}
                       </p>
                       <p className="mt-1 text-body-sm text-muted">
-                        Budget up to <Money minor={request.budget} /> · Bidding window: 1 hour
-                        (preview)
+                        {bookingCopy('Budget up to')}{' '}
+                        <Money lang={bookingCopy.lang} minor={request.budget} /> · Bidding window: 1
+                        hour (preview)
                       </p>
                       {request.notes && <p className="mt-3 text-body-sm">{request.notes}</p>}
                     </div>
@@ -871,16 +885,16 @@ export function PhotographerMarketplace({
                       tone={requestClosed || acceptedRequest ? 'neutral' : 'info'}
                       label={
                         requestClosed
-                          ? 'Closed'
+                          ? bookingCopy('Closed')
                           : acceptedRequest
-                            ? 'Accepted · other bids closed'
-                            : 'Open for bids'
+                            ? bookingCopy('Accepted · other bids closed')
+                            : bookingCopy('Open for bids')
                       }
                     />
                   </div>
                   {!requestClosed && !acceptedRequest && (
                     <Button variant="text" className="mt-3" onClick={() => setRequestClosed(true)}>
-                      Close request
+                      {bookingCopy('Close request')}
                     </Button>
                   )}
                 </Card>
@@ -918,20 +932,22 @@ export function PhotographerMarketplace({
                                   {p.response}
                                 </p>
                                 <p className="text-body-sm text-muted">
-                                  Extra photos <Money minor={index === 0 ? 500 : 600} /> each
+                                  {bookingCopy('Extra photos')}{' '}
+                                  <Money lang={bookingCopy.lang} minor={index === 0 ? 500 : 600} />{' '}
+                                  {bookingCopy('each')}
                                 </p>
                               </div>
                             </div>
                             <div>
                               <p className="text-title">
-                                <Money minor={price} />
+                                <Money lang={bookingCopy.lang} minor={price} />
                               </p>
                               <p className="text-body-sm text-muted">Comparable package total</p>
                             </div>
                           </div>
                           <div className="mt-4 flex flex-wrap gap-3">
                             <Button variant="secondary" onClick={() => openProfile(p)}>
-                              Portfolio & packages
+                              {bookingCopy('Portfolio & packages')}
                             </Button>
                             <Button
                               variant="secondary"
@@ -939,18 +955,19 @@ export function PhotographerMarketplace({
                               onClick={() => setCounterTarget(p.id)}
                             >
                               {p.id in countered
-                                ? 'Counter sent · awaiting reply'
-                                : 'Make one counter-offer'}
+                                ? bookingCopy('Counter sent · awaiting reply')
+                                : bookingCopy('Make one counter-offer')}
                             </Button>
                             <Button onClick={() => acceptBid(p, price)}>
-                              Accept & review deposit
+                              {bookingCopy('Accept & review deposit')}
                             </Button>
                           </div>
                           {p.id in countered && (
                             <p className="mt-3 text-body-sm text-muted">
-                              Your counter: <Money minor={countered[p.id]} />. One round per bid.
-                              Acceptance still uses the original offer until the photographer
-                              agrees.
+                              Your counter:{' '}
+                              <Money lang={bookingCopy.lang} minor={countered[p.id]} />. One round
+                              per bid. Acceptance still uses the original offer until the
+                              photographer agrees.
                             </p>
                           )}
                         </Card>
@@ -962,7 +979,7 @@ export function PhotographerMarketplace({
         )}
 
         {view === 'shoots' && (
-          <section className="mt-6 space-y-6" aria-label="My shoots">
+          <section className="mt-6 space-y-6" aria-label={bookingCopy('My shoots')}>
             <div>
               <h2 className="text-title-lg">From first hello to favourite photo.</h2>
               <p className="mt-1 text-body-sm text-muted">
@@ -977,7 +994,7 @@ export function PhotographerMarketplace({
                   Book a demo package to explore the deposit, gallery and settlement screens.
                 </p>
                 <Button className="mt-5" onClick={() => setView('discover')}>
-                  Explore packages
+                  {bookingCopy('Explore packages')}
                 </Button>
               </Card>
             ) : (
@@ -989,10 +1006,11 @@ export function PhotographerMarketplace({
                       <div>
                         <h3 className="text-title">{booking.pack.name}</h3>
                         <p className="mt-1 text-body-sm text-muted">
-                          With {booking.photographer.name} · {booking.photographer.spot}
+                          {bookingCopy('With')} {booking.photographer.name} ·{' '}
+                          {booking.photographer.spot}
                         </p>
                         <p className="mt-1 text-body-sm text-muted">
-                          {displayDate(booking.date)} · {booking.time} Asia/Dhaka
+                          {displayDate(booking.date)} · {booking.time} {bookingCopy('Asia/Dhaka')}
                         </p>
                       </div>
                     </div>
@@ -1000,14 +1018,14 @@ export function PhotographerMarketplace({
                       tone={settled ? 'success' : 'info'}
                       label={
                         reviewed
-                          ? 'Reviewed'
+                          ? bookingCopy('Reviewed')
                           : settled
-                            ? 'Settled'
+                            ? bookingCopy('Settled')
                             : previewReady
-                              ? 'Preview delivered'
+                              ? bookingCopy('Preview delivered')
                               : booking.awaitingApproval
-                                ? 'Awaiting photographer approval'
-                                : 'Confirmed'
+                                ? bookingCopy('Awaiting photographer approval')
+                                : bookingCopy('Confirmed')
                       }
                     />
                   </div>
@@ -1035,8 +1053,10 @@ export function PhotographerMarketplace({
                     ))}
                   </div>
                   <p className="mt-4 text-body-sm text-muted">
-                    Deposit <Money minor={booking.deposit} /> ·{' '}
-                    {settled ? 'Applied to final total' : 'Held (demo)'} · Provider: SANDBOX
+                    {bookingCopy('Deposit')}{' '}
+                    <Money lang={bookingCopy.lang} minor={booking.deposit} /> ·{' '}
+                    {settled ? bookingCopy('Applied to final total') : bookingCopy('Held (demo)')}{' '}
+                    {bookingCopy('· Provider: SANDBOX')}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-3">
                     {!previewReady && (
@@ -1106,7 +1126,7 @@ export function PhotographerMarketplace({
                           <button
                             key={`${image}-${i}`}
                             disabled={settled}
-                            aria-label={`${selectedPhotos.includes(i) ? 'Deselect' : 'Select'} photo ${i + 1}`}
+                            aria-label={`${selectedPhotos.includes(i) ? bookingCopy('Deselect') : bookingCopy('Select')} photo ${i + 1}`}
                             aria-pressed={selectedPhotos.includes(i)}
                             className={cn(
                               'relative aspect-[4/5] overflow-hidden rounded-md border-2 text-fg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',
@@ -1150,24 +1170,31 @@ export function PhotographerMarketplace({
                     </div>
                     <Card className="p-5 lg:sticky lg:top-28">
                       <h3 className="text-title">
-                        {settled ? 'Your demo receipt' : 'Your selection'}
+                        {settled ? 'Your demo receipt' : bookingCopy('Your selection')}
                       </h3>
                       <p className="mt-1 text-body-sm text-muted">
                         {jobPack.unit === 'photo'
-                          ? 'Per-photo pricing'
+                          ? bookingCopy('Per-photo pricing')
                           : jobPack.unit === 'hour'
-                            ? 'One hour of coverage'
+                            ? bookingCopy('One hour of coverage')
                             : `${jobPack.count} photos included`}
                       </p>
                       <DetailRows
                         className="mt-4"
                         rows={[
-                          { label: 'Selected photos', value: selectedCount },
-                          { label: 'Final total', value: <Money minor={finalTotal} /> },
-                          { label: 'Deposit paid', value: <Money minor={booking.deposit} /> },
+                          { label: bookingCopy('Selected photos'), value: selectedCount },
                           {
-                            label: balance < 0 ? 'Demo refund' : 'Balance',
-                            value: <Money minor={Math.abs(balance)} />,
+                            label: bookingCopy('Final total'),
+                            value: <Money lang={bookingCopy.lang} minor={finalTotal} />,
+                          },
+                          {
+                            label: bookingCopy('Deposit paid'),
+                            value: <Money lang={bookingCopy.lang} minor={booking.deposit} />,
+                          },
+                          {
+                            label:
+                              balance < 0 ? bookingCopy('Demo refund') : bookingCopy('Balance'),
+                            value: <Money lang={bookingCopy.lang} minor={Math.abs(balance)} />,
                             strong: true,
                           },
                         ]}
@@ -1194,7 +1221,7 @@ export function PhotographerMarketplace({
                               a.click();
                             }}
                           >
-                            Download a sample photo
+                            {bookingCopy('Download a sample photo')}
                           </Button>
                           {!reviewed ? (
                             <form
@@ -1228,11 +1255,11 @@ export function PhotographerMarketplace({
                                 setNotice('Demo review saved for this completed shoot.');
                               }}
                             >
-                              <Field label="Rate your shoot" htmlFor="shoot-rating">
+                              <Field label={bookingCopy('Rate your shoot')} htmlFor="shoot-rating">
                                 <Select id="shoot-rating" defaultValue="5">
                                   {[5, 4, 3, 2, 1].map((n) => (
                                     <option key={n} value={n}>
-                                      {n} stars
+                                      {n} {bookingCopy('stars')}
                                     </option>
                                   ))}
                                 </Select>
@@ -1306,7 +1333,7 @@ export function PhotographerMarketplace({
                               )
                             }
                           >
-                            Report a delivery problem
+                            {bookingCopy('Report a delivery problem')}
                           </Button>
                         </>
                       )}
@@ -1357,7 +1384,7 @@ export function PhotographerMarketplace({
                   />
                 </Field>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Shooting style" htmlFor="studio-style">
+                  <Field label={bookingCopy('Shooting style')} htmlFor="studio-style">
                     <Select id="studio-style">
                       {styles.slice(1).map((s) => (
                         <option key={s}>{s}</option>
@@ -1366,8 +1393,8 @@ export function PhotographerMarketplace({
                   </Field>
                   <Field label="Booking mode" htmlFor="studio-mode">
                     <Select id="studio-mode">
-                      <option>Instant Book</option>
-                      <option>Request only</option>
+                      <option>{bookingCopy('Instant Book')}</option>
+                      <option>{bookingCopy('Request only')}</option>
                     </Select>
                   </Field>
                   <Field label="Package name" htmlFor="studio-package">
@@ -1381,10 +1408,10 @@ export function PhotographerMarketplace({
                     </Select>
                   </Field>
                   {[
-                    { id: 'price', label: 'Price (Tk)', value: 100 },
-                    { id: 'count', label: 'Included photos', value: 20 },
-                    { id: 'extra', label: 'Extra photo (Tk)', value: 5 },
-                    { id: 'duration', label: 'Duration (minutes)', value: 30 },
+                    { id: 'price', label: bookingCopy('Price (Tk)'), value: 100 },
+                    { id: 'count', label: bookingCopy('Included photos'), value: 20 },
+                    { id: 'extra', label: bookingCopy('Extra photo (Tk)'), value: 5 },
+                    { id: 'duration', label: bookingCopy('Duration (minutes)'), value: 30 },
                   ].map((f) => (
                     <Field key={f.id} label={f.label} htmlFor={`studio-${f.id}`}>
                       <Input
@@ -1453,7 +1480,7 @@ export function PhotographerMarketplace({
 
       <section
         className="grid gap-6 border-t border-line pt-8 md:grid-cols-3"
-        aria-label="Booking information"
+        aria-label={bookingCopy('Booking information')}
       >
         {[
           {
@@ -1484,12 +1511,16 @@ export function PhotographerMarketplace({
         open={profile !== null}
         onClose={() => setProfile(null)}
         title={
-          profile ? (checkout ? 'Review your demo deposit' : profile.name) : 'Photographer profile'
+          profile
+            ? checkout
+              ? bookingCopy('Review your demo deposit')
+              : profile.name
+            : bookingCopy('Photographer profile')
         }
         description={
           checkout
             ? 'UI preview only. No reservation or payment will be submitted.'
-            : 'Sample profile and destination portfolio'
+            : bookingCopy('Sample profile and destination portfolio')
         }
       >
         {profile && (
@@ -1505,7 +1536,7 @@ export function PhotographerMarketplace({
                 </div>
                 <div className="flex items-center justify-between">
                   <Rating value={profile.rating} count={profile.reviews} />
-                  <Badge tone="primary">Demo</Badge>
+                  <Badge tone="primary">{bookingCopy('Demo')}</Badge>
                 </div>
                 <p className="text-body-sm text-muted">{profile.bio}</p>
                 <p className="text-body-sm">
@@ -1515,7 +1546,9 @@ export function PhotographerMarketplace({
                   <ProviderReviews providerKey={(profile as { providerId?: string }).providerId!} />
                 ) : null}
                 <fieldset>
-                  <legend className="mb-3 text-title-sm">Choose your package</legend>
+                  <legend className="mb-3 text-title-sm">
+                    {bookingCopy('Choose your package')}
+                  </legend>
                   <div className="space-y-2">
                     {(profile.id === 'sami' ? [packages[2]] : packages).map((p) => (
                       <label
@@ -1535,11 +1568,14 @@ export function PhotographerMarketplace({
                         <span className="flex-1">
                           <span className="block text-label">{p.name}</span>
                           <span className="mt-1 block text-body-sm text-muted">
-                            {p.count} {p.unit === 'photo' ? 'estimated' : 'included'} photos ·{' '}
-                            {p.duration}
+                            {p.count}{' '}
+                            {p.unit === 'photo'
+                              ? bookingCopy('estimated')
+                              : bookingCopy('included')}{' '}
+                            {bookingCopy('photos ·')} {p.duration}
                           </span>
                           <span className="mt-1 block text-label">
-                            <Money minor={p.price} /> / {p.unit}
+                            <Money lang={bookingCopy.lang} minor={p.price} /> / {p.unit}
                           </span>
                         </span>
                       </label>
@@ -1551,22 +1587,24 @@ export function PhotographerMarketplace({
             <div>
               <h3 className="text-title-sm">{pack.name}</h3>
               <p className="mt-1 text-body-sm text-muted">
-                {pack.count} photos · {pack.duration} · {pack.delivery} · {pack.format}
+                {pack.count} {bookingCopy('photos ·')} {pack.duration} · {pack.delivery} ·{' '}
+                {pack.format}
               </p>
               <p className="mt-1 text-body-sm text-muted">
                 {pack.unit === 'hour' ? (
                   'One hour booked; extra time requires agreement.'
                 ) : (
                   <>
-                    Extra photos: <Money minor={pack.extra} /> each. Final price follows your
-                    selection.
+                    {bookingCopy('Extra photos:')}{' '}
+                    <Money lang={bookingCopy.lang} minor={pack.extra} />{' '}
+                    {bookingCopy('each. Final price follows your selection.')}
                   </>
                 )}
               </p>
             </div>
             <form onSubmit={confirmBooking} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Shoot date" htmlFor="booking-date">
+                <Field label={bookingCopy('Shoot date')} htmlFor="booking-date">
                   <Input
                     id="booking-date"
                     type="date"
@@ -1576,7 +1614,7 @@ export function PhotographerMarketplace({
                     onChange={(e) => setBookingDate(e.target.value)}
                   />
                 </Field>
-                <Field label="Time · Asia/Dhaka" htmlFor="booking-time">
+                <Field label={bookingCopy('Time · Asia/Dhaka')} htmlFor="booking-time">
                   <Select
                     id="booking-time"
                     value={bookingTime}
@@ -1584,8 +1622,8 @@ export function PhotographerMarketplace({
                   >
                     <option value="09:00">09:00</option>
                     <option value="15:00">15:00</option>
-                    <option value="16:30">16:30 · Golden hour</option>
-                    <option value="17:00">17:00 · Golden hour</option>
+                    <option value="16:30">{bookingCopy('16:30 · Golden hour')}</option>
+                    <option value="17:00">{bookingCopy('17:00 · Golden hour')}</option>
                     {!['09:00', '15:00', '16:30', '17:00'].includes(bookingTime) && (
                       <option value={bookingTime}>{bookingTime}</option>
                     )}
@@ -1593,32 +1631,37 @@ export function PhotographerMarketplace({
                 </Field>
               </div>
               <p className="flex gap-2 text-body-sm text-muted">
-                <Sun aria-hidden className="size-4 shrink-0 text-warn" /> Suggested light, not live
-                availability. Timing varies by location and season.
+                <Sun aria-hidden className="size-4 shrink-0 text-warn" />{' '}
+                {bookingCopy(
+                  'Suggested light, not live availability. Timing varies by location and season.',
+                )}
               </p>
               <DetailRows
                 rows={[
-                  { label: 'Estimated total', value: <Money minor={total} /> },
                   {
-                    label: 'Demo deposit (20%)',
-                    value: <Money minor={Math.round(total / 5)} />,
+                    label: bookingCopy('Estimated total'),
+                    value: <Money lang={bookingCopy.lang} minor={total} />,
+                  },
+                  {
+                    label: bookingCopy('Demo deposit (20%)'),
+                    value: <Money lang={bookingCopy.lang} minor={Math.round(total / 5)} />,
                     strong: true,
                   },
                   {
-                    label: 'Estimated remaining',
-                    value: <Money minor={total - Math.round(total / 5)} />,
+                    label: bookingCopy('Estimated remaining'),
+                    value: <Money lang={bookingCopy.lang} minor={total - Math.round(total / 5)} />,
                   },
                 ]}
               />
               <p className="text-body-sm text-muted">
-                Provider: SANDBOX ·{' '}
+                {bookingCopy('Provider: SANDBOX ·')}
                 {profile.mode === 'Request only'
-                  ? 'Photographer approval is needed after the deposit.'
-                  : 'Instant confirmation in this preview.'}
+                  ? bookingCopy('Photographer approval is needed after the deposit.')
+                  : bookingCopy('Instant confirmation in this preview.')}
               </p>
               {checkout ? (
                 <Button type="submit" block>
-                  Confirm demo deposit
+                  {bookingCopy('Confirm demo deposit')}
                 </Button>
               ) : (
                 <Button
@@ -1628,7 +1671,7 @@ export function PhotographerMarketplace({
                     if (form?.reportValidity()) setCheckout(true);
                   }}
                 >
-                  Review deposit
+                  {bookingCopy('Review deposit')}
                 </Button>
               )}
             </form>
@@ -1639,11 +1682,11 @@ export function PhotographerMarketplace({
       <Sheet
         open={requestOpen}
         onClose={() => setRequestOpen(false)}
-        title="Tell us about your shoot"
+        title={bookingCopy('Tell us about your shoot')}
         description="Create a local preview and compare sample offers. Nothing is published."
       >
         <form onSubmit={postRequest} className="space-y-4 pt-4">
-          <Field label="Location" htmlFor="request-location">
+          <Field label={bookingCopy('Location')} htmlFor="request-location">
             <Select id="request-location" name="location">
               {(destination
                 ? [destination.name]
@@ -1653,14 +1696,14 @@ export function PhotographerMarketplace({
               ))}
             </Select>
           </Field>
-          <Field label="Shoot date" htmlFor="request-date">
+          <Field label={bookingCopy('Shoot date')} htmlFor="request-date">
             <Input id="request-date" name="date" type="date" required min={localDate()} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="From · Asia/Dhaka" htmlFor="request-start">
+            <Field label={bookingCopy('From · Asia/Dhaka')} htmlFor="request-start">
               <Input id="request-start" name="start" type="time" required defaultValue="16:30" />
             </Field>
-            <Field label="Until · Asia/Dhaka" htmlFor="request-end">
+            <Field label={bookingCopy('Until · Asia/Dhaka')} htmlFor="request-end">
               <Input
                 id="request-end"
                 name="end"
@@ -1673,13 +1716,13 @@ export function PhotographerMarketplace({
                   ) as HTMLInputElement;
                   e.currentTarget.setCustomValidity(
                     e.currentTarget.value <= start.value
-                      ? 'End time must be after the start time.'
+                      ? bookingCopy('End time must be after the start time.')
                       : '',
                   );
                 }}
               />
             </Field>
-            <Field label="People" htmlFor="request-people">
+            <Field label={bookingCopy('People')} htmlFor="request-people">
               <Input
                 id="request-people"
                 name="people"
@@ -1690,14 +1733,14 @@ export function PhotographerMarketplace({
                 defaultValue={2}
               />
             </Field>
-            <Field label="Shooting style" htmlFor="request-style">
+            <Field label={bookingCopy('Shooting style')} htmlFor="request-style">
               <Select id="request-style" name="style">
                 {styles.slice(1).map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </Select>
             </Field>
-            <Field label="Expected photos" htmlFor="request-count">
+            <Field label={bookingCopy('Expected photos')} htmlFor="request-count">
               <Input
                 id="request-count"
                 name="count"
@@ -1708,7 +1751,7 @@ export function PhotographerMarketplace({
                 defaultValue={20}
               />
             </Field>
-            <Field label="Total budget (Tk)" htmlFor="request-budget">
+            <Field label={bookingCopy('Total budget (Tk)')} htmlFor="request-budget">
               <Input
                 id="request-budget"
                 name="budget"
@@ -1720,27 +1763,31 @@ export function PhotographerMarketplace({
               />
             </Field>
           </div>
-          <Field label="Your idea" htmlFor="request-notes" optional>
+          <Field label={bookingCopy('Your idea')} htmlFor="request-notes" optional>
             <TextArea
               id="request-notes"
               name="notes"
               maxLength={500}
-              placeholder="A relaxed couple shoot, a family reunion, a solo adventure…"
+              placeholder={bookingCopy(
+                'A relaxed couple shoot, a family reunion, a solo adventure…',
+              )}
             />
           </Field>
           <p className="flex gap-2 rounded-md bg-surface-alt p-3 text-body-sm text-muted">
-            <LockKeyhole aria-hidden className="size-5 shrink-0" /> Bids are sealed. You see your
-            offers; photographers see only their own. One counter-offer is allowed per bid.
+            <LockKeyhole aria-hidden className="size-5 shrink-0" />{' '}
+            {bookingCopy(
+              'Bids are sealed. You see your offers; photographers see only their own. One counter-offer is allowed per bid.',
+            )}
           </p>
           <Button type="submit" block>
-            Create request preview
+            {bookingCopy('Create request preview')}
           </Button>
         </form>
       </Sheet>
       <Sheet
         open={counterTarget !== null}
         onClose={() => setCounterTarget(null)}
-        title="Make a counter-offer"
+        title={bookingCopy('Make a counter-offer')}
         description="One counter per bid. This demo does not send an offer."
       >
         <form
@@ -1756,7 +1803,7 @@ export function PhotographerMarketplace({
             setCounterTarget(null);
           }}
         >
-          <Field label="Your proposed total (Tk)" htmlFor="counter-amount">
+          <Field label={bookingCopy('Your proposed total (Tk)')} htmlFor="counter-amount">
             <Input
               id="counter-amount"
               name="amount"
@@ -1769,7 +1816,7 @@ export function PhotographerMarketplace({
             />
           </Field>
           <Button type="submit" block>
-            Preview counter-offer
+            {bookingCopy('Preview counter-offer')}
           </Button>
         </form>
       </Sheet>

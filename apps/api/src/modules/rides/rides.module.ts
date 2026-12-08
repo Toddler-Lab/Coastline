@@ -1,3 +1,5 @@
+import { RideExpiryJob } from './ride-expiry.job';
+import { RidePackagesService } from './ride-packages.service';
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module';
 import { PaymentsModule } from '../payments/payments.module';
@@ -8,7 +10,7 @@ import { RidesService } from './rides.service';
 @Module({
   imports: [PaymentsModule, AuditModule],
   controllers: [RidesController, ProviderRidesController],
-  providers: [RidesService],
+  providers: [RidesService, RidePackagesService, RideExpiryJob],
   exports: [RidesService],
 })
 export class RidesModule {}

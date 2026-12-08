@@ -231,7 +231,7 @@ export class ProviderController {
       await this.scope.assertVenue(actor, await this.scope.reservationVenueId(ref));
       return { data: { kind: 'reservation', reservation: await this.reservations.adminGet(ref) } };
     }
-    if (/^(ACT|PJ|PH)-/i.test(ref)) {
+    if (/^(ACT|PJOB|PJ|PH|RIDE)-/i.test(ref)) {
       return { data: await this.portalBookings.lookupExtendedTicket(actor, 'provider', ref) };
     }
     throw unprocessable('Unrecognized ticket reference.');

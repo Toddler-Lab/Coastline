@@ -63,13 +63,21 @@ export class WorkspaceScopeService {
   }
 
   /** Approved provider IDs the actor may operate on (`null` for ADMIN). */
-  async providerScope(actor: Actor, options: { includeUnapproved?: boolean } = {}): Promise<Scope> {
+  async providerScope(
+    actor: Actor,
+    options: { includeUnapproved?: boolean; serviceType?: ListingType } = {},
+  ): Promise<Scope> {
     if (actor.role === 'ADMIN') return null;
     if (actor.role !== 'PROVIDER') return [];
     const rows = await this.prisma.providerMember.findMany({
       where: {
         userId: actor.id,
-        ...(options.includeUnapproved ? {} : { provider: { status: 'APPROVED' } }),
+        provider: {
+          ...(options.includeUnapproved ? {} : { status: 'APPROVED' }),
+          ...(options.serviceType
+            ? { serviceTypes: { some: { listingType: options.serviceType, status: 'APPROVED' } } }
+            : {}),
+        },
       },
       select: { providerId: true },
     });
@@ -78,45 +86,20 @@ export class WorkspaceScopeService {
 
   /**
    * Approved service verticals (`ListingType`) held by the actor across their
-   * `APPROVED` providers (`null` for `ADMIN`). Also recognizes linked vertical
-   * records (`diningVenues`, `hotels`, `beachPoints`, `photographerProfile`) so
-   * existing vertical records remain consistent with `ProviderServiceType`.
+   * `APPROVED` providers (`null` for `ADMIN`). Asset ownership never grants
+   * a vertical capability: only explicit approved service-type rows do.
    */
   async approvedServiceTypes(actor: Actor): Promise<ListingType[] | null> {
     if (actor.role === 'ADMIN') return null;
     if (actor.role !== 'PROVIDER') return [];
-    const rows = await this.prisma.providerMember.findMany({
-      where: { userId: actor.id, provider: { status: 'APPROVED' } },
-      select: {
-        provider: {
-          select: {
-            serviceTypes: {
-              where: { status: 'APPROVED' },
-              select: { listingType: true },
-            },
-            _count: {
-              select: {
-                diningVenues: true,
-                hotels: true,
-                beachPoints: true,
-              },
-            },
-            photographerProfile: { select: { id: true } },
-          },
-        },
+    const rows = await this.prisma.providerServiceType.findMany({
+      where: {
+        status: 'APPROVED',
+        provider: { status: 'APPROVED', members: { some: { userId: actor.id } } },
       },
+      select: { listingType: true },
     });
-    const types = new Set<ListingType>();
-    for (const row of rows) {
-      for (const st of row.provider.serviceTypes) {
-        types.add(st.listingType);
-      }
-      if (row.provider._count.diningVenues > 0) types.add('DINING');
-      if (row.provider._count.hotels > 0) types.add('STAY');
-      if (row.provider._count.beachPoints > 0) types.add('SUNBED');
-      if (row.provider.photographerProfile) types.add('PHOTOGRAPHER');
-    }
-    return Array.from(types);
+    return [...new Set(rows.map((row) => row.listingType))];
   }
 
   /**
@@ -143,7 +126,7 @@ export class WorkspaceScopeService {
   async providerRole(
     actor: Actor,
     providerId: string,
-    options: { includeUnapproved?: boolean } = {},
+    options: { includeUnapproved?: boolean; serviceType?: ListingType } = {},
   ): Promise<ProviderMemberRole | 'ADMIN'> {
     if (actor.role === 'ADMIN') return 'ADMIN';
     if (actor.role !== 'PROVIDER' || !UUID_RE.test(providerId)) {
@@ -151,9 +134,21 @@ export class WorkspaceScopeService {
     }
     const row = await this.prisma.providerMember.findUnique({
       where: { providerId_userId: { providerId, userId: actor.id } },
-      include: { provider: { select: { status: true } } },
+      include: {
+        provider: {
+          select: {
+            status: true,
+            serviceTypes: { where: { status: 'APPROVED' }, select: { listingType: true } },
+          },
+        },
+      },
     });
-    if (!row || (!options.includeUnapproved && row.provider.status !== 'APPROVED')) {
+    if (
+      !row ||
+      (!options.includeUnapproved && row.provider.status !== 'APPROVED') ||
+      (options.serviceType &&
+        !row.provider.serviceTypes.some((st) => st.listingType === options.serviceType))
+    ) {
       throw notFound('Not found.');
     }
     return row.role;
@@ -162,10 +157,11 @@ export class WorkspaceScopeService {
   async assertProvider(
     actor: Actor,
     providerId: string,
-    options: { ownerOnly?: string; includeUnapproved?: boolean } = {},
+    options: { ownerOnly?: string; includeUnapproved?: boolean; serviceType?: ListingType } = {},
   ): Promise<ProviderMemberRole | 'ADMIN'> {
     const role = await this.providerRole(actor, providerId, {
       includeUnapproved: options.includeUnapproved,
+      serviceType: options.serviceType,
     });
     if (options.ownerOnly && role === 'STAFF') {
       throw forbidden(options.ownerOnly);
@@ -206,10 +202,11 @@ export class WorkspaceScopeService {
     if (!UUID_RE.test(offeringId)) throw notFound('Offering not found.');
     const offering = await this.prisma.offering.findUnique({
       where: { id: offeringId },
-      select: { id: true, listingId: true, listing: { select: { providerId: true } } },
+      select: { id: true, listingId: true, listing: { select: { providerId: true, type: true } } },
     });
     if (!offering) throw notFound('Offering not found.');
     const role = await this.assertProvider(actor, offering.listing.providerId, {
+      serviceType: offering.listing.type,
       ownerOnly: options.ownerOnly,
     });
     return {
@@ -236,12 +233,15 @@ export class WorkspaceScopeService {
       select: {
         id: true,
         offeringId: true,
-        offering: { select: { listing: { select: { providerId: true } } } },
+        offering: { select: { listing: { select: { providerId: true, type: true } } } },
       },
     });
     if (!slot) throw notFound('Slot not found.');
     const providerId = slot.offering.listing.providerId;
-    const role = await this.assertProvider(actor, providerId, { ownerOnly: options.ownerOnly });
+    const role = await this.assertProvider(actor, providerId, {
+      ownerOnly: options.ownerOnly,
+      serviceType: slot.offering.listing.type,
+    });
     return { slotId: slot.id, offeringId: slot.offeringId, providerId, role };
   }
 
@@ -271,6 +271,7 @@ export class WorkspaceScopeService {
     }
     if (!rt.hotel.providerId) throw notFound('Room type not found.');
     const role = await this.assertProvider(actor, rt.hotel.providerId, {
+      serviceType: 'STAY',
       ownerOnly: options.ownerOnly,
     });
     return { roomTypeId: rt.id, hotelId: rt.hotelId, providerId: rt.hotel.providerId, role };
@@ -292,6 +293,7 @@ export class WorkspaceScopeService {
     }
     if (!room.hotel.providerId) throw notFound('Room not found.');
     const role = await this.assertProvider(actor, room.hotel.providerId, {
+      serviceType: 'STAY',
       ownerOnly: options.ownerOnly,
     });
     return { roomId: room.id, hotelId: room.hotelId, role };
@@ -311,7 +313,10 @@ export class WorkspaceScopeService {
       return { beachPointId: bp.id, code: bp.code, role: 'ADMIN' };
     }
     if (!bp.providerId) throw notFound('Beach point not found.');
-    const role = await this.assertProvider(actor, bp.providerId, { ownerOnly: options.ownerOnly });
+    const role = await this.assertProvider(actor, bp.providerId, {
+      serviceType: 'SUNBED',
+      ownerOnly: options.ownerOnly,
+    });
     return { beachPointId: bp.id, code: bp.code, role };
   }
 
@@ -331,6 +336,7 @@ export class WorkspaceScopeService {
     }
     if (!bed.beachPoint.providerId) throw notFound('Sunbed not found.');
     const role = await this.assertProvider(actor, bed.beachPoint.providerId, {
+      serviceType: 'SUNBED',
       ownerOnly: options.ownerOnly,
     });
     return { sunbedId: bed.id, beachPointId: bed.beachPointId, role };
@@ -359,7 +365,13 @@ export class WorkspaceScopeService {
     if (actor.role === 'ADMIN') return null;
     if (actor.role !== 'PROVIDER') return [];
     const venues = await this.prisma.diningVenue.findMany({
-      where: { provider: { status: 'APPROVED', members: { some: { userId: actor.id } } } },
+      where: {
+        provider: {
+          status: 'APPROVED',
+          serviceTypes: { some: { listingType: 'DINING', status: 'APPROVED' } },
+          members: { some: { userId: actor.id } },
+        },
+      },
       select: { id: true },
     });
     return venues.map((venue) => venue.id);
@@ -376,12 +388,19 @@ export class WorkspaceScopeService {
         provider: {
           select: {
             status: true,
+            serviceTypes: {
+              where: { listingType: 'DINING', status: 'APPROVED' },
+              select: { id: true },
+            },
             members: { where: { userId: actor.id }, select: { role: true } },
           },
         },
       },
     });
-    const member = venue?.provider?.status === 'APPROVED' ? venue.provider.members[0] : undefined;
+    const member =
+      venue?.provider?.status === 'APPROVED' && venue.provider.serviceTypes.length > 0
+        ? venue.provider.members[0]
+        : undefined;
     if (actor.role !== 'PROVIDER' || !member) {
       throw notFound('Not found.');
     }
@@ -414,7 +433,7 @@ export class WorkspaceScopeService {
     if (actor.role === 'ADMIN') return null;
     if (actor.role !== 'DESK') return [];
     const rows = await this.prisma.deskAssignment.findMany({
-      where: { userId: actor.id },
+      where: { userId: actor.id, destination: { isActive: true } },
       select: { destinationId: true },
     });
     return rows.map((row) => row.destinationId);
@@ -426,22 +445,23 @@ export class WorkspaceScopeService {
       where: { publicRef: { equals: publicRef, mode: 'insensitive' } },
       select: {
         items: {
-          take: 1,
           select: {
             sunbed: {
               select: { beachPoint: { select: { spot: { select: { destinationId: true } } } } },
             },
           },
         },
-        hotelBookings: { take: 1, select: { hotel: { select: { destinationId: true } } } },
+        hotelBookings: { select: { hotel: { select: { destinationId: true } } } },
       },
     });
     if (!order) return null;
-    return (
-      order.items[0]?.sunbed.beachPoint.spot.destinationId ??
-      order.hotelBookings[0]?.hotel.destinationId ??
-      null
-    );
+    const destinations = [
+      ...order.items.map((i) => i.sunbed.beachPoint.spot.destinationId),
+      ...order.hotelBookings.map((b) => b.hotel.destinationId),
+    ];
+    return destinations.length && destinations.every((id) => id === destinations[0])
+      ? destinations[0]
+      : null;
   }
 
   async reservationDestinationId(publicRef: string): Promise<string | null> {
@@ -466,6 +486,17 @@ export class WorkspaceScopeService {
       select: { provider: { select: { destinationId: true } } },
     });
     return job?.provider.destinationId ?? null;
+  }
+
+  async rideJobDestinationId(publicRef: string): Promise<string | null> {
+    const job = await this.prisma.rideJob.findFirst({
+      where: { publicRef: { equals: publicRef, mode: 'insensitive' } },
+      select: {
+        request: { select: { destinationId: true } },
+        provider: { select: { destinationId: true } },
+      },
+    });
+    return job?.request?.destinationId ?? job?.provider.destinationId ?? null;
   }
 
   async venueCodes(scope: Scope): Promise<Set<string> | null> {
@@ -523,8 +554,9 @@ export class WorkspaceScopeService {
     const hotelIds = new Set(hotels.map((hotel) => hotel.id));
     return orders.filter(
       (order) =>
-        order.items.some((item) => pointCodes.has(item.beachPointCode)) ||
-        (order.hotelBookings ?? []).some((booking) => hotelIds.has(booking.hotelId)),
+        (order.items.length > 0 || (order.hotelBookings?.length ?? 0) > 0) &&
+        order.items.every((item) => pointCodes.has(item.beachPointCode)) &&
+        (order.hotelBookings ?? []).every((booking) => hotelIds.has(booking.hotelId)),
     );
   }
 

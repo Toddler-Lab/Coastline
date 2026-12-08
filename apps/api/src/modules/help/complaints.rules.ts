@@ -39,8 +39,54 @@ export function ackHours(raw: unknown): number {
     : COMPLAINT_LIMITS.defaultAckHours;
 }
 
-export function acknowledgeDue(from: Date, hours: number): Date {
-  return new Date(from.getTime() + hours * HOUR_MS);
+export interface DeskHours {
+  openHour: number;
+  closeHour: number;
+}
+export const DEFAULT_DESK_HOURS: DeskHours = { openHour: 9, closeHour: 17 };
+
+/** Daily Asia/Dhaka operating hours, including overnight and 24-hour desks. */
+export function parseDeskHours(open: unknown, close: unknown): DeskHours {
+  const openHour = Number(open),
+    closeHour = Number(close);
+  return open != null &&
+    close != null &&
+    typeof open !== 'boolean' &&
+    typeof close !== 'boolean' &&
+    Number.isInteger(openHour) &&
+    Number.isInteger(closeHour) &&
+    openHour >= 0 &&
+    openHour < 24 &&
+    closeHour >= 0 &&
+    closeHour <= 24 &&
+    openHour !== closeHour
+    ? { openHour, closeHour }
+    : DEFAULT_DESK_HOURS;
+}
+
+/** Count service hours only while the desk is open. Dhaka has a fixed UTC+6 offset. */
+export function acknowledgeDue(
+  from: Date,
+  hours: number,
+  desk: DeskHours = DEFAULT_DESK_HOURS,
+): Date {
+  const offset = 6 * HOUR_MS;
+  const localDay = Math.floor((from.getTime() + offset) / DAY_MS) * DAY_MS - offset;
+  let remaining = ackHours(hours) * HOUR_MS;
+  // Include yesterday's shift so an overnight desk remains open after midnight.
+  for (let day = -1; day < 400; day++) {
+    const opens = localDay + day * DAY_MS + desk.openHour * HOUR_MS;
+    const closes =
+      localDay +
+      day * DAY_MS +
+      (desk.closeHour <= desk.openHour ? desk.closeHour + 24 : desk.closeHour) * HOUR_MS;
+    const starts = Math.max(from.getTime(), opens);
+    if (closes <= starts) continue;
+    const available = closes - starts;
+    if (remaining <= available) return new Date(starts + remaining);
+    remaining -= available;
+  }
+  throw new Error('Desk hours must include an open daily interval.');
 }
 
 export function isOverdue(status: ComplaintStatus, acknowledgeDueAt: Date, now: Date): boolean {

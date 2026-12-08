@@ -89,6 +89,13 @@ describeDb('provider and desk workspaces', () => {
         },
       ],
     });
+    await prisma.providerServiceType.createMany({
+      data: [PROVIDER_A, PROVIDER_B].map((providerId) => ({
+        providerId,
+        listingType: 'DINING',
+        status: 'APPROVED',
+      })),
+    });
     await prisma.providerMember.createMany({
       data: [
         { providerId: PROVIDER_A, userId: USERS.owner, role: 'OWNER' },
@@ -199,7 +206,7 @@ describeDb('provider and desk workspaces', () => {
         name: 'Provider A',
         role: 'OWNER',
         status: 'APPROVED',
-        serviceTypes: [],
+        serviceTypes: ['DINING'],
       },
     ]);
     expect(desk.deskDestinations).toEqual(['coxs-bazar']);
@@ -321,5 +328,206 @@ describeDb('provider and desk workspaces', () => {
       .set(auth(USERS.desk))
       .send({ query: 'COASTLINE:BK-WSDESK-0001:forged' })
       .expect(422);
+  });
+  it('does not infer a service approval from an owned asset', async () => {
+    await prisma.beachPoint.update({ where: { code: 'KOL' }, data: { providerId: PROVIDER_A } });
+    await request(app.getHttpServer())
+      .get(`${API}/provider/bookings?engine=SUNBED`)
+      .set(auth(USERS.owner))
+      .expect(403);
+    await request(app.getHttpServer())
+      .post(`${API}/provider/tickets/validate`)
+      .set(auth(USERS.owner))
+      .send({ query: 'BK-WSDESK-0001' })
+      .expect(404);
+  });
+
+  it('never exposes or changes a whole order through one in-scope provider or destination', async () => {
+    await prisma.providerServiceType.createMany({
+      data: [PROVIDER_A, PROVIDER_B].map((providerId) => ({
+        providerId,
+        listingType: 'SUNBED',
+        status: 'APPROVED',
+      })),
+    });
+    await prisma.beachPoint.update({ where: { code: 'KOL' }, data: { providerId: PROVIDER_A } });
+    const spot = await prisma.spot.create({
+      data: {
+        destinationId: OTHER_DESTINATION,
+        slug: 'scope-test-spot',
+        name: 'Scope test',
+        kind: 'BEACH',
+        latitude: 22,
+        longitude: 91,
+      },
+    });
+    await prisma.beachPoint.update({
+      where: { code: 'SUG' },
+      data: { providerId: PROVIDER_B, spotId: spot.id },
+    });
+    const order = await prisma.order.findUniqueOrThrow({ where: { publicRef: 'BK-WSDESK-0001' } });
+    const startAt = dhakaHourToUtc(tomorrow, 10);
+    await prisma.orderItem.create({
+      data: {
+        orderId: order.id,
+        sunbedId: TEST_BEDS.sug001,
+        sunbedCode: 'SUG-001',
+        beachPointCode: 'SUG',
+        beachPointName: 'Other destination',
+        startAt,
+        endAt: new Date(startAt.getTime() + HOUR_MS),
+        unitPriceMinor: 10000,
+        totalMinor: 10000,
+      },
+    });
+    const http = () => request(app.getHttpServer());
+    await http()
+      .post(`${API}/provider/tickets/validate`)
+      .set(auth(USERS.owner))
+      .send({ query: order.publicRef })
+      .expect(404);
+    await http()
+      .post(`${API}/provider/bookings/SUNBED/${order.publicRef}/check-in`)
+      .set(auth(USERS.owner))
+      .send({})
+      .expect(404);
+    await http()
+      .post(`${API}/desk/lookup`)
+      .set(auth(USERS.desk))
+      .send({ query: order.publicRef })
+      .expect(404);
+    await http()
+      .post(`${API}/desk/bookings/${order.publicRef}/check-in`)
+      .set(auth(USERS.desk))
+      .send({})
+      .expect(404);
+    const rows = (
+      await http().get(`${API}/desk/arrivals?date=${tomorrow}`).set(auth(USERS.desk)).expect(200)
+    ).body.data.orders;
+    expect(rows.some((row: { publicRef: string }) => row.publicRef === order.publicRef)).toBe(
+      false,
+    );
+    expect(
+      (await prisma.orderItem.findMany({ where: { orderId: order.id } })).every(
+        (i) => i.status === 'RESERVED',
+      ),
+    ).toBe(true);
+  });
+
+  it('scopes photographer tickets and omits private delivery, previews and messages at desks', async () => {
+    await prisma.providerServiceType.create({
+      data: { providerId: PROVIDER_A, listingType: 'PHOTOGRAPHER', status: 'APPROVED' },
+    });
+    const profile = await prisma.photographerProfile.create({
+      data: {
+        providerId: PROVIDER_A,
+        publicId: 'scope-photo',
+        specialty: 'Test',
+        bio: 'Test',
+        coverImage: 'test',
+      },
+    });
+    const job = await prisma.photoJob.create({
+      data: {
+        publicRef: 'PJOB-SCOPE-0001',
+        providerId: PROVIDER_A,
+        photographerId: profile.id,
+        touristId: TEST_USERS.tourist,
+        shootDate: tomorrow,
+        timeSlot: '10:00',
+        priceUnit: 'PER_PACKAGE',
+        unitPriceMinor: 10000,
+        includedCount: 20,
+        depositMinor: 2000,
+        estimatedTotalMinor: 10000,
+        status: 'SCHEDULED',
+        deliveryLink: 'https://coastline.demo/private-originals',
+        previews: { create: { imageUrl: '/private/preview.webp' } },
+        messages: { create: { senderUserId: USERS.owner, body: 'Private conversation' } },
+      },
+    });
+    const http = () => request(app.getHttpServer());
+    const found = (
+      await http()
+        .post(`${API}/desk/lookup`)
+        .set(auth(USERS.desk))
+        .send({ query: job.publicRef })
+        .expect(201)
+    ).body.data;
+    expect(found).toMatchObject({
+      kind: 'photo_job',
+      job: { deliveryLink: null, previews: [], messages: [] },
+    });
+    await http()
+      .post(`${API}/desk/lookup`)
+      .set(auth(USERS.otherDesk))
+      .send({ query: job.publicRef })
+      .expect(404);
+    const provider = (
+      await http()
+        .post(`${API}/provider/tickets/validate`)
+        .set(auth(USERS.owner))
+        .send({ query: job.publicRef })
+        .expect(201)
+    ).body.data;
+    expect(provider.job.previews).toHaveLength(1);
+    await http()
+      .patch(`${API}/provider/photographer/profile`)
+      .set(auth(USERS.staff))
+      .send({ bio: 'Forbidden change' })
+      .expect(403);
+  });
+
+  it('scopes ride tickets and records one audited desk start under concurrent retries', async () => {
+    await prisma.providerServiceType.create({
+      data: { providerId: PROVIDER_A, listingType: 'RIDE', status: 'APPROVED' },
+    });
+    const job = await prisma.rideJob.create({
+      data: {
+        publicRef: 'RIDE-SCOPE-0001',
+        providerId: PROVIDER_A,
+        touristId: TEST_USERS.tourist,
+        vehicleType: 'CAR',
+        vehicleLabel: 'Test car',
+        destinationName: 'Coxs Bazar',
+        pickupPoint: 'A',
+        dropoffPoint: 'B',
+        rideDate: tomorrow,
+        timeWindow: '10:00',
+        priceUnit: 'PER_TRIP',
+        unitPriceMinor: 10000,
+        estimatedTotalMinor: 10000,
+        depositMinor: 2000,
+        depositPaidMinor: 2000,
+        status: 'CONFIRMED',
+      },
+    });
+    const http = () => request(app.getHttpServer());
+    expect(
+      (
+        await http()
+          .post(`${API}/desk/lookup`)
+          .set(auth(USERS.desk))
+          .send({ query: job.publicRef })
+          .expect(201)
+      ).body.data.kind,
+    ).toBe('ride_job');
+    await http()
+      .post(`${API}/desk/lookup`)
+      .set(auth(USERS.otherDesk))
+      .send({ query: job.publicRef })
+      .expect(404);
+    const responses = await Promise.all(
+      [1, 2].map(() =>
+        http()
+          .post(`${API}/desk/bookings/${job.publicRef}/check-in`)
+          .set(auth(USERS.desk))
+          .send({}),
+      ),
+    );
+    expect(responses.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(
+      await prisma.auditEvent.count({ where: { entityId: job.id, action: 'ride.job.started' } }),
+    ).toBe(1);
   });
 });

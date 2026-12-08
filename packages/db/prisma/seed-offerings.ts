@@ -16,8 +16,7 @@ interface SeedActivityDef {
   durationMinutes: number;
   capacity: number;
   maxQty: number;
-  ratingAvg: number;
-  ratingCount: number;
+
   images: string[];
   providerName: string;
   startTimes: string[];
@@ -42,8 +41,7 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     durationMinutes: 20,
     capacity: 6,
     maxQty: 4,
-    ratingAvg: 4.9,
-    ratingCount: 142,
+
     images: ['/media/places/coxs_laboni.webp', '/media/places/coxs_beach_waves.webp'],
     providerName: "Bay Sky Sports Cox's",
     startTimes: ['09:30', '11:30', '15:30', '16:45'],
@@ -75,8 +73,7 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     durationMinutes: 210,
     capacity: 6,
     maxQty: 6,
-    ratingAvg: 4.8,
-    ratingCount: 98,
+
     images: ['/media/places/coxs_himchari_coast.webp', '/media/places/coxs_inani.webp'],
     providerName: 'Marine Drive Riders Co.',
     startTimes: ['07:00', '14:30'],
@@ -108,8 +105,7 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     durationMinutes: 15,
     capacity: 5,
     maxQty: 2,
-    ratingAvg: 4.7,
-    ratingCount: 76,
+
     images: ['/media/places/coxs_beach_waves.webp', '/media/places/coxs_laboni.webp'],
     providerName: "Bay Sky Sports Cox's",
     startTimes: ['10:00', '12:00', '16:00'],
@@ -139,8 +135,7 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     durationMinutes: 90,
     capacity: 16,
     maxQty: 8,
-    ratingAvg: 4.8,
-    ratingCount: 64,
+
     images: ['/media/places/coxs_sugandha.webp', '/media/places/coxs_beach_waves.webp'],
     providerName: "Cox's Sail & Tide",
     startTimes: ['16:15'],
@@ -167,8 +162,7 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     durationMinutes: 120,
     capacity: 40,
     maxQty: 10,
-    ratingAvg: 4.6,
-    ratingCount: 210,
+
     images: ['/media/places/coxs_himchari_aerial.webp', '/media/places/coxs_himchari_coast.webp'],
     providerName: 'Himchhari Eco Gate Desk',
     startTimes: ['08:00', '12:00', '16:00'],
@@ -195,8 +189,7 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     durationMinutes: 45,
     capacity: 6,
     maxQty: 6,
-    ratingAvg: 4.8,
-    ratingCount: 53,
+
     images: ['/media/places/coxs_inani.webp', '/media/places/coxs_himchari_coast.webp'],
     providerName: 'Inani Tide Adventures',
     startTimes: ['08:30', '15:00'],
@@ -223,8 +216,7 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     durationMinutes: 90,
     capacity: 10,
     maxQty: 4,
-    ratingAvg: 4.9,
-    ratingCount: 184,
+
     images: [
       '/media/places/sylhet_ratargul_boats.webp',
       '/media/places/sylhet_ratargul_aerial.webp',
@@ -254,8 +246,7 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     durationMinutes: 180,
     capacity: 8,
     maxQty: 8,
-    ratingAvg: 4.7,
-    ratingCount: 89,
+
     images: ['/media/places/sylhet_jaflong.webp', '/media/places/sylhet_bichanakandi.webp'],
     providerName: 'Sylhet Valley Trails',
     startTimes: ['09:00', '13:30'],
@@ -282,8 +273,7 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     durationMinutes: 240,
     capacity: 12,
     maxQty: 8,
-    ratingAvg: 4.9,
-    ratingCount: 115,
+
     images: [
       '/media/places/rangamati_kaptai_lake.webp',
       '/media/places/rangamati_hanging_bridge.webp',
@@ -313,8 +303,7 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     durationMinutes: 480,
     capacity: 10,
     maxQty: 6,
-    ratingAvg: 4.8,
-    ratingCount: 131,
+
     images: ['/media/places/rangamati_sajek.webp', '/media/places/rangamati_kaptai_islands.webp'],
     providerName: 'Hilltrack Chander Gari',
     startTimes: ['06:00', '10:30'],
@@ -341,8 +330,7 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     durationMinutes: 120,
     capacity: 30,
     maxQty: 10,
-    ratingAvg: 4.7,
-    ratingCount: 112,
+
     images: [
       '/media/places/sylhet_ratargul_aerial.webp',
       '/media/places/sylhet_ratargul_boats.webp',
@@ -372,8 +360,7 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     durationMinutes: 240,
     capacity: 6,
     maxQty: 6,
-    ratingAvg: 4.8,
-    ratingCount: 74,
+
     images: ['/media/places/sylhet_tea.webp', '/media/places/sylhet_jaflong.webp'],
     providerName: 'Sylhet Valley Trails',
     startTimes: ['07:30', '14:00'],
@@ -400,8 +387,7 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     durationMinutes: 45,
     capacity: 8,
     maxQty: 6,
-    ratingAvg: 4.8,
-    ratingCount: 61,
+
     images: ['/media/places/sylhet_bichanakandi.webp', '/media/places/sylhet_jaflong.webp'],
     providerName: 'Sylhet Valley Trails',
     startTimes: ['09:00', '12:00', '15:00'],
@@ -428,8 +414,7 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     durationMinutes: 120,
     capacity: 40,
     maxQty: 10,
-    ratingAvg: 4.7,
-    ratingCount: 165,
+
     images: [
       '/media/places/rangamati_hanging_bridge.webp',
       '/media/places/rangamati_kaptai_lake.webp',
@@ -459,8 +444,7 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     durationMinutes: 180,
     capacity: 10,
     maxQty: 6,
-    ratingAvg: 4.8,
-    ratingCount: 77,
+
     images: [
       '/media/places/rangamati_kaptai_islands.webp',
       '/media/places/rangamati_floating_market_poster.webp',
@@ -490,8 +474,7 @@ const SEED_ACTIVITIES: SeedActivityDef[] = [
     durationMinutes: 60,
     capacity: 8,
     maxQty: 6,
-    ratingAvg: 4.9,
-    ratingCount: 94,
+
     images: [
       '/media/places/rangamati_kaptai_lake.webp',
       '/media/places/rangamati_fishing_net.webp',
@@ -562,8 +545,7 @@ export async function seedOfferings(prisma: PrismaClient): Promise<void> {
         summary: item.summary,
         description: item.description,
         fromPriceMinor: item.priceMinor,
-        ratingAvg: item.ratingAvg,
-        ratingCount: item.ratingCount,
+
         attributes: item.attributes as never,
       },
       create: {
@@ -589,8 +571,7 @@ export async function seedOfferings(prisma: PrismaClient): Promise<void> {
         },
         fromPriceMinor: item.priceMinor,
         currency: 'BDT',
-        ratingAvg: item.ratingAvg,
-        ratingCount: item.ratingCount,
+
         publishedAt: new Date(),
       },
     });

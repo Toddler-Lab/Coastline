@@ -127,6 +127,14 @@ export class GeoJsonLineStringDto {
 }
 
 export class ComputeTourRouteDto {
+  @IsOptional() @IsInt() @Min(30) @Max(1440) availableMinutes?: number;
+  @IsOptional() @IsInt() @Min(5) @Max(240) visitMinutes?: number;
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(6)
+  @IsIn(TOUR_STOP_CATEGORIES, { each: true })
+  interests?: TourStopCategory[];
+
   @ValidateNested()
   @Type(() => TourPlacePointDto)
   origin!: TourPlacePointDto;

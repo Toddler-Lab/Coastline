@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type {
   RideJobDto,
@@ -6,10 +6,13 @@ import type {
   RideVehicleOfferDto,
 } from '@coastline/api-contracts';
 import type { Actor } from '../../common/auth/actor';
+import { AllowAnonymous, Roles } from '../../common/auth/auth.decorators';
 import { CurrentActor } from '../../common/auth/current-actor.decorator';
 import { Idempotent } from '../../common/idempotency/idempotent.decorator';
 import {
   AttachRideRouteDto,
+  BookRidePackageDto,
+  RidePackageQueryDto,
   CounterRideBidDto,
   CreateRideQuoteRequestDto,
   CreateRideVehicleOfferDto,
@@ -22,6 +25,31 @@ import { RidesService } from './rides.service';
 export class RidesController {
   constructor(private readonly service: RidesService) {}
 
+  @AllowAnonymous()
+  @Get('packages')
+  async listPackages(@Query() query: RidePackageQueryDto) {
+    return { data: await this.service.listPackages(query.destination) };
+  }
+
+  @Roles('TOURIST')
+  @Post('packages/:slug/book')
+  @Idempotent()
+  async bookPackage(
+    @CurrentActor() actor: Actor,
+    @Param('slug') slug: string,
+    @Body() dto: BookRidePackageDto,
+  ) {
+    return { data: await this.service.bookPackage(actor, slug, dto) };
+  }
+
+  @Roles('TOURIST')
+  @Post('offers/:ref/accept-counter')
+  @Idempotent()
+  async acceptCounter(@CurrentActor() actor: Actor, @Param('ref') ref: string) {
+    return { data: await this.service.acceptVehicleCounter(actor, ref) };
+  }
+
+  @Roles('TOURIST')
   @Post('requests')
   @Idempotent()
   async createRequest(
@@ -63,6 +91,7 @@ export class RidesController {
     return { data: await this.service.acceptBid(actor, bidId, dto) };
   }
 
+  @Roles('TOURIST')
   @Post('offers')
   @Idempotent()
   async createVehicleOffer(
