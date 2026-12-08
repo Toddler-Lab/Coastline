@@ -46,9 +46,9 @@ const FROZEN_LANDING = 'header.dl-nav';
 
 async function setLanguage(page: Page, lang: (typeof LANGS)[number]) {
   const url = new URL(test.info().project.use.baseURL ?? 'http://127.0.0.1:3000');
-  await page.context().addCookies([
-    { name: 'coastline_lang', value: lang, domain: url.hostname, path: '/' },
-  ]);
+  await page
+    .context()
+    .addCookies([{ name: 'coastline_lang', value: lang, domain: url.hostname, path: '/' }]);
 }
 
 /**
@@ -97,7 +97,9 @@ async function undersizedPrimaryTargets(
 test.describe('responsive layout', () => {
   for (const target of PAGES) {
     for (const lang of LANGS) {
-      test(`${target.path} [${lang}] never scrolls sideways at 360/768/1280`, async ({ openAs }) => {
+      test(`${target.path} [${lang}] never scrolls sideways at 360/768/1280`, async ({
+        openAs,
+      }) => {
         const page = await openAs(target.as);
         await setLanguage(page, lang);
         for (const width of WIDTHS) {
@@ -121,9 +123,10 @@ test.describe('responsive layout', () => {
                 description: frozen.join('; '),
               });
             }
-            expect(editable, `touch targets under 44 px at 360px on ${target.path} [${lang}]`).toEqual(
-              [],
-            );
+            expect(
+              editable,
+              `touch targets under 44 px at 360px on ${target.path} [${lang}]`,
+            ).toEqual([]);
           }
         }
       });

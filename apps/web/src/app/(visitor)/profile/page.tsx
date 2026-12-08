@@ -81,7 +81,10 @@ export default async function ProfilePage() {
             <section aria-labelledby="switch-title" className="glass-card rounded-3xl p-6">
               <div className="mb-4 flex items-center justify-between">
                 <div>
-                  <h2 id="switch-title" className="text-base font-bold text-fg flex items-center gap-2">
+                  <h2
+                    id="switch-title"
+                    className="text-base font-bold text-fg flex items-center gap-2"
+                  >
                     <UserCheck className="size-4 text-primary" />
                     Workspaces
                   </h2>

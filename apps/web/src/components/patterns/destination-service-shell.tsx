@@ -37,14 +37,12 @@ export function DestinationServiceShell({
   const ServiceIcon = meta.icon;
   const destLabel = bn && destination.nameBn ? destination.nameBn : destination.name;
   const serviceLabel = bn ? meta.labelBn : meta.label;
-  const heading = title ?? (bn ? `${destLabel}-এ ${serviceLabel}` : `${serviceLabel} in ${destLabel}`);
+  const heading =
+    title ?? (bn ? `${destLabel}-এ ${serviceLabel}` : `${serviceLabel} in ${destLabel}`);
   const desc = subtitle ?? (bn ? meta.blurbBn : meta.blurb);
 
   return (
-    <div
-      className="page space-y-6 pb-20 text-fg"
-      data-accent={destination.accent ?? undefined}
-    >
+    <div className="page space-y-6 pb-20 text-fg" data-accent={destination.accent ?? undefined}>
       {/* 1. Unified Breadcrumb & Live Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-body-sm text-muted">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2">

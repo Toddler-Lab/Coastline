@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "license": "UNLICENSED",
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "predev": "node scripts/sync-maplibre-worker.mjs",
     "dev": "next dev --port 3000",

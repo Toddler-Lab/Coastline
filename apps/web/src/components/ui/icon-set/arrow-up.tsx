@@ -1,0 +1,12 @@
+import { createSolarIcon, type SolarIconData } from './create';
+
+const SOLAR_ALT_ARROW_LEFT_BOLD_DUOTONE: SolarIconData = {
+  body: '<path fill="currentColor" d="M11.5956 8.30273L8.16485 11.6296C7.94505 11.8428 7.94505 12.1573 8.16485 12.3704L14.7953 18.8001C15.2091 19.2013 16 18.9581 16 18.4297V12.7071L11.5956 8.30273Z"/><path fill="currentColor" d="M16 11.2929L16 5.5703C16 5.04189 15.2091 4.79869 14.7953 5.1999L12.3136 7.60648L16 11.2929Z" opacity=".5"/>',
+  width: 24,
+  height: 24,
+};
+
+export const ArrowUp = /* @__PURE__ */ createSolarIcon(
+  'ArrowUp',
+  SOLAR_ALT_ARROW_LEFT_BOLD_DUOTONE,
+);

@@ -7,10 +7,7 @@ import type {
 import { USERNAME_REGEX } from '@coastline/api-contracts';
 import type { Prisma } from '@coastline/db';
 import type { Actor } from '../../common/auth/actor';
-import {
-  SESSION_ABSOLUTE_SECONDS,
-  SESSION_IDLE_SECONDS,
-} from '../../common/auth/auth-cookies';
+import { SESSION_ABSOLUTE_SECONDS, SESSION_IDLE_SECONDS } from '../../common/auth/auth-cookies';
 import {
   generateSessionTokens,
   hashPassword,
