@@ -292,7 +292,7 @@ export function RidesDirectory({
               type="button"
               onClick={() => setTab('fixed')}
               className={cn(
-                'min-h-10 rounded-xl px-4 text-xs font-bold transition-all',
+                'min-h-11 rounded-xl px-4 text-xs font-bold transition-all',
                 tab === 'fixed'
                   ? 'bg-action-bg text-action-fg shadow-sm'
                   : 'text-muted hover:text-fg',
@@ -305,7 +305,7 @@ export function RidesDirectory({
               type="button"
               onClick={() => setTab('custom')}
               className={cn(
-                'inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-bold transition-all',
+                'inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-xs font-bold transition-all',
                 tab === 'custom'
                   ? 'bg-action-bg text-action-fg shadow-sm'
                   : 'text-muted hover:text-fg',
@@ -343,7 +343,7 @@ export function RidesDirectory({
 
       {tab === 'custom' ? (
         <RideCustomBids
-          key={user?.id ?? 'anonymous'}
+          key={`custom-bids:${user?.id ?? 'anonymous'}`}
           initialDestination={
             destFilter === 'sylhet' || destFilter === 'rangamati' ? destFilter : 'coxs-bazar'
           }
@@ -522,9 +522,9 @@ export function RidesDirectory({
           {bookingCopy.lang === 'bn' ? 'প্যাকেজ লোড হচ্ছে…' : 'Loading packages…'}
         </p>
       )}
-      <RideOffers key={user?.id ?? 'anonymous'} refreshKey={offerReload} />
+      <RideOffers key={`offers:${user?.id ?? 'anonymous'}`} refreshKey={offerReload} />
       <RideBookingSheet
-        key={user?.id ?? 'anonymous'}
+        key={`booking-sheet:${user?.id ?? 'anonymous'}`}
         onOfferCreated={() => setOfferReload((r) => r + 1)}
         pkg={selectedPkg}
         open={Boolean(selectedPkg)}

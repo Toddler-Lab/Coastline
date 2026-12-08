@@ -51,7 +51,11 @@ export function hashSessionToken(rawToken: string): string {
   return createHash('sha256').update(rawToken).digest('hex');
 }
 
-export function generateSessionTokens(): { rawToken: string; tokenHash: string; csrfToken: string } {
+export function generateSessionTokens(): {
+  rawToken: string;
+  tokenHash: string;
+  csrfToken: string;
+} {
   const rawToken = randomBytes(32).toString('base64url');
   const tokenHash = hashSessionToken(rawToken);
   const csrfToken = randomBytes(32).toString('hex');

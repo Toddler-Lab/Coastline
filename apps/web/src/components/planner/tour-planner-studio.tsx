@@ -6,8 +6,8 @@ import type {
   ComputeTourRouteResponse,
   PlannerCatalogResponse,
   TourCheckpointDto,
-  TourRoutePresetDto,
   TourPlacePoint,
+  TourRoutePresetDto,
   TourStopCandidateDto,
   TourStopCategory,
 } from '@coastline/api-contracts';
@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '@/components/patterns/language';
 import { Button } from '@/components/ui/button';
-import { computeTourRoute, geocodeTourPlaces, getTourPlannerPresets } from '@/lib/tour-planner-api';
+import { computeTourRoute, geocodeTourPlaces } from '@/lib/tour-planner-api';
 import { ShareRouteSheet } from './share-route-sheet';
 import { TourPlannerMap } from './tour-planner-map';
 import type { RealMapPlace } from './tour-planner-map-inner';
@@ -132,6 +132,20 @@ function candidateToRealPlace(cand: TourStopCandidateDto): RealMapPlace {
   };
 }
 
+/** A preset endpoint becomes a route point; the place ref keeps it stable across loads. */
+function presetPointToPlace(point: TourPlacePoint): RealMapPlace {
+  return {
+    id: point.placeRef ?? `preset:${point.latitude},${point.longitude}`,
+    name: point.name,
+    nameBn: point.nameBn ?? null,
+    category: 'TOURIST_SPOT',
+    subtitle: point.subtitle ?? '',
+    latitude: point.latitude,
+    longitude: point.longitude,
+    sourceName: point.source === 'COASTLINE' ? 'Coastline' : 'OpenStreetMap',
+  };
+}
+
 function CategoryIcon({ category }: { category: TourStopCategory }) {
   switch (category) {
     case 'FOOD':
@@ -143,7 +157,13 @@ function CategoryIcon({ category }: { category: TourStopCategory }) {
   }
 }
 
-export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerCatalogResponse }) {
+export function TourPlannerStudio({
+  initialCatalog,
+  presets = [],
+}: {
+  initialCatalog: PlannerCatalogResponse;
+  presets?: TourRoutePresetDto[];
+}) {
   const { lang } = useLanguage();
 
   const regions = useMemo(
@@ -170,18 +190,6 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
   });
 
   // Tourist's chosen route points (strictly from real map clicks or real map search)
-  const [presets, setPresets] = useState<TourRoutePresetDto[]>([]);
-  useEffect(() => {
-    let active = true;
-    getTourPlannerPresets()
-      .then((rows) => {
-        if (active) setPresets(rows);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
   const [availableMinutes, setAvailableMinutes] = useState(240);
   const [visitMinutes, setVisitMinutes] = useState(30);
   const [interests, setInterests] = useState<TourStopCategory[]>([]);
@@ -204,6 +212,14 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
   const [routeError, setRouteError] = useState<string | null>(null);
   const [stopFilter, setStopFilter] = useState<'ALL' | TourStopCategory>('ALL');
   const [shareOpen, setShareOpen] = useState(false);
+  // Stable references: the share sheet resets its approval and saved link whenever these change,
+  // so rebuilding them on every render would cancel an approved save mid-request.
+  const shareOrigin = useMemo(() => (origin ? toPlacePoint(origin) : null), [origin]);
+  const shareDestination = useMemo(
+    () => (destination ? toPlacePoint(destination) : null),
+    [destination],
+  );
+  const shareCheckpoints = useMemo(() => checkpoints.map(toCheckpointDto), [checkpoints]);
 
   // Match a clicked real map place to an active Coastline spot/listing if names match
   const enrichWithCoastlineMatch = useCallback(
@@ -350,6 +366,19 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
     setActivePlace(null);
   };
 
+  const handleLoadPreset = (preset: TourRoutePresetDto) => {
+    setOrigin(presetPointToPlace(preset.origin));
+    setDestination(presetPointToPlace(preset.destination));
+    setCheckpoints([]);
+    setActivePlace(null);
+    setFlyToTarget({
+      latitude: (preset.origin.latitude + preset.destination.latitude) / 2,
+      longitude: (preset.origin.longitude + preset.destination.longitude) / 2,
+      zoom: 10.5,
+      nonce: Date.now(),
+    });
+  };
+
   const moveCheckpoint = (index: number, delta: -1 | 1) => {
     const target = index + delta;
     if (target < 0 || target >= checkpoints.length) return;
@@ -431,7 +460,7 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
                     type="button"
                     aria-selected={active}
                     onClick={() => handleFlyRegion(region)}
-                    className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    className={`inline-flex min-h-11 items-center rounded-full px-3 text-xs font-semibold transition ${
                       active ? 'bg-primary text-on-primary shadow-sm' : 'text-muted hover:text-fg'
                     }`}
                   >
@@ -445,14 +474,14 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/guide"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface-alt px-3.5 text-xs font-semibold text-fg transition hover:border-primary/40 hover:text-primary"
+              className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line bg-surface-alt px-3.5 text-xs font-semibold text-fg transition hover:border-primary/40 hover:text-primary"
             >
               <Sparkles className="size-3.5 text-primary" aria-hidden />
               {lang === 'bn' ? 'ভার্চুয়াল গাইড' : 'Ask Virtual Guide'}
             </Link>
             <Button
               variant="primary"
-              size="sm"
+              size="md"
               disabled={!origin || !destination || !routeData}
               onClick={() => setShareOpen(true)}
             >
@@ -514,6 +543,36 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
                   ))
                 )}
               </ul>
+            ) : null}
+
+            {presets.length > 0 ? (
+              <div className="mt-3">
+                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
+                  {lang === 'bn' ? 'তৈরি রুট' : 'Ready-made routes'}
+                </p>
+                <div
+                  role="group"
+                  aria-label="Preset routes"
+                  className="mt-1.5 flex flex-wrap gap-1.5"
+                >
+                  {presets.map((preset) => (
+                    <button
+                      key={preset.slug}
+                      type="button"
+                      title={preset.subtitle}
+                      onClick={() => handleLoadPreset(preset)}
+                      className="rounded-full border border-line bg-surface-alt px-3 py-1 text-xs font-semibold text-fg transition hover:border-primary/40 hover:text-primary"
+                    >
+                      {lang === 'bn' && preset.titleBn ? preset.titleBn : preset.title}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-[11px] text-muted">
+                  {lang === 'bn'
+                    ? 'ডেমো রেখা যাচাই করা সড়কপথ নয়।'
+                    : 'Demo lines are not verified road routes.'}
+                </p>
+              </div>
             ) : null}
           </div>
 
@@ -681,39 +740,6 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
           </div>
 
           <section
-            className="space-y-2 border-t border-line p-4"
-            aria-label={lang === 'bn' ? 'ডেমো রুট' : 'Demo routes'}
-          >
-            <p className="text-xs text-muted">
-              {lang === 'bn'
-                ? 'ডেমো রেখা যাচাই করা সড়কপথ নয়।'
-                : 'Demo lines are not verified road routes.'}
-            </p>
-            {presets.map((p) => (
-              <button
-                key={p.slug}
-                className="block text-left text-xs font-semibold text-primary underline"
-                onClick={() => {
-                  const point = (v: TourPlacePoint): RealMapPlace => ({
-                    id: v.placeRef || v.name,
-                    name: v.name,
-                    nameBn: v.nameBn,
-                    category: 'TOURIST_SPOT',
-                    subtitle: v.subtitle || 'Fixture',
-                    latitude: v.latitude,
-                    longitude: v.longitude,
-                    sourceName: 'Coastline fixture',
-                  });
-                  setOrigin(point(p.origin));
-                  setDestination(point(p.destination));
-                  setCheckpoints([]);
-                }}
-              >
-                {lang === 'bn' ? p.titleBn || p.title : p.title}
-              </button>
-            ))}
-          </section>
-          <section
             className="space-y-3 border-t border-line p-4"
             aria-label={lang === 'bn' ? 'সময় ও আগ্রহ' : 'Time and interests'}
           >
@@ -811,7 +837,13 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
           </section>
 
           {/* 3. Real Food Shops & Spots Along This Route (Only shown after A & B are set) */}
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          {/* Focusable so keyboard users can scroll it (WCAG 2.1.1, axe scrollable-region-focusable). */}
+          <div
+            role="region"
+            tabIndex={0}
+            aria-label={lang === 'bn' ? 'পথের জায়গাগুলো' : 'Places along the route'}
+            className="min-h-0 flex-1 overflow-y-auto p-4"
+          >
             {!origin || !destination ? (
               <div className="rounded-2xl bg-surface-alt/40 p-4 text-xs leading-relaxed text-muted">
                 Once you pick a <strong className="text-fg">Start (A)</strong> and{' '}
@@ -854,11 +886,11 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
                     line and click any name directly on the map.
                   </p>
                 ) : (
-                  <div className="space-y-2">
+                  <ul aria-label="Suggested stops" className="space-y-2">
                     {alongRouteStops.map((cand) => {
                       const place = enrichWithCoastlineMatch(candidateToRealPlace(cand));
                       return (
-                        <div
+                        <li
                           key={cand.candidateId}
                           onClick={() => {
                             setActivePlace(place);
@@ -880,6 +912,21 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
                                 </p>
                               </div>
                               <p className="mt-0.5 text-[11px] text-muted">
+                                <span
+                                  className={`mr-1 inline-block rounded-full px-1.5 py-px font-semibold ${
+                                    cand.kind === 'COASTLINE_LISTING'
+                                      ? 'bg-primary-soft text-primary'
+                                      : 'border border-line bg-surface text-muted'
+                                  }`}
+                                >
+                                  {cand.kind === 'COASTLINE_LISTING'
+                                    ? lang === 'bn'
+                                      ? 'কোস্টলাইন লিস্টিং'
+                                      : 'Coastline listing'
+                                    : lang === 'bn'
+                                      ? 'সাধারণ জায়গা'
+                                      : 'General place'}
+                                </span>
                                 {cand.source.name}
                                 {cand.distanceFromRouteMeters !== null
                                   ? ` · ~${cand.distanceFromRouteMeters}m off road`
@@ -897,10 +944,10 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
                               <Plus className="mr-1 size-3" /> Stop
                             </Button>
                           </div>
-                        </div>
+                        </li>
                       );
                     })}
-                  </div>
+                  </ul>
                 )}
               </div>
             )}
@@ -989,13 +1036,13 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
         </div>
       </div>
 
-      {origin && destination ? (
+      {shareOrigin && shareDestination ? (
         <ShareRouteSheet
           open={shareOpen}
           onClose={() => setShareOpen(false)}
-          origin={toPlacePoint(origin)}
-          destination={toPlacePoint(destination)}
-          checkpoints={checkpoints.map(toCheckpointDto)}
+          origin={shareOrigin}
+          destination={shareDestination}
+          checkpoints={shareCheckpoints}
           routeData={routeData}
           lang={lang}
         />

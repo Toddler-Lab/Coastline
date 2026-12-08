@@ -2,12 +2,18 @@
 (() => {
   const target = document.getElementById('tickets');
   const key = 'coastline_offline_tickets_v1';
-  const cookie = document.cookie
-    .split('; ')
-    .find((entry) => entry.startsWith('coastline_demo_user='));
-  const userId = cookie
-    ? decodeURIComponent(cookie.slice(cookie.indexOf('=') + 1))
-    : '00000000-0000-4000-8000-000000000002';
+  const cookies = document.cookie.split('; ');
+  const demo = cookies.find((entry) => entry.startsWith('coastline_demo_user='));
+  // A signed-in session (httpOnly) always comes with the readable CSRF cookie, and like the server
+  // it outranks a demo persona. Online, every page re-scopes the cache to the current account and
+  // clears it for guests and on sign-out, so a cache present here belongs to that session.
+  const signedIn = cookies.some((entry) => entry.startsWith('coastline_csrf='));
+  const owner = (cache) =>
+    signedIn
+      ? (cache?.userId ?? null)
+      : demo
+        ? decodeURIComponent(demo.slice(demo.indexOf('=') + 1))
+        : null;
   const text = (parent, tag, value) => {
     const node = document.createElement(tag);
     node.textContent = value;
@@ -16,7 +22,8 @@
   };
   try {
     const cache = JSON.parse(localStorage.getItem(key) ?? 'null');
-    if (cache?.userId !== userId) {
+    const userId = owner(cache);
+    if (!userId || cache?.userId !== userId) {
       localStorage.removeItem(key);
       throw new Error('No tickets');
     }

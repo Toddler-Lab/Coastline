@@ -77,7 +77,13 @@ export async function seedTestCatalogue(prisma: PrismaService): Promise<void> {
 
   await prisma.user.createMany({
     data: [
-      { id: TEST_USERS.admin, username: 'test_admin', name: 'Test Admin', email: 'admin@test.example', role: 'ADMIN' },
+      {
+        id: TEST_USERS.admin,
+        username: 'test_admin',
+        name: 'Test Admin',
+        email: 'admin@test.example',
+        role: 'ADMIN',
+      },
       {
         id: TEST_USERS.tourist,
         username: 'test_tourist',

@@ -38,7 +38,10 @@ function addHours(date: Date, hours: number): Date {
 }
 
 function seedPasswordHash(username: string): string {
-  const salt = createHash('sha256').update(`coastline-seed-salt:${username}`).digest('hex').slice(0, 32);
+  const salt = createHash('sha256')
+    .update(`coastline-seed-salt:${username}`)
+    .digest('hex')
+    .slice(0, 32);
   const derived = scryptSync('Coastline123!', salt, 64, { N: 16384, r: 8, p: 1 }).toString('hex');
   return `scrypt$${salt}$${derived}`;
 }

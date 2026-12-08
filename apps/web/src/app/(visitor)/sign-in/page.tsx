@@ -17,9 +17,7 @@ export default async function SignInPage({
   const safeNext = sanitizeNextPath(params.next);
 
   if (user) {
-    redirect(
-      user.mustChangePassword ? '/profile' : (safeNext ?? defaultLandingForRole(user.role)),
-    );
+    redirect(user.mustChangePassword ? '/profile' : (safeNext ?? defaultLandingForRole(user.role)));
   }
 
   return (

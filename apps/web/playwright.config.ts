@@ -7,24 +7,55 @@ const webPort = new URL(baseURL).port || '3000';
 const apiPort = apiURL.port || '3001';
 const skipWebServer = process.env.PLAYWRIGHT_SKIP_WEBSERVER === '1';
 
+/**
+ * The browser resolves only loopback hosts, so no journey reaches a map tile server, image CDN,
+ * routing service or payment gateway. Payments use the SANDBOX adapter; the planner runs in fixture
+ * mode (set below for the API this config starts).
+ */
+const OFFLINE_EXCEPT_LOOPBACK =
+  '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1';
+
+/** The WP-30 journeys (docs/testing.md section 2) run at both widths; older specs at desktop. */
+const JOURNEYS = /journeys\/.*\.spec\.ts$/;
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
-  workers: isCI ? 1 : undefined,
+  // Journeys drive up to four browser contexts each against one API and one web server.
+  workers: isCI ? 1 : 2,
   reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  timeout: 120_000,
+  expect: { timeout: 15_000 },
   use: {
     baseURL,
     trace: 'on-first-retry',
-    launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
-      ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
-      : undefined,
+    launchOptions: {
+      args: [OFFLINE_EXCEPT_LOOPBACK],
+      ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+        ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
+        : {}),
+    },
   },
   projects: [
+    { name: 'setup', testMatch: /auth\.setup\.ts$/ },
     {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      name: 'desktop-1280',
+      dependencies: ['setup'],
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'mobile-360',
+      dependencies: ['setup'],
+      testMatch: JOURNEYS,
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 360, height: 800 },
+        deviceScaleFactor: 2,
+        isMobile: true,
+        hasTouch: true,
+      },
     },
   ],
   webServer: skipWebServer
