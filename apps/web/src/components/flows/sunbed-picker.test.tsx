@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BeachPointDetail, BeachPointSummary } from '@coastline/api-contracts';
 import { SunbedPicker } from './sunbed-picker';
@@ -106,6 +106,17 @@ const KOL_DETAIL: BeachPointDetail = {
       mineSlots: [],
       freeSlots: 1,
     },
+    {
+      id: 'bed-booked',
+      code: 'K-02',
+      seq: 2,
+      hourlyPriceMinor: 20000,
+      currency: 'BDT',
+      status: 'AVAILABLE',
+      bookedSlots: [FUTURE_SLOT],
+      mineSlots: [],
+      freeSlots: 0,
+    },
   ],
 };
 
@@ -138,6 +149,53 @@ describe('SunbedPicker', () => {
 
   afterEach(() => {
     cleanup();
+  });
+
+  it('syncs scenic chairs with the bed list, blocks occupied chairs and changes the beach photo', () => {
+    render(
+      <SunbedPicker
+        points={POINTS}
+        code="KOL"
+        initialDate="2099-01-01"
+        today="2099-01-01"
+        destination={{ slug: 'coxs-bazar', name: "Cox's Bazar" }}
+        routeMode="destination"
+      />,
+    );
+    const scene = screen.getByRole('region', { name: 'Interactive beach preview' });
+    expect(scene.querySelector('img')?.getAttribute('src')).toBe('/media/sunbeds/kol.webp');
+    expect(
+      within(scene).getByRole('button', { name: 'K-02 · Booked' }).hasAttribute('disabled'),
+    ).toBe(false);
+    fireEvent.click(within(scene).getByRole('button', { name: 'K-02 · Booked' }));
+    expect(
+      within(screen.getByRole('dialog'))
+        .getByRole('button', { name: 'Unavailable for this time' })
+        .hasAttribute('disabled'),
+    ).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Close chair details' }));
+
+    fireEvent.click(within(scene).getByRole('button', { name: 'K-01 · Free' }));
+    const popup = screen.getByRole('dialog', { name: 'K-01' });
+    expect(within(popup).getByText('Hourly rate')).toBeTruthy();
+    expect((screen.getByRole('checkbox', { name: /K-01/ }) as HTMLInputElement).checked).toBe(
+      false,
+    );
+    fireEvent.click(within(popup).getByRole('button', { name: 'Select this lounger' }));
+    expect((screen.getByRole('checkbox', { name: /K-01/ }) as HTMLInputElement).checked).toBe(true);
+    expect(
+      within(scene).getByRole('button', { name: 'K-01 · Selected' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    fireEvent.click(screen.getByRole('checkbox', { name: /K-01/ }));
+    expect(
+      within(scene).getByRole('button', { name: 'K-01 · Free' }).getAttribute('aria-pressed'),
+    ).toBe('false');
+
+    fireEvent.click(screen.getByRole('button', { name: /Laboni/i }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(scene.querySelector('img')?.getAttribute('src')).toBe('/media/sunbeds/lab.webp');
+    expect(within(scene).queryByRole('button', { name: /K-01/ })).toBeNull();
+    expect(within(scene).getByRole('button', { name: 'L-01 · Free' })).toBeTruthy();
   });
 
   it('keeps beach switching and checkout backHref inside /d/[destination]/sunbeds in destination mode', () => {

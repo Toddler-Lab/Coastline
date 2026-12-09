@@ -477,6 +477,16 @@ The booking inputs depend on the listing's booking mode (see [workflows.md](work
 The map is full width. Every bed is also selectable from an accessible list below the map. The
 summary bar shows count, time and total and leads to checkout.
 
+For Cox's Bazar, this area uses six individually generated photographic beach scenes with realistic
+loungers integrated into the scenery. Transparent chair hit areas open a small details panel inside
+the scene with the live bed code, availability, hourly rate, selected time, total and select/remove
+action. Occupied chairs can be inspected but cannot be selected. Inventory pages through groups of
+six chairs; mobile visitors can pan horizontally. Beach/date changes clear the panel. The accessible
+list and checkout use the same inventory and selection. Scenery is labelled AI-created and does not
+represent exact bed locations. Other destinations retain the shoreline map. No autoplay or external
+media requests are needed. Higgsfield was blocked by the connected plan; the user approved built-in
+image generation instead. Assets and generation prompts live in `apps/web/public/media/sunbeds/`.
+
 ### 7.7 Photographers
 
 **Two ways to hire**, matching how photographers work at Bangladeshi spots:
