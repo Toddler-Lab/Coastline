@@ -1,0 +1,14 @@
+{
+  "generator": "OpenAI built-in image_gen (user-approved fallback after Higgsfield plan rejection)",
+  "created": "2026-12-09",
+  "disclaimer": "AI-generated illustrative scenes inspired by each beach; no claim of exact geography or bed location. Six drawn chairs are reused for paged live inventory.",
+  "basePrompt": "Use case: photorealistic-natural. Asset type: immersive interactive sunbed booking backdrop, landscape 16:9. Create an extraordinarily realistic travel photograph, absolutely no illustration, no UI, no text or logos. Camera elevated 3 meters from behind the sun loungers looking out toward the Bay of Bengal in Bangladesh. Exactly SIX identical beautiful teak reclining beach loungers with thick ivory linen cushions, evenly spaced in ONE straight horizontal row, at x=10%,26%,42%,58%,74%,90% of frame. Every chair fully visible including legs, all facing the sea, seen from rear and slightly above, chair centers at y=73% of frame, chair lengths occupy y=59% to 87%. Three natural beige parasols one between each pair of chairs, parasol canopies in y=45%-58%, narrow poles, no canopy obscures the chairs. Chairs rest on real fine warm golden sand with realistic contact shadows. Shallow rolling waves span horizontal frame at y=45%, shimmering muted turquoise sea spans y=23%-45%, horizon y=23%, softly clouded blue sky upper23%. Chair row occupies lower half with sandy foreground. Midmorning sunlight from upper-left, serene warm luxury vacation feeling. Detailed natural textures, realistic linen and weathered timber, documentary quality, natural Bangladesh coast rather than tropical palm resort. No people, no extra furniture, no collage. Keep upper right area clean of furniture for an in-app details popup overlay. ",
+  "locations": {
+    "kol": "Kolatoli: broad open sandy coastline, calm blue bay, faint urban coastline far left.",
+    "lab": "Laboni: broad central shoreline, faint low coastal buildings far left, pale sand and azure sea.",
+    "sug": "Sugandha: golden sand, aqua-green surf, white foam, subtle greenery far left.",
+    "him": "Himchari: green coastal hills far right, warm sand and blue sea.",
+    "ina": "Inani: dark coral rock outcrops near waterline, turquoise tidal water.",
+    "tek": "Teknaf: quiet wide shoreline, low green hills far left, deep blue sea."
+  }
+}

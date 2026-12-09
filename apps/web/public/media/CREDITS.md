@@ -56,3 +56,8 @@ audio removed, 0.6 s fade in/out for looping. Posters are single frames of those
 | `places/sylhet_bichanakandi.webp` | [Bichanakandi, Sylhet](https://commons.wikimedia.org/wiki/Category:Bichnakandi) | Wikimedia Commons Contributors | CC BY-SA 4.0 | Spot: Bichanakandi |
 | `places/rangamati_kaptai_lake.webp` | [Kaptai Lake, Rangamati](https://commons.wikimedia.org/wiki/Category:Kaptai_Lake) | Wikimedia Commons Contributors | CC BY-SA 4.0 | Spot: Kaptai Lake |
 
+The six `sunbeds/{kol,lab,sug,him,ina,tek}.webp` assets were created with OpenAI's built-in image
+generator on 2026-12-09 after the user approved it as a fallback for unavailable Higgsfield access.
+They are illustrative beach scenes with integrated furniture, not documentary photographs or exact
+inventory layouts. Generation prompts and provenance are recorded in `sunbeds/generation.json`.
+

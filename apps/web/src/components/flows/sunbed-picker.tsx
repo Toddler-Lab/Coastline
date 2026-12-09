@@ -44,7 +44,8 @@ import {
 import { layoutBeds } from '@/lib/map-layout';
 import { findDroneSpot } from '@/lib/scenic-places-data';
 import MapCanvas from '@/components/map/map-canvas';
-import type { MapBedData, MapPointData } from '@/components/map/coast-map';
+import { BeachScene, type SceneBed } from './beach-scene';
+import type { MapPointData } from '@/components/map/coast-map';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ChoiceGroup } from '@/components/ui/display';
@@ -278,13 +279,16 @@ export function SunbedPicker({
       })),
     [points],
   );
-  const mapBeds = useMemo<MapBedData[]>(() => {
+  const mapBeds = useMemo<SceneBed[]>(() => {
     if (!detail) return [];
     return layoutBeds(detail).map((bed) => ({
       id: bed.id,
       code: bed.code,
       latitude: bed.latitude,
       longitude: bed.longitude,
+      selectable: isBedSelectable(bed.sunbed, windowStarts, windowReady),
+      hourlyPriceMinor: bed.sunbed.hourlyPriceMinor,
+      currency: bed.sunbed.currency,
       state: selectedIds.includes(bed.id)
         ? 'selected'
         : windowReady
@@ -579,19 +583,42 @@ export function SunbedPicker({
         </Notice>
       ) : null}
 
-      {/* Interactive 2D MapLibre Shoreline Map */}
+      {/* Scenic Cox's Bazar picker; other destinations retain their shoreline map. */}
       <section
-        aria-label={bn ? 'বিচ ম্যাপ' : bookingCopy('Shoreline map')}
+        aria-label={
+          point.destinationSlug === 'coxs-bazar'
+            ? bn
+              ? 'ইন্টারেক্টিভ বিচ প্রিভিউ'
+              : 'Interactive beach preview'
+            : bn
+              ? 'বিচ ম্যাপ'
+              : bookingCopy('Shoreline map')
+        }
         className="glass-card overflow-hidden rounded-3xl"
       >
         <div className="h-[54dvh] min-h-[340px] lg:h-[520px]">
-          <MapCanvas
-            points={mapPoints}
-            beds={mapBeds}
-            selectedPointCode={activeCode}
-            onSelectPoint={(next) => selectBeachPoint(next)}
-            onToggleBed={toggleBed}
-          />
+          {point.destinationSlug === 'coxs-bazar' ? (
+            <BeachScene
+              key={`${activeCode}-${date}`}
+              point={point}
+              beds={mapBeds}
+              bn={bn}
+              loading={isLoading}
+              date={date}
+              startIso={startIso}
+              hours={hours}
+              stateLabel={stateLabel}
+              onToggleBed={toggleBed}
+            />
+          ) : (
+            <MapCanvas
+              points={mapPoints}
+              beds={mapBeds}
+              selectedPointCode={activeCode}
+              onSelectPoint={(next) => selectBeachPoint(next)}
+              onToggleBed={toggleBed}
+            />
+          )}
         </div>
         <ul
           aria-label={bookingCopy('Map key')}
