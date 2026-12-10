@@ -9,12 +9,13 @@ import { DestinationHero } from './destination-hero';
 import { DestinationSpotHub } from './destination-spot-hub';
 import { DestinationSupport } from './destination-support';
 import { ScrollReveal } from './scroll-reveal';
+import { DestinationBook } from './destination-book';
 
 export interface DestinationDroneViewProps {
   destination: DestinationDetailDto;
   inventory: InventoryResult;
   slug: string;
-  section?: 'spots' | 'know' | 'help';
+  section?: 'spots' | 'book' | 'know' | 'help';
 }
 
 /** Content panel on the v3 light tokens (never glass on content). */
@@ -25,7 +26,12 @@ const PANEL =
  * Destination hub, interim v3 layout (WP-41): photo hero and light panels. WP-47 rebuilds the
  * hub with PhotoHero and the card-to-hero morph; the video backdrop and Lite/HD toggle are gone.
  */
-export function DestinationDroneView({ destination, slug, section }: DestinationDroneViewProps) {
+export function DestinationDroneView({
+  destination,
+  inventory,
+  slug,
+  section,
+}: DestinationDroneViewProps) {
   const { lang } = useLanguage();
   const navigate = useNavigate();
   const [selectedSpotIdx, setSelectedSpotIdx] = useState(0);
@@ -55,6 +61,14 @@ export function DestinationDroneView({ destination, slug, section }: Destination
                 }}
                 lang={lang}
               />
+            </div>
+          </ScrollReveal>
+        )}
+
+        {section === 'book' && (
+          <ScrollReveal>
+            <div className={PANEL}>
+              <DestinationBook destination={destination} inventory={inventory} lang={lang} />
             </div>
           </ScrollReveal>
         )}

@@ -38,9 +38,6 @@ const INFO_SEGMENTS = new Set(['spots', 'know', 'help', 'nearby']);
 /**
  * The place bar's back link and tabs (design.md §5.2). Every href stays at its own scope: a
  * spot's tabs never send the visitor up to the destination.
- *
- * Interim until WP-44: destination Book opens the first service list (`/stay`), and the spot's
- * Nearby tab is added with its route.
  */
 export function placeTabs(
   destination: PlaceBarDestination,
@@ -57,7 +54,7 @@ export function placeTabs(
     const base = `${destBase}/s/${spot.slug}`;
     const segment = spotMatch[2];
     const current = !segment ? 'overview' : INFO_SEGMENTS.has(segment) ? segment : 'book';
-    const ids: PlaceTab['id'][] = ['overview', 'book', 'know', 'help'];
+    const ids: PlaceTab['id'][] = ['overview', 'book', 'nearby', 'know', 'help'];
     return {
       back: { href: destBase, label: name(destination) },
       tabs: ids.map((id) => ({
@@ -74,7 +71,7 @@ export function placeTabs(
   const hrefs: Record<string, string> = {
     overview: destBase,
     spots: `${destBase}/spots`,
-    book: `${destBase}/stay`,
+    book: `${destBase}/book`,
     know: `${destBase}/know`,
     help: `${destBase}/help`,
   };

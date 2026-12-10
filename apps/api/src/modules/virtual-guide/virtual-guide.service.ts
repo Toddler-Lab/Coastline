@@ -177,7 +177,7 @@ export class VirtualGuideService {
         if (alerts.length > 0) {
           parts.push(`• সতর্কবার্তা: ${alerts[0]!.title}`);
         }
-        parts.push('রুট ম্যাপ তৈরি করতে ও ড্রাইভারের সাথে শেয়ার করতে /planner ব্যবহার করুন।');
+        parts.push('রুট ম্যাপ তৈরি করতে ও ড্রাইভারের সাথে শেয়ার করতে /plan ব্যবহার করুন।');
         return parts.join('\n');
       }
 
@@ -195,9 +195,7 @@ export class VirtualGuideService {
       if (alerts.length > 0) {
         parts.push(`• Active advisory: ${alerts[0]!.title}`);
       }
-      parts.push(
-        'Open the links below to view live availability, or use /planner to map your route.',
-      );
+      parts.push('Open the links below to view live availability, or use /plan to map your route.');
       return parts.join('\n');
     }
 
@@ -209,14 +207,14 @@ export class VirtualGuideService {
       return (
         `কোস্টলাইনে বর্তমানে ${destNames || 'বাংলাদেশের প্রধান পর্যটন গন্তব্যগুলো'} নিয়ে তথ্য ও বুকিং সেবা রয়েছে।\n` +
         `• থাকা, খাবার, সানবেড, বোট ট্রিপ, ট্যুর ও ফটোগ্রাফার বুক করতে পছন্দের গন্তব্য বেছে নিন।\n` +
-        `• একাধিক জায়গা জুড়ে রুট সাজাতে /planner ব্যবহার করুন।`
+        `• একাধিক জায়গা জুড়ে রুট সাজাতে /plan ব্যবহার করুন।`
       );
     }
 
     return (
       `Coastline currently covers ${destNames || 'top destinations across Bangladesh'}.\n` +
       `• Pick a destination above or ask about a specific spot to see stays, dining, sunbeds, boats, tours, rides, and photographers.\n` +
-      `• Use /planner to build a multi-stop road route and share it with a hired ride.`
+      `• Use /plan to build a multi-stop road route and share it with a hired ride.`
     );
   }
 }

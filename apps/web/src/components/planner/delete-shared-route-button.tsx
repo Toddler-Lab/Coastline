@@ -21,7 +21,7 @@ export function DeleteSharedRouteButton({ shareCode }: { shareCode: string }) {
             await clientApi(`/tour-planner/routes/${encodeURIComponent(shareCode)}`, {
               method: 'DELETE',
             });
-            router.replace('/planner');
+            router.replace('/plan');
           } catch {
             setError(true);
             setBusy(false);

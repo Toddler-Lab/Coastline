@@ -1,4 +1,8 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { resolveSearchType } from '@/lib/search-type';
+import { NearbyDirectory } from '@/components/search/nearby-directory';
+import { ServiceDirectory } from '@/components/search/service-directory';
 import Link from 'next/link';
 import { Building2, ChevronRight, Compass, MapPin, Search, Store } from '@/components/ui/icons';
 import { getViewer } from '@/lib/session';
@@ -30,6 +34,12 @@ export default async function SearchPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const query = await searchParams;
+  const view = resolveSearchType(query);
+  if (view.kind === 'redirect') redirect(view.href);
+  if (view.kind === 'nearby') return <NearbyDirectory searchParams={searchParams} />;
+  if (view.kind === 'service') {
+    return <ServiceDirectory service={view.key} searchParams={searchParams} />;
+  }
   const q = typeof query.q === 'string' ? query.q.trim() : '';
   const viewer = await getViewer();
   const { lang, m } = await getI18n();

@@ -135,7 +135,7 @@ export function SunbedPicker({
       const targetPoint = points.find((item) => item.code === nextCode);
       const targetSpotSlug = targetPoint?.spotSlug ?? spot?.slug;
       if (targetSpotSlug) {
-        return `/d/${destination.slug}/s/${targetSpotSlug}/sunbeds?date=${nextDate}`;
+        return `/d/${destination.slug}/sunbeds?spot=${encodeURIComponent(targetSpotSlug)}&date=${nextDate}`;
       }
       const params = new URLSearchParams({ point: nextCode.toLowerCase(), date: nextDate });
       return `/d/${destination.slug}/sunbeds?${params.toString()}`;

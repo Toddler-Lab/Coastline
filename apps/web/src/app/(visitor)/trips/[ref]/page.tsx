@@ -329,7 +329,7 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
           ]
         : []),
     ];
-    placeHref = '/photographers';
+    placeHref = '/search?type=photographers';
   } else if (data.kind === 'reservation') {
     const { reservation } = data;
     ticket = reservation.ticket;
@@ -383,7 +383,7 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
         value: formatMoney(ride.finalTotalMinor ?? ride.estimatedTotalMinor, ride.currency),
       },
     ];
-    placeHref = '/rides';
+    placeHref = '/search?type=rides';
   } else {
     const { food } = data;
     payments = food.payments;

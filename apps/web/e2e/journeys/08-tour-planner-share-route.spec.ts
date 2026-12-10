@@ -15,7 +15,7 @@ test('planner: Laboni -> Inani preset -> checkpoint -> labelled stops -> share -
   const page = await openAs(tourist);
 
   // 1. Pick Laboni -> Inani via the map place search bar.
-  await page.goto('/planner');
+  await page.goto('/plan');
   const search = page.getByLabel('Search real map places');
   await search.fill('Laboni');
   await page
@@ -69,7 +69,7 @@ test('planner: Laboni -> Inani preset -> checkpoint -> labelled stops -> share -
 
   // 6. Attach the route to a new ride request.
   await page.getByRole('link', { name: 'Hire a new ride for this route' }).click();
-  await arrive(page, new RegExp(`/rides\\?route=${shareCode}$`));
+  await arrive(page, new RegExp(`/search\\?type=rides&route=${shareCode}$`));
   await expect(page.getByText(`Planned Route (${shareCode})`).first()).toBeVisible();
   await expect(page.getByLabel('Pickup point')).toHaveValue(/Laboni Beach/i);
   await expect(page.getByLabel('Dropoff / route')).toHaveValue(/Inani Beach/i);

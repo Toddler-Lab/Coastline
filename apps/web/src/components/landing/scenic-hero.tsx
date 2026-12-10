@@ -191,7 +191,7 @@ export function DroneStage({
           )}
           <span aria-hidden>·</span>
           <Link
-            href="/planner"
+            href="/plan"
             className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
           >
             <Compass aria-hidden className="size-4" />

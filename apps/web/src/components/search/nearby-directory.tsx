@@ -1,4 +1,3 @@
-import type { Metadata } from 'next';
 import { getViewer } from '@/lib/session';
 import {
   currentDestinationSlug,
@@ -11,12 +10,7 @@ import { NearbyExplorer } from '@/components/patterns/nearby-explorer';
 import { getI18n } from '@/lib/i18n-server';
 import { localizedName, translate } from '@/lib/i18n';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { lang } = await getI18n();
-  return { title: translate(lang, 'nearby.title') };
-}
-
-export default async function NearbyPage({
+export async function NearbyDirectory({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

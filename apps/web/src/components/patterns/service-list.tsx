@@ -312,7 +312,7 @@ export function ServiceListView({
     body = (
       <Link
         className="bg-surface shadow-1 ring-1 ring-line block rounded-2xl p-6 font-semibold text-primary"
-        href={`/photographers?destination=${encodeURIComponent(destination.slug)}`}
+        href={`/d/${destination.slug}/photographers`}
       >
         {lang === 'bn'
           ? 'ফটোগ্রাফার ও তাঁদের বর্তমান প্যাকেজ দেখুন →'

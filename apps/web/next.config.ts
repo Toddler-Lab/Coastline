@@ -1,6 +1,7 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
+import { V3_REDIRECTS } from './src/lib/redirects';
 
 const apiUrl = (process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:3001').replace(/\/$/, '');
 const monorepoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -45,7 +46,6 @@ const nextConfig: NextConfig = {
       { source: '/food/:code', destination: '/l/dining-:code', permanent: true },
       { source: '/bookings', destination: '/trips', permanent: true },
       { source: '/bookings/:ref', destination: '/trips/:ref', permanent: true },
-      { source: '/rides', destination: `/d/${LEGACY_DESTINATION}/rides`, permanent: true },
       { source: '/login', destination: '/sign-in', permanent: true },
       // "Report a problem" became the complaint form; `ref`/`destination` pass through.
       { source: '/help/report', destination: '/help/complaints/new', permanent: true },
@@ -69,6 +69,7 @@ const nextConfig: NextConfig = {
       },
       { source: '/admin/dining/reservations', destination: '/provider/bookings', permanent: true },
       { source: '/admin/dining/kitchen', destination: '/provider/orders', permanent: true },
+      ...V3_REDIRECTS,
     ];
   },
   async rewrites() {

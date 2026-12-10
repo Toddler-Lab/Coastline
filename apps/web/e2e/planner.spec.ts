@@ -7,7 +7,7 @@ test('plans and shares route via search bar', async ({ page, context, baseURL })
     { name: 'coastline_demo_user', value: TOURIST, url: baseURL ?? 'http://127.0.0.1:3000' },
   ]);
   await page.route('https://**/*', (route) => route.abort());
-  await page.goto('/planner');
+  await page.goto('/plan');
 
   const search = page.getByLabel('Search real map places');
   await search.fill('Laboni');
@@ -41,5 +41,5 @@ test('plans and shares route via search bar', async ({ page, context, baseURL })
   await page.goto(`/routes/${data.shareCode}`);
   await expect(page.getByRole('button', { name: 'Delete shared route' })).toBeVisible();
   await page.getByRole('button', { name: 'Delete shared route' }).click();
-  await expect(page).toHaveURL(/\/planner$/);
+  await expect(page).toHaveURL(/\/plan$/);
 });

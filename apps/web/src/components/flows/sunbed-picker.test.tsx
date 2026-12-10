@@ -173,7 +173,7 @@ describe('SunbedPicker', () => {
     expect(pushMock).toHaveBeenCalledWith('/checkout/draft-123');
   });
 
-  it('navigates between spot sunbeds routes in spot mode without leaving /d/...', () => {
+  it('switches spots inside the one sunbed picker at /d/[d]/sunbeds?spot= (design.md §6.1)', () => {
     render(
       <SunbedPicker
         points={POINTS}
@@ -187,6 +187,6 @@ describe('SunbedPicker', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /Laboni/i }));
-    expect(pushMock).toHaveBeenCalledWith('/d/coxs-bazar/s/laboni/sunbeds?date=2099-01-01');
+    expect(pushMock).toHaveBeenCalledWith('/d/coxs-bazar/sunbeds?spot=laboni&date=2099-01-01');
   });
 });

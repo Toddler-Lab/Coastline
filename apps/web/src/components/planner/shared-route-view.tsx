@@ -33,7 +33,7 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
     <Container className="max-w-5xl py-8">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Link
-          href="/planner"
+          href="/plan"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-fg"
         >
           <ArrowLeft className="size-4" />

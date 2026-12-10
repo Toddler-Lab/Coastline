@@ -112,7 +112,7 @@ export function AuthForm({
     }
     const safeNext = sanitizeNextPath(nextPath);
     const target = user.mustChangePassword
-      ? '/profile'
+      ? '/account'
       : (safeNext ?? defaultLandingForRole(user.role));
     router.push(target);
     router.refresh();

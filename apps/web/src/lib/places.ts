@@ -30,8 +30,10 @@ export function sunbedPickerHref(
   date?: string,
 ): string {
   if (point.destinationSlug && point.spotSlug) {
-    const base = `/d/${point.destinationSlug}/s/${point.spotSlug}/sunbeds`;
-    return date ? `${base}?date=${date}` : base;
+    // The one sunbed picker (design.md §6.1): destination list, spot preselected.
+    const params = new URLSearchParams({ spot: point.spotSlug });
+    if (date) params.set('date', date);
+    return `/d/${point.destinationSlug}/sunbeds?${params.toString()}`;
   }
   if (point.destinationSlug) {
     const params = new URLSearchParams({ point: point.code.toLowerCase() });

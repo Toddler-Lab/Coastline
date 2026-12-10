@@ -907,7 +907,7 @@ export function PhotographerMarketplace({
                   body={bookingCopy('New local photographers join every season.')}
                   action={{
                     label: bookingCopy('See photographers in other destinations'),
-                    href: '/photographers',
+                    href: '/search?type=photographers',
                   }}
                 />
               ) : (

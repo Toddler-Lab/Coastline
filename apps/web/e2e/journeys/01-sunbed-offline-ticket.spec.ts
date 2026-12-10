@@ -32,7 +32,7 @@ test('explore -> destination -> spot -> book a sunbed -> pay (SANDBOX) -> ticket
 
   // Spot -> its sunbed picker, on a day no other spec books (one per viewport project).
   await page.getByRole('link', { name: 'Book sunbeds now' }).click();
-  await arrive(page, /\/d\/coxs-bazar\/s\/laboni-beach\/sunbeds/);
+  await arrive(page, /\/d\/coxs-bazar\/sunbeds\?spot=laboni-beach/);
   const day = dhakaDayKey(testInfo.project.name === 'mobile-360' ? 7 : 6);
   await page.locator(`input[type=radio][value="${day}"]`).check({ force: true });
   await arrive(page, new RegExp(`date=${day}`));

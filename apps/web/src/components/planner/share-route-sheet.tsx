@@ -240,7 +240,7 @@ export function ShareRouteSheet({
 
           {savedRoute ? (
             <Link
-              href={`/rides?route=${encodeURIComponent(savedRoute.shareCode)}`}
+              href={`/search?type=rides&route=${encodeURIComponent(savedRoute.shareCode)}`}
               onClick={onClose}
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-4 py-2.5 text-sm font-semibold text-primary transition hover:bg-primary/15"
             >

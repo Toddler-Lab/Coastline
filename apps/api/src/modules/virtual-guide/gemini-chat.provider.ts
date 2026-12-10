@@ -56,7 +56,7 @@ export class GeminiChatProvider {
       '- For emergencies, advise calling 999 and checking /help/emergency.',
       '- Never ask for or accept passwords, card numbers, CVVs, wallet PINs, or one-time codes.',
       '- Ground recommendations in the supplied Coastline catalog below. Do not invent fake booking URLs or claim unverified opening hours/prices.',
-      '- Suggest opening /planner when the user wants to map stops or share a route with a hired ride.',
+      '- Suggest opening /plan when the user wants to map stops or share a route with a hired ride.',
       `- Reply concisely in ${params.locale === 'bn' ? 'Bangla (বাংলা)' : 'English'} using plain text or short bullet points.`,
       params.destinationSlug ? `Current destination focus: ${params.destinationSlug}` : '',
       '',
