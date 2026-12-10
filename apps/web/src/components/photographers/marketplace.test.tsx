@@ -112,7 +112,7 @@ describe('Photographers UI preview', () => {
     ).toBe(true);
     fireEvent.click(screen.getAllByRole('button', { name: 'Accept & review deposit' })[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Confirm demo deposit' }));
-    fireEvent.click(screen.getByRole('button', { name: 'My requests' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'My requests' }));
     expect(screen.getByText('Accepted · other bids closed')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Accept & review deposit' })).toBeNull();
   });
@@ -122,9 +122,9 @@ describe('Photographers UI preview', () => {
     render(<PhotographerMarketplace />);
     createRequest();
     finishSheetExit();
-    fireEvent.click(screen.getByRole('button', { name: 'Discover photographers' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Discover photographers' }));
     bookPackage();
-    fireEvent.click(screen.getByRole('button', { name: 'My requests' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'My requests' }));
     expect(screen.getByText('Open for bids')).toBeTruthy();
     vi.useRealTimers();
   });

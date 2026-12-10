@@ -44,7 +44,12 @@ test('books a stay and a boat departure through the shared checkout', async ({
 
   // Boat: Rangamati boats -> Kaptai Lake cruise -> a departure with seats left.
   await page.goto('/d/rangamati/boats');
-  await page.getByRole('link', { name: 'Book', exact: true }).first().click();
+  // The listing's own Book link, not the place bar's Book tab.
+  await page
+    .locator('a[href^="/l/"]')
+    .filter({ hasText: /^Book$/ })
+    .first()
+    .click();
   await arrive(page, /\/l\/activity-kaptai-lake-shuvolong-boat$/);
   const departureDay = dhakaDayKey(mobile ? 3 : 2);
   await page.getByRole('button', { name: new RegExp(`${monthDayLabel(departureDay)}$`) }).click();

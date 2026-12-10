@@ -1,40 +1,86 @@
-import { describe, expect, it } from 'vitest';
-import { VISITOR_NAV, hidesBottomBar } from './visitor-nav';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BottomBar, VISITOR_AREAS } from './visitor-nav';
+import { ShellActionBar, ShellProvider } from '@/components/shell/shell-context';
 import { getLiveServices, getPreviewServices, serviceHref } from '@/lib/services';
 
-describe('VISITOR_NAV', () => {
-  it('defines the 5 core visitor destinations in order', () => {
-    expect(VISITOR_NAV.map((item) => item.label)).toEqual([
-      'Explore',
-      'Saved',
-      'Trips',
-      'Inbox',
-      'Profile',
+vi.mock('next/navigation', () => ({ usePathname: () => '/d/coxs-bazar' }));
+vi.mock('@/lib/messaging', () => ({ useUnreadCount: () => 2 }));
+
+afterEach(cleanup);
+
+describe('VISITOR_AREAS (design.md §5.1)', () => {
+  it('is Explore · Plan · Trips · Inbox · Account, with no Saved', () => {
+    expect(VISITOR_AREAS.map((item) => item.id)).toEqual([
+      'explore',
+      'plan',
+      'trips',
+      'inbox',
+      'account',
     ]);
+    expect(VISITOR_AREAS.some((item) => item.href.includes('saved'))).toBe(false);
   });
 
-  it('matches Explore for service directories and destination/spot routes', () => {
-    const explore = VISITOR_NAV[0];
-    expect(explore.match('/')).toBe(true);
-    expect(explore.match('/activities')).toBe(true);
-    expect(explore.match('/rides')).toBe(true);
-    expect(explore.match('/stays')).toBe(true);
-    expect(explore.match('/dining')).toBe(true);
-    expect(explore.match('/sunbeds')).toBe(true);
-    expect(explore.match('/destinations')).toBe(true);
-    expect(explore.match('/d/coxs-bazar')).toBe(true);
-    expect(explore.match('/d/coxs-bazar/s/laboni')).toBe(true);
-    expect(explore.match('/photographers')).toBe(true);
+  it('matches Explore for home, places, listings, destinations and search', () => {
+    const explore = VISITOR_AREAS[0]!;
+    for (const path of [
+      '/',
+      '/d/coxs-bazar',
+      '/d/coxs-bazar/s/laboni',
+      '/l/abc',
+      '/destinations',
+      '/search',
+    ]) {
+      expect(explore.match(path), path).toBe(true);
+    }
     expect(explore.match('/inbox')).toBe(false);
     expect(explore.match('/trips')).toBe(false);
   });
 
-  it('hides the mobile bottom bar on sunbed picker routes with a floating checkout dock', () => {
-    expect(hidesBottomBar('/sunbeds')).toBe(true);
-    expect(hidesBottomBar('/sunbeds/kol')).toBe(true);
-    expect(hidesBottomBar('/d/coxs-bazar/sunbeds')).toBe(true);
-    expect(hidesBottomBar('/d/coxs-bazar/s/laboni/sunbeds')).toBe(true);
-    expect(hidesBottomBar('/d/coxs-bazar/stay')).toBe(false);
+  it('matches Plan for the planner, /plan and shared routes', () => {
+    const plan = VISITOR_AREAS[1]!;
+    expect(plan.match('/plan')).toBe(true);
+    expect(plan.match('/planner')).toBe(true);
+    expect(plan.match('/routes/abc')).toBe(true);
+    expect(plan.match('/trips')).toBe(false);
+  });
+
+  it('matches Account for /account and the legacy /profile', () => {
+    const account = VISITOR_AREAS[4]!;
+    expect(account.match('/account')).toBe(true);
+    expect(account.match('/profile')).toBe(true);
+  });
+});
+
+describe('BottomBar and the action-bar slot', () => {
+  it('shows the five areas with the inbox badge', () => {
+    render(
+      <ShellProvider>
+        <BottomBar />
+      </ShellProvider>,
+    );
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(nav.querySelectorAll('a').length).toBe(5);
+    expect(screen.getByLabelText(/unread/i)).toBeTruthy();
+  });
+
+  it('hides only while a flow page fills the action-bar slot', () => {
+    const { rerender } = render(
+      <ShellProvider>
+        <BottomBar />
+        <ShellActionBar>
+          <button type="button">Pay</button>
+        </ShellActionBar>
+      </ShellProvider>,
+    );
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Pay' })).toBeTruthy();
+    rerender(
+      <ShellProvider>
+        <BottomBar />
+      </ShellProvider>,
+    );
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy();
   });
 });
 

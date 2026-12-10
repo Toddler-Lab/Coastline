@@ -77,7 +77,7 @@ export function SpotHero({
       </div>
       <div aria-hidden="true" className={cn('absolute inset-0 -z-10', PHOTO_SHADE)} />
 
-      <div className="flex items-center justify-between gap-3 px-5 pt-24 sm:px-10 md:pt-28">
+      <div className="flex items-center justify-between gap-3 px-5 pt-6 sm:px-10 md:pt-8">
         <nav
           aria-label="Breadcrumb"
           className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap text-caption"

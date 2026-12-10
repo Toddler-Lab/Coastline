@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, X } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { addDays, formatDateKey, localizeDigits, relativeDateLabel } from '@/lib/format';
+import { ShellActionBar } from '@/components/shell/shell-context';
 import { useLanguage } from './language';
 
 /**
@@ -90,9 +91,9 @@ export function FlowShell({
           <h1 className="text-title-lg"> {bookingCopy(steps[step])} </h1>
           <div className="mt-5">{children}</div>
           <div className="h-28 lg:hidden" aria-hidden />
-          <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 shadow-soft lg:static lg:mt-8 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+          <ShellActionBar className="lg:static lg:mt-8 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
             {footer}
-          </div>
+          </ShellActionBar>
         </div>
         {summary ? (
           <aside aria-label={t('Summary', 'সারসংক্ষেপ')} className="hidden lg:block">

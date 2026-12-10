@@ -13,6 +13,7 @@ import { EmptyState, Notice } from '@/components/ui/feedback-states';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 import { SignInPrompt } from '@/components/auth/sign-in-prompt';
 import { TripCard } from '@/components/patterns/trip-card';
+import { TabLinks } from '@/components/ui/tabs';
 import { TripsReports } from '@/components/lost-found/trips-reports';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -90,36 +91,17 @@ export default async function TripsPage({
         subtitle={m('trips.pageSubtitle')}
         className="lg:pt-6"
       />
-      <nav aria-label={m('trips.tabs')} className="mt-2 border-b border-line pb-3">
-        <ul className="scrollbar-none flex gap-2 overflow-x-auto py-1">
-          {TABS.map((item) => (
-            <li key={item.id}>
-              <Link
-                href={item.id === 'upcoming' ? '/trips' : `/trips?tab=${item.id}`}
-                aria-current={tab === item.id ? 'page' : undefined}
-                className={cn(
-                  'inline-flex h-11 items-center gap-2 rounded-full px-4 text-xs font-semibold transition-all',
-                  tab === item.id
-                    ? 'bg-action-bg text-action-fg shadow-md'
-                    : 'bg-surface-alt text-muted hover:bg-surface-alt hover:text-fg',
-                )}
-              >
-                {m(item.label)}
-                {counts[item.id] ? (
-                  <span
-                    className={cn(
-                      'tabular rounded-full px-1.5 py-0.5 text-[10px] font-bold',
-                      tab === item.id ? 'bg-action-fg text-action-bg' : 'bg-line text-muted',
-                    )}
-                  >
-                    {localizeDigits(counts[item.id] ?? 0, lang)}
-                  </span>
-                ) : null}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <TabLinks
+        label={m('trips.tabs')}
+        className="mt-2 border-b border-line pb-3"
+        value={tab}
+        items={TABS.map((item) => ({
+          id: item.id,
+          label: m(item.label),
+          href: item.id === 'upcoming' ? '/trips' : `/trips?tab=${item.id}`,
+          count: counts[item.id],
+        }))}
+      />
 
       <OfflineTickets tickets={tickets} failed={failed}>
         {failed ? (

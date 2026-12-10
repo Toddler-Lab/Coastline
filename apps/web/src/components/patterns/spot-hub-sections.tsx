@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn';
 import { tileMosaic } from '@/lib/imagery';
 import { SERVICES, type ServiceKey } from '@/lib/services';
 import { localizeDigits } from '@/lib/format';
+import { PageHeader as ShellPageHeader } from '@/components/shell/page-header';
 import type { Language } from '@/lib/i18n';
 
 /** Aerial imagery of the actual place. */
@@ -96,6 +97,7 @@ export function Photo({
 }
 
 /** Back button + title used at the top of detail and list screens on phones. */
+/** Legacy signature; renders the shell `PageHeader` (build checklist 43.4). */
 export function PageHeader({
   title,
   backHref,
@@ -114,23 +116,14 @@ export function PageHeader({
   visuallyHiddenOnDesktop?: boolean;
 }) {
   return (
-    <div className={cn('flex items-center gap-2 py-3', className)}>
-      {backHref ? (
-        <Link
-          href={backHref}
-          aria-label={backLabel}
-          title={backLabel}
-          className="-ml-2 inline-flex size-11 flex-none items-center justify-center rounded-full hover:bg-surface-alt"
-        >
-          <ArrowLeft aria-hidden className="size-6" />
-        </Link>
-      ) : null}
-      <div className={cn('min-w-0 flex-1', visuallyHiddenOnDesktop && 'lg:sr-only')}>
-        <h1 className="text-title-lg">{title}</h1>
-        {subtitle ? <p className="mt-0.5 text-body-sm text-muted">{subtitle}</p> : null}
-      </div>
-      {actions ? <div className="flex flex-none items-center gap-1">{actions}</div> : null}
-    </div>
+    <ShellPageHeader
+      title={title}
+      back={backHref ? { href: backHref, label: backLabel } : undefined}
+      subtitle={subtitle}
+      actions={actions}
+      className={className}
+      srOnlyOnDesktop={visuallyHiddenOnDesktop}
+    />
   );
 }
 

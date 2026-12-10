@@ -53,6 +53,7 @@ import { ErrorState, Notice, Skeleton } from '@/components/ui/feedback-states';
 import { useToast } from '@/components/ui/toast';
 import { useLanguage } from '@/components/patterns/language';
 import { useSession } from '@/components/patterns/session';
+import { ShellActionBar } from '@/components/shell/shell-context';
 import { DateStrip } from '@/components/patterns/booking-flow-shell';
 
 export type SunbedRouteMode = 'destination' | 'spot' | 'standalone';
@@ -714,7 +715,7 @@ export function SunbedPicker({
       </details>
 
       {/* Floating Glass Checkout Dock */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line glass pb-[max(14px,env(safe-area-inset-bottom))] pt-3.5">
+      <ShellActionBar className="bg-glass-strong px-0 pb-[max(14px,env(safe-area-inset-bottom))] pt-3.5 backdrop-blur-xl">
         <div className="page flex items-center gap-4">
           <div className="min-w-0 flex-1" aria-live="polite">
             {selectedBeds.length > 0 && startIso ? (
@@ -754,7 +755,7 @@ export function SunbedPicker({
             {bn ? 'নিশ্চিত ও বুক করুন →' : bookingCopy('Confirm & Reserve →')}
           </Button>
         </div>
-      </div>
+      </ShellActionBar>
     </div>
   );
 }

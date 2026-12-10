@@ -82,14 +82,6 @@ export function HelpMenu({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-/**
- * Help is docked in the top navigation bar on all screen sizes so a floating
- * mobile FAB never overlaps cards, primary CTAs, or footer links.
- */
-export function HelpButton() {
-  return null;
-}
-
 export function HelpSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { m } = useLanguage();
   return (
@@ -118,12 +110,19 @@ export function HelpTopButton({
         aria-label={m('nav.help')}
         title={m('nav.help')}
         className={cn(
-          'inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line text-label transition-colors hover:bg-surface-alt',
+          'relative inline-flex h-11 items-center justify-center gap-2 rounded-control text-label text-ink transition-[background-color,transform] duration-[var(--t-fast)] hover:bg-ink/5 active:scale-95',
           compactOnMobile ? 'w-11 px-0 sm:w-auto sm:px-4' : 'px-4',
           className,
         )}
       >
-        <LifeBuoy aria-hidden className="size-5 text-danger" />
+        <span className="relative">
+          <LifeBuoy aria-hidden className="size-5" />
+          {/* The red-sun dot marks Help (DESIGN.md Sun Dot Rule). */}
+          <span
+            aria-hidden
+            className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-sun ring-2 ring-surface"
+          />
+        </span>
         <span className={compactOnMobile ? 'hidden sm:inline' : undefined}>{m('nav.help')}</span>
       </button>
       <HelpSheet open={open} onClose={() => setOpen(false)} />

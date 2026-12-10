@@ -5,11 +5,11 @@ import { expectNoHorizontalOverflow } from './support/helpers';
 
 /**
  * WP-30 responsive checks (docs/design.md sections 11 and 13): key visitor and portal pages at
- * 360, 768 and 1280 px, in English and Bangla, never scroll sideways; on the 360 px layout the
+ * 320, 360, 390, 768 and 1280 px, in English and Bangla, never scroll sideways; on the 360 px layout the
  * primary controls (top bar, bottom bar, Help, account and form submits) are at least 44 x 44.
  */
 
-const WIDTHS = [360, 768, 1280] as const;
+const WIDTHS = [320, 360, 390, 768, 1280] as const;
 const LANGS = ['en', 'bn'] as const;
 
 interface Target {

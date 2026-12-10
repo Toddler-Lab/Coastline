@@ -57,7 +57,7 @@ describe('RidesDirectory', () => {
   it('switches to Custom Request & Sealed Bids tab', async () => {
     render(<RidesDirectory />);
 
-    fireEvent.click(screen.getByRole('button', { name: /Custom Request & Sealed Bids/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Custom Request & Sealed Bids/i }));
 
     expect(screen.getByRole('heading', { name: /Post a custom vehicle request/i })).toBeTruthy();
     expect(screen.queryByText('RREQ-84A2F1')).toBeNull();
@@ -123,7 +123,7 @@ describe('RidesDirectory', () => {
     try {
       sessionState.user = null;
       const view = render(<RidesDirectory />);
-      fireEvent.click(screen.getByRole('button', { name: /Custom Request & Sealed Bids/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Custom Request & Sealed Bids/i }));
       // The session loads after hydration: user-keyed children remount for the new account.
       sessionState.user = { id: 'user-tourist-1' } as never;
       view.rerender(<RidesDirectory />);

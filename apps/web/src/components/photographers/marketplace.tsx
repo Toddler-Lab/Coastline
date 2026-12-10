@@ -46,6 +46,8 @@ import { Sheet } from '@/components/ui/sheet';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
 import { ProviderReviews } from '@/components/reviews/provider-reviews';
+import { Tabs } from '@/components/ui/tabs';
+import { EmptyState } from '@/components/ui/feedback-states';
 import {
   estimatedTotal,
   galleryImages,
@@ -688,26 +690,31 @@ export function PhotographerMarketplace({
           role="group"
           aria-label="Photography workspace"
         >
-          {(
-            [
-              { id: 'discover', label: bookingCopy('Discover photographers'), icon: Camera },
-              { id: 'requests', label: bookingCopy('My requests'), icon: MessageSquare },
-              { id: 'shoots', label: bookingCopy('My shoots'), icon: Images },
-              { id: 'studio', label: bookingCopy('For photographers'), icon: ImagePlus },
-            ] as const
-          ).map((tab) => (
-            <Chip
-              key={tab.id}
-              selected={view === tab.id}
-              onClick={() => {
-                setView(tab.id);
-                setNotice('');
-              }}
-            >
-              <tab.icon aria-hidden className="size-4" />
-              {tab.label}
-            </Chip>
-          ))}
+          <Tabs
+            label={bookingCopy('Photographer views')}
+            tone="soft"
+            items={(
+              [
+                { id: 'discover', label: bookingCopy('Discover photographers'), icon: Camera },
+                { id: 'requests', label: bookingCopy('My requests'), icon: MessageSquare },
+                { id: 'shoots', label: bookingCopy('My shoots'), icon: Images },
+                { id: 'studio', label: bookingCopy('For photographers'), icon: ImagePlus },
+              ] as const
+            ).map((tab) => ({
+              id: tab.id,
+              label: (
+                <span className="inline-flex items-center gap-2">
+                  <tab.icon aria-hidden className="size-4" />
+                  {tab.label}
+                </span>
+              ),
+            }))}
+            value={view}
+            onChange={(next) => {
+              setView(next);
+              setNotice('');
+            }}
+          />
         </div>
         <p className="mt-4 text-body-sm text-muted">
           Demo profiles, ratings, offers and photos. Changes last for this visit only; no bookings,
@@ -888,27 +895,42 @@ export function PhotographerMarketplace({
                 </article>
               ))}
             </div>
-            {visible.length === 0 && (
-              <Card className="p-10 text-center">
-                <SlidersHorizontal aria-hidden className="mx-auto mb-3 size-8 text-muted" />
-                <h3 className="text-title">{bookingCopy('No matches this time')}</h3>
-                <p className="mt-2 text-muted">
-                  {bookingCopy('Try another destination, style or budget.')}
-                </p>
-                <Button
-                  className="mt-4"
-                  variant="secondary"
-                  onClick={() => {
-                    setLocation(destination?.name ?? 'All destinations');
-                    setStyle('All styles');
-                    setSearch('');
-                    setBudget('all');
+            {visible.length === 0 &&
+              (destination && livePhotographers.length === 0 ? (
+                <EmptyState
+                  icon={Camera}
+                  title={
+                    bookingCopy.lang === 'bn'
+                      ? `${destination.name}-এ এখনও কোনো ফটোগ্রাফার নেই`
+                      : `No photographers in ${destination.name} yet`
+                  }
+                  body={bookingCopy('New local photographers join every season.')}
+                  action={{
+                    label: bookingCopy('See photographers in other destinations'),
+                    href: '/photographers',
                   }}
-                >
-                  {bookingCopy('Clear filters')}
-                </Button>
-              </Card>
-            )}
+                />
+              ) : (
+                <EmptyState
+                  icon={SlidersHorizontal}
+                  title={bookingCopy('No matches this time')}
+                  body={bookingCopy('Try another destination, style or budget.')}
+                  action={
+                    <Button
+                      className="mt-4"
+                      variant="secondary"
+                      onClick={() => {
+                        setLocation(destination?.name ?? 'All destinations');
+                        setStyle('All styles');
+                        setSearch('');
+                        setBudget('all');
+                      }}
+                    >
+                      {bookingCopy('Clear filters')}
+                    </Button>
+                  }
+                />
+              ))}
             <Card className="flex flex-wrap items-center justify-between gap-5 bg-primary-soft p-6">
               <div>
                 <h3 className="text-title">Have something special in mind?</h3>

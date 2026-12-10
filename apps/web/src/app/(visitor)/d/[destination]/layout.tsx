@@ -1,6 +1,6 @@
 import { loadDestination } from '@/lib/places-server';
 import { getViewer } from '@/lib/session';
-import { PlaceRouteNavigation } from '@/components/landing/place-route-navigation';
+import { PlaceBar } from '@/components/shell/place-bar';
 
 export default async function DestinationLayout({
   children,
@@ -17,7 +17,7 @@ export default async function DestinationLayout({
   ).catch(() => null);
   return (
     <>
-      {destination && <PlaceRouteNavigation destination={destination} />}
+      {destination && <PlaceBar destination={destination} />}
       {children}
     </>
   );
