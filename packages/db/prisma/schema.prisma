@@ -381,28 +381,6 @@ model DeskAssignment {
   @@map("desk_assignments")
 }
 
-enum SavedItemType {
-  HOTEL
-  VENUE
-  SPOT
-}
-
-/// Saved items. Until listings exist (WP-06) the key is the engine's public key:
-/// a hotel slug, a venue code or "destination/spot".
-model SavedItem {
-  id        String        @id @default(uuid()) @db.Uuid
-  userId    String        @map("user_id") @db.Uuid
-  itemType  SavedItemType @map("item_type")
-  itemKey   String        @map("item_key")
-  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, itemType, itemKey])
-  @@index([userId, createdAt])
-  @@map("saved_items")
-}
-
 model User {
   id                 String   @id @default(uuid()) @db.Uuid
   username           String   @unique
@@ -437,7 +415,6 @@ model User {
   createdAlerts   SpotAlert[]      @relation("AlertCreatedBy")
   providerMembers ProviderMember[]
   deskAssignments DeskAssignment[]
-  savedItems      SavedItem[]
 
   // Photography
   quoteRequests QuoteRequest[] @relation("QuoteRequestTourist")

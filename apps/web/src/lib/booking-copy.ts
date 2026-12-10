@@ -425,7 +425,6 @@ export const BOOKING_COPY: Record<string, string> = {
   'Keep what you love': 'পছন্দের ছবি রাখুন',
   'Discover photographers': 'ফটোগ্রাফার খুঁজুন',
   'For photographers': 'ফটোগ্রাফারদের জন্য',
-  Unsave: 'সংরক্ষণ সরান',
   Save: 'সংরক্ষণ করুন',
   '20 photos': '২০টি ছবি',
   Closed: 'বন্ধ',

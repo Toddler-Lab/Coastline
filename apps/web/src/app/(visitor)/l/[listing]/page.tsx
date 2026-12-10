@@ -22,7 +22,6 @@ import { getViewer } from '@/lib/session';
 import { apiErrorMessage, isNotFound } from '@/lib/places-server';
 import { listingHref, parseListingId } from '@/lib/places';
 import { venueFallbackImage } from '@/lib/imagery';
-import { SaveButton } from '@/components/patterns/save-button';
 import { formatDistance, formatMoney, hoursRange, localizeDigits, slotLabel } from '@/lib/format';
 import { getI18n } from '@/lib/i18n-server';
 import { translate, type Language } from '@/lib/i18n';
@@ -343,7 +342,6 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
         backLabel={t('All stays', 'সব থাকার জায়গা')}
         headerActions={
           <>
-            <SaveButton type="HOTEL" itemKey={hotel.slug} label={hotel.name} />
             <HelpLink lang={lang} />
           </>
         }
@@ -575,7 +573,6 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
       backLabel={t('All food', 'সব খাবার')}
       headerActions={
         <>
-          <SaveButton type="VENUE" itemKey={venue.code} label={venue.name} />
           <HelpLink lang={lang} />
         </>
       }

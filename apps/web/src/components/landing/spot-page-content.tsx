@@ -57,7 +57,6 @@ import {
   ServiceTile,
   ServiceTileGrid,
 } from '@/components/patterns/spot-hub-sections';
-import { SaveButton } from '@/components/patterns/save-button';
 import { HelpHub } from '@/components/help/help-hub';
 import { Container } from '@/components/ui/container';
 
@@ -158,14 +157,6 @@ export default async function SpotPageContent({
           coords={`${spot.latitude.toFixed(2)}°N, ${spot.longitude.toFixed(2)}°E`}
 
           bestTime={destinationDetail?.content.bestTime}
-          headerAction={
-            <SaveButton
-              type="SPOT"
-              itemKey={`${destination.slug}/${spot.slug}`}
-              label={spot.name}
-              className="bg-field-pill text-ink shadow-1"
-            />
-          }
         />
 
         <div className="mt-6 space-y-6 px-4 sm:px-6 lg:px-8">

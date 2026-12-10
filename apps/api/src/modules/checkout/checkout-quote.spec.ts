@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import '../catalogue/testing/test-bootstrap';
-import type { CheckoutQuoteDto, OrderDto, SavedItemDto } from '@coastline/api-contracts';
+import type { CheckoutQuoteDto, OrderDto } from '@coastline/api-contracts';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import {
   TEST_BEDS,
@@ -25,7 +25,7 @@ function dayKey(offset: number): string {
     .slice(0, 10);
 }
 
-describeDb('checkout quote and saved items', () => {
+describeDb('checkout quote', () => {
   let app: INestApplication;
   let prisma: PrismaService;
 
@@ -117,43 +117,8 @@ describeDb('checkout quote and saved items', () => {
       .expect(403);
   });
 
-  it('saves, lists and removes items per visitor', async () => {
+  it('has no saved-items endpoint (WP-45: the product has no Saved feature)', async () => {
     const server = app.getHttpServer();
-    const tourist = auth(TEST_USERS.tourist);
-    await request(server)
-      .post(`${API}/saved`)
-      .set(tourist)
-      .send({ type: 'HOTEL', key: 'sayeman-beach-resort' })
-      .expect(201);
-    await request(server)
-      .post(`${API}/saved`)
-      .set(tourist)
-      .send({ type: 'SPOT', key: 'coxs-bazar/kolatoli' })
-      .expect(201);
-    await request(server)
-      .post(`${API}/saved`)
-      .set(tourist)
-      .send({ type: 'HOTEL', key: 'no-such-hotel' })
-      .expect(404);
-
-    const mine = (await request(server).get(`${API}/saved`).set(tourist).expect(200)).body
-      .data as SavedItemDto[];
-    const theirs = (
-      await request(server).get(`${API}/saved`).set(auth(TEST_USERS.otherTourist)).expect(200)
-    ).body.data as SavedItemDto[];
-    expect(mine.map((item) => item.href).sort()).toEqual([
-      '/d/coxs-bazar/s/kolatoli',
-      '/l/hotel-sayeman-beach-resort',
-    ]);
-    expect(theirs).toEqual([]);
-
-    await request(server)
-      .delete(`${API}/saved?type=HOTEL&key=sayeman-beach-resort`)
-      .set(tourist)
-      .expect(204);
-    await prisma.spot.updateMany({ where: { slug: 'kolatoli' }, data: { isActive: false } });
-    const after = (await request(server).get(`${API}/saved`).set(tourist).expect(200)).body
-      .data as SavedItemDto[];
-    expect(after).toEqual([]);
+    await request(server).get(`${API}/saved`).set(auth(TEST_USERS.tourist)).expect(404);
   });
 });
