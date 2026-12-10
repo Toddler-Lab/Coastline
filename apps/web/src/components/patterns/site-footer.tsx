@@ -1,170 +1,132 @@
 'use client';
 
 import Link from 'next/link';
-import { Compass, Heart, Phone, Umbrella, Utensils, BedDouble } from '@/components/ui/icons';
-import { localizeDigits } from '@/lib/format';
-import { LogoMark } from './logo';
-import { useLanguage } from './language';
+import { Phone } from '@/components/ui/icons';
 import { Container } from '@/components/ui/container';
+import { SERVICE_KEYS, SERVICES, serviceHref } from '@/lib/services';
+import { useLanguage } from './language';
+import { LogoMark } from './logo';
 
-export function SiteFooter() {
+export interface FooterDestination {
+  slug: string;
+  name: string;
+  nameBn?: string | null;
+}
+
+const LINK = 'inline-flex min-h-8 items-center transition-colors hover:text-primary';
+
+function Column({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="text-label text-ink">{title}</p>
+      <ul className="mt-3 space-y-1 text-body-sm text-muted">{children}</ul>
+    </div>
+  );
+}
+
+/**
+ * Footer (build checklist 44.6): destinations come from data, services from the one vocabulary,
+ * and help is a single "Help & emergency" link plus the national number and no-dispatch note.
+ */
+export function SiteFooter({ destinations = [] }: { destinations?: FooterDestination[] }) {
   const { lang, t } = useLanguage();
+  const name = (d: FooterDestination) => (lang === 'bn' && d.nameBn ? d.nameBn : d.name);
+
   return (
     <footer className="no-print relative z-10 mt-16 border-t border-line bg-surface pb-[calc(var(--bottombar-h)+env(safe-area-inset-bottom)+16px)] lg:pb-0">
       <Container className="py-12 md:py-14">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5">
-          {/* Brand & Purpose */}
           <div className="lg:col-span-2">
             <Link
               href="/"
-              className="inline-flex items-center gap-2.5 text-lg font-extrabold text-fg"
+              className="inline-flex items-center gap-2.5 text-[19px] font-extrabold tracking-[-0.02em] text-ink"
             >
               <LogoMark className="size-7" />
-              <span>Coastline</span>
-              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
-                {t('Bangladesh 2026', 'বাংলাদেশ ২০২৬')}
-              </span>
+              Coastline
             </Link>
-            <p className="mt-3 max-w-sm text-xs leading-relaxed text-muted">
+            <p className="mt-3 max-w-sm text-body-sm text-muted">
               {t(
-                'Next-generation tourism platform connecting travelers with beach sunbeds, heritage stays, local cuisine, and local guides across Bangladesh.',
-                'বাংলাদেশজুড়ে সৈকতের সানবেড, ঐতিহ্যবাহী থাকার জায়গা, স্থানীয় খাবার ও গাইডের সঙ্গে ভ্রমণকারীদের যুক্ত করার পর্যটন প্ল্যাটফর্ম।',
+                'An independent platform for booking stays, food, sunbeds, rides and local experiences across Bangladesh.',
+                'বাংলাদেশজুড়ে থাকা, খাবার, সানবেড, যাতায়াত ও স্থানীয় অভিজ্ঞতা বুক করার একটি স্বাধীন প্ল্যাটফর্ম।',
               )}
             </p>
-            <div className="mt-4 flex items-center gap-2 text-xs text-muted">
-              <span>
+            <div className="mt-4 space-y-1 text-body-sm">
+              <a
+                href="tel:999"
+                className="inline-flex min-h-8 items-center gap-1.5 font-semibold text-danger hover:underline"
+              >
+                <Phone aria-hidden className="size-4" />
+                {t('999 National Emergency', '৯৯৯ জাতীয় জরুরি সেবা')}
+              </a>
+              <p className="text-muted">
                 {t(
-                  'Independent platform · Commission on bookings · Sandbox payments',
-                  'স্বাধীন প্ল্যাটফর্ম · বুকিংয়ে কমিশন · স্যান্ডবক্স পেমেন্ট',
+                  'Coastline does not dispatch police or rescue.',
+                  'কোস্টলাইন পুলিশ বা উদ্ধারকারী পাঠায় না।',
                 )}
-              </span>
+              </p>
             </div>
           </div>
 
-          {/* Destinations Column */}
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-fg">
-              {t('Destinations', 'গন্তব্য')}
-            </p>
-            <ul className="mt-3 space-y-2 text-xs text-muted">
-              <li>
-                <Link href="/d/coxs-bazar" className="transition-colors hover:text-primary">
-                  {t("Cox's Bazar (Coast)", 'কক্সবাজার (উপকূল)')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/d/sylhet" className="transition-colors hover:text-primary">
-                  {t('Sylhet (Wetlands & Tea)', 'সিলেট (জলাভূমি ও চা)')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/d/rangamati" className="transition-colors hover:text-primary">
-                  {t('Rangamati (Kaptai Lake)', 'রাঙামাটি (কাপ্তাই হ্রদ)')}
-                </Link>
-              </li>
-            </ul>
-          </div>
+          {destinations.length > 0 ? (
+            <Column title={t('Destinations', 'গন্তব্য')}>
+              {destinations.map((destination) => (
+                <li key={destination.slug}>
+                  <Link href={`/d/${destination.slug}`} className={LINK}>
+                    {name(destination)}
+                  </Link>
+                </li>
+              ))}
+            </Column>
+          ) : null}
 
-          {/* Experiences Column */}
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-fg">
-              {t('Experiences', 'অভিজ্ঞতা')}
-            </p>
-            <ul className="mt-3 space-y-2 text-xs text-muted">
-              <li>
-                <Link href="/sunbeds" className="transition-colors hover:text-primary">
-                  {t('Sunbed Booking', 'সানবেড বুকিং')}
+          <Column title={t('Services', 'সেবা')}>
+            {SERVICE_KEYS.map((key) => (
+              <li key={key}>
+                <Link href={serviceHref(key)} className={LINK}>
+                  {lang === 'bn' ? SERVICES[key].labelBn : SERVICES[key].label}
                 </Link>
               </li>
-              <li>
-                <Link href="/stays" className="transition-colors hover:text-primary">
-                  {t('Hotels & Resorts', 'হোটেল ও রিসোর্ট')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/dining" className="transition-colors hover:text-primary">
-                  {t('Dining & Sunbed Delivery', 'খাবার ও সানবেড ডেলিভারি')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/photographers" className="transition-colors hover:text-primary">
-                  {t('Beach Photographers', 'সৈকতের ফটোগ্রাফার')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/trips" className="transition-colors hover:text-primary">
-                  {t('Digital Tickets & Passes', 'ডিজিটাল টিকিট ও পাস')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/saved" className="transition-colors hover:text-primary">
-                  {t('Saved Wishlist', 'সংরক্ষিত তালিকা')}
-                </Link>
-              </li>
-            </ul>
-          </div>
+            ))}
+          </Column>
 
-          {/* Safety & Help Column */}
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-fg">
-              {t('Help & Safety', 'সহায়তা ও নিরাপত্তা')}
-            </p>
-            <ul className="mt-3 space-y-2 text-xs text-muted">
-              <li>
-                <a href="tel:01320169999" className="transition-colors hover:text-primary">
-                  {t('Tourist Police', 'ট্যুরিস্ট পুলিশ')}: {localizeDigits('01320-169999', lang)}
-                </a>
-                <p className="text-xs text-muted">
-                  {t(
-                    'Coastline does not dispatch police or rescue.',
-                    'কোস্টলাইন পুলিশ বা উদ্ধারকারী পাঠায় না।',
-                  )}
-                </p>
-              </li>
-              <li>
-                <a
-                  href="tel:999"
-                  className="font-semibold text-danger hover:underline flex items-center gap-1.5"
-                >
-                  <Phone className="size-3.5" />{' '}
-                  {t('999 National Emergency', '৯৯৯ জাতীয় জরুরি সেবা')}
-                </a>
-              </li>
-              <li>
-                <Link href="/help/lost-found" className="transition-colors hover:text-primary">
-                  {t('Lost & Found Desk', 'হারানো ও প্রাপ্তি ডেস্ক')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/help" className="transition-colors hover:text-primary">
-                  {t('Help Center & FAQs', 'সহায়তা কেন্দ্র ও প্রশ্নোত্তর')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/privacy" className="transition-colors hover:text-primary">
-                  {t('Privacy & Terms', 'গোপনীয়তা ও শর্তাবলি')}
-                </Link>
-              </li>
-            </ul>
-          </div>
+          <Column title={t('Your trips', 'আপনার ট্রিপ')}>
+            <li>
+              <Link href="/trips" className={LINK}>
+                {t('Trips', 'ট্রিপ')}
+              </Link>
+            </li>
+            <li>
+              <Link href="/plan" className={LINK}>
+                {t('Plan a route', 'রুট পরিকল্পনা')}
+              </Link>
+            </li>
+            <li>
+              <Link href="/account" className={LINK}>
+                {t('Account', 'অ্যাকাউন্ট')}
+              </Link>
+            </li>
+            <li>
+              <Link href="/help" className={LINK}>
+                {t('Help & emergency', 'সহায়তা ও জরুরি')}
+              </Link>
+            </li>
+          </Column>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-line/60 pt-6 text-xs text-muted sm:flex-row">
-          <p>
-            {t(
-              '© 2026 Coastline Bangladesh. All rights reserved.',
-              '© ২০২৬ কোস্টলাইন বাংলাদেশ। সর্বস্বত্ব সংরক্ষিত।',
-            )}
-          </p>
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-line pt-6 text-caption text-muted sm:flex-row">
+          <p>{t('© Coastline. All rights reserved.', '© কোস্টলাইন। সর্বস্বত্ব সংরক্ষিত।')}</p>
           <div className="flex gap-4">
-            <Link href="/terms" className="hover:text-fg">
+            <Link href="/terms" className="hover:text-ink">
               {t('Terms', 'শর্তাবলি')}
             </Link>
-            <Link href="/privacy" className="hover:text-fg">
+            <Link href="/privacy" className="hover:text-ink">
               {t('Privacy', 'গোপনীয়তা')}
             </Link>
-            <Link href="/about" className="hover:text-fg">
+            <Link href="/about" className="hover:text-ink">
               {t('About Coastline', 'কোস্টলাইন সম্পর্কে')}
+            </Link>
+            <Link href="/become-a-provider" className="hover:text-ink">
+              {t('Become a provider', 'প্রোভাইডার হোন')}
             </Link>
           </div>
         </div>

@@ -10,6 +10,10 @@ import {
 } from '@/lib/places-server';
 import { buildSearchIndex } from '@/lib/search';
 import { DroneLandingView } from '@/components/landing/explore-landing-view';
+import type { NextTrip } from '@/components/landing/home-sections';
+import { loadTrips } from '@/lib/trips-server';
+import { getLanguage } from '@/lib/i18n-server';
+import { dhakaDateKey, relativeDateLabel } from '@/lib/format';
 
 export const metadata: Metadata = {
   title: 'Explore Bangladesh from above | Coastline',
@@ -43,6 +47,23 @@ export default async function ExplorePage({
   }
   const index = buildSearchIndex(destinations, destination, inventory);
 
+  // Continue row (design.md §7.1): the signed-in visitor's next upcoming trip.
+  let nextTrip: NextTrip | null = null;
+  if (viewer.user) {
+    const lang = await getLanguage();
+    const { trips } = await loadTrips(viewer.userId, lang);
+    const next = trips
+      .filter((trip) => trip.phase === 'UPCOMING')
+      .sort((a, b) => a.startAt.localeCompare(b.startAt))[0];
+    if (next) {
+      nextTrip = {
+        ref: next.ref,
+        title: next.title,
+        when: `${relativeDateLabel(next.dateKey, dhakaDateKey(), lang)} · ${next.timeLabel}`,
+      };
+    }
+  }
+
   return (
     <DroneLandingView
       destinations={destinations}
@@ -50,6 +71,7 @@ export default async function ExplorePage({
       inventory={inventory}
       searchIndex={index}
       loadFailed={offline}
+      nextTrip={nextTrip}
     />
   );
 }

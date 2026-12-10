@@ -49,12 +49,7 @@ import { AlertList } from '@/components/patterns/alerts';
 import { HotelCard, VenueCard } from '@/components/patterns/listing-cards';
 import { ActivityCard } from '@/components/activities/activity-card';
 import { listingSummaryToActivityItem } from '@/lib/activities-data';
-import {
-  EmergencyContacts,
-  HelpShortcuts,
-  NATIONAL_EMERGENCY,
-  NoDispatchNote,
-} from '@/components/patterns/help-sections';
+import { NATIONAL_EMERGENCY } from '@/components/patterns/help-sections';
 import {
   BackLink,
   CardRow,
@@ -63,6 +58,7 @@ import {
   ServiceTileGrid,
 } from '@/components/patterns/spot-hub-sections';
 import { SaveButton } from '@/components/patterns/save-button';
+import { HelpHub } from '@/components/help/help-hub';
 import { Container } from '@/components/ui/container';
 
 type Params = { destination: string; spot: string };
@@ -462,11 +458,11 @@ export default async function SpotPageContent({
                     {/* Section: Help & Safety */}
                     <div className="bg-surface shadow-1 ring-1 ring-line rounded-lg p-6 md:p-8">
                       <Section id="help" title={m('help.helpSafety')}>
-                        <div className="space-y-4">
-                          <EmergencyContacts contacts={spot.emergencyContacts} lang={lang} />
-                          <HelpShortcuts lang={lang} />
-                          <NoDispatchNote lang={lang} />
-                        </div>
+                        <HelpHub
+                          lang={lang}
+                          place={{ destination: destination.slug, spot: spot.slug, name: spotName }}
+                          contacts={spot.emergencyContacts}
+                        />
                       </Section>
                     </div>
                   </>

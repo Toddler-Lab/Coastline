@@ -7,8 +7,7 @@ import type { InventoryResult } from '@/lib/places-server';
 import { useLanguage } from '@/components/patterns/language';
 import { DroneStage } from './scenic-hero';
 import { DestinationsSection } from './destinations-section';
-import { ExploreServicesSection } from './explore-services-section';
-import { ScrollReveal } from './scroll-reveal';
+import { ContinueRow, PlanBand, ServiceChips, type NextTrip } from './home-sections';
 import { ErrorState } from '@/components/ui/feedback-states';
 
 export interface DroneLandingViewProps {
@@ -18,10 +17,12 @@ export interface DroneLandingViewProps {
   inventory: InventoryResult | null;
   /** The destinations request failed: show an error with retry instead of empty sections. */
   loadFailed?: boolean;
+  /** The signed-in visitor's next trip, for the Continue row. */
+  nextTrip?: NextTrip | null;
 }
 
 /** Content panel on the v3 light tokens (design.md v3; never glass on content). */
-const PANEL = 'mx-auto my-6 max-w-[1200px] rounded-lg bg-surface shadow-1 ring-1 ring-line';
+const PANEL = 'mx-auto max-w-[1200px] rounded-lg bg-surface shadow-1 ring-1 ring-line';
 
 /**
  * Home, interim v3 layout (WP-41). The photo hero, destinations and services stay until
@@ -32,6 +33,7 @@ export function DroneLandingView({
   destination,
   searchIndex,
   loadFailed = false,
+  nextTrip = null,
 }: DroneLandingViewProps) {
   const { lang, t } = useLanguage();
 
@@ -52,19 +54,14 @@ export function DroneLandingView({
             retryLabel={t('Try again', 'আবার চেষ্টা করুন')}
           />
         ) : (
-          <>
-            <ScrollReveal>
-              <div className={PANEL}>
-                <DestinationsSection lang={lang} destinations={destinations} />
-              </div>
-            </ScrollReveal>
-
-            <ScrollReveal>
-              <div className={PANEL}>
-                <ExploreServicesSection lang={lang} destinations={destinations} />
-              </div>
-            </ScrollReveal>
-          </>
+          <div className="space-y-12 pt-8">
+            {nextTrip ? <ContinueRow trip={nextTrip} lang={lang} /> : null}
+            <div className={PANEL}>
+              <DestinationsSection lang={lang} destinations={destinations} />
+            </div>
+            <ServiceChips destinations={destinations} lang={lang} />
+            <PlanBand lang={lang} />
+          </div>
         )}
       </div>
     </div>
