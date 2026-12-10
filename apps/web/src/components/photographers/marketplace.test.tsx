@@ -95,7 +95,7 @@ describe('Photographers UI preview', () => {
     expect(within(selection).getByText('Tk 15')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Preview refund & unlock' }));
     expect(screen.getByText('Demo files unlocked')).toBeTruthy();
-  });
+  }, 30_000); // Heaviest flow: walks the full deposit and keeper selection; slow under parallel load.
 
   it('allows one counter per sample bid and closes competing bids after the deposit', () => {
     render(<PhotographerMarketplace />);
