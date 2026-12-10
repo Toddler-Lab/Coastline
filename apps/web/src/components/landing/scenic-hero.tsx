@@ -1,23 +1,16 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { motion, useScroll, useTransform } from 'motion/react';
-import {
-  ArrowRight,
-  CalendarDays,
-  Compass,
-  LogIn,
-  MapPin,
-  Sparkles,
-  Zap,
-} from '@/components/ui/icons';
+import { motion } from 'motion/react';
+import { ArrowRight, CalendarDays, Compass, LogIn, MapPin } from '@/components/ui/icons';
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import type { SearchEntry } from '@/lib/search';
+import { cn } from '@/lib/cn';
 import { useSession } from '@/components/patterns/session';
-import { TIDAL_EASE, TIDAL_SPRING } from '@/components/motion/primitives';
-import { AmbientAudioControl } from './ambient-audio-control';
+import { TIDAL_EASE } from '@/components/motion/primitives';
+import { PHOTO_SHADE } from './destination-hero';
 
 const LAUNCHER_SERVICES = [
   { key: 'all', en: 'Explore all', bn: 'সবকিছু দেখুন' },
@@ -25,48 +18,41 @@ const LAUNCHER_SERVICES = [
   { key: 'food', en: 'Dining', bn: 'খাবার' },
   { key: 'sunbeds', en: 'Sunbeds', bn: 'সানবেড' },
   { key: 'activities', en: 'Activities', bn: 'অ্যাক্টিভিটি' },
-  { key: 'rides', en: 'Rides & Hire', bn: 'রাইড ও গাড়ি' },
+  { key: 'rides', en: 'Rides & Hire', bn: 'রাইড ও গাড়ি' },
   { key: 'photographers', en: 'Photographers', bn: 'ফটোগ্রাফার' },
 ] as const;
 
 const heroContainer = {
   hidden: {},
-  visible: {
-    transition: { staggerChildren: 0.08, delayChildren: 0.05 },
-  },
+  visible: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } },
 };
 
 const heroItem = {
   hidden: { opacity: 0, y: 18 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.52, ease: TIDAL_EASE },
-  },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.52, ease: TIDAL_EASE } },
 };
+
+const FIELD =
+  'flex min-h-16 flex-col justify-center rounded-[20px] px-[18px] py-2.5 transition-colors focus-within:bg-surface focus-within:shadow-2';
+const SELECT =
+  'mt-0.5 w-full appearance-none bg-transparent text-body font-semibold text-ink outline-none';
+const HERO_CHIP =
+  'inline-flex min-h-11 items-center gap-1.5 rounded-full bg-field-pill px-4 text-label text-ink transition-transform duration-[var(--t-fast)] hover:-translate-y-0.5 active:scale-95';
+
+/**
+ * Home hero, interim v3 (WP-41): a real Bangladesh photo with Photo Shade, the destination and
+ * service launcher, and quick destination chips. WP-44 §44.6 and WP-46 rebuild it.
+ */
 export function DroneStage({
   lang = 'en',
   destinations = [],
-  searchIndex: _searchIndex = [],
-  liteMode = false,
-  onToggleLite,
 }: {
   lang?: 'en' | 'bn';
   destinations?: DestinationSummaryDto[];
   searchIndex?: SearchEntry[];
-  liteMode?: boolean;
-  onToggleLite?: () => void;
 }) {
   const router = useRouter();
   const { user } = useSession();
-  const stageRef = useRef<HTMLElement>(null);
-
-  const { scrollYProgress } = useScroll({
-    target: stageRef,
-    offset: ['start start', 'end start'],
-  });
-  const heroY = useTransform(scrollYProgress, [0, 1], [0, -56]);
-  const heroOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.25]);
 
   const destOptions = destinations.map((d) => ({ id: d.slug, name: d.name, bn: d.nameBn }));
 
@@ -82,48 +68,57 @@ export function DroneStage({
 
   return (
     <section
-      ref={stageRef}
       id="hero"
-      className="dl-stage dl-stage-transparent"
+      className="relative isolate mx-3 mt-3 flex min-h-[min(86dvh,820px)] items-end overflow-hidden rounded-xl"
       aria-label="Scenic views of Bangladesh"
     >
-      {/* Hero headline + Destination/Service launcher with scroll parallax */}
-      <motion.div
-        className="dl-hero-copy"
-        style={liteMode ? undefined : { y: heroY, opacity: heroOpacity }}
-        variants={liteMode ? undefined : heroContainer}
-        initial={liteMode ? false : 'hidden'}
-        animate={liteMode ? undefined : 'visible'}
-      >
-        <motion.div variants={liteMode ? undefined : heroItem} className="dl-kicker">
-          {lang === 'bn' ? 'কোস্টলাইন · বাংলাদেশ' : 'Coastline · Bangladesh'}
-        </motion.div>
+      {/* eslint-disable-next-line @next/next/no-img-element -- local photo, sized by CSS */}
+      <img
+        src="/media/places/bd_cinematic_poster.webp"
+        alt=""
+        className="absolute inset-0 -z-20 size-full object-cover"
+      />
+      <div aria-hidden className={cn('absolute inset-0 -z-10', PHOTO_SHADE)} />
 
-        <motion.h1 variants={liteMode ? undefined : heroItem} className="dl-hero-title">
-          <span>{lang === 'bn' ? 'বাংলাদেশ,' : 'Bangladesh,'}</span>
-          <br />
-          <span className="serif">{lang === 'bn' ? 'নতুন চোখে।' : 'from above.'}</span>
+      <motion.div
+        className="w-full px-5 pb-8 text-on-media sm:px-10 sm:pb-12"
+        variants={heroContainer}
+        initial="hidden"
+        animate="visible"
+      >
+        <motion.p variants={heroItem} className="text-caption">
+          {lang === 'bn' ? 'কোস্টলাইন · বাংলাদেশ' : 'Coastline · Bangladesh'}
+        </motion.p>
+
+        <motion.h1
+          variants={heroItem}
+          className="mt-2 max-w-[16ch] text-[clamp(40px,5.4vw,76px)] font-extrabold leading-[0.98] tracking-[-0.035em]"
+        >
+          {lang === 'bn' ? 'বাংলাদেশ, নতুন চোখে।' : 'Bangladesh, up close.'}
         </motion.h1>
 
-        <motion.p variants={liteMode ? undefined : heroItem} className="dl-hero-sub">
+        <motion.p variants={heroItem} className="mt-3 max-w-[46ch] text-body">
           {lang === 'bn'
-            ? 'গন্তব্য বেছে নিন এবং থাকা, খাবার, সানবেড, নৌকা, রাইড ও ফটোগ্রাফার বুক করুন এক জায়গায়।'
+            ? 'গন্তব্য বেছে নিন এবং থাকা, খাবার, সানবেড, নৌকা, রাইড ও ফটোগ্রাফার বুক করুন এক জায়গায়।'
             : 'Pick a destination and book stays, dining, beach sunbeds, boats, rides & local photographers in one place.'}
         </motion.p>
 
         <motion.form
-          variants={liteMode ? undefined : heroItem}
-          className="dl-search"
+          variants={heroItem}
+          className="mt-6 grid max-w-[940px] gap-1 rounded-float bg-field-pill p-2 text-ink shadow-3 sm:grid-cols-[1.2fr_1fr_auto]"
           id="search"
           role="search"
           aria-label={lang === 'bn' ? 'গন্তব্য ও সেবা খুঁজুন' : 'Launch destination and service'}
           onSubmit={handleLaunchSubmit}
         >
-          <div className="dl-field">
-            <label htmlFor="q-where">{lang === 'bn' ? 'গন্তব্য' : 'Destination'}</label>
+          <div className={FIELD}>
+            <label htmlFor="q-where" className="text-caption text-muted">
+              {lang === 'bn' ? 'গন্তব্য' : 'Destination'}
+            </label>
             <select
               id="q-where"
               name="where"
+              className={SELECT}
               defaultValue={destOptions[0]?.id}
               disabled={!destOptions.length}
             >
@@ -134,9 +129,11 @@ export function DroneStage({
               ))}
             </select>
           </div>
-          <div className="dl-field">
-            <label htmlFor="q-service">{lang === 'bn' ? 'সেবা' : 'Service'}</label>
-            <select id="q-service" name="service" defaultValue="all">
+          <div className={FIELD}>
+            <label htmlFor="q-service" className="text-caption text-muted">
+              {lang === 'bn' ? 'সেবা' : 'Service'}
+            </label>
+            <select id="q-service" name="service" className={SELECT} defaultValue="all">
               {LAUNCHER_SERVICES.map((svc) => (
                 <option key={svc.key} value={svc.key}>
                   {lang === 'bn' ? svc.bn : svc.en}
@@ -144,114 +141,62 @@ export function DroneStage({
               ))}
             </select>
           </div>
-          <button className="dl-btn dl-btn-primary" type="submit" disabled={!destOptions.length}>
+          <button
+            className="inline-flex min-h-16 items-center justify-center gap-2 rounded-[20px] bg-action-bg px-7 text-label text-action-fg shadow-action transition-[background-color,transform] duration-[var(--t-fast)] hover:bg-primary-press active:scale-[0.97] disabled:opacity-60"
+            type="submit"
+            disabled={!destOptions.length}
+          >
             <span>{lang === 'bn' ? 'ঘুরে দেখুন' : 'Explore'}</span>
-            <ArrowRight aria-hidden className="size-4" />
+            <ArrowRight aria-hidden className="size-5" />
           </button>
         </motion.form>
 
-        {/* 1-click destination chips (seeded only) */}
-        <motion.div
-          variants={liteMode ? undefined : heroItem}
-          className="mt-4 flex flex-wrap items-center gap-2"
-        >
+        <motion.div variants={heroItem} className="mt-4 flex flex-wrap items-center gap-2">
           {destOptions.map((d) => (
-            <motion.div
-              key={d.id}
-              whileHover={liteMode ? undefined : { y: -2, scale: 1.03 }}
-              whileTap={liteMode ? undefined : { scale: 0.96 }}
-              transition={TIDAL_SPRING}
-            >
-              <Link
-                href={`/d/${d.id}`}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/20 bg-black/25 px-3.5 py-1.5 text-caption font-semibold text-white/90 backdrop-blur-md transition-colors hover:border-white/45 hover:bg-black/45 hover:text-white"
-              >
-                <MapPin aria-hidden className="size-3.5 text-primary" />
-                <span>{lang === 'bn' && d.bn ? d.bn : d.name}</span>
-              </Link>
-            </motion.div>
+            <Link key={d.id} href={`/d/${d.id}`} className={HERO_CHIP}>
+              <MapPin aria-hidden className="size-4 text-primary" />
+              <span>{lang === 'bn' && d.bn ? d.bn : d.name}</span>
+            </Link>
           ))}
         </motion.div>
 
-        {/* Subtle secondary action bar: Sign in / Trips + Tour Planner */}
         <motion.div
-          variants={liteMode ? undefined : heroItem}
-          className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-body-sm text-white/85"
+          variants={heroItem}
+          className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-body-sm"
         >
           {user ? (
             <Link
               href="/trips"
-              className="inline-flex items-center gap-1.5 font-semibold text-white underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
             >
-              <CalendarDays aria-hidden className="size-4 text-primary" />
+              <CalendarDays aria-hidden className="size-4" />
               <span>{lang === 'bn' ? 'আমার ট্রিপসমূহ' : 'My Trips'}</span>
             </Link>
           ) : (
-            <a
-              href="#account"
-              className="inline-flex items-center gap-1.5 font-semibold text-white underline-offset-4 hover:underline"
+            <Link
+              href="/sign-in"
+              className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
             >
-              <LogIn aria-hidden className="size-4 text-primary" />
+              <LogIn aria-hidden className="size-4" />
               <span>
                 {lang === 'bn'
                   ? 'সাইন ইন বা নতুন অ্যাকাউন্ট তৈরি করুন'
                   : 'Sign in or create an account'}
               </span>
-            </a>
+            </Link>
           )}
-          <span aria-hidden className="text-white/35">
-            ·
-          </span>
+          <span aria-hidden>·</span>
           <Link
             href="/planner"
-            className="inline-flex items-center gap-1.5 font-semibold text-white/90 underline-offset-4 hover:text-white hover:underline"
+            className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
           >
-            <Compass aria-hidden className="size-4 text-primary" />
-            <span>{lang === 'bn' ? 'ইন্টারেক্টিভ ট্যুর প্ল্যানার' : 'Interactive Tour Planner'}</span>
+            <Compass aria-hidden className="size-4" />
+            <span>
+              {lang === 'bn' ? 'ইন্টারেক্টিভ ট্যুর প্ল্যানার' : 'Interactive Tour Planner'}
+            </span>
           </Link>
         </motion.div>
       </motion.div>
-
-      {/* Ambient Sound + High-Res / Lite Mode Switcher */}
-      <div className="dl-hero-controls">
-        <AmbientAudioControl lang={lang} liteMode={liteMode} />
-        {onToggleLite ? (
-          <button
-            type="button"
-            className="dl-hero-pause"
-            aria-pressed={liteMode}
-            aria-label={
-              liteMode
-                ? 'Switch to High-Res mode with video and animations'
-                : 'Switch to Lite mode to save data and disable video'
-            }
-            onClick={onToggleLite}
-          >
-            {liteMode ? (
-              <Sparkles aria-hidden className="size-4 text-sun" />
-            ) : (
-              <Zap aria-hidden className="size-4 text-sun" />
-            )}
-            <span>
-              {liteMode
-                ? lang === 'bn'
-                  ? 'হাই-রেস মোড'
-                  : 'HD Video'
-                : lang === 'bn'
-                  ? 'লাইট মোড'
-                  : 'Lite Mode'}
-            </span>
-          </button>
-        ) : null}
-      </div>
-
-      {/* Scroll cue */}
-      <a
-        href="#destinations"
-        className={`dl-scroll-cue ${liteMode ? '' : 'animate-float-y'}`}
-      >
-        {lang === 'bn' ? 'নিচে দেখুন' : 'Scroll'}
-      </a>
     </section>
   );
 }

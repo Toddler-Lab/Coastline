@@ -53,7 +53,7 @@ function SunbedPointCard({ point, lang }: { point: BeachPointSummary; lang: Lang
         destinationSlug: point.destinationSlug,
         spotSlug: point.spotSlug,
       })}
-      className="glass-card group flex h-full overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
+      className="bg-surface shadow-1 ring-1 ring-line group flex h-full overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
     >
       <div className="relative aspect-square w-32 flex-none overflow-hidden bg-surface-alt md:w-44">
         <AerialImage
@@ -311,7 +311,7 @@ export function ServiceListView({
   } else if (service === 'photographers') {
     body = (
       <Link
-        className="glass-card block rounded-2xl p-6 font-semibold text-primary"
+        className="bg-surface shadow-1 ring-1 ring-line block rounded-2xl p-6 font-semibold text-primary"
         href={`/photographers?destination=${encodeURIComponent(destination.slug)}`}
       >
         {lang === 'bn'

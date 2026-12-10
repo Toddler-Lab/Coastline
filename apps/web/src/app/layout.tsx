@@ -32,11 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const [viewer, accounts] = await Promise.all([getViewer(), getDemoUsers()]);
 
   return (
-    <html
-      lang={lang}
-      className={fontClassNames}
-      suppressHydrationWarning
-    >
+    <html lang={lang} className={fontClassNames} suppressHydrationWarning>
       <body className="min-h-dvh" suppressHydrationWarning>
         <a
           href="#main"

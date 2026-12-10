@@ -7,6 +7,7 @@ import { useLanguage } from '@/components/patterns/language';
 import type { SharedTourRouteDto } from '@coastline/api-contracts';
 import { ArrowLeft, Navigation, Route } from 'lucide-react';
 import { TourPlannerMap } from './tour-planner-map';
+import { Container } from '@/components/ui/container';
 
 function formatDistance(meters: number | null): string | null {
   if (meters === null) return null;
@@ -29,7 +30,7 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
   const durationText = formatDuration(route.durationSeconds);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+    <Container className="max-w-5xl py-8">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/planner"
@@ -56,9 +57,7 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
               <Route className="size-3.5" />
               Shared Driver &amp; Tour Route
             </span>
-            <h1 className="mt-1 text-2xl font-semibold text-fg sm:text-3xl">
-              {route.title}
-            </h1>
+            <h1 className="mt-1 text-2xl font-semibold text-fg sm:text-3xl">{route.title}</h1>
             {distanceText || durationText ? (
               <p className="mt-1 text-sm text-muted">
                 {distanceText ?? ''}
@@ -66,7 +65,7 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
                 {durationText ? `~${durationText} drive` : ''}
               </p>
             ) : route.isDemoGeometry ? (
-              <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+              <p className="mt-1 text-xs text-warn">
                 Preview geometry (open Google Maps below for turn-by-turn road navigation).
               </p>
             ) : null}
@@ -125,7 +124,7 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
             </h2>
             <ol className="mt-3 space-y-2.5 text-sm">
               <li className="flex items-start gap-2.5 rounded-xl bg-surface p-3">
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#16a34a] text-xs font-bold text-white">
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-success text-xs font-bold text-on-primary">
                   A
                 </span>
                 <div>
@@ -136,7 +135,7 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
 
               {route.checkpoints.map((cp, index) => (
                 <li key={cp.id} className="flex items-start gap-2.5 rounded-xl bg-surface p-3">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#0284c7] text-xs font-bold text-white">
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-info text-xs font-bold text-on-primary">
                     {index + 1}
                   </span>
                   <div className="min-w-0">
@@ -149,7 +148,7 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
               ))}
 
               <li className="flex items-start gap-2.5 rounded-xl bg-surface p-3">
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#e11d48] text-xs font-bold text-white">
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-danger text-xs font-bold text-on-primary">
                   B
                 </span>
                 <div>
@@ -161,6 +160,6 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
           </div>
         </div>
       </div>
-    </div>
+    </Container>
   );
 }

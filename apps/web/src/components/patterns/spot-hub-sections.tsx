@@ -186,7 +186,7 @@ export function ServiceTile({
   return (
     <Link
       href={href}
-      className="glass-card group flex min-h-24 flex-col justify-between gap-3 rounded-2xl p-3 transition-all hover:-translate-y-0.5 hover:border-primary/50 md:p-4"
+      className="bg-surface shadow-1 ring-1 ring-line group flex min-h-24 flex-col justify-between gap-3 rounded-2xl p-3 transition-all hover:-translate-y-0.5 hover:border-primary/50 md:p-4"
     >
       <span className="grid size-11 place-items-center rounded-full bg-primary-soft text-primary transition-colors group-hover:bg-action-bg group-hover:text-action-fg">
         <Icon aria-hidden className="size-6" />
@@ -264,7 +264,7 @@ export function RowLink({
     </>
   );
   const className =
-    'glass-card flex min-h-16 items-center gap-3 rounded-2xl px-3 py-2 transition-colors hover:border-primary/40';
+    'bg-surface shadow-1 ring-1 ring-line flex min-h-16 items-center gap-3 rounded-2xl px-3 py-2 transition-colors hover:border-primary/40';
   return external ? (
     <a href={href} className={className}>
       {content}

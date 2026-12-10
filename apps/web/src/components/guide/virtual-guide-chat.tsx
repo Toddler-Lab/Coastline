@@ -355,10 +355,7 @@ export function VirtualGuideChat({ variant = 'page', onNavigate }: VirtualGuideC
               >
                 {msg.notice ? (
                   <p className="mb-2 flex items-center gap-1.5 rounded-lg bg-surface px-2.5 py-1.5 text-[11px] font-medium text-muted">
-                    <AlertTriangle
-                      className="size-3.5 shrink-0 text-sun-ink dark:text-sun"
-                      aria-hidden
-                    />
+                    <AlertTriangle className="size-3.5 shrink-0 text-warn" aria-hidden />
                     <span>{msg.notice}</span>
                   </p>
                 ) : null}

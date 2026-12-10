@@ -411,7 +411,7 @@ export function ActivityBookingPanel({
           type="button"
           disabled={!liveListing || !selectedSlot || selectedSlot.remaining < clampedQty}
           onClick={handleCheckout}
-          className="flex min-h-12 w-full items-center justify-center rounded-xl bg-action-bg px-5 text-sm font-bold text-action-fg shadow-md transition-all duration-200 hover:bg-primary-hover active:scale-[0.98] disabled:opacity-50"
+          className="flex min-h-12 w-full items-center justify-center rounded-xl bg-action-bg px-5 text-sm font-bold text-action-fg shadow-md transition-all duration-200 hover:bg-primary-press active:scale-[0.98] disabled:opacity-50"
         >
           {t('Continue to checkout', 'চেকআউটে যান')} · {formatMoney(totalMinor, currency, lang)}
         </button>

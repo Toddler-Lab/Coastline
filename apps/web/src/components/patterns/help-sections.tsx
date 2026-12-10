@@ -40,14 +40,14 @@ export function EmergencyContacts({
               className={cn(
                 'flex min-h-20 items-center gap-4 rounded-2xl border px-4 py-3 transition-colors',
                 primary
-                  ? 'border-danger/35 bg-[var(--danger-deep)] text-white hover:border-danger/60'
-                  : 'glass-tile hover:bg-[var(--glass-tile-hover)]',
+                  ? 'border-danger/35 bg-danger-soft text-fg hover:border-danger/60'
+                  : 'bg-surface-alt hover:bg-surface-alt',
               )}
             >
               <span
                 className={cn(
                   'grid size-12 flex-none place-items-center rounded-full',
-                  primary ? 'bg-danger text-white' : 'bg-primary-soft text-primary',
+                  primary ? 'bg-danger text-on-primary' : 'bg-primary-soft text-primary',
                 )}
               >
                 <Phone aria-hidden className="size-6" />
@@ -56,9 +56,7 @@ export function EmergencyContacts({
                 <span className="block text-title-sm tabular">
                   {translate(lang, 'common.call', { phone: localizeDigits(contact.phone, lang) })}
                 </span>
-                <span
-                  className={cn('block text-body-sm', primary ? 'text-white/80' : 'text-muted')}
-                >
+                <span className={cn('block text-body-sm', primary ? 'text-fg' : 'text-muted')}>
                   {name}
                   {other && other !== name ? (
                     <>

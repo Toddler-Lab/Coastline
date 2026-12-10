@@ -21,6 +21,7 @@ import { Checkbox, Field, Input, Select, TextArea } from '@/components/ui/field'
 import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
 import { SectionTabs } from '@/components/patterns/section-tabs';
+import { Container } from '@/components/ui/container';
 
 const GALLERY_TABS = [
   { id: 'gallery-actions', label: 'Actions & Chips' },
@@ -38,7 +39,7 @@ export function ComponentGallery() {
   const [agree, setAgree] = useState(true);
 
   return (
-    <main className="mx-auto max-w-5xl space-y-10 px-4 py-8 sm:px-6 lg:py-12">
+    <Container as="main" className="space-y-10 py-8 lg:py-12">
       <header className="space-y-4">
         <div>
           <Badge tone="info">Local dev gallery</Badge>
@@ -273,6 +274,6 @@ export function ComponentGallery() {
           <strong className="text-fg">{paymentMethod}</strong>
         </p>
       </Sheet>
-    </main>
+    </Container>
   );
 }

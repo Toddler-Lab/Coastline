@@ -67,7 +67,7 @@ export function NearbyExplorer({
 
   return (
     <div className="space-y-6">
-      <div className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
+      <div className="bg-surface shadow-1 ring-1 ring-line flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
         <div className="flex items-center gap-2.5 text-sm">
           <MapPin className="size-4 text-primary" aria-hidden />
           <span className="text-muted">
@@ -113,7 +113,7 @@ export function NearbyExplorer({
               className={
                 active
                   ? 'rounded-full bg-action-bg px-3.5 py-1.5 text-xs font-semibold text-action-fg'
-                  : 'glass-tile rounded-full px-3.5 py-1.5 text-xs font-semibold text-muted hover:text-fg'
+                  : 'bg-surface-alt rounded-full px-3.5 py-1.5 text-xs font-semibold text-muted hover:text-fg'
               }
             >
               {lang === 'bn' ? opt.labelBn : opt.label}
@@ -141,7 +141,7 @@ export function NearbyExplorer({
             <li key={item.id}>
               <Link
                 href={`/l/${item.slug}`}
-                className="glass-card group flex h-full flex-col justify-between rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
+                className="bg-surface shadow-1 ring-1 ring-line group flex h-full flex-col justify-between rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">

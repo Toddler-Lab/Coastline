@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { VirtualGuideChat } from '@/components/guide/virtual-guide-chat';
 import { getI18n } from '@/lib/i18n-server';
+import { Container } from '@/components/ui/container';
 
 export const metadata: Metadata = {
   title: 'Nautix — Virtual Guide | Coastline',
@@ -13,7 +14,7 @@ export default async function VirtualGuidePage() {
   const { t } = await getI18n();
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
+    <Container className="max-w-4xl py-6 sm:py-8">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-fg sm:text-3xl">
@@ -35,6 +36,6 @@ export default async function VirtualGuidePage() {
       </div>
 
       <VirtualGuideChat variant="page" />
-    </div>
+    </Container>
   );
 }

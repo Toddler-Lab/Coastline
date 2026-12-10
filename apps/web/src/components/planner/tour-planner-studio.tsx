@@ -136,7 +136,7 @@ function candidateToRealPlace(cand: TourStopCandidateDto): RealMapPlace {
 function CategoryIcon({ category }: { category: TourStopCategory }) {
   switch (category) {
     case 'FOOD':
-      return <Utensils className="size-3.5 text-sun-ink dark:text-sun" aria-hidden />;
+      return <Utensils className="size-3.5 text-warn" aria-hidden />;
     case 'NATURE':
       return <Trees className="size-3.5 text-success" aria-hidden />;
     default:
@@ -448,7 +448,7 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
         <div
           role="tablist"
           aria-label="Jump map to region"
-          className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-[var(--glass-edge)] bg-surface/88 p-1 shadow-xl backdrop-blur-xl"
+          className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-line bg-surface/88 p-1 shadow-xl backdrop-blur-xl"
         >
           {regions.map((region) => {
             const active = activeRegion === region.slug;
@@ -486,7 +486,7 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
       {/* Left Floating Glass Stack: Search -> Your Route -> Real Places Along This Route */}
       <aside className="pointer-events-none absolute bottom-4 left-4 top-4 z-20 flex w-[calc(100%-4.5rem)] max-w-[364px] flex-col gap-2.5 sm:w-[364px]">
         {/* 1. Floating Search & Title Pill (higher z-index so dropdown always floats above Your Route) */}
-        <div className="pointer-events-auto relative z-30 shrink-0 rounded-2xl border border-[var(--glass-edge)] bg-surface/92 p-3 shadow-2xl backdrop-blur-xl">
+        <div className="pointer-events-auto relative z-30 shrink-0 rounded-2xl border border-line bg-surface/92 p-3 shadow-2xl backdrop-blur-xl">
           <div className="mb-2.5 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">
@@ -528,7 +528,7 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
           </div>
 
           {searchText.trim().length >= 2 && (searching || searchResults.length > 0) ? (
-            <ul className="absolute left-3 right-3 z-40 mt-1.5 max-h-60 overflow-auto rounded-2xl border border-[var(--glass-edge)] bg-surface/95 p-1.5 shadow-2xl backdrop-blur-xl">
+            <ul className="absolute left-3 right-3 z-40 mt-1.5 max-h-60 overflow-auto rounded-2xl border border-line bg-surface/95 p-1.5 shadow-2xl backdrop-blur-xl">
               {searching && searchResults.length === 0 ? (
                 <li className="px-3 py-2 text-xs text-muted">Searching real map…</li>
               ) : (
@@ -584,7 +584,7 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
 
         {/* 2. Floating Route Timeline Card (A -> Checkpoints -> B) */}
         {!panelCollapsed ? (
-          <div className="pointer-events-auto relative z-10 shrink-0 rounded-2xl border border-[var(--glass-edge)] bg-surface/90 p-3.5 shadow-2xl backdrop-blur-xl">
+          <div className="pointer-events-auto relative z-10 shrink-0 rounded-2xl border border-line bg-surface/90 p-3.5 shadow-2xl backdrop-blur-xl">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[11px] font-bold uppercase tracking-[0.1em] text-primary">
                 {lang === 'bn' ? 'আপনার রুট' : 'Your Route'}
@@ -626,7 +626,7 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
                 <ol className="max-h-48 space-y-1.5 overflow-y-auto pr-0.5">
                   {/* Start (A) */}
                   <li className="flex items-center gap-2 rounded-xl border border-line bg-surface/90 px-2.5 py-1.5">
-                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[#16a34a] text-[11px] font-bold text-white">
+                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-success text-[11px] font-bold text-on-primary">
                       A
                     </span>
                     <div className="min-w-0 flex-1">
@@ -695,7 +695,7 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
 
                   {/* Destination (B) */}
                   <li className="flex items-center gap-2 rounded-xl border border-line bg-surface/90 px-2.5 py-1.5">
-                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[#e11d48] text-[11px] font-bold text-white">
+                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-danger text-[11px] font-bold text-on-primary">
                       B
                     </span>
                     <div className="min-w-0 flex-1">
@@ -769,10 +769,10 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
 
         {/* 3. Floating Real Places Along This Route Glass Card */}
         {!panelCollapsed && origin && destination ? (
-          <div className="pointer-events-auto relative z-10 flex min-h-0 flex-1 flex-col rounded-2xl border border-[var(--glass-edge)] bg-surface/90 p-3.5 shadow-2xl backdrop-blur-xl">
+          <div className="pointer-events-auto relative z-10 flex min-h-0 flex-1 flex-col rounded-2xl border border-line bg-surface/90 p-3.5 shadow-2xl backdrop-blur-xl">
             <div className="shrink-0 space-y-2.5 pb-2.5">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-sun-ink dark:text-sun">
+                <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-warn">
                   <Sparkles className="size-3.5" aria-hidden />
                   {lang === 'bn' ? 'এই রুটের পথের জায়গাগুলো' : 'Real Places Along This Route'}
                 </h3>
@@ -882,7 +882,7 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
 
       {/* Bottom-Right Floating Action Card for the clicked real map name */}
       {activePlace ? (
-        <div className="pointer-events-auto absolute bottom-16 left-4 right-4 z-30 rounded-2xl border border-[var(--glass-edge)] bg-surface/95 p-4 shadow-2xl backdrop-blur-2xl sm:left-auto sm:right-4 sm:w-96">
+        <div className="pointer-events-auto absolute bottom-16 left-4 right-4 z-30 rounded-2xl border border-line bg-surface/95 p-4 shadow-2xl backdrop-blur-2xl sm:left-auto sm:right-4 sm:w-96">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
@@ -914,7 +914,7 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
             <button
               type="button"
               onClick={() => handleSetOrigin(activePlace)}
-              className="inline-flex items-center justify-center gap-1 rounded-xl border border-line bg-surface-alt px-2.5 py-2 text-xs font-semibold text-fg transition hover:border-[#16a34a] hover:text-[#16a34a]"
+              className="inline-flex items-center justify-center gap-1 rounded-xl border border-line bg-surface-alt px-2.5 py-2 text-xs font-semibold text-fg transition hover:border-success hover:text-success"
             >
               <MapPin className="size-3.5" /> Start (A)
             </button>
@@ -928,7 +928,7 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
             <button
               type="button"
               onClick={() => handleSetDestination(activePlace)}
-              className="inline-flex items-center justify-center gap-1 rounded-xl border border-line bg-surface-alt px-2.5 py-2 text-xs font-semibold text-fg transition hover:border-[#e11d48] hover:text-[#e11d48]"
+              className="inline-flex items-center justify-center gap-1 rounded-xl border border-line bg-surface-alt px-2.5 py-2 text-xs font-semibold text-fg transition hover:border-danger hover:text-danger"
             >
               <Flag className="size-3.5" /> End (B)
             </button>

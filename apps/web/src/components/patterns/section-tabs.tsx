@@ -138,7 +138,7 @@ export function SectionTabs({
             'inline-flex h-[38px] max-w-full min-w-0 items-center gap-2 rounded-full border px-3 text-[13px] font-semibold transition-colors',
             open
               ? 'border-primary/45 bg-primary-soft text-primary'
-              : 'border-[var(--glass-edge)] bg-white/10 text-fg hover:bg-white/16',
+              : 'border-line bg-surface text-fg hover:bg-surface-alt',
           )}
         >
           <span aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />
@@ -155,7 +155,7 @@ export function SectionTabs({
         {open ? (
           <div
             id={panelId}
-            className="absolute inset-x-0 top-[calc(100%+10px)] z-50 rounded-3xl border border-[var(--glass-edge)] bg-[var(--glass-chrome-scrolled)] p-2.5 backdrop-blur-2xl backdrop-saturate-180 shadow-[inset_0_1px_0_var(--glass-rim),0_18px_48px_rgba(0,0,0,0.5)]"
+            className="absolute inset-x-0 top-[calc(100%+10px)] z-50 rounded-3xl border border-line glass p-2.5"
           >
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-4">
               {tabs.map((tab) => {
@@ -174,7 +174,7 @@ export function SectionTabs({
                       'flex min-h-11 items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 text-label font-semibold transition-colors',
                       isActive
                         ? 'border-primary/35 bg-primary-soft text-primary'
-                        : 'border-transparent text-fg/90 hover:bg-white/10 hover:text-fg',
+                        : 'border-transparent text-fg/90 hover:bg-surface-alt hover:text-fg',
                     )}
                   >
                     <span className="truncate">{tab.label}</span>
@@ -192,7 +192,7 @@ export function SectionTabs({
   ) : (
     <nav
       aria-label={label}
-      className="no-print sticky top-[76px] z-30 w-max max-w-full rounded-full border border-[var(--glass-edge)] bg-[var(--glass-chrome-scrolled)] px-2 backdrop-blur-2xl backdrop-saturate-180 shadow-[inset_0_1px_0_var(--glass-rim),var(--glass-card-shadow)] sm:px-3 lg:top-[92px]"
+      className="no-print sticky top-[76px] z-30 w-max max-w-full rounded-full border border-line glass px-2 sm:px-3 lg:top-[92px]"
     >
       <div ref={listRef} className="scrollbar-none flex gap-0.5 overflow-x-auto sm:gap-1">
         {tabs.map((tab) => (

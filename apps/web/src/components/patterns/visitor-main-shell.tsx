@@ -16,7 +16,7 @@ export function VisitorMainShell({ children }: { children: React.ReactNode }) {
       id="main"
       className={cn(
         'min-h-[70dvh] w-full',
-        hasHero ? 'pt-0' : 'pt-24 md:pt-28 coastal-mesh',
+        hasHero ? 'pt-0' : 'pt-24 md:pt-28 bg-bg',
         'pb-8 lg:pb-12',
       )}
     >

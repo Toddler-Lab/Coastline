@@ -13,7 +13,7 @@ export function TripCard({ trip, lang = 'en' }: { trip: TripItem; lang?: Languag
     <Link
       href={`/trips/${encodeURIComponent(trip.ref)}`}
       className={cn(
-        'glass-card group flex items-center gap-4 rounded-2xl p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg',
+        'bg-surface shadow-1 ring-1 ring-line group flex items-center gap-4 rounded-2xl p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg',
         trip.live && 'border-primary/50',
       )}
     >

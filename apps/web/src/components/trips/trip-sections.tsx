@@ -15,17 +15,17 @@ import { useToast } from '@/components/ui/toast';
 /** Large QR on a white card so it scans in sun glare and in dark mode. */
 export function TicketQr({ payload, code }: { payload: string; code: string }) {
   return (
-    <div className="mx-auto w-full max-w-[280px] rounded-md bg-white p-4 [print-color-adjust:exact]">
+    <div className="mx-auto w-full max-w-[280px] rounded-md bg-surface p-4 [print-color-adjust:exact]">
       <QRCode
         value={payload}
         size={248}
         level="M"
         bgColor="#ffffff"
-        fgColor="#121a1c"
+        fgColor="#14201B"
         title={`Ticket ${code}`}
         className="h-auto w-full"
       />
-      <p className="mt-3 text-center font-mono text-[18px] font-semibold tracking-wide text-[#121a1c]">
+      <p className="mt-3 text-center font-mono text-[18px] font-semibold tracking-wide text-fg">
         {code}
       </p>
     </div>

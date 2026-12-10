@@ -10,11 +10,11 @@ const BASE =
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    'rounded-xl bg-action-bg text-action-fg shadow-sm hover:bg-[#148f85] active:scale-[0.99]',
+    'rounded-xl bg-action-bg text-action-fg shadow-sm hover:bg-primary-press active:scale-[0.99]',
   secondary: 'border border-line bg-surface-alt/70 text-fg hover:bg-surface-alt',
   text: 'text-primary hover:bg-primary-soft',
   ghost: 'text-fg hover:bg-surface-alt',
-  danger: 'bg-danger text-[#071316] font-bold hover:brightness-110',
+  danger: 'bg-danger text-on-primary font-bold hover:brightness-110',
 };
 
 /* Every size keeps a 44 px touch target; `sm` is for dense staff tables. */

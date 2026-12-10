@@ -6,18 +6,14 @@
       {
         "rule": "nested-cards",
         "value": "*",
-        "files": [
-          "public/design-preview/index.html"
-        ],
+        "files": ["public/design-preview/index.html"],
         "createdAt": "2026-12-10T18:16:48.290Z",
         "reason": "assistant triage: preview-only component kit showcase panels hold sample components"
       },
       {
         "rule": "low-contrast",
         "value": "*",
-        "files": [
-          "public/design-preview/index.html"
-        ],
+        "files": ["public/design-preview/index.html"],
         "createdAt": "2026-12-10T18:16:54.666Z",
         "reason": "assistant triage: hero text sits on a photo with a dark scrim; detector measures against page bg"
       }

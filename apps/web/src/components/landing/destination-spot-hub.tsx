@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { cn } from '@/lib/cn';
 import { buttonClass } from '@/components/ui/button';
 import type { DestinationDetailDto } from '@coastline/api-contracts';
 import { placeHero } from '@/lib/place-media';
@@ -27,10 +28,10 @@ export function DestinationSpotHub({
   const name = (p: { name: string; nameBn?: string | null }) =>
     lang === 'bn' ? p.nameBn || p.name : p.name;
   return (
-    <section className="dl-sec" id="spots">
-      <div className="dl-wrap">
+    <section className="px-5 py-8 sm:px-8 sm:py-10" id="spots">
+      <div>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="dl-h2">
+          <h2 className="text-[clamp(26px,3vw,36px)] font-extrabold leading-[1.1] tracking-[-0.025em]">
             {name(destination)} · {lang === 'bn' ? 'স্পট' : 'Spots'}
           </h2>
           <div className="flex gap-2" aria-label={lang === 'bn' ? 'দেখার ধরন' : 'View'}>
@@ -66,23 +67,28 @@ export function DestinationSpotHub({
         ) : (
           <>
             <div
-              className="dl-spot-nav-strip mb-4"
+              className="bleed-row mb-4 flex gap-3 overflow-x-auto pb-1 scrollbar-none"
               aria-label={lang === 'bn' ? 'স্পট বাছুন' : 'Choose a spot'}
             >
               {destination.spots.map((s, idx) => (
                 <button
                   key={s.slug}
-                  className={`dl-spot-tab ${s.slug === spot.slug ? 'active' : ''}`}
+                  className={cn(
+                    'flex min-h-14 shrink-0 items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-4 text-label ring-1 transition-colors duration-[var(--t-fast)]',
+                    s.slug === spot.slug
+                      ? 'bg-action-bg text-action-fg ring-transparent'
+                      : 'bg-surface text-ink ring-line hover:bg-surface-alt',
+                  )}
                   aria-pressed={s.slug === spot.slug}
                   onClick={() => onSelectSpot(idx, s.slug)}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={placeHero(s)} alt="" />
+                  <img src={placeHero(s)} alt="" className="size-10 rounded-full object-cover" />
                   <span>{name(s)}</span>
                 </button>
               ))}
             </div>
-            <div className="glass-card overflow-hidden rounded-3xl md:grid md:grid-cols-2">
+            <div className="bg-surface shadow-1 ring-1 ring-line overflow-hidden rounded-3xl md:grid md:grid-cols-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={placeHero(spot)} alt="" className="h-72 w-full object-cover" />
               <div className="space-y-4 p-6">

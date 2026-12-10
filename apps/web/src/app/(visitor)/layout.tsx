@@ -12,7 +12,7 @@ import { HubNavigationProvider } from '@/components/patterns/hub-navigation';
 export default function VisitorLayout({ children }: { children: React.ReactNode }) {
   return (
     <HubNavigationProvider>
-      <div className="drone-landing-scope min-h-screen bg-bg text-fg flex flex-col justify-between">
+      <div className="flex min-h-screen flex-col justify-between bg-bg text-fg">
         <div>
           <OfflineBar />
           <LandingNav />
