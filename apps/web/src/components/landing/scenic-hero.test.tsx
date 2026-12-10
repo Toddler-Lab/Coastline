@@ -52,7 +52,6 @@ const SEEDED_DESTINATIONS: DestinationSummaryDto[] = [
 
 describe('DroneLandingView', () => {
   beforeEach(() => {
-    localStorage.clear();
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
       value: vi.fn().mockImplementation(() => ({
@@ -64,7 +63,7 @@ describe('DroneLandingView', () => {
     });
   });
 
-  it('renders High-Res video by default without fake camera HUD or right rail and switches to Lite mode', () => {
+  it('renders the light hero without video, ambient audio or a Lite/HD toggle (ADR-004)', () => {
     const { container } = render(
       <LanguageProvider initial="en">
         <DroneLandingView
@@ -76,17 +75,11 @@ describe('DroneLandingView', () => {
       </LanguageProvider>,
     );
 
-    expect(screen.queryByText('REC')).toBeNull();
-    expect(container.querySelector('.dl-rail')).toBeNull();
-    expect(container.querySelector('video')).not.toBeNull();
-    expect(screen.getByRole('button', { name: /Play ambient background music/i })).toBeTruthy();
-
-    const liteBtn = screen.getByRole('button', { name: /Switch to Lite mode/i });
-    fireEvent.click(liteBtn);
-
     expect(container.querySelector('video')).toBeNull();
-    expect(localStorage.getItem('coastline_lite_mode')).toBe('true');
-    expect(screen.getByRole('button', { name: /Switch to High-Res mode/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /ambient/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Lite mode|High-Res/i })).toBeNull();
+    expect(screen.getByRole('search')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Explore/ })).toBeTruthy();
   });
 
   it('omits links to unseeded destinations', () => {
@@ -106,7 +99,7 @@ describe('DroneLandingView', () => {
     expect(container.querySelector('a[href="/d/coxs-bazar"]')).not.toBeNull();
   });
 
-  it('uses luminous 2-tier glass panels and cards without opaque bg-surface section overrides', () => {
+  it('shows destinations and services on light token panels, not v2 glass', () => {
     const { container } = render(
       <LanguageProvider initial="en">
         <DroneLandingView
@@ -118,17 +111,12 @@ describe('DroneLandingView', () => {
       </LanguageProvider>,
     );
 
-    expect(container.querySelectorAll('.dl-glass-panel').length).toBe(4);
-    expect(container.querySelectorAll('.glass-card').length).toBeGreaterThan(0);
-    expect(container.querySelector('section#services')?.className).not.toContain('bg-surface/30');
+    expect(container.querySelector('[class*="dl-"], [class*="glass-"]')).toBeNull();
     const services = container.querySelector('section#services');
     expect(services?.querySelector('a[href="/d/coxs-bazar/stay"]')).not.toBeNull();
     expect(services?.querySelector('a[href="/planner"]')).not.toBeNull();
     expect(services?.textContent).toContain('Compare properties and room types');
-    expect(services?.textContent).toContain('Interactive Tour Planner');
-    expect(container.querySelector('section#account')).not.toBeNull();
-    expect(screen.getByText(/One account for every trip across Bangladesh/i)).toBeTruthy();
-    expect(screen.queryByText('Spots by Destination')).toBeNull();
+    expect(container.querySelector('section#account')).toBeNull();
 
     // Switching destination pill updates service card links to that destination
     fireEvent.click(screen.getByRole('button', { name: 'Sylhet' }));

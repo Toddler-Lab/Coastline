@@ -477,7 +477,7 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
                 <div className="absolute -right-3 top-1/2 size-6 -translate-y-1/2 rounded-full border border-line bg-bg shadow-inner" />
 
                 <div className="mx-auto max-w-xs text-center">
-                  <div className="inline-block rounded-2xl bg-white p-4 shadow-md border border-black/5">
+                  <div className="inline-block rounded-lg bg-surface p-4 shadow-1 ring-1 ring-line">
                     <TicketQr payload={ticket.payload} code={ticket.code} />
                   </div>
                   <p className="mt-3 text-xs font-medium text-muted">

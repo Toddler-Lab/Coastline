@@ -57,7 +57,10 @@ export function RideOffers({ refreshKey = 0 }: { refreshKey?: number }) {
       {offers.map((o) => {
         const job = jobs.find((j) => j.publicRef === o.jobRef);
         return (
-          <article key={o.id} className="glass-card space-y-3 rounded-2xl p-4">
+          <article
+            key={o.id}
+            className="bg-surface shadow-1 ring-1 ring-line space-y-3 rounded-2xl p-4"
+          >
             <p className="font-semibold">
               {o.packageTitle} · {o.providerName}
             </p>

@@ -83,6 +83,10 @@ describe('WP-41.1 tokens', () => {
   it('has no dark theme anywhere in the source', () => {
     expect(offenders(/data-theme|prefers-color-scheme|coastline_theme/)).toEqual([]);
   });
+
+  it('has no Tailwind dark: variants (they follow the OS setting)', () => {
+    expect(offenders(/(^|[\s'"`])dark:[a-z]/m)).toEqual([]);
+  });
 });
 
 describe('WP-41.2 theme feature removed', () => {
@@ -105,6 +109,19 @@ describe('WP-41.3 fonts', () => {
       expect(fonts, file).toContain(file);
       expect(existsSync(path.join(SRC, 'app/fonts', file + '.woff2')), file).toBe(true);
     }
+  });
+
+  it('quotes multi-word family names (an unquoted "Baloo Da 2" is invalid CSS)', () => {
+    const fonts = read('app/fonts.ts');
+    expect(fonts).toContain(`value: "'Baloo Da 2'"`);
+    expect(fonts).toContain(`value: "'Noto Sans Bengali'"`);
+  });
+
+  it('stacks the shared family names, so every unicode-range subset is reachable', () => {
+    const css = read('app/globals.css');
+    expect(css).toMatch(/--font-sans:\s*Figtree,\s*'Noto Sans Bengali'/);
+    expect(css).toMatch(/--font-bn-display:\s*'Baloo Da 2',\s*'Noto Sans Bengali'/);
+    expect(css).toMatch(/--font-bangla:\s*'Noto Sans Bengali',\s*Figtree/);
   });
 
   it('sets the light theme colour', () => {

@@ -17,7 +17,7 @@ export function SignInPrompt({
 }) {
   const encodedNext = encodeURIComponent(nextPath);
   return (
-    <div className="glass-card mx-auto max-w-lg rounded-3xl p-6 text-center sm:p-8">
+    <div className="bg-surface shadow-1 ring-1 ring-line mx-auto max-w-lg rounded-3xl p-6 text-center sm:p-8">
       <div className="mx-auto mb-4 grid size-12 place-items-center rounded-full bg-primary-soft text-primary">
         <LogIn aria-hidden className="size-6" />
       </div>

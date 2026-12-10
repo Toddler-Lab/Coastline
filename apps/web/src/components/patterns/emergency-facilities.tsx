@@ -78,7 +78,7 @@ export function EmergencyFacilities({
       )}
       <ul className="space-y-3">
         {items.map((item) => (
-          <li key={item.id} className="glass-card rounded-2xl p-4">
+          <li key={item.id} className="bg-surface shadow-1 ring-1 ring-line rounded-2xl p-4">
             <h3 className="font-semibold">
               {lang === 'bn' ? item.titleBn || item.title : item.title}
             </h3>

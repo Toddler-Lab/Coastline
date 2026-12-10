@@ -7,6 +7,7 @@ import { buttonClass } from '@/components/ui/button';
 import { ProviderOnboardingForm } from '@/components/workspace/provider-onboarding-form';
 import { SignInPrompt } from '@/components/auth/sign-in-prompt';
 import { serverApi } from '@/lib/server-api';
+import { Container } from '@/components/ui/container';
 
 export const metadata: Metadata = { title: 'Become a provider · Coastline' };
 
@@ -14,7 +15,7 @@ export default async function BecomeAProviderPage() {
   const viewer = await getViewer();
   if (!viewer.user) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-8">
+      <Container className="max-w-3xl py-8">
         <Link href="/" className={buttonClass('text', 'sm', 'mb-4')}>
           <ArrowLeft aria-hidden className="size-4" /> Back to Explore
         </Link>
@@ -24,7 +25,7 @@ export default async function BecomeAProviderPage() {
           body="Create or sign in to your Coastline account first so we can link your provider application."
           nextPath="/become-a-provider"
         />
-      </div>
+      </Container>
     );
   }
   const { destinations } = await loadDestinations(viewer.userId);
@@ -51,7 +52,7 @@ export default async function BecomeAProviderPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <Container className="max-w-3xl py-8">
       <Link href="/" className={buttonClass('text', 'sm', 'mb-4')}>
         <ArrowLeft aria-hidden className="size-4" /> Back to Explore
       </Link>
@@ -61,6 +62,6 @@ export default async function BecomeAProviderPage() {
         is an independent marketplace and reviews every application before publishing.
       </p>
       <ProviderOnboardingForm destinations={destOptions} />
-    </div>
+    </Container>
   );
 }

@@ -171,7 +171,7 @@ export function RidesDirectory({
       ) : null}
 
       {/* Header & Fleet Quick-Fare Strip */}
-      <header className="glass-panel rounded-3xl p-5 sm:p-6 space-y-5">
+      <header className="bg-surface shadow-2 ring-1 ring-line rounded-3xl p-5 sm:p-6 space-y-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           {!embeddedInShell ? (
             <div className="max-w-2xl space-y-2">
@@ -329,7 +329,7 @@ export function RidesDirectory({
                       'min-h-9 rounded-full px-3.5 text-xs font-semibold transition-all',
                       active
                         ? 'bg-action-bg text-action-fg shadow-sm'
-                        : 'glass-tile text-muted hover:border-primary/40 hover:text-fg',
+                        : 'bg-surface-alt text-muted hover:border-primary/40 hover:text-fg',
                     )}
                   >
                     {bookingCopy(d.label)}
@@ -407,7 +407,7 @@ export function RidesDirectory({
                 return (
                   <article
                     key={pkg.id}
-                    className="glass-card group flex h-full flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
+                    className="bg-surface shadow-1 ring-1 ring-line group flex h-full flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
                   >
                     <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-alt">
                       <Photo
@@ -415,11 +415,11 @@ export function RidesDirectory({
                         alt={pkg.title}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
-                      <span className="absolute left-3 top-3 inline-flex h-7 items-center gap-1.5 rounded-full border border-white/20 bg-[#071316]/80 px-3 text-xs font-semibold text-white backdrop-blur-md">
+                      <span className="absolute left-3 top-3 inline-flex h-7 items-center gap-1.5 rounded-full bg-glass-strong px-3 text-xs font-semibold text-ink backdrop-blur-md">
                         <VehicleIcon type={pkg.vehicleType} className="size-3.5 text-primary" />
                         {bookingCopy(vMeta.label)}
                       </span>
-                      <span className="absolute right-3 top-3 inline-flex h-7 items-center rounded-full border border-white/15 bg-[#071316]/75 px-2.5 text-[11px] font-semibold text-white backdrop-blur-md">
+                      <span className="absolute right-3 top-3 inline-flex h-7 items-center rounded-full bg-glass-strong px-2.5 text-[11px] font-semibold text-ink backdrop-blur-md">
                         {bookingCopy(PRICE_UNIT_LABELS[pkg.priceUnit])}
                       </span>
                     </div>

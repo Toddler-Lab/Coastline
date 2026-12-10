@@ -6,18 +6,14 @@
       {
         "rule": "low-contrast",
         "value": "*",
-        "files": [
-          "apps/web/public/design-preview/index.html"
-        ],
+        "files": ["apps/web/public/design-preview/index.html"],
         "createdAt": "2026-12-10T18:40:50.251Z",
         "reason": "assistant triage: hero h1/lede are white over a photo with a dark scrim; detector measures against page bg (reviewer judged headline readable)"
       },
       {
         "rule": "nested-cards",
         "value": "*",
-        "files": [
-          "apps/web/public/design-preview/index.html"
-        ],
+        "files": ["apps/web/public/design-preview/index.html"],
         "createdAt": "2026-12-10T18:40:50.419Z",
         "reason": "assistant triage: preview-only component kit panels showcase sample components"
       }

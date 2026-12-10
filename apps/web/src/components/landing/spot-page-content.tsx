@@ -34,7 +34,6 @@ import { getI18n } from '@/lib/i18n-server';
 import { localizedName, translate } from '@/lib/i18n';
 import { placeHero } from '@/lib/place-media';
 import { SpotHero, type SpotHeroSpot } from '@/components/landing/spot-hero';
-import { FixedVideoBackdrop } from '@/components/landing/fixed-video-backdrop';
 import { buttonClass } from '@/components/ui/button';
 import { Card, Section } from '@/components/ui/display';
 import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
@@ -56,6 +55,7 @@ import {
   ServiceTileGrid,
 } from '@/components/patterns/spot-hub-sections';
 import { SaveButton } from '@/components/patterns/save-button';
+import { Container } from '@/components/ui/container';
 
 type Params = { destination: string; spot: string };
 
@@ -133,12 +133,9 @@ export default async function SpotPageContent({
   );
   const nextSpotHero =
     heroSpots.length > 1 ? heroSpots[(currentHeroIdx + 1) % heroSpots.length] : null;
-  const spotPoster = placeHero(spot);
 
   return (
-    <div data-accent={destination.accent} className="drone-landing-scope relative w-full text-fg">
-      <FixedVideoBackdrop poster={spotPoster} scrimVariant="destination" />
-
+    <div data-accent={destination.accent} className="relative w-full text-fg">
       <div className="relative z-10 pb-24">
         {/* Full-bleed scenic spot stage */}
         <SpotHero
@@ -158,15 +155,15 @@ export default async function SpotPageContent({
               type="SPOT"
               itemKey={`${destination.slug}/${spot.slug}`}
               label={spot.name}
-              className="border border-white/22 bg-[#071316]/72 text-white backdrop-blur-md hover:bg-[#071316]/90 shadow-sm"
+              className="bg-field-pill text-ink shadow-1"
             />
           }
         />
 
-        <div className="dl-glass-feed mt-6 space-y-6">
-          <div className="dl-glass-panel mx-auto max-w-[1280px] overflow-hidden rounded-3xl">
+        <div className="mt-6 space-y-6 px-4 sm:px-6 lg:px-8">
+          <div className="bg-surface shadow-1 ring-1 ring-line mx-auto max-w-[1200px] overflow-hidden rounded-lg">
             {/* Interactive Quick-Action HUD Bar */}
-            <div className="grid grid-cols-2 divide-x divide-y divide-[var(--glass-edge)] md:grid-cols-4 md:divide-y-0">
+            <div className="grid grid-cols-2 divide-x divide-y divide-line md:grid-cols-4 md:divide-y-0">
               {point && point.totalBeds > 0 ? (
                 <Link
                   href={`/d/${destination.slug}/s/${spot.slug}/sunbeds`}
@@ -252,7 +249,7 @@ export default async function SpotPageContent({
             </div>
           </div>
 
-          <div className="mx-auto max-w-[1280px]">
+          <Container className="px-0 sm:px-0 lg:px-0">
             <AlertList alerts={spot.alerts} lang={lang} />
 
             <div className="mt-6 lg:grid lg:grid-cols-12 lg:gap-8">
@@ -260,7 +257,7 @@ export default async function SpotPageContent({
                 {section === 'book' && (
                   <>
                     {/* Section: Book & Services */}
-                    <div className="dl-glass-panel rounded-3xl p-6 md:p-8">
+                    <div className="bg-surface shadow-1 ring-1 ring-line rounded-lg p-6 md:p-8">
                       <Section id="book" title={m('spot.exploreBook')}>
                         {services.length > 0 ? (
                           <div className="space-y-8">
@@ -369,7 +366,7 @@ export default async function SpotPageContent({
                 {section === 'know' && (
                   <>
                     {/* Section: Know Before You Go */}
-                    <div className="dl-glass-panel rounded-3xl p-6 md:p-8">
+                    <div className="bg-surface shadow-1 ring-1 ring-line rounded-lg p-6 md:p-8">
                       <Section id="know" title={m('know.title')}>
                         <div className="space-y-4">
                           {/* Local tips (scenic guide copy, English only for now) */}
@@ -382,7 +379,7 @@ export default async function SpotPageContent({
                                 {spot.content.tips.map((tip) => (
                                   <li
                                     key={tip}
-                                    className="flex items-start gap-2 rounded-xl bg-white/[0.04] border border-white/[0.08] p-3"
+                                    className="flex items-start gap-2 rounded-sm bg-surface-alt p-3"
                                   >
                                     <span className="size-1.5 rounded-full bg-accent mt-2 flex-none" />
                                     <span className="min-w-0 break-words">{tip}</span>
@@ -440,7 +437,7 @@ export default async function SpotPageContent({
                 {section === 'help' && (
                   <>
                     {/* Section: Help & Safety */}
-                    <div className="dl-glass-panel rounded-3xl p-6 md:p-8">
+                    <div className="bg-surface shadow-1 ring-1 ring-line rounded-lg p-6 md:p-8">
                       <Section id="help" title={m('help.helpSafety')}>
                         <div className="space-y-4">
                           <EmergencyContacts contacts={spot.emergencyContacts} lang={lang} />
@@ -456,27 +453,27 @@ export default async function SpotPageContent({
               {/* Sidebar */}
               <div className="mt-6 lg:col-span-4 lg:mt-0">
                 <div className="sticky top-24 space-y-4">
-                  <div className="dl-glass-panel rounded-3xl p-6">
+                  <div className="bg-surface shadow-1 ring-1 ring-line rounded-lg p-6">
                     <h2 className="text-base font-bold">{m('spot.highlights')}</h2>
                     <dl className="mt-4 space-y-3 text-sm">
-                      <div className="flex items-center justify-between pb-2 border-b border-[var(--glass-edge)]">
+                      <div className="flex items-center justify-between pb-2 border-b border-line">
                         <dt className="text-muted">{m('common.destination')}</dt>
                         <dd className="min-w-0 text-end font-semibold text-fg">
                           {destinationName}
                         </dd>
                       </div>
-                      <div className="flex items-center justify-between pb-2 border-b border-[var(--glass-edge)]">
+                      <div className="flex items-center justify-between pb-2 border-b border-line">
                         <dt className="text-muted">{m('spot.kind')}</dt>
                         <dd className="font-semibold text-fg">{kindLabel}</dd>
                       </div>
                       {hours ? (
-                        <div className="flex items-center justify-between pb-2 border-b border-[var(--glass-edge)]">
+                        <div className="flex items-center justify-between pb-2 border-b border-line">
                           <dt className="text-muted">{m('spot.hours')}</dt>
                           <dd className="min-w-0 text-end font-semibold text-fg">{hours}</dd>
                         </div>
                       ) : null}
                       {point && point.totalBeds > 0 ? (
-                        <div className="flex items-center justify-between pb-2 border-b border-[var(--glass-edge)]">
+                        <div className="flex items-center justify-between pb-2 border-b border-line">
                           <dt className="text-muted">{m('spot.beachSunbeds')}</dt>
                           <dd className="font-semibold text-primary">
                             {m('spot.bedsFreeOf', { free: point.freeBeds, total: point.totalBeds })}
@@ -536,9 +533,7 @@ export default async function SpotPageContent({
             {nextSpotHero ? (
               <Link
                 href={`/d/${destination.slug}/s/${nextSpotHero.slug}`}
-                data-fly
-                data-flyimg={nextSpotHero.img}
-                className="glass-card group relative mt-8 block overflow-hidden rounded-3xl"
+                className="bg-surface shadow-1 ring-1 ring-line group relative mt-8 block overflow-hidden rounded-3xl"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -547,22 +542,22 @@ export default async function SpotPageContent({
                   loading="lazy"
                   className="h-56 w-full object-cover transition-transform duration-700 group-hover:scale-105 md:h-72"
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#071316]/94 via-[#071316]/72 to-[#071316]/25" />
-                <div className="absolute inset-y-0 left-0 flex flex-col justify-center p-6 text-white md:p-10">
-                  <span className="text-xs font-bold uppercase tracking-widest text-sun">
+                <div className="absolute inset-0 bg-gradient-to-r from-photo-shade/90 via-photo-shade/65 to-photo-shade/20" />
+                <div className="absolute inset-y-0 left-0 flex flex-col justify-center p-6 text-on-media md:p-10">
+                  <span className="text-caption font-bold uppercase tracking-widest">
                     {m('spot.nextSpot')}
                   </span>
                   <span className="mt-2 text-2xl font-extrabold md:text-4xl">
                     {lang === 'bn' && nextSpotHero.nameBn ? nextSpotHero.nameBn : nextSpotHero.name}
                   </span>
-                  <span className="mt-2 flex items-center gap-1 text-sm font-semibold text-white/90">
+                  <span className="mt-2 flex items-center gap-1 text-sm font-semibold">
                     {destinationName}{' '}
                     <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                   </span>
                 </div>
               </Link>
             ) : null}
-          </div>
+          </Container>
         </div>
       </div>
     </div>
@@ -579,7 +574,7 @@ function KnowCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="glass-tile rounded-2xl p-5">
+    <div className="bg-surface-alt rounded-2xl p-5">
       <div className="mb-3 flex items-center gap-2">
         <Icon className="size-5 flex-none text-primary" />
         <h3 className="text-base font-semibold">{title}</h3>

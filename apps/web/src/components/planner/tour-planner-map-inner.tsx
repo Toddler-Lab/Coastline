@@ -724,7 +724,7 @@ export default function TourPlannerMapInner({
 
       {/* Floating Map | Satellite toggle at bottom-right above attribution strip */}
       <div className="pointer-events-none absolute bottom-8 right-4 z-10 flex items-center gap-2">
-        <div className="pointer-events-auto inline-flex rounded-full border border-[var(--glass-edge)] bg-surface/90 p-1 text-xs shadow-lg backdrop-blur-xl">
+        <div className="pointer-events-auto inline-flex rounded-full border border-line bg-surface/90 p-1 text-xs shadow-lg backdrop-blur-xl">
           <button
             type="button"
             onClick={() => setBaseLayer('vector')}

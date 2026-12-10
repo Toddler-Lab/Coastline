@@ -15,17 +15,11 @@ interface ScanTarget {
   path: string;
   /** Signed-in persona, or `null` for a guest. Portals need the role that owns them. */
   as: Persona | null;
-  /**
-   * Hub pages (`/`, `/d/[destination]`) draw every section over a fixed `<video>` backdrop.
-   * axe cannot sample video pixels, so it measures their text against the page colour behind the
-   * video and reports false contrast failures. Contrast on hub pages is checked by eye instead.
-   */
-  overVideo?: boolean;
 }
 
 const PAGES: ScanTarget[] = [
-  { path: '/', as: null, overVideo: true },
-  { path: '/d/coxs-bazar', as: null, overVideo: true },
+  { path: '/', as: null },
+  { path: '/d/coxs-bazar', as: null },
   { path: '/d/coxs-bazar/stay', as: null },
   { path: '/d/coxs-bazar/sunbeds', as: null },
   { path: '/d/coxs-bazar/rides', as: null },
@@ -40,40 +34,23 @@ const PAGES: ScanTarget[] = [
   { path: '/admin', as: 'admin' },
 ];
 
-/**
- * Known findings in frozen landing files (components/landing/), which this package may not edit.
- * Each entry is one rule on one element, so any other violation, or this rule elsewhere, fails.
- * - The ambient sound toggle shows "Sound" but is named "Play/Mute ambient background music"
- *   (WCAG 2.5.3 Label in Name). Awaiting a decision to unfreeze ambient-audio-control.tsx.
- */
-const KNOWN_FROZEN_LANDING = [
-  { rule: 'label-content-name-mismatch', target: /ambient background music/ },
-];
-
 type Violation = Awaited<ReturnType<AxeBuilder['analyze']>>['violations'][number];
-
-function isKnownFrozen(rule: string, target: string): boolean {
-  return KNOWN_FROZEN_LANDING.some((k) => k.rule === rule && k.target.test(target));
-}
 
 /** One line per violating node, so a failure names the rule, the element and the fix. */
 function describeViolations(violations: Violation[]): string[] {
   return violations.flatMap((v) =>
-    v.nodes
-      .filter((n) => !isKnownFrozen(v.id, n.target.join(' ')))
-      .map(
-        (n) =>
-          `[${v.impact}] ${v.id}: ${n.target.join(' ')} — ${n.failureSummary?.split('\n')[1] ?? v.help}`,
-      ),
+    v.nodes.map(
+      (n) =>
+        `[${v.impact}] ${v.id}: ${n.target.join(' ')} — ${n.failureSummary?.split('\n')[1] ?? v.help}`,
+    ),
   );
 }
 
 async function scan(page: Page, target: ScanTarget) {
-  let builder = new AxeBuilder({ page })
+  const builder = new AxeBuilder({ page })
     .withTags(WCAG_22_AA)
     // MapLibre draws its own canvas controls and attribution; Coastline offers list alternatives.
     .exclude('.maplibregl-map');
-  if (target.overVideo) builder = builder.disableRules(['color-contrast']);
   const result = await builder.analyze();
   return result.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
 }

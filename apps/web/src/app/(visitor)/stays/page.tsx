@@ -76,7 +76,7 @@ export default async function StaysPage({
               className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
                 active
                   ? 'bg-action-bg text-action-fg shadow-md'
-                  : 'glass-card text-muted hover:border-primary/40 hover:text-fg'
+                  : 'bg-surface shadow-1 ring-1 ring-line text-muted hover:border-primary/40 hover:text-fg'
               }`}
             >
               {bookingCopy(tab.label)}
@@ -131,7 +131,7 @@ export default async function StaysPage({
             <Link
               key={hotel.id}
               href={listingHref(hotelListingId(hotel))}
-              className="glass-card group flex flex-col overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
+              className="bg-surface shadow-1 ring-1 ring-line group flex flex-col overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
             >
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-alt">
                 {hotel.featuredImage ? (
@@ -150,13 +150,13 @@ export default async function StaysPage({
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/42 via-transparent to-transparent" />
                 {hotel.isFeatured ? (
-                  <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#071316]/80 px-3 py-1 text-xs font-bold text-primary backdrop-blur-md shadow-sm">
+                  <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-glass-strong px-3 py-1 text-xs font-bold text-primary backdrop-blur-md shadow-sm">
                     <Sparkles className="size-3" />
                     {bookingCopy('Featured Stay')}
                   </span>
                 ) : null}
                 {hotel.starRating > 0 ? (
-                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#071316]/80 px-2.5 py-1 text-xs font-bold text-warn backdrop-blur-md shadow-sm">
+                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-glass-strong px-2.5 py-1 text-xs font-bold text-warn backdrop-blur-md shadow-sm">
                     <Star className="size-3 fill-current" /> {hotel.starRating} Stars
                   </span>
                 ) : null}

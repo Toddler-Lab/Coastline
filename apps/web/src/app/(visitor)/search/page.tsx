@@ -76,7 +76,7 @@ export default async function SearchPage({
               title={m('search.discover')}
               body={m('search.discoverBody')}
             />
-            <div className="glass-card rounded-2xl p-5">
+            <div className="bg-surface shadow-1 ring-1 ring-line rounded-2xl p-5">
               <p className="text-xs font-bold uppercase tracking-wider text-muted">
                 {m('search.popular')}
               </p>
@@ -94,7 +94,7 @@ export default async function SearchPage({
                   <Link
                     key={term}
                     href={`/search?q=${encodeURIComponent(term)}`}
-                    className="glass-tile rounded-full px-3.5 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
+                    className="bg-surface-alt rounded-full px-3.5 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
                   >
                     {term}
                   </Link>
@@ -130,7 +130,7 @@ export default async function SearchPage({
                     <li key={dest.slug}>
                       <Link
                         href={`/d/${dest.slug}`}
-                        className="glass-card group flex items-center gap-3 rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
+                        className="bg-surface shadow-1 ring-1 ring-line group flex items-center gap-3 rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
                       >
                         <span className="grid size-10 flex-none place-items-center rounded-xl bg-primary/12 text-primary">
                           <Compass className="size-5" aria-hidden />
@@ -162,7 +162,7 @@ export default async function SearchPage({
                     <li key={`${spot.destinationSlug}-${spot.slug}`}>
                       <Link
                         href={`/d/${spot.destinationSlug}/s/${spot.slug}`}
-                        className="glass-card group flex items-center gap-3 rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
+                        className="bg-surface shadow-1 ring-1 ring-line group flex items-center gap-3 rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
                       >
                         <span className="grid size-10 flex-none place-items-center rounded-xl bg-primary/12 text-primary">
                           <MapPin className="size-5" aria-hidden />
@@ -197,7 +197,7 @@ export default async function SearchPage({
                     <li key={item.id}>
                       <Link
                         href={`/l/${item.slug}`}
-                        className="glass-card group flex items-center gap-3 rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
+                        className="bg-surface shadow-1 ring-1 ring-line group flex items-center gap-3 rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
                       >
                         <span className="grid size-10 flex-none place-items-center rounded-xl bg-primary/12 text-primary">
                           <Store className="size-5" aria-hidden />
@@ -234,7 +234,7 @@ export default async function SearchPage({
                     <li key={prv.publicId}>
                       <Link
                         href={`/d/${prv.destinationSlug}`}
-                        className="glass-card group flex items-center gap-3 rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
+                        className="bg-surface shadow-1 ring-1 ring-line group flex items-center gap-3 rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
                       >
                         <span className="grid size-10 flex-none place-items-center rounded-xl bg-primary/12 text-primary">
                           <Building2 className="size-5" aria-hidden />

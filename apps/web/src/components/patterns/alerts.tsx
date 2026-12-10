@@ -30,7 +30,7 @@ export function AlertBanner({
     <div
       role={alert.severity === 'DANGER' ? 'alert' : 'status'}
       className={cn(
-        'flex gap-3 rounded-2xl border px-4 py-3 backdrop-blur-xl shadow-[inset_0_1px_0_var(--glass-rim)]',
+        'flex gap-3 rounded-2xl border px-4 py-3 backdrop-blur-xl',
         style.box,
         className,
       )}

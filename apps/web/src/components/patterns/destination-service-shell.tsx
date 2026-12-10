@@ -67,7 +67,7 @@ export function DestinationServiceShell({
       </div>
 
       {/* 2. Unified Compact Glass Header Card */}
-      <header className="glass-panel rounded-3xl p-5 sm:p-7">
+      <header className="bg-surface shadow-2 ring-1 ring-line rounded-3xl p-5 sm:p-7">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl space-y-2">
             <div className="flex flex-wrap items-center gap-2">

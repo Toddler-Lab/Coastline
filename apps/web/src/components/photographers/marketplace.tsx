@@ -614,7 +614,7 @@ export function PhotographerMarketplace({
                   name="coxs_inani"
                   alt="Sunlight over the sandy shoreline at Inani Beach"
                 />
-                <span className="glass-card absolute bottom-4 left-4 rounded-full px-3 py-1.5 text-body-sm">
+                <span className="bg-surface shadow-1 ring-1 ring-line absolute bottom-4 left-4 rounded-full px-3 py-1.5 text-body-sm">
                   <MapPin aria-hidden className="mr-1 inline size-3.5 text-primary" /> Inani Beach
                 </span>
               </div>
@@ -627,7 +627,7 @@ export function PhotographerMarketplace({
                     name="coxs_beach_waves"
                     alt="Waves washing over the Cox’s Bazar shoreline"
                   />
-                  <span className="glass-card absolute bottom-3 left-2 rounded-full px-2.5 py-1.5 text-caption sm:text-body-sm">
+                  <span className="bg-surface shadow-1 ring-1 ring-line absolute bottom-3 left-2 rounded-full px-2.5 py-1.5 text-caption sm:text-body-sm">
                     <Sun aria-hidden className="mr-1 inline size-4 text-warn" /> Golden hour
                   </span>
                 </div>
@@ -636,7 +636,7 @@ export function PhotographerMarketplace({
           </section>
         </>
       ) : (
-        <div className="glass-tile flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--glass-edge)] px-4 py-3">
+        <div className="bg-surface-alt flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-body-sm text-muted">
             <span className="flex items-center gap-1.5">
               <ShieldCheck aria-hidden className="size-4 text-primary" /> Verified portfolios
@@ -652,7 +652,7 @@ export function PhotographerMarketplace({
         </div>
       )}
 
-      <div className="glass-card grid gap-5 rounded-2xl p-5 md:grid-cols-3 md:gap-8">
+      <div className="bg-surface shadow-1 ring-1 ring-line grid gap-5 rounded-2xl p-5 md:grid-cols-3 md:gap-8">
         {[
           {
             icon: Search,
@@ -743,7 +743,7 @@ export function PhotographerMarketplace({
                 </Select>
               </Field>
             </div>
-            <div className="glass-card grid gap-4 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="bg-surface shadow-1 ring-1 ring-line grid gap-4 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-4">
               <Field label={bookingCopy('Destination')} htmlFor="photo-destination">
                 <Select
                   id="photo-destination"
@@ -812,7 +812,7 @@ export function PhotographerMarketplace({
               {visible.map((p) => (
                 <article
                   key={p.id}
-                  className="glass-card overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40"
+                  className="bg-surface shadow-1 ring-1 ring-line overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40"
                 >
                   <div className="relative h-56 overflow-hidden sm:h-64">
                     <SamplePhoto
@@ -822,7 +822,7 @@ export function PhotographerMarketplace({
                     <div className="absolute left-4 top-4">
                       <Badge
                         tone="primary"
-                        className="border border-white/20 bg-[#071316]/82 text-primary backdrop-blur-md shadow-sm"
+                        className="bg-glass-strong text-primary backdrop-blur-md shadow-sm"
                       >
                         <ShieldCheck aria-hidden className="size-3.5" />
                         {bookingCopy('Demo')}
@@ -838,14 +838,14 @@ export function PhotographerMarketplace({
                             : [...saved, p.id],
                         )
                       }
-                      className="absolute right-4 top-4 grid size-11 place-items-center rounded-full border border-white/20 bg-[#071316]/78 text-primary backdrop-blur-md hover:bg-[#071316]/92"
+                      className="absolute right-4 top-4 grid size-11 place-items-center rounded-full bg-glass-strong text-primary backdrop-blur-md hover:bg-surface"
                     >
                       <Heart
                         aria-hidden
                         className={cn('size-5', saved.includes(p.id) && 'fill-current')}
                       />
                     </button>
-                    <span className="absolute bottom-4 left-4 rounded-full border border-white/20 bg-[#071316]/82 px-3 py-1.5 text-body-sm text-white backdrop-blur-md">
+                    <span className="absolute bottom-4 left-4 rounded-full bg-glass-strong px-3 py-1.5 text-body-sm text-ink backdrop-blur-md">
                       {p.specialty}
                     </span>
                   </div>

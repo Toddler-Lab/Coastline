@@ -15,24 +15,22 @@ export function DestinationsSection({
 }) {
   const [view, setView] = useState<'list' | 'map'>('map');
   return (
-    <section className="dl-sec py-16 md:py-24" id="destinations">
-      <div className="dl-wrap">
+    <section className="px-5 py-8 sm:px-8 sm:py-10" id="destinations">
+      <div>
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-line/60">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-line">
           <div>
-            <div className="dl-eyebrow">
+            <p className="text-caption font-semibold text-primary">
               {lang === 'bn' ? 'বাংলাদেশের গন্তব্য অঞ্চল' : 'Destinations of Bangladesh'}
-            </div>
-            <h2 className="dl-h2 mb-0">
+            </p>
+            <h2 className="mt-1 text-[clamp(26px,3vw,36px)] font-extrabold leading-[1.1] tracking-[-0.025em]">
               <span>
                 {lang === 'bn' ? 'বাংলাদেশের গন্তব্যগুলো,' : 'Destinations across Bangladesh,'}
               </span>{' '}
-              <span className="serif">
-                {lang === 'bn' ? 'আপনার গন্তব্য বেছে নিন।' : 'choose where you land.'}
-              </span>
+              <span>{lang === 'bn' ? 'আপনার গন্তব্য বেছে নিন।' : 'choose where you land.'}</span>
             </h2>
           </div>
-          <p className="dl-lead max-w-md text-sm text-muted mb-0">
+          <p className="max-w-md text-body-sm text-muted">
             {lang === 'bn'
               ? 'নিচের যেকোনো অঞ্চলে ক্লিক করে সেখানকার সৈকত, হ্রদ, পাহাড় ও স্পটগুলো অন্বেষণ করুন এবং সরাসরি বুকিংয়ে প্রবেশ করুন।'
               : 'Select a regional territory to drop into its local spots, stays, beach sunbeds, dining, and scenic viewpoints.'}
@@ -62,7 +60,10 @@ export function DestinationsSection({
         <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {destinations.map((d) => (
             <li key={d.slug}>
-              <Link href={`/d/${d.slug}`} className="glass-card block rounded-2xl p-5">
+              <Link
+                href={`/d/${d.slug}`}
+                className="bg-surface shadow-1 ring-1 ring-line block rounded-lg p-5 transition-shadow hover:shadow-2"
+              >
                 <h3 className="text-xl font-bold">{lang === 'bn' ? d.nameBn || d.name : d.name}</h3>
                 {view === 'list' && <p className="mt-2 text-sm text-muted">{d.tagline}</p>}
               </Link>

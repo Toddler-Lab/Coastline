@@ -27,7 +27,7 @@ export default async function SignInPage({
         subtitle="Sign in with your Coastline username or email"
         className="lg:pt-6"
       />
-      <div className="glass-card rounded-3xl p-6">
+      <div className="bg-surface shadow-1 ring-1 ring-line rounded-3xl p-6">
         <AuthForm initialMode="sign-in" nextPath={safeNext} />
       </div>
     </div>

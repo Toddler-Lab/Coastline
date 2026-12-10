@@ -144,9 +144,7 @@ export function ExploreServicesSection({
             {lang === 'bn' ? 'কোস্টলাইনের সেবাসমূহ' : 'Coastline services'}
           </p>
           <h2 id="explore-services-heading" className="mt-1 text-h2 font-bold text-fg">
-            {lang === 'bn'
-              ? 'গন্তব্য বেছে সেবা অন্বেষণ করুন'
-              : 'Explore services by destination'}
+            {lang === 'bn' ? 'গন্তব্য বেছে সেবা অন্বেষণ করুন' : 'Explore services by destination'}
           </h2>
           <p className="mt-2 text-body-sm text-muted">
             {lang === 'bn'
@@ -205,7 +203,7 @@ export function ExploreServicesSection({
             <StaggerItem key={service.key} lite={liteMode}>
               <SpotlightCard
                 lift={!liteMode}
-                className="glass-card h-full rounded-2xl border border-[var(--glass-edge)] transition-colors hover:border-primary/50"
+                className="bg-surface shadow-1 ring-1 ring-line h-full rounded-2xl border border-line transition-colors hover:border-primary/50"
               >
                 <Link
                   href={`/d/${activeDest.slug}/${service.key}`}
@@ -235,7 +233,7 @@ export function ExploreServicesSection({
                     {details?.description ?? (lang === 'bn' ? service.blurbBn : service.blurb)}
                   </p>
                   {details ? (
-                    <ul className="mt-4 list-disc space-y-1.5 border-t border-[var(--glass-edge)] ps-5 pt-3.5 text-body-sm text-fg marker:text-primary">
+                    <ul className="mt-4 list-disc space-y-1.5 border-t border-line ps-5 pt-3.5 text-body-sm text-fg marker:text-primary">
                       {details.features.map((feature) => (
                         <li key={feature}>{feature}</li>
                       ))}
@@ -248,7 +246,7 @@ export function ExploreServicesSection({
         })}
       </StaggerGrid>
 
-      <div className="glass-tile mt-5 flex flex-col gap-4 rounded-2xl border border-primary/25 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+      <div className="bg-surface-alt mt-5 flex flex-col gap-4 rounded-2xl border border-primary/25 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="space-y-2">
           <div className="flex items-center gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">

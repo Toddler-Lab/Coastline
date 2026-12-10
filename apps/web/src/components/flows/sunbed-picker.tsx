@@ -365,7 +365,7 @@ export function SunbedPicker({
       ) : null}
 
       {/* Beach Point Selector & Live Slot Bar */}
-      <header className="glass-panel rounded-3xl p-5 sm:p-6 space-y-5">
+      <header className="bg-surface shadow-2 ring-1 ring-line rounded-3xl p-5 sm:p-6 space-y-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl space-y-1">
             {!embeddedInShell ? (
@@ -383,7 +383,7 @@ export function SunbedPicker({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 text-xs">
-            <div className="glass-tile inline-flex items-center gap-2 rounded-2xl px-3.5 py-2.5">
+            <div className="bg-surface-alt inline-flex items-center gap-2 rounded-2xl px-3.5 py-2.5">
               <Clock className="size-4 text-primary" aria-hidden />
               <div>
                 <p className="text-[10px] uppercase tracking-wider text-muted">
@@ -394,7 +394,7 @@ export function SunbedPicker({
                 </p>
               </div>
             </div>
-            <div className="glass-tile inline-flex items-center gap-2 rounded-2xl px-3.5 py-2.5">
+            <div className="bg-surface-alt inline-flex items-center gap-2 rounded-2xl px-3.5 py-2.5">
               <Sparkles className="size-4 text-primary" aria-hidden />
               <div>
                 <p className="text-[10px] uppercase tracking-wider text-muted">
@@ -408,7 +408,7 @@ export function SunbedPicker({
                 </p>
               </div>
             </div>
-            <div className="glass-tile inline-flex items-center gap-2 rounded-2xl px-3.5 py-2.5">
+            <div className="bg-surface-alt inline-flex items-center gap-2 rounded-2xl px-3.5 py-2.5">
               <ShieldCheck className="size-4 text-primary" aria-hidden />
               <div>
                 <p className="text-[10px] uppercase tracking-wider text-muted">
@@ -472,7 +472,7 @@ export function SunbedPicker({
                         </div>
                       )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
-                      <span className="absolute right-2 top-2 rounded-full bg-[#071316]/80 px-2 py-0.5 text-[10px] font-bold text-emerald-300 backdrop-blur-sm tabular">
+                      <span className="absolute right-2 top-2 rounded-full bg-photo-shade/80 px-2 py-0.5 text-[10px] font-bold text-emerald-300 backdrop-blur-sm tabular">
                         {item.freeBeds} {bn ? 'খালি' : bookingCopy('free')}
                       </span>
                     </div>
@@ -501,7 +501,7 @@ export function SunbedPicker({
       {/* Date, Start Time & Duration Controls */}
       <section
         aria-label={bn ? 'তারিখ ও সময় নির্বাচন' : bookingCopy('Date and time selection')}
-        className="glass-panel rounded-3xl p-4 sm:p-5"
+        className="bg-surface shadow-2 ring-1 ring-line rounded-3xl p-4 sm:p-5"
       >
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-end">
           <DateStrip
@@ -591,7 +591,7 @@ export function SunbedPicker({
       {/* Interactive 2D MapLibre Shoreline Map */}
       <section
         aria-label={bn ? 'বিচ ম্যাপ' : bookingCopy('Shoreline map')}
-        className="glass-card overflow-hidden rounded-3xl"
+        className="bg-surface shadow-1 ring-1 ring-line overflow-hidden rounded-3xl"
       >
         <div className="h-[54dvh] min-h-[340px] lg:h-[520px]">
           <MapCanvas
@@ -604,7 +604,7 @@ export function SunbedPicker({
         </div>
         <ul
           aria-label={bookingCopy('Map key')}
-          className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[var(--glass-edge)] bg-surface/85 px-5 py-3 text-xs backdrop-blur-md"
+          className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line bg-surface/85 px-5 py-3 text-xs backdrop-blur-md"
         >
           <li className="flex items-center gap-2">
             <span aria-hidden="true" className="size-2.5 rounded-full bg-emerald-500 shadow-sm" />{' '}
@@ -635,7 +635,7 @@ export function SunbedPicker({
       </section>
 
       {/* Accessible Bed Grid List */}
-      <details className="glass-card group rounded-3xl" open>
+      <details className="bg-surface shadow-1 ring-1 ring-line group rounded-3xl" open>
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-5 text-sm font-semibold text-fg">
           <List aria-hidden className="size-5 text-primary" />
           {bn ? 'সানবেড গ্রিড তালিকা' : bookingCopy('Sunbed Grid List')}
@@ -646,7 +646,7 @@ export function SunbedPicker({
               : bookingCopy('choose beds directly without map')}
           </span>
         </summary>
-        <div className="border-t border-[var(--glass-edge)] p-5">
+        <div className="border-t border-line p-5">
           {isLoading && !detail ? (
             <div className="grid grid-cols-3 gap-2.5 md:grid-cols-6" aria-busy>
               {Array.from({ length: 12 }, (_, index) => (
@@ -714,7 +714,7 @@ export function SunbedPicker({
       </details>
 
       {/* Floating Glass Checkout Dock */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-[var(--glass-edge)] bg-[var(--glass-chrome-scrolled)] pb-[max(14px,env(safe-area-inset-bottom))] pt-3.5 backdrop-blur-2xl backdrop-saturate-180 shadow-[inset_0_1px_0_var(--glass-rim),0_-8px_28px_rgba(6,20,19,0.12)]">
+      <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line glass pb-[max(14px,env(safe-area-inset-bottom))] pt-3.5">
         <div className="page flex items-center gap-4">
           <div className="min-w-0 flex-1" aria-live="polite">
             {selectedBeds.length > 0 && startIso ? (

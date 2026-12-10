@@ -15,9 +15,9 @@ export function DestinationSupport({
   section?: 'know' | 'help';
 }) {
   return (
-    <section className="dl-sec">
-      <div className="dl-wrap space-y-6">
-        <h2 className="dl-h2">
+    <section className="px-5 py-8 sm:px-8 sm:py-10">
+      <div className="space-y-6">
+        <h2 className="text-[clamp(26px,3vw,36px)] font-extrabold leading-[1.1] tracking-[-0.025em]">
           {lang === 'bn' ? destination.nameBn || destination.name : destination.name}
         </h2>
         {section !== 'help' && (
@@ -30,7 +30,7 @@ export function DestinationSupport({
               [lang === 'bn' ? 'সেরা সময়' : 'Best time', destination.content.bestTime],
               [lang === 'bn' ? 'যাতায়াত' : 'Getting there', destination.content.gettingThere],
             ].map(([title, body]) => (
-              <article key={title} className="glass-card rounded-2xl p-5">
+              <article key={title} className="bg-surface shadow-1 ring-1 ring-line rounded-2xl p-5">
                 <h3 className="mb-3 font-bold">{title}</h3>
                 <p className="whitespace-pre-line text-muted">
                   {body ||

@@ -192,10 +192,10 @@ export function AccountMenuButton({ current }: { current: Workspace }) {
     return (
       <Link
         href="/sign-in"
-        className="dl-nav-signin inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-transparent bg-action-bg px-4 text-label font-semibold text-action-fg shadow-sm transition-colors hover:bg-primary-hover"
+        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-transparent bg-action-bg px-3 text-label font-semibold text-action-fg shadow-sm transition-colors hover:bg-primary-press min-[360px]:px-4"
       >
         <LogIn aria-hidden className="size-4" />
-        <span>{lang === 'bn' ? 'সাইন ইন' : 'Sign in'}</span>
+        <span className="max-[359px]:sr-only">{lang === 'bn' ? 'সাইন ইন' : 'Sign in'}</span>
       </Link>
     );
   }

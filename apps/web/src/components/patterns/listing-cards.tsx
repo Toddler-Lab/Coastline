@@ -45,7 +45,7 @@ function TypeBadge({
   const meta = SERVICES[service];
   const Icon = meta.icon;
   return (
-    <span className="absolute left-3 top-3 inline-flex h-7 items-center gap-1.5 rounded-full border border-white/20 bg-[#071316]/80 px-3 text-caption font-semibold text-white backdrop-blur-md shadow-sm">
+    <span className="absolute left-3 top-3 inline-flex h-7 items-center gap-1.5 rounded-full bg-glass-strong px-3 text-caption font-semibold text-ink backdrop-blur-md shadow-sm">
       <Icon aria-hidden className="size-3.5 text-primary" />
       {lang === 'bn' ? meta.labelBn : meta.label}
     </span>
@@ -219,7 +219,7 @@ export function SpotCard({
             className="h-full w-full"
           />
         )}
-        <span className="absolute left-3 top-3 rounded-full border border-white/20 bg-[#071316]/80 px-2.5 py-0.5 text-xs font-semibold text-white backdrop-blur-md shadow-sm">
+        <span className="absolute left-3 top-3 rounded-full bg-glass-strong px-2.5 py-0.5 text-xs font-semibold text-ink backdrop-blur-md shadow-sm">
           {spotKindLabel(spot.kind, lang)}
         </span>
       </div>

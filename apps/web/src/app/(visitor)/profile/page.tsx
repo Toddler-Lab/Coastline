@@ -39,7 +39,7 @@ export default async function ProfilePage() {
         {user ? (
           <>
             {/* User Identity Card */}
-            <div className="glass-card relative overflow-hidden rounded-3xl p-6">
+            <div className="bg-surface shadow-1 ring-1 ring-line relative overflow-hidden rounded-3xl p-6">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-4">
                   <div className="relative">
@@ -47,7 +47,7 @@ export default async function ProfilePage() {
                       name={user.name}
                       className="size-16 text-lg font-bold shadow-md ring-2 ring-primary/30"
                     />
-                    <span className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full bg-emerald-500 text-white shadow-sm">
+                    <span className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full bg-success text-on-primary shadow-sm">
                       <ShieldCheck className="size-3" />
                     </span>
                   </div>
@@ -65,7 +65,7 @@ export default async function ProfilePage() {
                   </div>
                 </div>
 
-                <div className="glass-tile flex items-center gap-2 self-start rounded-full px-3 py-1.5 text-xs text-muted">
+                <div className="bg-surface-alt flex items-center gap-2 self-start rounded-full px-3 py-1.5 text-xs text-muted">
                   <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
                   <span>
                     {viewer.authMethod === 'demo' ? 'Local Demo Session' : 'Session Active'}
@@ -78,7 +78,10 @@ export default async function ProfilePage() {
             <AccountSettingsClient user={user} />
 
             {/* Workspace Switcher & Dev Personas */}
-            <section aria-labelledby="switch-title" className="glass-card rounded-3xl p-6">
+            <section
+              aria-labelledby="switch-title"
+              className="bg-surface shadow-1 ring-1 ring-line rounded-3xl p-6"
+            >
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <h2
@@ -103,7 +106,10 @@ export default async function ProfilePage() {
               body="Access your bookings, offline QR tickets, saved places, and inbox across devices."
               nextPath="/profile"
             />
-            <section aria-labelledby="guest-ws-title" className="glass-card rounded-3xl p-6">
+            <section
+              aria-labelledby="guest-ws-title"
+              className="bg-surface shadow-1 ring-1 ring-line rounded-3xl p-6"
+            >
               <h2 id="guest-ws-title" className="sr-only">
                 Developer personas
               </h2>
@@ -113,7 +119,10 @@ export default async function ProfilePage() {
         )}
 
         {/* System Settings & Language */}
-        <section aria-labelledby="settings-title" className="glass-card rounded-3xl p-6">
+        <section
+          aria-labelledby="settings-title"
+          className="bg-surface shadow-1 ring-1 ring-line rounded-3xl p-6"
+        >
           <h2
             id="settings-title"
             className="text-base font-bold text-fg flex items-center gap-2 mb-4"
@@ -122,7 +131,7 @@ export default async function ProfilePage() {
             Language & Experience
           </h2>
           <div className="space-y-3">
-            <div className="glass-tile flex items-start gap-3 rounded-2xl p-4">
+            <div className="bg-surface-alt flex items-start gap-3 rounded-2xl p-4">
               <Languages aria-hidden className="mt-0.5 size-5 flex-none text-primary" />
               <div>
                 <p className="text-xs font-bold text-fg">Language & Script</p>

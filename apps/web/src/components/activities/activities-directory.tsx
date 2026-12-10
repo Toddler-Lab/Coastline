@@ -121,7 +121,7 @@ export function ActivitiesDirectory() {
         </p>
       )}
       {/* Header */}
-      <header className="glass-panel rounded-3xl p-6 md:p-8">
+      <header className="bg-surface shadow-2 ring-1 ring-line rounded-3xl p-6 md:p-8">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl space-y-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
@@ -173,7 +173,7 @@ export function ActivitiesDirectory() {
                     'min-h-9 rounded-full px-3.5 text-xs font-semibold transition-all duration-200 active:scale-95',
                     active
                       ? 'bg-action-bg text-action-fg shadow-sm'
-                      : 'glass-tile text-muted hover:border-primary/40 hover:text-fg',
+                      : 'bg-surface-alt text-muted hover:border-primary/40 hover:text-fg',
                   )}
                 >
                   {bookingCopy(d.label)}
@@ -250,7 +250,7 @@ export function ActivitiesDirectory() {
           ))}
         </ul>
       ) : (
-        <div className="glass-card rounded-3xl p-10 text-center">
+        <div className="bg-surface shadow-1 ring-1 ring-line rounded-3xl p-10 text-center">
           <p className="text-base font-bold text-fg">{bookingCopy('No matching activities')}</p>
           <p className="mt-1 text-xs text-muted">
             {bookingCopy('Try switching destination or clearing your search.')}
@@ -265,7 +265,7 @@ export function ActivitiesDirectory() {
         onClick={(e) => {
           if (e.target === dialogRef.current) setQuickBookItem(null);
         }}
-        className="m-auto w-[min(94vw,480px)] rounded-3xl border border-[var(--glass-edge)] bg-surface p-0 text-fg shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+        className="m-auto w-[min(94vw,480px)] rounded-3xl border border-line bg-surface p-0 text-fg shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm"
       >
         {quickBookItem ? (
           <div className="p-5 sm:p-6">

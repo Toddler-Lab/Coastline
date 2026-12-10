@@ -115,7 +115,10 @@ export function AccountSettingsClient({ user }: { user: SessionUser }) {
         </div>
       ) : null}
 
-      <section aria-labelledby="profile-edit-title" className="glass-card rounded-3xl p-6">
+      <section
+        aria-labelledby="profile-edit-title"
+        className="bg-surface shadow-1 ring-1 ring-line rounded-3xl p-6"
+      >
         <h2 id="profile-edit-title" className="mb-4 text-base font-bold text-fg">
           Account Details
         </h2>
@@ -163,7 +166,10 @@ export function AccountSettingsClient({ user }: { user: SessionUser }) {
         </form>
       </section>
 
-      <section aria-labelledby="password-title" className="glass-card rounded-3xl p-6">
+      <section
+        aria-labelledby="password-title"
+        className="bg-surface shadow-1 ring-1 ring-line rounded-3xl p-6"
+      >
         <h2
           id="password-title"
           className="mb-4 flex items-center gap-2 text-base font-bold text-fg"
@@ -212,7 +218,10 @@ export function AccountSettingsClient({ user }: { user: SessionUser }) {
         </form>
       </section>
 
-      <section aria-labelledby="sessions-title" className="glass-card rounded-3xl p-6">
+      <section
+        aria-labelledby="sessions-title"
+        className="bg-surface shadow-1 ring-1 ring-line rounded-3xl p-6"
+      >
         <h2 id="sessions-title" className="text-base font-bold text-fg">
           Sessions
         </h2>

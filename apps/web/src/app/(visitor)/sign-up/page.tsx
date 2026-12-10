@@ -27,7 +27,7 @@ export default async function SignUpPage({
         subtitle="Book sunbeds, stays, dining, and tours across Bangladesh"
         className="lg:pt-6"
       />
-      <div className="glass-card rounded-3xl p-6">
+      <div className="bg-surface shadow-1 ring-1 ring-line rounded-3xl p-6">
         <AuthForm initialMode="sign-up" nextPath={safeNext} />
       </div>
     </div>

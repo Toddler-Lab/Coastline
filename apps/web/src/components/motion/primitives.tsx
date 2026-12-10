@@ -57,7 +57,7 @@ export function SpotlightCard({
       whileHover={lift ? { y: -4 } : undefined}
       whileTap={lift ? { scale: 0.988 } : undefined}
       transition={TIDAL_SPRING}
-      className={cn('spotlight-glass', className)}
+      className={cn(className)}
     >
       {children}
     </motion.div>
@@ -89,7 +89,7 @@ export function SpotlightLinkCard({
         href={href}
         onPointerMove={onPointerMove}
         className={cn(
-          'spotlight-glass glass-card group flex h-full flex-col overflow-hidden rounded-2xl transition-colors duration-300 hover:border-primary/50 hover:shadow-xl',
+          'bg-surface shadow-1 ring-1 ring-line group flex h-full flex-col overflow-hidden rounded-2xl transition-colors duration-300 hover:border-primary/50 hover:shadow-xl',
           className,
         )}
       >

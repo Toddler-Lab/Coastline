@@ -30,7 +30,7 @@ export function ActivityCard({
   return (
     <article
       style={{ animationDelay: `${Math.min(index, 6) * 45}ms` }}
-      className="activity-reveal glass-card group flex h-full flex-col overflow-hidden rounded-2xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
+      className="activity-reveal bg-surface shadow-1 ring-1 ring-line group flex h-full flex-col overflow-hidden rounded-2xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
     >
       <Link href={href} className="relative aspect-[4/3] w-full overflow-hidden bg-surface-alt">
         <Photo
@@ -38,11 +38,11 @@ export function ActivityCard({
           alt={bookingCopy.lang === 'bn' ? activity.titleBn || activity.title : activity.title}
           className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
         />
-        <span className="absolute left-3 top-3 inline-flex h-7 items-center gap-1.5 rounded-full border border-white/20 bg-[#071316]/80 px-3 text-caption font-semibold text-white backdrop-blur-md shadow-sm">
+        <span className="absolute left-3 top-3 inline-flex h-7 items-center gap-1.5 rounded-full bg-glass-strong px-3 text-caption font-semibold text-ink backdrop-blur-md shadow-sm">
           <Icon aria-hidden className="size-3.5 text-primary" />
           {serviceMeta.label}
         </span>
-        <span className="absolute right-3 top-3 inline-flex h-7 items-center rounded-full border border-white/15 bg-[#071316]/70 px-2.5 text-[11px] font-medium text-white/90 backdrop-blur-md">
+        <span className="absolute right-3 top-3 inline-flex h-7 items-center rounded-full bg-glass-strong px-2.5 text-[11px] font-medium text-ink backdrop-blur-md">
           {' '}
           {bookingCopy(catMeta.modeLabel)}{' '}
         </span>
@@ -104,7 +104,7 @@ export function ActivityCard({
             <button
               type="button"
               onClick={() => onQuickBook(activity)}
-              className="inline-flex min-h-9 items-center rounded-xl bg-action-bg px-3.5 py-1.5 text-xs font-bold text-action-fg shadow-sm transition-all duration-200 hover:bg-primary-hover active:scale-95"
+              className="inline-flex min-h-9 items-center rounded-xl bg-action-bg px-3.5 py-1.5 text-xs font-bold text-action-fg shadow-sm transition-all duration-200 hover:bg-primary-press active:scale-95"
             >
               {bookingCopy('Quick Book')}
             </button>

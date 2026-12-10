@@ -32,20 +32,20 @@ export default async function HelpPage() {
       />
 
       {/* Emergency banner */}
-      <div className="mt-4 rounded-3xl border border-danger/35 bg-[var(--danger-deep)] p-5 shadow-sm backdrop-blur-xl">
+      <div className="mt-4 rounded-lg bg-danger-soft p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="grid size-11 flex-none place-items-center rounded-2xl bg-danger/15 text-danger">
+            <span className="grid size-11 flex-none place-items-center rounded-sm bg-surface text-danger">
               <Phone className="size-5" />
             </span>
             <div className="min-w-0">
               <h3 className="text-sm font-bold text-danger">{m('help.hotlines')}</h3>
-              <p className="text-xs text-white/80">{m('help.hotlinesBody')}</p>
+              <p className="text-xs text-fg">{m('help.hotlinesBody')}</p>
             </div>
           </div>
           <a
             href="tel:999"
-            className="inline-flex min-h-11 items-center rounded-full bg-danger px-4 py-2 text-xs font-bold text-[#071316] shadow-md hover:brightness-110 transition-all"
+            className="inline-flex min-h-11 items-center rounded-full bg-danger px-4 py-2 text-xs font-bold text-on-primary shadow-1 transition-[filter] hover:brightness-110"
           >
             {m('help.call999')}
           </a>
@@ -62,7 +62,10 @@ export default async function HelpPage() {
         </h2>
         <div className="space-y-3">
           {FAQ.map((item) => (
-            <details key={item.q} className="glass-card group rounded-2xl p-4">
+            <details
+              key={item.q}
+              className="bg-surface shadow-1 ring-1 ring-line group rounded-2xl p-4"
+            >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-sm text-fg">
                 {m(item.q)}
                 <ChevronDown
