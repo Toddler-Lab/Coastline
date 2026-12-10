@@ -21,8 +21,6 @@ import { Checkbox, Field, Input, Select, TextArea } from '@/components/ui/field'
 import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
 import { SectionTabs } from '@/components/patterns/section-tabs';
-import { ThemeChoice } from '@/components/patterns/theme-choice';
-import type { ThemePreference } from '@/lib/theme';
 
 const GALLERY_TABS = [
   { id: 'gallery-actions', label: 'Actions & Chips' },
@@ -31,7 +29,7 @@ const GALLERY_TABS = [
   { id: 'gallery-feedback', label: 'States & Overlays' },
 ];
 
-export function ComponentGallery({ initialTheme }: { initialTheme: ThemePreference }) {
+export function ComponentGallery() {
   const { push } = useToast();
   const [selectedChip, setSelectedChip] = useState<'all' | 'sunbeds' | 'stays' | 'dining'>('all');
   const [guests, setGuests] = useState(2);
@@ -42,17 +40,12 @@ export function ComponentGallery({ initialTheme }: { initialTheme: ThemePreferen
   return (
     <main className="mx-auto max-w-5xl space-y-10 px-4 py-8 sm:px-6 lg:py-12">
       <header className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <Badge tone="info">Local dev gallery</Badge>
-            <h1 className="mt-2 text-display-sm">Coastline UI Components</h1>
-            <p className="mt-1 text-body text-muted">
-              Foundations and interactive patterns in light and dark role tokens.
-            </p>
-          </div>
-          <div className="w-full sm:w-72">
-            <ThemeChoice initial={initialTheme} />
-          </div>
+        <div>
+          <Badge tone="info">Local dev gallery</Badge>
+          <h1 className="mt-2 text-display-sm">Coastline UI Components</h1>
+          <p className="mt-1 text-body text-muted">
+            Foundations and interactive patterns on the v3 light role tokens.
+          </p>
         </div>
         <SectionTabs tabs={GALLERY_TABS} label="Component sections" />
       </header>

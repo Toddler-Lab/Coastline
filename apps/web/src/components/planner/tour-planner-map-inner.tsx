@@ -122,119 +122,6 @@ function fetchLibertyStyle(): Promise<StyleSpecification> {
   return cachedLibertyStyle;
 }
 
-/**
- * Dynamically re-themes OpenFreeMap Liberty vector layers to harmonize with
- * Coastline's Dark Mode (obsidian land, coastal-teal water, refined roads, crisp labels).
- */
-function themeLibertyStyle(
-  base: StyleSpecification,
-  variant: 'light' | 'dark',
-): StyleSpecification {
-  const cloned = structuredClone(base);
-  if (variant === 'light') {
-    return cloned;
-  }
-
-  cloned.layers = cloned.layers.map((layer: LayerSpecification) => {
-    const id = layer.id;
-    const srcLayer = 'source-layer' in layer ? String(layer['source-layer'] ?? '') : '';
-
-    if (layer.type === 'background') {
-      return { ...layer, paint: { ...layer.paint, 'background-color': '#0f1517' } };
-    }
-
-    if (layer.type === 'fill') {
-      if (srcLayer === 'water' || id.includes('water')) {
-        return { ...layer, paint: { ...layer.paint, 'fill-color': '#09222a' } };
-      }
-      if (id === 'landcover_sand') {
-        return { ...layer, paint: { ...layer.paint, 'fill-color': '#26241c' } };
-      }
-      if (
-        srcLayer === 'park' ||
-        id.includes('wood') ||
-        id.includes('grass') ||
-        id.includes('wetland')
-      ) {
-        return {
-          ...layer,
-          paint: { ...layer.paint, 'fill-color': '#132620', 'fill-opacity': 0.85 },
-        };
-      }
-      if (srcLayer === 'building' || id.includes('building')) {
-        return {
-          ...layer,
-          paint: {
-            ...layer.paint,
-            'fill-color': '#1a2427',
-            'fill-outline-color': '#243136',
-          },
-        };
-      }
-      if (srcLayer === 'landuse' || srcLayer === 'aeroway') {
-        return { ...layer, paint: { ...layer.paint, 'fill-color': '#141d20' } };
-      }
-      return { ...layer, paint: { ...layer.paint, 'fill-color': '#131c1f' } };
-    }
-
-    if (layer.type === 'fill-extrusion') {
-      return {
-        ...layer,
-        paint: { ...layer.paint, 'fill-extrusion-color': '#1d282c', 'fill-extrusion-opacity': 0.7 },
-      };
-    }
-
-    if (layer.type === 'line') {
-      if (srcLayer === 'waterway') {
-        return { ...layer, paint: { ...layer.paint, 'line-color': '#0c2e38' } };
-      }
-      if (srcLayer === 'boundary') {
-        return { ...layer, paint: { ...layer.paint, 'line-color': '#2f4549' } };
-      }
-      if (srcLayer === 'transportation') {
-        if (id.includes('casing')) {
-          return { ...layer, paint: { ...layer.paint, 'line-color': '#0c1214' } };
-        }
-        if (id.includes('motorway') || id.includes('trunk')) {
-          return { ...layer, paint: { ...layer.paint, 'line-color': '#38585d' } };
-        }
-        if (id.includes('primary') || id.includes('secondary') || id.includes('tertiary')) {
-          return { ...layer, paint: { ...layer.paint, 'line-color': '#2c4146' } };
-        }
-        return { ...layer, paint: { ...layer.paint, 'line-color': '#213034' } };
-      }
-      return { ...layer, paint: { ...layer.paint, 'line-color': '#1f2e32' } };
-    }
-
-    if (layer.type === 'symbol') {
-      const isPoi = srcLayer === 'poi';
-      const isWater = srcLayer === 'water_name' || srcLayer === 'waterway';
-      const textColor = isWater ? '#6bb8c9' : isPoi ? '#cdeae7' : '#e6efef';
-      return {
-        ...layer,
-        paint: {
-          ...layer.paint,
-          'text-color': textColor,
-          'text-halo-color': '#0c1315',
-          'text-halo-width': 1.4,
-        },
-      };
-    }
-
-    return layer;
-  });
-
-  return cloned;
-}
-
-function readDocumentTheme(): 'light' | 'dark' {
-  if (typeof document === 'undefined') return 'light';
-  const attr = document.documentElement.getAttribute('data-theme');
-  if (attr === 'dark') return 'dark';
-  if (attr === 'light') return 'light';
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
-
 function classifyVectorFeature(
   props: Record<string, unknown>,
   sourceLayer: string,
@@ -537,7 +424,6 @@ export default function TourPlannerMapInner({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markersRef = useRef<Marker[]>([]);
-  const [theme, setTheme] = useState<'light' | 'dark'>(readDocumentTheme);
   const [baseLayer, setBaseLayer] = useState<'vector' | 'satellite'>('vector');
   const [styleLoaded, setStyleLoaded] = useState(false);
 
@@ -547,18 +433,6 @@ export default function TourPlannerMapInner({
   onDiscoverMapPlacesRef.current = onDiscoverMapPlaces;
   const readOnlyRef = useRef(readOnly);
   readOnlyRef.current = readOnly;
-
-  // Observe Coastline light/dark theme attribute
-  useEffect(() => {
-    const sync = () => setTheme(readDocumentTheme());
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme'],
-    });
-    return () => observer.disconnect();
-  }, []);
 
   // Initialize MapLibre once
   useEffect(() => {
@@ -658,7 +532,7 @@ export default function TourPlannerMapInner({
     };
   }, []);
 
-  // Load & apply themed OpenFreeMap Liberty vector style (or Satellite)
+  // Load the OpenFreeMap Liberty vector style (light) or Satellite
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -674,7 +548,7 @@ export default function TourPlannerMapInner({
     fetchLibertyStyle()
       .then((liberty) => {
         if (cancelled) return;
-        map.setStyle(themeLibertyStyle(liberty, theme));
+        map.setStyle(liberty);
       })
       .catch(() => {
         if (!cancelled) map.setStyle(SATELLITE_STYLE);
@@ -683,7 +557,7 @@ export default function TourPlannerMapInner({
     return () => {
       cancelled = true;
     };
-  }, [theme, baseLayer]);
+  }, [baseLayer]);
 
   // Smooth flyTo when destination tab or search result is chosen
   useEffect(() => {
@@ -701,7 +575,7 @@ export default function TourPlannerMapInner({
     const map = mapRef.current;
     if (!map || !styleLoaded) return;
 
-    syncRouteLayers(map, geometry, isDemoGeometry, theme === 'dark');
+    syncRouteLayers(map, geometry, isDemoGeometry, baseLayer === 'satellite');
 
     if (!geometry || geometry.coordinates.length < 2) {
       onDiscoverMapPlacesRef.current?.([]);
@@ -737,7 +611,7 @@ export default function TourPlannerMapInner({
       map.off('idle', harvest);
       window.clearTimeout(initialTimer);
     };
-  }, [styleLoaded, geometry, isDemoGeometry, theme, baseLayer]);
+  }, [styleLoaded, geometry, isDemoGeometry, baseLayer]);
 
   // Render ONLY the tourist's chosen route markers (A, 1, 2..., B) + active clicked focus pin
   useEffect(() => {
@@ -747,7 +621,7 @@ export default function TourPlannerMapInner({
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = [];
 
-    const isDark = theme === 'dark' || baseLayer === 'satellite';
+    const isDark = baseLayer === 'satellite';
 
     const addPillMarker = (
       badgeText: string,
@@ -842,7 +716,7 @@ export default function TourPlannerMapInner({
           .addTo(map),
       );
     }
-  }, [origin, checkpoints, destination, activePlace, theme, baseLayer]);
+  }, [origin, checkpoints, destination, activePlace, baseLayer]);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-surface-alt">

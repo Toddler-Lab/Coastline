@@ -2,73 +2,79 @@
 @import './scenic-landing.css';
 
 /*
- * Coastline v2 design tokens (docs/design.md section 3).
+ * Coastline v3 design tokens (apps/web/DESIGN.md, docs/design.md v3, ADR-004).
+ * Light only: there is no dark theme and the OS colour-scheme setting is ignored.
  * Components use these role tokens only, never raw colour values.
- * Light is the default; dark applies by system preference unless the visitor
- * picked a theme, which the server writes to <html data-theme>.
  */
 
 :root {
   color-scheme: light;
-  --bg: #f7f8f8;
-  --surface: #ffffff;
-  --surface-alt: #eef2f2;
-  --fg: #121a1c;
-  --muted: #56656a;
-  --line: #dde3e4;
-  --primary: #0e6e6a;
-  --primary-ink: #08403d;
-  --on-primary: #ffffff;
-  --action-bg: #0e6e6a;
-  --action-fg: #ffffff;
-  --primary-soft: #ddf2ef;
-  --sun: #e8a93a;
-  --sun-ink: #9a5b00;
-  --cream: #f6e7c8;
-  /* Luminous glassmorphism tokens (dual-theme) */
-  --glass: rgb(255 255 255 / 0.18);
-  --glass-strong: rgb(255 255 255 / 0.28);
-  --glass-border: rgb(255 255 255 / 0.38);
-  --glass-surface: rgb(255 255 255 / 0.56);
-  --glass-card: rgb(255 255 255 / 0.64);
-  --glass-card-hover: rgb(255 255 255 / 0.78);
-  --glass-chrome: rgb(255 255 255 / 0.18);
-  --glass-chrome-scrolled: rgb(255 255 255 / 0.72);
-  --glass-rim: rgb(255 255 255 / 0.82);
-  --glass-edge: rgb(14 40 38 / 0.11);
-  --glass-shadow: 0 18px 48px rgb(6 20 19 / 0.12);
-  --glass-card-shadow: 0 10px 30px rgb(6 20 19 / 0.08);
-  --on-media: #ffffff;
-  --on-media-muted: rgb(255 255 255 / 0.88);
-  --ink: #0c1a19;
-  --ink-2: #3b4a48;
-  --coral: #e2603f;
-  --primary-hover: #7be1d8;
-  --on-primary-dark: #00302d;
-  --danger-deep: #2a0f0b;
-  --danger-hover: #8e1c15;
-  --danger-bright: #ff4d3d;
-  --danger-soft-fg: #ffb4a3;
-  --sun-soft-bg: #fff6e3;
-  --sun-soft-border: #f0d49a;
-  --sun-soft-fg: #5c3d00;
-  --sun-soft-bg-dark: #241d10;
-  --stage-scrim:
-    linear-gradient(
-      180deg,
-      rgba(6, 16, 15, 0.55) 0%,
-      rgba(6, 16, 15, 0) 26%,
-      rgba(6, 16, 15, 0) 50%,
-      rgba(6, 16, 15, 0.78) 100%
-    ),
-    radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.45) 100%);
-  --success: #1e7b3a;
-  --warn: #9a5b00;
-  --danger: #b3261e;
-  --info: #1f5fa8;
-  --scrim: rgb(0 0 0 / 0.45);
-  --shadow: 0 6px 24px rgb(18 26 28 / 0.1);
 
+  /* Colour roles (DESIGN.md colors). */
+  --bg: #F7F8F6;
+  --surface: #FFFFFF;
+  --surface-alt: #F0F3F1;
+  --fg: #14201B;
+  --ink: #14201B;
+  --muted: #56625C;
+  --line: #E2E7E4;
+  --primary: #006A4E;
+  --primary-press: #00523C;
+  --primary-ink: #00523C;
+  --primary-soft: #E2F1EB;
+  --on-primary: #FFFFFF;
+  --action-bg: #006A4E;
+  --action-fg: #FFFFFF;
+  --sun: #E8303F;
+  --danger: #B8152E;
+  --danger-soft: #FDE4E7;
+  --warn: #8A5A00;
+  --warn-soft: #FFF1D6;
+  --success: #1C7A43;
+  --success-soft: #E3F4EA;
+  --info: #1F5FA8;
+  --photo-shade: #081410;
+  --on-media: #FFFFFF;
+  --scrim: rgb(20 32 27 / 0.45);
+
+  /* Glass: floating layers only (top bar, bottom bar, sheets, map controls). */
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-strong: rgb(255 255 255 / 0.86);
+  --field-pill: rgb(255 255 255 / 0.94);
+  --glass-edge: rgb(255 255 255 / 0.9);
+  --glass-line: rgb(20 32 27 / 0.08);
+  --blur: saturate(1.7) blur(22px);
+
+  /* Elevation, tinted Mangrove Ink only. */
+  --sh-1: 0 1px 2px rgb(20 32 27 / 0.06), 0 2px 6px rgb(20 32 27 / 0.05);
+  --sh-2: 0 2px 4px rgb(20 32 27 / 0.06), 0 12px 28px rgb(20 32 27 / 0.11);
+  --sh-3: 0 8px 16px rgb(20 32 27 / 0.08), 0 28px 56px rgb(20 32 27 / 0.18);
+  --sh-action:
+    0 1px 0 rgb(255 255 255 / 0.25) inset, 0 1px 2px rgb(0 40 28 / 0.25),
+    0 8px 20px rgb(0 106 78 / 0.25);
+  --shadow: var(--sh-2);
+
+  /* Radius. */
+  --r-sm: 12px;
+  --r-control: 14px;
+  --r-button: 16px;
+  --r-md: 18px;
+  --r-float: 24px;
+  --r-lg: 28px;
+  --r-xl: 36px;
+
+  /* Motion. */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: linear(
+    0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%,
+    1.108 26%, 1.105, 1.088 30.3%, 1.014 38.6%, 0.993 42.9%, 0.984 47.1%, 0.992 59.9%,
+    1.001 73.1%, 1
+  );
+  --t-fast: 160ms;
+  --t: 260ms;
+  --t-slow: 520ms;
+
+  /* Destination accents (decoration only, never actions). */
   --accent-sea: #0b7a8f;
   --accent-forest: #2f7d32;
   --accent-lake: #2457a6;
@@ -77,101 +83,39 @@
   --accent-neutral: #4f5b62;
   --accent: var(--accent-neutral);
 
-  /* Media overlays keep their contrast independently of the page theme. */
-  --shadow-ink: #000000;
-  --media-scrim-ink: #06100f;
-  --media-panel-ink: #071316;
-  --media-chrome-ink: #09191a;
-  --media-primary: #38d6c7;
-  --motion-ease: cubic-bezier(0.7, 0, 0.2, 1);
-  --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /*
+   * Legacy v2 names, kept on light values until WP-41.4 removes their last users.
+   */
+  --sun-ink: var(--warn);
+  --cream: var(--warn-soft);
+  --glass-surface: var(--glass-strong);
+  --glass-card: var(--surface);
+  --glass-card-hover: var(--surface);
+  --glass-chrome: var(--glass);
+  --glass-chrome-scrolled: var(--glass-strong);
+  --glass-rim: var(--glass-edge);
+  --glass-border: var(--glass-line);
+  --glass-shadow: var(--sh-2);
+  --glass-card-shadow: var(--sh-1);
+  --on-media-muted: rgb(255 255 255 / 0.88);
+  --shadow-ink: var(--photo-shade);
+  --media-scrim-ink: var(--photo-shade);
+  --media-panel-ink: var(--photo-shade);
+  --media-chrome-ink: var(--photo-shade);
+  --media-primary: var(--primary-soft);
+  --motion-ease: var(--ease);
+  --motion-ease-out: var(--ease);
 
-  --topbar-h: 64px;
-  --bottombar-h: 64px;
+  --topbar-h: 68px;
+  --bottombar-h: 66px;
 }
 
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: #0f1415;
-  --surface: #171d1e;
-  --surface-alt: #1f2728;
-  --fg: #e8eeee;
-  --muted: #9aabae;
-  --line: #2c3638;
-  --primary: #5fd0c6;
-  --primary-ink: #042422;
-  --on-primary: #00302d;
-  --action-bg: #08403d;
-  --action-fg: #e8eeee;
-  --primary-soft: #123b39;
-  --sun: #f2c46d;
-  --sun-ink: #c2871f;
-  --cream: #f6e7c8;
-  --success: #7bd88f;
-  --warn: #f2c46d;
-  --danger: #ff8a80;
-  --info: #8db8f2;
-  --scrim: rgb(0 0 0 / 0.6);
-  --shadow: 0 6px 24px rgb(0 0 0 / 0.45);
-  --glass-surface: rgb(11 24 26 / 0.48);
-  --glass-card: rgb(255 255 255 / 0.08);
-  --glass-card-hover: rgb(255 255 255 / 0.14);
-  --glass-chrome: rgb(255 255 255 / 0.14);
-  --glass-chrome-scrolled: rgb(14 26 28 / 0.68);
-  --glass-rim: rgb(255 255 255 / 0.22);
-  --glass-edge: rgb(255 255 255 / 0.15);
-  --glass-shadow: 0 22px 56px rgb(0 0 0 / 0.36);
-  --glass-card-shadow: 0 14px 36px rgb(0 0 0 / 0.28);
-
-  --accent-sea: #6fd3e6;
-  --accent-forest: #8fd694;
-  --accent-lake: #93b7f0;
-  --accent-hill: #e3b474;
-  --accent-heritage: #eba2ab;
-  --accent-neutral: #b2bec4;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --bg: #0f1415;
-    --surface: #171d1e;
-    --surface-alt: #1f2728;
-    --fg: #e8eeee;
-    --muted: #9aabae;
-    --line: #2c3638;
-    --primary: #5fd0c6;
-    --primary-ink: #042422;
-    --on-primary: #00302d;
-    --action-bg: #08403d;
-    --action-fg: #e8eeee;
-    --primary-soft: #123b39;
-    --sun: #f2c46d;
-    --sun-ink: #c2871f;
-    --cream: #f6e7c8;
-    --success: #7bd88f;
-    --warn: #f2c46d;
-    --danger: #ff8a80;
-    --info: #8db8f2;
-    --scrim: rgb(0 0 0 / 0.6);
-    --shadow: 0 6px 24px rgb(0 0 0 / 0.45);
-    --glass-surface: rgb(11 24 26 / 0.48);
-    --glass-card: rgb(255 255 255 / 0.08);
-    --glass-card-hover: rgb(255 255 255 / 0.14);
-    --glass-chrome: rgb(255 255 255 / 0.14);
-    --glass-chrome-scrolled: rgb(14 26 28 / 0.68);
-    --glass-rim: rgb(255 255 255 / 0.22);
-    --glass-edge: rgb(255 255 255 / 0.15);
-    --glass-shadow: 0 22px 56px rgb(0 0 0 / 0.36);
-    --glass-card-shadow: 0 14px 36px rgb(0 0 0 / 0.28);
-
-    --accent-sea: #6fd3e6;
-    --accent-forest: #8fd694;
-    --accent-lake: #93b7f0;
-    --accent-hill: #e3b474;
-    --accent-heritage: #eba2ab;
-    --accent-neutral: #b2bec4;
-  }
+/* Lite mode: Save-Data, slow networks or low memory (design.md §12). */
+html.lite {
+  --glass: rgb(255 255 255 / 0.96);
+  --glass-strong: #fff;
+  --blur: none;
+  --t-slow: 260ms;
 }
 
 /* Destination accent, set by the operator per destination. */
@@ -204,9 +148,11 @@
   --color-surface: var(--surface);
   --color-surface-alt: var(--surface-alt);
   --color-fg: var(--fg);
+  --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-primary: var(--primary);
+  --color-primary-press: var(--primary-press);
   --color-primary-ink: var(--primary-ink);
   --color-on-primary: var(--on-primary);
   --color-action-bg: var(--action-bg);
@@ -217,22 +163,40 @@
   --color-cream: var(--cream);
   --color-accent: var(--accent);
   --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
   --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
   --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
   --color-scrim: var(--scrim);
+  --color-photo-shade: var(--photo-shade);
+  --color-on-media: var(--on-media);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-field-pill: var(--field-pill);
 
-  --font-sans: var(--font-inter), var(--font-hind), system-ui, sans-serif;
-  --font-bangla: var(--font-hind), var(--font-inter), system-ui, sans-serif;
-  --font-serif: var(--font-instrument), Georgia, serif;
+  --font-sans: var(--font-figtree), var(--font-noto-bn), system-ui, sans-serif;
+  --font-bangla: var(--font-noto-bn), var(--font-figtree), system-ui, sans-serif;
+  --font-bn-display: var(--font-baloo), var(--font-noto-bn), var(--font-figtree), sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Menlo, Consolas, monospace;
-  --font-mono-hud: var(--font-jetbrains), ui-monospace, monospace;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 20px;
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
+  --radius-float: var(--r-float);
+  --radius-button: var(--r-button);
+  --radius-control: var(--r-control);
 
-  --shadow-soft: var(--shadow);
+  --shadow-1: var(--sh-1);
+  --shadow-2: var(--sh-2);
+  --shadow-3: var(--sh-3);
+  --shadow-action: var(--sh-action);
+  --shadow-soft: var(--sh-2);
+
+  --ease-out: var(--ease);
+  --ease-spring: var(--spring);
 }
 
 /* Compact < 600, medium 600-1023, expanded >= 1024 (design.md 4). */
@@ -348,7 +312,7 @@
     color: var(--fg);
     font-family: var(--font-sans);
     font-size: 16px;
-    line-height: 24px;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: clip;
@@ -357,6 +321,13 @@
   :lang(bn) {
     font-family: var(--font-bangla);
     line-height: 1.65;
+  }
+
+  :lang(bn) h1,
+  :lang(bn) h2,
+  :lang(bn) h3 {
+    font-family: var(--font-bn-display);
+    letter-spacing: 0;
   }
 
   h1,
@@ -371,13 +342,13 @@
 
   ::selection {
     background: var(--primary-soft);
-    color: var(--fg);
+    color: var(--primary-press);
   }
 
   :focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
-    border-radius: 4px;
+    outline: 3px solid color-mix(in srgb, var(--primary) 55%, white);
+    outline-offset: 3px;
+    border-radius: 10px;
   }
 
   button,
@@ -474,14 +445,27 @@
   }
 }
 
+/* Floating layers only: top bar, bottom bar, sheets, map controls. Never content cards. */
+@utility glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 0 0 1px var(--glass-line),
+    var(--sh-2);
+}
+
+/* Reduced motion: movement becomes a short fade; positions jump, opacity eases. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
     scroll-behavior: auto !important;
+    transition-property: opacity, color, background-color, box-shadow, visibility !important;
+    transition-duration: 200ms !important;
+    transition-timing-function: ease-out !important;
   }
 }
 
@@ -652,22 +636,6 @@
     radial-gradient(75% 55% at 10% 0%, rgb(14 110 106 / 0.13) 0%, transparent 65%),
     radial-gradient(65% 50% at 92% 12%, rgb(11 122 143 / 0.12) 0%, transparent 62%),
     radial-gradient(60% 50% at 50% 95%, rgb(232 169 58 / 0.09) 0%, transparent 65%);
-}
-
-:root[data-theme='dark'] .coastal-mesh {
-  background-image:
-    radial-gradient(75% 55% at 10% 0%, rgb(95 208 198 / 0.14) 0%, transparent 65%),
-    radial-gradient(65% 50% at 92% 12%, rgb(36 87 166 / 0.18) 0%, transparent 62%),
-    radial-gradient(60% 50% at 50% 95%, rgb(242 196 109 / 0.08) 0%, transparent 65%);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .coastal-mesh {
-    background-image:
-      radial-gradient(75% 55% at 10% 0%, rgb(95 208 198 / 0.14) 0%, transparent 65%),
-      radial-gradient(65% 50% at 92% 12%, rgb(36 87 166 / 0.18) 0%, transparent 62%),
-      radial-gradient(60% 50% at 50% 95%, rgb(242 196 109 / 0.08) 0%, transparent 65%);
-  }
 }
 
 @keyframes drone {
@@ -882,14 +850,4 @@
 
 .animate-float-y {
   animation: dl-float-y 2.4s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
 }
