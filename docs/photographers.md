@@ -25,7 +25,7 @@ Request ─► Bids ─► Accept┘
   message or dispute; admins resolve disputes and sweep timed-out requests and jobs. The deposit
   defaults to 20 %. `POST /admin/photographers/sweep-timeouts` expires open requests 24 hours
   past `bidsCloseAt` and auto-settles delivered jobs after 48 hours; it runs only when an admin
-  calls it (no scheduler yet). Payments go through the `SANDBOX` port. The `/photographers` page
+  calls it (no scheduler yet). Payments go through the `SANDBOX` port. The visitor marketplace lives at `/d/[destination]/photographers` (v3; `/photographers` redirects to `/search?type=photographers`) with Discover and Request bids tabs; photographer setup (packages, portfolio) moves to `/become-a-provider` and `/provider/requests`. The page
   calls the API (`demo-data.ts` remains only as UI fallback content). Endpoints are listed in
   [api.md](api.md) section 2.
 - Deposits and balances are paid through the shared checkout and gateway, so commission

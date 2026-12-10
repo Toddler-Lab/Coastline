@@ -1,5 +1,12 @@
 # Drone-landing design: specification and implementation plan
 
+> [!WARNING]
+> **Superseded on 2026-12-11 by [ADR-004](ADR-004-light-modern-3d-direction.md).** The dark glass,
+> drone HUD, ambient audio, Lite/HD toggle, parallax bands and full-viewport drone video described
+> below are being removed. Hub pages now follow `docs/design.md` v3 and `apps/web/DESIGN.md`:
+> photo heroes, the home 3D map and destination terrain, and the optional desktop "Watch
+> flyover". This file is kept as history only. Do not build from it.
+
 **Status:** Implemented in `apps/web` on branch `dev` (ADR-003 Accepted 2026-11-21; merged from
 `design/drone-landing`, a branch since deleted). Sections 1–9 are the original specification;
 section 10 records what differs today.

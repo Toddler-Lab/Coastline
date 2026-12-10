@@ -241,3 +241,39 @@ contributions is in the [README](README.md#team--contributions).
 - Follow-ups outside the plan (JavaScript budget, landing contrast, Bangla operator content, ride
   cancellation tiers and disputes, photographer timeout scheduler) are listed in
   [docs/implementation-plan.md](docs/implementation-plan.md) section 6.
+
+## Phase 6 — v3 experience redesign: decisions and docs (Dec 10 – Dec 11)
+
+- **10 Dec:**
+  - UX audit of the web app, finding 30 issues in navigation, feature structure and the visual
+    system ([docs/ux-overhaul-plan.md](docs/ux-overhaul-plan.md) §2).
+  - Impeccable design skill installed.
+  - Owner interview recorded in `apps/web/PRODUCT.md`:
+    - tourists domestic and foreign equally, English primary
+    - independent platform
+    - visitor site first, then portals
+    - light theme only
+- **11 Dec:**
+  - **More owner decisions:**
+    - 3D in three forms: component depth, WebGL scenes, spatial transitions.
+    - Adaptive performance.
+    - Photo heroes, with the 3D map on home and terrain on destinations.
+    - Saved removed.
+    - Routes consolidated with redirects.
+    - New logo; calmer portals.
+  - **Visual direction:** two hands of themed directions were rejected as too artsy. The owner
+    pinned a modern Airbnb-like UI with real photos, frosted glass, rounded corners and rich motion,
+    with Bangladesh as subtle touches (flag green, red-sun dot, Bangla display face).
+  - **Preview:** a high-fidelity preview (`apps/web/public/design-preview/index.html`) was built,
+    approved by the owner, and refined in two review rounds.
+  - **Docs:** recorded the design system in `apps/web/DESIGN.md`; wrote ADR-004 (superseding
+    ADR-003) and design.md v3; updated the PRD, implementation plan (WP-40 to WP-49), delivery
+    plan, API, data model, security, testing, workflows, photographers, rides, architecture,
+    README and AGENTS.md.
+  - **Doctor and build checklist:**
+    - Ran `impeccable doctor`. It found one issue: DESIGN.md was too large (28 KB). With the
+      owner's approval it was compacted to an 8 KB summary; the full record moved to
+      `apps/web/.impeccable/design-full.md`. Everything else was in order.
+    - At the owner's request, wrote a plan rather than code for reorganising features in the
+      layout: [docs/build-checklist-wp41-44.md](docs/build-checklist-wp41-44.md), with exact files,
+      changes and checks for WP-41 to WP-45.

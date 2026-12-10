@@ -1,7 +1,7 @@
 # Product Requirements Document (PRD)
 
-**Status:** v2 baseline (multi-destination service platform) · **Audience:** product, design,
-engineering, reviewers · **Last revised:** 2026-12-01
+**Status:** v2 baseline with the v3 experience changes ([ADR-004](ADR-004-light-modern-3d-direction.md))
+· **Audience:** product, design, engineering, reviewers · **Last revised:** 2026-12-11
 
 ## 1. Product summary
 
@@ -76,9 +76,15 @@ Each listing has a type and a booking mode. The UI and the booking engine follow
   and spots: name in English and Bangla, photos, accent, coordinates, content sections (about,
   best time, how to get there, rules, safety), entry information, help contacts. Hidden items leave
   public pages; past bookings stay readable.
-- **FR-02 Explore and search.** Explore shows destinations, service tiles for the selected
-  destination (only types with active listings), spots, popular listings and alerts. Search covers
-  destinations, spots, listings and providers with type and destination filters.
+- **FR-02 Explore and search.** Explore shows:
+  - a 3D map of Bangladesh with destination pins (with a photo fallback)
+  - a search for destination, spot and dates
+  - destination cards and service chips that always lead to a list
+  - the visitor's next trip
+  - alerts
+
+  Search covers destinations, spots, listings and providers, with type, destination and spot
+  filters. It also serves cross-destination service lists (`/search?type=`).
 - **FR-03 Spot hub.** Shows Book, Nearby, Know and Help sections built from data.
 - **FR-04 Listings.** Providers create listings of their approved service types. New listings and
   material changes (price, capacity, photos, description) need operator approval before going
@@ -114,11 +120,14 @@ Each listing has a type and a booking mode. The UI and the booking engine follow
 - **FR-16 Emergency information.** Operator-entered public numbers and nearest facilities per
   destination. No dispatch.
 - **FR-17 Reviews.** Only after a completed booking; one per booking; provider may reply once.
-- **FR-18 Saved.** Tourists save listings, spots and providers.
+- **FR-18 Saved (removed 2026-12-11).** The owner decided the product has no save feature. Saved
+  UI, routes, API and the saved table are removed (implementation-plan WP-45). The FR number is
+  kept so later references stay stable.
 - **FR-19 Provider onboarding.** Applicants submit business details, service types, destination and
   documents; the operator approves, requests changes or rejects.
 - **FR-20 Audit.** Every privileged transition appends an audit event.
-- **FR-21 Language and theme.** Bangla and English; light, dark and system theme.
+- **FR-21 Language and theme.** English (primary) and Bangla (complete secondary language). There
+  is **one light theme only**; dark and system themes were removed on 2026-12-11 (ADR-004).
 - **FR-22 Sign-in (WP-35, built).** Username or email plus password with server sessions (the
   originally planned phone and one-time code was not built). The seeded-account switcher remains
   only in local and staging.
@@ -129,8 +138,23 @@ Each listing has a type and a booking mode. The UI and the booking engine follow
   that a general place is a Coastline partner, or show drive time, opening hours, price or
   safety/access information the sources do not supply; fallback geometry is visibly marked as a
   preview. *Status:* route builder, stop discovery, sharing, ride attachment and deterministic
-  interest/time ranking with an estimated schedule are built; the Nautix guide (`/guide`) is a
-  separate feature.
+  interest/time ranking with an estimated schedule are built. In v3 the planner moves to `/plan`
+  with a 3D tilted map. The Nautix guide becomes a panel inside it (`/plan?panel=guide`), and
+  `/planner` and `/guide` redirect there.
+- **FR-24 Responsive feedback (v3).**
+  - Every press gives visible feedback within 100 ms.
+  - Every action that waits shows a pending state.
+  - Every navigation shows a progress indicator.
+  - Every content region shows a skeleton while loading.
+
+  See design.md §3.7.
+- **FR-25 One visitor shell (v3).**
+  - The same top bar, phone bottom bar (Explore · Plan · Trips · Inbox · Account) and place bar
+    appear on every visitor page.
+  - Help is on every screen.
+  - Retired URLs redirect permanently.
+
+  See design.md §5–6.
 
 ## 6. Non-functional requirements
 
@@ -139,6 +163,15 @@ authorization on every call; mobile-first responsive UI meeting WCAG 2.2 AA; int
 and ISO currency for money; UTC storage and Asia/Dhaka presentation; uploads validated, resized and
 stored outside the database; no secrets, credentials or real personal data in logs, fixtures or
 seeds.
+
+**Experience (v3):**
+
+- **Light theme only.**
+- **Motion:** fluid motion and 3D depth on every component, adapted for low-end devices and slow
+  networks (`lite` mode), with `prefers-reduced-motion` respected.
+- **WebGL:** limited to the home map, destination terrain and planner map. It loads after first
+  paint, with list alternatives.
+- **Performance budget:** as in design.md §12.
 
 ## 7. Decisions and assumptions
 

@@ -48,7 +48,7 @@ where they differ, this table is what runs today.
 | Inbox & Notifications | `POST /conversations`, `GET /inbox`, `GET /inbox/{conversationId}`, `POST /inbox/{conversationId}/messages`, `POST /notifications/read` |
 | Reviews | `POST /reviews`, `GET /reviews/bookings/{ref}`, `GET /listings/{publicId}/reviews`, `GET /providers/{publicId}/reviews`; provider: `GET /provider/reviews`, `POST /provider/reviews/{id}/reply`; admin: `GET /admin/reviews`, `POST /admin/reviews/{id}/hide|restore` |
 | Finance | admin: `GET/POST /admin/commission-rules`, `GET /admin/ledger`, `GET /admin/ledger/balances`, `GET /admin/payments`, `POST /admin/payments/{id}/refund`, `GET /admin/finance/summary`, `GET /admin/reports/export.csv`, `GET/POST /admin/payouts`, `POST /admin/payouts/{id}/approve|mark-paid`; provider: `GET /provider/earnings`, `GET /provider/payouts` |
-| Saved | `GET /saved`, `POST /saved`, `DELETE /saved` |
+| Saved *(deprecated; removed in WP-45, ADR-004)* | `GET /saved`, `POST /saved`, `DELETE /saved` |
 | Provider (scoped by `provider_members` & `ProviderServiceType`) | `POST /provider/applications`, `GET /provider/me`, `PATCH /provider/me/{providerId}`, `GET /provider/dashboard`, `GET /provider/bookings`, `POST /provider/bookings/{engine}/{ref}/{check-in\|cancel\|no-show}`, `POST /provider/tickets/validate`, `GET/POST /provider/listings`, `GET/PATCH /provider/listings/{id}`, `POST /provider/listings/{id}/{submit\|archive\|offerings}`, `PATCH /provider/offerings/{id}`, `GET /provider/listings/{id}/slots`, `POST /provider/slots/{id}/block`, `PATCH /provider/room-types/{id}`, `PATCH /provider/hotel-rooms/{id}`, `PATCH /provider/beach-points/{code}`, `PATCH /provider/sunbeds/{id}`, `PATCH /provider/dining-tables/{id}`; `DINING`-gated `GET /provider/today`, `GET /provider/venues`, `PATCH /provider/venues/{code}`, `PATCH /provider/menu-items/{id}`, `GET /provider/reservations`, `POST /provider/reservations/{ref}/check-in\|cancel`, `GET /provider/food-orders`, `POST /provider/food-orders/{ref}/status`; `RIDE`-gated `GET /provider/rides/requests`, `POST /provider/rides/requests/{ref}/bids`, `POST /provider/rides/bids/{bidId}/withdraw`, `POST /provider/rides/counters/{counterId}/respond`, `GET /provider/rides/offers`, `POST /provider/rides/offers/{ref}/respond`, `GET /provider/rides/jobs`, `POST /provider/rides/jobs/{ref}/start\|complete`; `PHOTOGRAPHER`-gated `GET/PATCH /provider/photographer/profile`, `GET /provider/requests`, `POST /provider/requests/{ref}/bids`, `PATCH /provider/bids/{id}`, `POST /provider/bids/{id}/withdraw`, `POST /provider/counters/{id}/accept\|decline`, `GET /provider/jobs`, `POST /provider/jobs/{ref}/approve\|decline\|start\|deliver` |
 | Desk (scoped by `desk_assignments`) | `GET /desk/destinations`, `GET /desk/arrivals`, `GET /desk/unified-arrivals`, `POST /desk/lookup` (`BK`/`HTL`/`RS`/`ACT`/`PJ`), `POST /desk/bookings/{ref}/check-in`, `GET/POST /desk/alerts`, `POST /desk/alerts/{id}/end` |
 | Admin (operational console) | `GET /admin/platform-overview`; places: `GET/POST /admin/destinations`, `GET /admin/destinations/{idOrSlug}`, `PATCH /admin/destinations/{id}`, `POST /admin/destinations/{id}/spots`, `POST /admin/destinations/{id}/spots/reorder`, `PATCH /admin/spots/{id}`, `POST /admin/destinations/{id}/emergency-contacts`, `PATCH/DELETE /admin/emergency-contacts/{id}`, `GET/POST /admin/alerts`, `POST /admin/alerts/{id}/end`; providers: `GET /admin/providers`, `GET /admin/providers/{id}`, `POST /admin/providers/{id}/decision\|service-types\|members`, `DELETE /admin/providers/{id}/members/{userId}`; listings: `GET /admin/listings`, `GET /admin/listings/{id}`, `POST /admin/listings/{id}/decision`, `GET /admin/revisions`, `POST /admin/revisions/{id}/decision`; bookings: `GET /admin/bookings`, `POST /admin/bookings/{engine}/{ref}/check-in\|cancel`, `POST /admin/jobs/{ref}/resolve-dispute`, `POST /admin/photographers/sweep-timeouts`; platform: `GET /admin/users`, `PATCH /admin/users/{id}/role\|status`, `POST /admin/desk-assignments`, `DELETE /admin/desk-assignments/{id}`, `GET/PATCH /admin/settings`, `GET /admin/audit-events`; finance: `GET/POST /admin/commission-rules` (`?listingType=&providerId=&includeClosed=`), `GET /admin/ledger?providerId=&sourceId=&cursor=&limit=`, `GET /admin/ledger/balances`; legacy: `GET /admin/overview`, `GET /admin/beach-points`, `GET /admin/orders`, `POST /admin/orders/{ref}/cancel\|check-in`, `POST /admin/tickets/validate`, `/admin/dining/*` |
@@ -104,7 +104,7 @@ The `/admin/dining/*` API routes remain (covered by the dining API specs); the w
 | `POST /notifications/read` | Mark read |
 | `POST /reviews` | Review any completed booking (stays, dining, sunbeds, activities, settled photo jobs, completed rides): `{ bookingRef, rating, body? }` (text optional, 10-2,000 characters when given); listing and provider come from the booking. `422` (with `details.reason`) when not completed, void or past 14 days; `409` when already reviewed |
 | `GET /reviews/bookings/{ref}` | Whether the caller can review this booking now, the deadline and any existing own review |
-| `GET/POST/DELETE /saved` | Saved items |
+| `GET/POST/DELETE /saved` | Saved items. **Deprecated:** removed with the Saved feature (WP-45) |
 | `POST /lost-found` | Report a lost item or a found item |
 | `GET /lost-found/me`, `GET /lost-found/{ref}` | Own reports and matches |
 | `POST /lost-found/{ref}/claims` | Claim with verification answers and pickup time |
@@ -168,9 +168,9 @@ no per-IP rate limit on the planner endpoints; shared-route geometry, distance a
 client-supplied and stored as sent; no AI or template guide; external providers are on by default
 outside tests (`TOUR_PLANNER_PROVIDER_MODE=hybrid`).
 
-### 4.2 Virtual guide chatbot (`/guide`)
+### 4.2 Virtual guide chatbot (guide panel in `/plan`)
 
-A standalone conversational travel assistant separate from the `/planner` route builder. Both
+A conversational travel assistant shown as a side panel of the `/plan` route builder in v3 (`/guide` redirects to `/plan?panel=guide`). Both
 endpoints are `@AllowAnonymous`.
 
 | Endpoint | Purpose |
@@ -240,7 +240,7 @@ header are disabled outside local/staging (`DEMO_AUTH_ENABLED=false` in producti
 
 - **Listing card:** `publicId`, `type`, `title`, `titleBn`, `photo`, `destination`, `spot`,
   `distanceMeters?`, `rating`, `ratingCount`, `fromPrice { amountMinor, currency, unit }`,
-  `keyFact`, `saved`.
+  `keyFact`, `saved` (field removed in WP-45).
 - **Trip item:** `ref`, `engine` (`SUNBED`, `STAY`, `TABLE`, `FOOD`, `BOOKING`, `JOB`), `title`,
   `spot`, `startsAt`, `endsAt`, `status`, `total`, `paid`, `canCancelUntil`, `ticket?`.
 - **Bid (to the requesting tourist):** `id`, `provider { publicId, name, rating, jobsDone,
