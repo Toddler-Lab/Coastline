@@ -318,7 +318,7 @@ Store actor, action, entity, entity ID, time, reason, request ID and a safe befo
 
 ## 11. Tour planner and route sharing (WP-32–34, as built)
 
-1. **Choose endpoints.** On `/planner` the visitor picks an origin and a destination from a preset
+1. **Choose endpoints.** On `/plan` (formerly `/planner`, which now redirects) the visitor picks an origin and a destination from a preset
    (Laboni Beach -> Inani Beach, Ratargul -> Jaflong, Rangamati -> Cox's Bazar), a Coastline spot
    from the catalogue, a place search result, or a pin dropped on the map. Up to ten checkpoints can
    be added. No GPS permission is requested.
@@ -343,7 +343,7 @@ Store actor, action, entity, entity ID, time, reason, request ID and a safe befo
 
 Also built: deterministic interest and available-time ranking with an estimated schedule
 (visitor-chosen visit durations; unknown fixture travel times stay unknown). The Nautix virtual
-guide is a separate feature at `/guide`; the planner sends nothing to a model. Security and
+guide is a side panel inside `/plan` (`?panel=guide`; `/guide` redirects there). The route builder itself sends nothing to a model. Security and
 privacy resolutions are in [security.md](security.md) section 10.2.
 
 ### WP-10/11 shared job checkout (2026-12-06)

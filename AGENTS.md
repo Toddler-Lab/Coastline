@@ -8,11 +8,11 @@ relevant to the assigned task; [README.md](README.md) maps work areas to docs.
 The repository is a working pnpm monorepo on branch `dev`: the Next.js web app, the NestJS API,
 the Prisma schema with 42 migrations and multi-destination seeds, unit/API/integration tests and
 Playwright journeys. Every v2 work package in [docs/implementation-plan.md](docs/implementation-plan.md)
-is done (WP-01 to WP-35). Running: sunbed booking, dining, hotels, activities/offerings,
+is done (WP-01 to WP-35). The v3 experience (ADR-004, WP-40 to WP-49) is approved and documented; WP-41 onward are not built yet. Running: sunbed booking, dining, hotels, activities/offerings,
 photographers marketplace, rides fare and vehicle-hire marketplace, tour planner with shareable
 routes, the Nautix virtual guide, multi-destination discovery (`Cox's Bazar`, `Sylhet`,
 `Rangamati`, `Bandarban`, `Sundarbans`), held checkout through the `SANDBOX` payment port with
-commission, ledger, refunds and payouts, trips and tickets, reviews and saved items, complaints,
+commission, ledger, refunds and payouts, trips and tickets, reviews and saved items (Saved is removed in v3, WP-45), complaints,
 lost and found, inbox and in-app notifications, Bangla and English, real sign-in, and role-scoped
 operational portals (`TOURIST`, `PROVIDER` isolated by `ProviderServiceType` + `OWNER`/`STAFF`,
 `DESK`, `ADMIN`). Follow-up work outside the work packages is listed in
@@ -74,7 +74,18 @@ transitions.
   local/staging convenience allowed only when `DEMO_AUTH_ENABLED=true` outside production, and
   guards and scopes are enforced identically for both.
 - Keep secrets, real personal data and payment credentials out of logs, fixtures and seeds.
-- UI work follows [docs/design.md](docs/design.md): role tokens and shared components only.
+- UI work follows [docs/design.md](docs/design.md) v3 and
+  [apps/web/DESIGN.md](apps/web/DESIGN.md) (token summary; full record in `apps/web/.impeccable/design-full.md`): role tokens and shared components only (ADR-004). Build the shell and feature reorganisation by following [docs/build-checklist-wp41-44.md](docs/build-checklist-wp41-44.md).
+  - **Theme and shell:** light theme only, with no dark styles or theme switch. Use the one visitor
+    shell (`AppHeader`, `BottomBar`, `PlaceBar`, `PageHeader`); never add page-level navigation.
+  - **Glass:** only on floating layers, never behind body text.
+  - **Feedback:** every action that waits shows a pending state, every navigation shows the
+    progress line, and every data region has a skeleton.
+  - **Motion:** follows design.md §3.7. It respects `prefers-reduced-motion` and the `lite` mode;
+    WebGL only on `/`, `/d/[d]` and `/plan`, with list alternatives.
+  - **Saved:** the product has no Saved feature. Do not add one.
+  - **Approved reference build:** `apps/web/public/design-preview/index.html`. Run
+    `.claude/skills/impeccable/scripts/impeccable detect` on changed UI files.
 
 ## Execution expectations
 

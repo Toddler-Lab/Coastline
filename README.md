@@ -21,6 +21,15 @@
 > [docs/implementation-plan.md](docs/implementation-plan.md) is complete, and its section 6 lists
 > the follow-up work.
 >
+> **v3 redesign approved (2026-12-11).** The visitor experience is moving to a light-only, modern
+> 3D design. It brings one shell, the areas Explore · Plan · Trips · Inbox · Account, a 3D map and
+> terrain, pending states and skeletons everywhere, consolidated routes, and no Saved feature. See
+> [ADR-004](docs/ADR-004-light-modern-3d-direction.md), [docs/design.md](docs/design.md) v3,
+> [apps/web/DESIGN.md](apps/web/DESIGN.md) and work packages WP-40 to WP-49. Run the web app and
+> open `http://localhost:3000/design-preview/index.html` for the approved reference build. Until
+> those packages land, some routes and features listed below (dark theme, `/saved`, `/planner`,
+> `/guide`, top-level directories) still exist in code.
+>
 > **Payments and affiliation.** Payments use a sandbox gateway: every payment, commission and
 > payout is recorded, and no money moves. Coastline is an independent platform that earns a
 > commission on bookings; nothing implies government endorsement or official tariffs.
@@ -147,8 +156,8 @@ What runs on `dev` today:
 1. **Multi-destination discovery and hubs** (`/`, `/destinations`, `/d/[destination]`,
    `/d/[destination]/s/[spot]`): full-viewport scenic landing, interactive Bangladesh map, spot hubs
    with alerts and emergency contacts, search (`/search`), nearby (`/nearby`) and saved items
-   (`/saved`). Cox's Bazar, Sylhet, Rangamati, Bandarban and Sundarbans are
-   seeded. English/Bangla and light/dark themes.
+   (`/saved`, removed in v3). Cox's Bazar, Sylhet, Rangamati, Bandarban and Sundarbans are
+   seeded. English/Bangla; light/dark themes today, light only in v3 (ADR-004).
 2. **Sunbeds** (`/sunbeds`, `/sunbeds/[beachPoint]`): MapLibre GL map picker over six Cox's Bazar
    beach points with 1–4 hour slots and row/slot locking against double booking.
 3. **Stays and dining** (`/stays`, `/dining`, `/l/...`): room-night inventory locking; hourly table
@@ -160,7 +169,7 @@ What runs on `dev` today:
 6. **Rides** (`/d/[destination]/rides`; `/rides` redirects there): ride fare and vehicle-hire
    marketplace with requests, sealed bids, counters, fixed-price packages, trip jobs and
    deposit/balance checkout, with request and offer expiry.
-7. **Tour planner** (`/planner`, `/routes/[shareCode]`): route builder with presets, place search,
+7. **Tour planner** (`/planner`, moving to `/plan` in v3; `/routes/[shareCode]`): route builder with presets, place search,
    map pins and up to ten checkpoints; road routing and stops along the route from OpenStreetMap
    services (OSRM, Overpass, Nominatim) with fixture fallback; shareable routes that can be
    attached to ride requests and jobs. Set `TOUR_PLANNER_PROVIDER_MODE=fixture` to run offline.
@@ -185,7 +194,7 @@ What runs on `dev` today:
 13. **Engagement** (`/inbox`, `/provider/inbox`, `/provider/reviews`, `/admin/reviews`): text-only
     conversations, in-app notifications, one review per booking for every booking type with
     provider reply and admin hide/restore.
-14. **Nautix virtual guide** (`/guide`): grounded guide chat with a deterministic fallback when the
+14. **Nautix virtual guide** (`/guide`, becoming a panel in `/plan` in v3): grounded guide chat with a deterministic fallback when the
     AI model is disabled or unavailable.
 15. **Sign-in** (`/sign-in`, `/sign-up`): username or email plus password with server sessions and
     CSRF protection.
@@ -487,13 +496,13 @@ plan are referenced as `WP-nn`.
 |---|---|
 | Any change | [AGENTS.md](AGENTS.md), then your work package in [docs/implementation-plan.md](docs/implementation-plan.md) |
 | Product scope and services | [docs/PRD.md](docs/PRD.md) |
-| UI, layout, navigation, pages | [docs/design.md](docs/design.md), [docs/design-drone-landing.md](docs/design-drone-landing.md) |
+| UI, layout, navigation, pages, motion | [docs/design.md](docs/design.md) (v3), [docs/build-checklist-wp41-44.md](docs/build-checklist-wp41-44.md) (build steps), [apps/web/DESIGN.md](apps/web/DESIGN.md) (token summary; full record `apps/web/.impeccable/design-full.md`), [apps/web/PRODUCT.md](apps/web/PRODUCT.md) (product facts), [docs/ux-overhaul-plan.md](docs/ux-overhaul-plan.md); history: [docs/design-drone-landing.md](docs/design-drone-landing.md) (superseded) |
 | Database and migrations | [docs/data-model.md](docs/data-model.md) |
 | Endpoints | [docs/api.md](docs/api.md) |
 | Booking, photographers, payments, lost and found, complaints | [docs/workflows.md](docs/workflows.md) |
 | Photographers and rides marketplaces | [docs/photographers.md](docs/photographers.md), [docs/rides.md](docs/rides.md) |
 | Roles, scopes, uploads, privacy | [docs/security.md](docs/security.md) |
-| Modules and structure | [docs/architecture.md](docs/architecture.md), [ADR-001](docs/ADR-001-stack.md), [ADR-002](docs/ADR-002-multi-destination-platform.md), [ADR-003](docs/ADR-003-immersive-visual-direction.md) |
+| Modules and structure | [docs/architecture.md](docs/architecture.md), [ADR-001](docs/ADR-001-stack.md), [ADR-002](docs/ADR-002-multi-destination-platform.md), [ADR-003](docs/ADR-003-immersive-visual-direction.md) (superseded), [ADR-004](docs/ADR-004-light-modern-3d-direction.md) |
 | Tests | [docs/testing.md](docs/testing.md) |
 | Configuration and deployment | [docs/operations.md](docs/operations.md) |
 | Milestones | [docs/delivery-plan.md](docs/delivery-plan.md) |

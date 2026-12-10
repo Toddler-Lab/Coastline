@@ -71,6 +71,26 @@ rate limits, and a rollback or mitigation note for every migration. `DEMO_AUTH_E
 `DINING_IGNORE_TIME_RULES` must be off in production; a live payment adapter needs a separate
 approval.
 
+### 5.1 v3 experience assets (ADR-004)
+
+- **Fonts:** Figtree, Baloo Da 2 and Noto Sans Bengali are self-hosted from `apps/web/public/fonts`
+  (WOFF2, subset by script). There are no runtime calls to Google Fonts.
+- **3D terrain:** `TerrainSpots3D` and the planner map need a raster-DEM tile source, configured by
+  an environment variable (name fixed in WP-46).
+  - Fixture mode bundles low-resolution DEM tiles for the seeded destinations, so the scenes work
+    offline and in CI.
+  - Any hosted source must be free-tier and attributed, with no production SLA promise (same rule
+    as the planner's OSM services, security.md §10.2).
+- **Media:**
+  - Hero and card photos are the operator's uploads through the storage port. The Wikimedia
+    placeholders in `apps/web/public/media` need credits (see `CREDITS.md`) and replacement before
+    a public launch.
+  - Drone videos are kept only for the optional desktop "Watch flyover": one clip per destination,
+    to be moved to object storage.
+- **Design preview:** `apps/web/public/design-preview/` is a static reference build. Exclude it from
+  production builds once WP-47 ships, or keep it behind the local-only rule used for
+  `/dev/components`.
+
 ## 6. Online DB Clean-Wipe & Showcase Load Runbook
 
 All real showcase data lives as reviewable JSON files under `packages/db/data/`.
