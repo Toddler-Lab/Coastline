@@ -1,6 +1,6 @@
 # ADR-003: Immersive "from above" visual direction for visitor discovery pages
 
-- **Status:** Accepted (product owner approved 2026-11-21; amendments applied to `docs/design.md`; merged into `dev`)
+- **Status:** Superseded by [ADR-004](ADR-004-light-modern-3d-direction.md) on 2026-12-11 (was Accepted 2026-11-21). Kept for history; do not apply.
 - **Date:** 2026-11-18
 - **Historical branch:** `design/drone-landing` (merged into `dev`; branch deleted 2026-12-08)
 - **Affects:** `docs/design.md` 3.1, 3.2, 3.3, 3.6, 7.1, 7.2, 7.3; visitor Hub pages only

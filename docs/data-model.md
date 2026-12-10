@@ -61,7 +61,7 @@ Notes on what these mean today:
 - **Identity & workspaces:** `users` (`TOURIST`, `PROVIDER`, `DESK`, `ADMIN`); `providers` with
   `public_id`, status, review note and private document media; `provider_members` (`OWNER`,
   `STAFF`); `provider_service_types` (approved verticals that gate the provider portal);
-  `desk_assignments`; `saved_items`.
+  `desk_assignments`; `saved_items` (dropped by WP-45: the product has no Saved feature since ADR-004).
 - **Places and listings:** `destinations`, `spots` (with `hero_media_id`), `emergency_contacts`,
   `spot_alerts`; generic `listings` with `listing_revisions` for material edits and `media`.
 - **Existing engines** keep their own tables and locking: sunbeds (`booking_slots`, one row per bed
@@ -202,7 +202,7 @@ Posting rules are in [workflows.md](workflows.md) section 6.
 | `messages` | `conversation_id`, `sender_id`, `body` (max 2,000 characters), `created_at`, `read_at` | Text only |
 | `notifications` | `user_id`, `kind`, `title`, `body`, `link`, `read_at` | In-app inbox items |
 | `reviews` | `booking_ref` unique, `listing_id`, `provider_id`, `tourist_id`, `rating` 1-5 (check), `body` (optional, max 2,000), `listing_id` null for photo jobs and rides, `reply` (max 1,000, once), `replied_at`, `status` (`PUBLISHED`, `HIDDEN`), `hidden_reason`, `hidden_at` | Only for the tourist's own booking, within 14 days of check-in, delivery or completion; hidden, never deleted |
-| `saved_items` | `user_id`, `item_type` (`HOTEL`, `VENUE`, `SPOT` today; target `LISTING`, `SPOT`, `PROVIDER` in WP-06/25), `item_key` (target `item_id`) | Unique triple |
+| `saved_items` *(scheduled for removal, WP-45 / ADR-004)* | `user_id`, `item_type` (`HOTEL`, `VENUE`, `SPOT` today; target `LISTING`, `SPOT`, `PROVIDER` in WP-06/25), `item_key` (target `item_id`) | Unique triple |
 
 ## 9. Platform
 

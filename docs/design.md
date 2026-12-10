@@ -1,456 +1,526 @@
-# Design Specification
+# Design Specification (v3)
 
-**Audience:** product, design and web engineering · **Status:** target design for v2 on branch `dev`
-(replaces the old map-centred interface) · **Last revised:** 2026-11-28
+**Audience:** product, design and web engineering · **Status:** target design for v3, approved
+2026-12-11 ([ADR-004](ADR-004-light-modern-3d-direction.md)) · **Last revised:** 2026-12-11
+
+> v3 replaces the v2 dark-glass and drone direction (ADR-003, superseded). Responsibilities are
+> split three ways:
+> - **This file:** what each screen does, how people move through the product, and the rules for
+>   motion and feedback.
+> - **[`apps/web/DESIGN.md`](../apps/web/DESIGN.md):** a summary of the token values (colour, type, radius,
+>   shadow and easing). The full record is `apps/web/.impeccable/design-full.md`.
+> - **[build-checklist-wp41-44.md](build-checklist-wp41-44.md):** the file-by-file build steps
+>   for the shell and feature reorganisation.
+> - **[`apps/web/PRODUCT.md`](../apps/web/PRODUCT.md):** the product facts and owner decisions.
+>
+> The approved reference build is `apps/web/public/design-preview/index.html`.
+> Migration work: [ux-overhaul-plan.md](ux-overhaul-plan.md) and
+> [implementation-plan.md](implementation-plan.md) §8.
 
 Coastline is a tourism service platform for Bangladesh. A visitor picks a destination (Cox's Bazar,
 Sylhet, Rangamati and any destination an operator adds), opens a spot inside it (Laboni Beach,
-Ratargul, Kaptai Lake), and finds everything that spot offers: places to stay and eat, sunbeds,
-rides, boats, tours, entry tickets, photographers, nearby facilities, safety information and help
-such as lost and found. Service providers run their business in their own portal, spot staff run a
-desk, and the operator runs the platform from the admin console.
+Ratargul, Kaptai Lake), and finds everything that spot offers:
 
-Plan and phases: [implementation-plan.md](implementation-plan.md). Data:
-[data-model.md](data-model.md). Endpoints: [api.md](api.md).
+- places to stay and eat, sunbeds, rides, boats, tours, entry tickets and photographers
+- nearby facilities and safety information
+- help such as lost and found
+
+Service providers run their business in their own portal, spot staff run a desk, and the operator
+runs the platform from the admin console.
+
+Data: [data-model.md](data-model.md). Endpoints: [api.md](api.md).
 
 ## 1. Who we design for
 
 | Person | Situation | What that demands |
 |---|---|---|
-| Visitor on the spot | Outdoors, phone in one hand, sun glare, mobile data | Light theme, large targets, short flows, tickets that open offline, help one tap away |
-| Visitor planning ahead | Laptop or phone, days before the trip | Photos, clear prices, comparison, saving favourites |
-| Service provider | Hotel desk, restaurant counter, boatman or photographer on the sand | A portal that fits their service type: rooms, menus, seats, bids; works on a phone |
-| Spot desk staff | Standing at a counter or walking a beach | Scan tickets, log found items, take complaints, fast and dense |
+| Visitor on the spot | Outdoors, phone in one hand, sun glare, mobile data | Light theme, solid readable surfaces, large targets, short flows, tickets that open offline, help one tap away, instant feedback on every press |
+| Visitor planning ahead | Laptop or phone, days before the trip | Big real photos, clear prices, comparison, 3D map and terrain to understand the place |
+| Service provider | Hotel desk, restaurant counter, boatman or photographer on the sand | A portal that fits their service type; works on a phone |
+| Spot desk staff | Standing at a counter or walking a beach | Scan tickets, log found items, take complaints; fast and dense |
 | Operator (admin) | Desktop | Destinations, approvals, finance, disputes, audit |
 
-Most visitors read Bangla first. Every layout must hold Bangla text without truncation.
+Domestic and foreign tourists are weighted equally. **English is the primary interface language.**
+Bangla is a complete secondary language: every string is translated, and every layout holds
+Bangla without truncation.
 
 ## 2. Principles
 
-1. **Place first, then service.** The visitor chooses where, then what. The spot hub is the heart of
-   the product: one page that answers "what can I book, what is near, what should I know, where do I
-   get help".
-2. **Data shapes the screen.** Destinations, spots and the services offered at each are data. A new
-   destination, spot or service type never needs a layout change or a new navigation item.
-3. **One column, one primary action.** Pages scroll top to bottom in a single centred column. No
-   screen uses three side-by-side panels. The primary action sits in the same place on every
-   screen: bottom bar on phones, sticky card on desktop.
-4. **Price before commitment.** The total, the platform fee and the cancellation rule are visible
-   before the visitor pays. If the server price differs, the visitor sees the new total and
-   confirms again.
-5. **Help is never more than one tap away.** Emergency information, lost and found and reporting a
-   problem are reachable from every visitor screen.
-6. **One checkout, one ticket.** Every service pays through the same checkout and produces the same
-   ticket shape.
-7. **Familiar over clever.** Patterns follow what travellers already know from mainstream travel
-   apps: search-first home, photo cards, bottom sheets, trip timeline, inbox.
-8. **No claims we cannot back.** Coastline is an independent platform. Nothing implies government
-   endorsement, official tariffs or police verification.
+1. **Place first, then service.** The visitor chooses where, then what. The spot hub answers "what
+   can I book, what is near, what should I know, where do I get help".
+2. **One shell, one way to move.** The same top bar, bottom bar and place bar sit in the same place
+   on every visitor page. No page brings its own navigation.
+3. **Every surface leads to an action.** Anything that describes a service also lets you reach it.
+4. **Nothing is ever silent.** Every press answers within 100 ms. Every wait shows progress. Every
+   load shows the shape of what is coming (§3.7).
+5. **Data shapes the screen.** A new destination, spot or service type never needs a layout change
+   or a new navigation item. Tabs, tiles, footers and menus are generated from data.
+6. **Price before commitment.** The total, platform fee and cancellation rule are visible before
+   paying. If the server price differs, the visitor sees the new total and confirms again.
+7. **Help is one tap away** on every visitor screen.
+8. **One checkout, one ticket.**
+9. **Familiar, then delightful.** Patterns follow mainstream travel apps. Depth and motion make
+   those patterns feel alive; they never replace them.
+10. **No claims we cannot back.** Coastline is an independent platform. Nothing implies government
+    endorsement, official tariffs or police verification.
 
 ## 3. Visual language
 
 ### 3.1 Concept
 
-Bright, photo-led and calm. Photography of the actual places carries the emotion; the interface
-around it stays quiet: white and soft-grey surfaces, one deep teal brand colour, and a per-destination
-accent that tints hero areas and selected states. Shapes are soft but not bubbly.
+A modern, light product UI in the spirit of Airbnb:
 
-Avoid: neon, stock tropical imagery, dense dashboards on visitor pages. A single unified Deep Oceanic Dark Glass theme applies across the platform: smoked luminous glass surfaces (`glass-panel`, `glass-card`, `glass-tile`) over scenic video backdrops on Hub pages (`/`, `/d/[destination]`, `/d/[destination]/s/[spot]`) and over the ambient `.coastal-mesh` aurora gradient on all other visitor pages, paired with persistent smoked-glass chrome (`LandingNav`, `BottomBar`, `SiteFooter`), while checkout flows and staff portals (`/provider`, `/desk`, `/admin`) use matching solid deep oceanic slate tokens for task speed (ADR-003). Uppercase technical labels are allowed only in the decorative drone HUD.
+- **Photos lead.** Real photographs of the places carry the emotion.
+- **The interface floats above them,** calm and rounded:
+  - Solid white content cards.
+  - Frosted light glass for the floating layers only.
+  - Soft depth from a single light source.
+  - Fluid spring motion.
+- **Bangladesh shows through subtle touches:**
+  - Flag green as the brand.
+  - The flag's red sun as a small dot.
+  - A Bangla display face for Bangla headings.
+  - The photographs themselves.
+
+**Avoid:**
+
+- dark mode, smoked glass or gradient washes
+- drone HUDs, uppercase technical labels or eyebrow labels above headings
+- glass behind body text
+- themed motifs (maps, crafts, posters as decoration)
+- gradient text
+- emoji as icons
+- autoplaying video heroes
 
 ### 3.2 Colour roles
 
-Components use role tokens only, never raw values (`apps/web/src/app/globals.css` implements
-`text` as `--fg` and `border` as `--line`; visitor layout also loads `scenic-landing.css` under
-`.drone-landing-scope`). Coastline uses one unified dark-oceanic glass palette across all screens.
+Values live in `apps/web/DESIGN.md` (summary) and `apps/web/.impeccable/design-full.md` (the full record, with component snippets). Components use role tokens only, never raw values.
 
-| Role | Value | Use |
-|---|---|---|
-| `bg` | `#071316` | Page background |
-| `surface` | `#0E1E22` | Elevated solid panels, checkout, staff workspaces |
-| `surface-alt` | `#162B30` | Filled inputs, chips, skeletons |
-| `text` | `#EEF5F5` | Primary text |
-| `muted` | `#9EB5B8` | Secondary text, captions |
-| `border` | `rgb(255 255 255 / 0.12)` | Dividers, outlines |
-| `primary` | `#38D6C7` | Brand links, active indicators, focus rings |
-| `on-primary` | `#042825` | Text on primary |
-| `action-bg` | `#0F766E` | Filled actions and selected controls |
-| `action-fg` | `#FFFFFF` | Text and icons on filled actions |
-| `primary-soft` | `rgb(56 214 199 / 0.14)` | Selected chip, active tab background |
-| `accent` | per destination | Hero tint, destination badge |
-| `success` | `#5CE082` | Confirmed, available |
-| `warn` | `#F3C15A` | Caution alerts, pending |
-| `danger` | `#FF7B72` | Errors, emergency, cancelled |
-| `info` | `#7BB4FF` | Informational alerts |
-| `scrim` | `rgb(2 8 10 / 0.72)` | Behind sheets and dialogs |
+| Role | Use |
+|---|---|
+| `bg` | Page background (cool white) |
+| `surface` | Cards, panels, sheets' solid fallback |
+| `surface-2` | Inputs, chips, skeleton base |
+| `ink` | Primary text |
+| `muted` | Secondary text (≥ 4.5:1 on `surface`) |
+| `line` | Dividers, card outlines |
+| `brand` | Bangladesh flag green: filled actions, active tab, focus |
+| `brand-press` | Hover and pressed brand |
+| `brand-soft` | Selected chips, active bottom-bar pill |
+| `sun` | Red-sun dot only: logo, Help, emergency, you-are-here (never text) |
+| `danger` | Error and emergency text and buttons |
+| `warn`, `ok`, `info` | Status, always paired with a label and icon |
+| `glass`, `glass-edge`, `glass-line` | Floating layers only |
+| `scrim-media` | Gradient over photos so text reaches AA |
 
-Destination accents, chosen by the operator per destination:
+**Destination accents** (`SEA`, `FOREST`, `LAKE`, `HILL`, `HERITAGE`, `NEUTRAL`) tint only map
+pins, terrain highlights and the destination badge. They never tint buttons or text.
 
-| Accent | Value | Typical destination |
-|---|---|---|
-| `SEA` | `#38D6C7` | Cox's Bazar, Kuakata, Saint Martin's |
-| `FOREST` | `#6EE7B7` | Sylhet, Sundarbans |
-| `LAKE` | `#7DD3FC` | Rangamati, Kaptai |
-| `HILL` | `#FBBF24` | Bandarban, Khagrachari |
-| `HERITAGE` | `#FDA4AF` | Old Dhaka, Paharpur, Bagerhat |
-| `NEUTRAL` | `#9EB5B8` | Anything else |
-
-All text on its background meets WCAG AA (4.5:1 body, 3:1 large text and icons).
-Status is never shown by colour alone: every status has a label and an icon.
+**There is one theme, light.** `prefers-color-scheme` is ignored and no theme setting exists. All
+text meets WCAG AA, and status is never shown by colour alone.
 
 ### 3.3 Typography
 
-One family with Latin and Bangla cuts: **Hind Siliguri** for Bangla and **Inter** for Latin, loaded
-with `next/font`. Numbers use tabular figures in prices, times and tables.
+| Script | Display (headings) | Text |
+|---|---|---|
+| Latin | Figtree 800, tracking −0.02 to −0.04 em | Figtree 400–700 |
+| Bangla | Baloo Da 2 700 | Noto Sans Bengali 400–600 |
 
-On Hub pages only (ADR-003), a `display-xl` role (56-112 px, 800, tracking -0.045em) is available for
-hero titles, with an optional Instrument Serif italic accent phrase and a decorative JetBrains Mono
-HUD. Inter and Hind Siliguri remain the only text faces for body, labels and Bangla.
+All faces are self-hosted from `apps/web/public/fonts`, and loaded with `next/font/local` in the
+app. Numbers use tabular figures in prices, times and tables. The type roles (`display-xl`,
+`display`, `title-lg`, `title`, `title-sm`, `body`, `body-sm`, `label`, `caption`) are in
+DESIGN.md.
 
-| Role | Size / line | Weight | Use |
-|---|---|---|---|
-| `display` | 32 / 40 (40 / 48 desktop) | 700 | Destination and spot names on heroes |
-| `title-lg` | 24 / 32 | 700 | Page titles |
-| `title` | 20 / 28 | 600 | Section headings |
-| `title-sm` | 16 / 24 | 600 | Card titles, sheet titles |
-| `body` | 16 / 24 | 400 | Running text |
-| `body-sm` | 14 / 20 | 400 | Secondary text |
-| `label` | 14 / 20 | 600 | Buttons, chips, tabs |
-| `caption` | 12 / 16 | 500 | Metadata, badges |
+- Body text is never below 14 px.
+- Bangla line height is 1.6 or more.
+- Headings set in Bangla switch to Baloo Da 2 automatically through `:lang(bn)`.
 
-Body text is never below 14 px. Bangla line height is 1.6 or more.
+### 3.4 Shape, depth, spacing
 
-### 3.4 Shape, elevation, spacing
-
-- Radius: `sm` 8 (chips, inputs), `md` 12 (cards, buttons), `lg` 20 (sheets, hero media), `full`.
-- Elevation: cards are flat with a `border`; sticky bars and sheets use one soft shadow level; no
-  stacked shadows.
-- Spacing scale: 4, 8, 12, 16, 24, 32, 48, 64. Page side margin 16 (phone), 24 (tablet), 32
-  (desktop). Content max width 1200.
+- **Radius:** `sm` 12 (chips, inputs), `md` 18 (buttons, small cards), `lg` 28 (cards, sheets),
+  `xl` 36 (heroes, large panels), `full`.
+- **Depth has three levels, all cast from one light source above:**
+  - `sh-1` (resting cards)
+  - `sh-2` (raised: hover, glass bars)
+  - `sh-3` (lifted: hovered photo cards, open sheets)
+  - No zero-offset glows. No hard offset shadows.
+- **Glass:** white at 72 % with `saturate(1.7) blur(22px)`, a 1 px inner highlight and a hairline.
+  It is used only on floating layers: the top bar, place bar, bottom bar, sheets,
+  map controls, toasts, and chips placed over photos. In `lite` mode glass becomes 96 % white with
+  no blur.
+- **Field pill:** forms over photos (the hero search pill and the hero destination chips) use a
+  near-solid white surface (white at 94 %) with the glass edge highlight and `sh-2`, so placeholders
+  and labels stay readable. It is not glass.
+- **Spacing:** the scale is 4, 8, 12, 16, 24, 32, 48, 72. Page margins are 16 (phone), 24
+  (tablet) and 32 (desktop). Content max width is 1200, and heroes run edge to edge with a 12 px
+  inset.
 
 ### 3.5 Imagery and icons
 
-- Photos are real images of the place, at 4:3 on cards and 16:9 or 21:9 on heroes, always with alt
-  text. Uploaded images are resized server side.
-- Icons: Solar Bold Duotone (`@iconify-json/solar` via `@/components/ui/icons`), 20 px in body, 24 px in navigation, rounded-shape duotone style. Each service type has one fixed
-  icon used everywhere (tile, card badge, ticket, filter).
+- **Photos** are real images of the place, at 3:4 or 4:3 on cards and edge to edge on heroes.
+  - Each has alt text and a credit where the licence needs one (see
+    `apps/web/public/media/CREDITS.md`).
+  - Images are resized server side and lazy below the fold.
+  - Text over a photo always sits on `scrim-media`.
+- **Icons:** one outline set (Lucide via `@/components/ui/icons`), 1.9 px stroke, 20 px in body
+  and 24 px in navigation. Each service type has one fixed icon used everywhere. No emoji.
+- **Logo:** a red sun rising over two white waves on a green rounded square, with the "Coastline"
+  wordmark in Figtree 800. The SVG lives in `src/components/patterns/logo.tsx`.
 
-### 3.6 Motion
+### 3.6 Three-dimensional layer
 
-150-250 ms ease-out for sheets, tabs and expanding cards. On Hub pages only (ADR-003): hero drone
-drift, one parallax band, and an auto-advancing hero with a visible pause control, pause on
-interaction, and no auto-advance under reduced motion. Everywhere else: no parallax, no autoplay.
-All motion stops or becomes instant under `prefers-reduced-motion`.
+| Depth | Where | How |
+|---|---|---|
+| Component depth | Every card, button, chip, sheet | Three shadow levels. **Hover** (fine pointer): lift 4–6 px, plus a tilt of up to 7° toward the pointer on photo cards. **Press**: scale 0.96–0.97 with the shadow dropping to `sh-1` |
+| Spatial transitions | Card → page, tab → tab, sheet open | **Shared-element morph** of the card photo into the next hero, built with React `<ViewTransition>` as described in the Next.js view-transitions guide (`node_modules/next/dist/docs/01-app/02-guides/view-transitions.md`), with a cross-fade fallback. **Sliding indicators** on tabs, the nav and the bottom bar. **Spring-in sheets** |
+| WebGL scenes | Exactly three | **Home:** 3D Bangladesh map with destination pins. Choosing one flies the camera in, then morphs into the destination page. **Destination:** 3D spot terrain below the photo hero, with spots as pins to orbit and tap. **Plan:** 3D tilted route map with terrain and the route drawn above the ground |
+
+**WebGL rules:**
+
+- MapLibre GL with raster-DEM terrain.
+- It loads after first paint and is never in `lite` mode.
+- It always has a photo or 2D fallback and an accessible list alternative.
+- It never blocks the primary action.
+
+### 3.7 Motion and feedback
+
+**Easing.** Spring (`--spring`) for anything that moves into place: sheets, pills, tabs, cards.
+Exponential ease-out (`--ease`) for fades and colour.
+
+| Speed | Duration | Use |
+|---|---|---|
+| fast | 160 ms | press, colour |
+| base | 260 ms | fades, small moves |
+| slow | 520 ms | morphs, sheets |
+
+**Feedback rules (required on every component):**
+
+| Situation | Required feedback |
+|---|---|
+| Any press | Within 100 ms: scale or shadow change, plus a ripple on filled buttons |
+| Button that waits (submit, pay, accept bid) | Becomes **pending**: keeps its width, the label slides out, a spinner slides in, and it is `aria-busy` and inert until done. If the button must change to a result state, it shows success or error with text |
+| Link or card that navigates | The **progress line** runs along the bottom of the top bar. The pressed card shows a loading veil (spinner over the photo). The next page morphs in |
+| Content loading | **Skeletons** in the exact shape of the content (photo block, title bar, meta bar, price bar), shimmering once per 1.4 s. Never a full-page spinner, never a blank area |
+| Content arriving | Cards fade and rise 14 px in a 70 ms stagger |
+| Tabs, nav, language switch | The active pill slides to its new position (spring) |
+| Sheets and dialogs | Spring up from the bottom on phones; scale-fade centred on desktop; scrim fades |
+| Success | Toast springs in from the top bar, carries a check icon and text, and leaves after 3 s |
+| Errors | The field shakes once (not in reduced motion), the error text appears, and focus moves to the first error |
+
+**Server data.**
+
+- Next.js `loading.tsx` files provide route-level skeletons. Suspense boundaries provide
+  section-level ones.
+- Client navigation uses `useLinkStatus` or `useTransition` to drive the progress line and the
+  pending veil.
+- Server Actions use `useFormStatus` for pending buttons.
+
+**Adaptive.**
+
+- `lite` (Save-Data, 2G/3G, `deviceMemory` ≤ 2) keeps press feedback, the progress line and
+  skeletons. It removes blur, tilt, WebGL and morphs, and caps durations at 260 ms.
+- `prefers-reduced-motion` replaces every movement with a fade and stops shimmer and drift.
+
+**Forbidden:**
+
+- parallax on text or controls
+- autoplay carousels without a pause control
+- identical entrance animation on every section
+- scattered hover effects that do not serve a state
 
 ## 4. Layout and responsiveness
 
 | Class | Width | Columns | Navigation |
 |---|---|---|---|
-| Compact | under 600 | 4 | Bottom bar |
-| Medium | 600-1023 | 8 | Bottom bar, wider content |
-| Expanded | 1024 and up | 12, max 1200 | Top bar |
+| Compact | under 600 | 4 | Glass bottom bar plus compact top bar |
+| Medium | 600–899 | 8 | Bottom bar, wider content |
+| Expanded | 900 and up | 12, max 1200 | Glass top bar with nav links |
 
-Designed at 360 px first; never scrolls sideways at 320 px. Touch targets are at least 44 x 44 with
-8 px between them. Nothing depends on hover. Sticky bars reserve their height plus
-`env(safe-area-inset-bottom)` as page padding. The primary button stays visible above the on-screen
-keyboard.
+- Designed at 360 px first. Nothing scrolls sideways at 320 px except deliberate card rails.
+- Touch targets are at least 44 × 44, with 8 px between them.
+- Nothing depends on hover.
+- Fixed bars reserve their height plus `env(safe-area-inset-*)` as page padding. Content never
+  hides behind a bar, including error and empty states (fixes the v2 overlap bug).
 
 ### 4.1 Four page shapes
 
-Every visitor page is one of these.
-
 | Shape | Compact | Expanded |
 |---|---|---|
-| **Hub** (Explore, destination, spot) | Hero, then stacked sections and horizontal card rows | Same stack; card rows become 3-4 column grids; a narrow "At a glance" side card on the spot hub |
-| **List** (any service list, search, lost and found board) | Filter chips row, Filters button opens a sheet, one-column cards; List / Map toggle | Filter row above a 3-column grid; Map view splits list (400 wide) and map |
-| **Detail** (listing, photographer, request) | Gallery, content, sticky bottom bar with price and primary button | Gallery, content in 8 columns, sticky booking card in 4 columns |
-| **Flow** (booking steps, checkout, report forms) | One step per screen, progress at the top, primary button at the bottom | Centred 640-wide column, order summary card on the right |
+| **Hub** (Explore, destination, spot) | Photo hero (or 3D scene) under the top bar, then stacked sections and card rails | Same stack; rails become 3–4 column grids; an "At a glance" card on the spot hub |
+| **List** (service lists, search, lost-and-found board) | Page header, filter chips, Filters sheet, one-column cards, List / Map toggle | Header, filter row, 3-column grid; Map view splits list (400) and map |
+| **Detail** (listing, photographer, request, ticket) | Gallery, content, glass sticky bottom bar with price and primary button | Gallery, content in 8 columns, sticky booking card in 4 |
+| **Flow** (booking steps, checkout, report forms) | One step per screen, step bar at top, primary button bottom right | Centred 640 column, order summary card on the right |
 
-Sheets: on compact screens filters, pickers, the help menu and confirmations open as bottom sheets;
-on expanded screens as centred dialogs (max 560 wide) or a side sheet for filters.
+**Every non-hub page starts with the same `PageHeader`:** breadcrumb, title, optional subtitle,
+and actions on the right. **Every in-page switch uses the one `Tabs` component** (sliding pill).
+
+**Sheets:** on compact screens, filters, pickers, the help menu and confirmations open as bottom
+sheets. On expanded screens they open as centred dialogs (max 560 wide), or as a side sheet for
+filters.
 
 ## 5. Navigation
 
-### 5.1 Visitor
+### 5.1 Visitor shell
 
-Bottom bar (compact and medium) or top bar (expanded): **Explore · Saved · Trips · Inbox · Profile**.
+**Top bar.** One component, `AppHeader`, used on every visitor page:
 
 ```text
-+---------------------------------------------------+
-| Explore   Saved   Trips   Inbox(2)   Profile      |
-+---------------------------------------------------+
+Expanded:
+[logo Coastline]  Explore  Plan  Trips  Inbox(2)   ……   [Search]  (•)Help  [EN|বাং]  (avatar)
+Compact:
+[logo Coastline]                                    [Search]  (•)Help  [EN|বাং]
 ```
 
-- **Explore** is home: search, destinations, the current destination's spots and services.
-- **Saved** holds saved listings, spots and photographers.
-- **Trips** is the timeline of everything the visitor has: bookings, tickets, photographer jobs,
-  lost-item reports and complaints.
-- **Inbox** holds conversations with providers, bids on photographer requests, booking updates,
-  lost-and-found matches and spot alerts. Badge shows unread count.
-- **Profile** holds the account, language, theme, help centre, legal pages and the workspace
-  switcher.
+- Glass, floating 12 px from the edges, 68 px tall. It stays solid glass on every page. Over a hub
+  hero it starts slightly more transparent and becomes standard glass on scroll; its contents
+  never change.
+- A sliding pill marks the active area.
+- **Search** opens a search sheet with suggestions for places, listings and service types. On home
+  the hero search pill does this job, and the top bar's search icon appears once that pill
+  scrolls out of view.
+- **Help** carries the red-sun dot and opens the Help sheet: Emergency · Lost and found · Report a
+  problem · Help centre.
+- The **progress line** runs along the top bar's bottom edge during navigation.
 
-The **Help button** is docked in the top navigation bar across all screen sizes so it is always
-one tap away without overlapping cards, action bars, or footer links. It opens the Help sheet:
-Emergency, Lost and found, Report a problem, Help centre.
+**Bottom bar** (compact and medium): **Explore · Plan · Trips · Inbox · Account**.
 
-The top bar on expanded screens holds: logo, destination switcher, search field, the five
-destinations, Help.
+- Glass, floating, with a sliding active pill and the unread badge on Inbox.
+- Flow pages (booking steps, checkout) replace it with their action bar through the shell's
+  action-bar slot. No page adds or removes items.
 
-On the home landing page, omit Explore, Saved, Trips, Inbox, Profile and Search from the top
-navbar. Keep the logo, guide, Help, language controls and account menu; discovery and search
-remain in the hero, and the mobile bottom bar remains available.
-Only the homepage top navbar has a transparent background, without backdrop blur, a visible
-container border or shadow, both initially and after scrolling. Destination, spot and other
-visitor pages retain the glass navbar background. Individual controls and menus retain their
-own surfaces.
+| Area | Holds |
+|---|---|
+| **Explore** | Home, destinations, spots, service lists, listings, search |
+| **Plan** | The route planner with the Nautix guide as a side panel (bottom sheet on phones), plus shared routes |
+| **Trips** | Upcoming · Past · Requests (photographer, guide and ride requests with bid counts) · Reports (lost items, claims, complaints). Each trip links its inbox thread |
+| **Inbox** | Conversations with providers, bids, booking updates, matches, spot alerts |
+| **Account** | Profile, language, help centre, legal pages, become a provider, workspace switcher |
 
-### 5.2 Inside a destination and a spot
+**There is no Saved feature** (owner decision 2026-12-11).
 
-A **section tab row** replaces the global links inside the top Coastline navbar on destination
-and spot pages. Each link opens a separate scoped route rather than scrolling to a section:
-destinations use `/d/[destination]/spots`, `/stay`, `/food`, `/sunbeds`, `/rides`, `/activities`, `/photographers`, `/know`, and `/help`;
-the photographer marketplace is destination-scoped and linked from destination and spot navigation,
-rather than linked from the home service showcase. The standalone `/photographers` directory remains available.
-Sunbeds render the unified interactive shoreline workspace directly on `/d/[destination]/sunbeds`
-(synced via `?point=` and `?date=`) and `/d/[destination]/s/[spot]/sunbeds` so visitors stay inside
-the destination/spot navbar without redirecting to standalone `/sunbeds`; `/sunbeds` and
-`/sunbeds/[beachPoint]` remain available as standalone entry points.
-The saved Activities marketplace is used on destination and spot `/activities` pages with local
-ride previews and the existing scoped activity catalogue. Extra place-guide cards are omitted
-from the Activities pages. `/activities` and `/rides` remain cross-destination directories.
-spots use `/d/[destination]/s/[spot]/book`, `/know`, and `/help`, alongside their service routes.
-The base route is the Overview page. The Coastline logo links to `/`. On narrower screens the links scroll
-horizontally inside a second row of the same navbar; no separate navigation remains under the hero.
+### 5.2 Place bar (inside a destination or spot)
 
-- Destination: Overview · Spots · Stay · Food · Move · Do · Help
-- Spot: Overview · Book · Nearby · Know · Help
+A glass bar sits directly under the top bar on every `/d/…` page and every screen size. It is
+always visible and is never a dropdown. It scrolls sideways on phones with the next tab partly
+visible.
 
-Tabs are generated from the services that exist there; a destination with no boats shows no boat
-tile. On phones the row scrolls sideways with a partial next tab visible.
+```text
+[‹ Bangladesh]  Overview · Spots · Book · Know · Help                (destination)
+[‹ Cox's Bazar] Overview · Book · Nearby · Know · Help               (spot: Laboni Beach)
+```
 
-### 5.3 Workspaces
+- Labels are identical at both levels, and a spot's tabs stay at spot scope.
+- **Book** shows the service chips that have active listings there, plus popular listings. Each
+  chip opens the service list.
+- **Help** renders the shared `HelpHub` scoped to the place: the same component and content as
+  `/help`, filtered to that destination or spot.
 
-One account can hold several workspaces. The workspace switcher (Profile, and the avatar menu on
-expanded screens) moves between Visitor, Provider, Desk and Admin. In local and staging the same
-switcher can also pick a seeded account without signing in (see [security.md](security.md)).
+### 5.3 Service vocabulary
 
-| Workspace | Compact navigation | Expanded navigation |
+One key, one name and one icon each, everywhere: tiles, chips, filters, tickets, URLs, footer.
+Source: `src/lib/services.ts`.
+
+| Key | English | Bangla | Listing types |
+|---|---|---|---|
+| `stay` | Stay | থাকা | STAY |
+| `food` | Food | খাবার | FOOD |
+| `sunbeds` | Sunbeds | সানবেড | SUNBED (beach spots only) |
+| `rides` | Get around | যাতায়াত | RIDE, transfer BOAT |
+| `things-to-do` | Things to do | করণীয় | TOUR, ACTIVITY, BOAT trips, TICKET |
+| `photographers` | Photographers | ফটোগ্রাফার | PHOTOGRAPHER, GUIDE |
+
+Info layers (not services): **Nearby** (FACILITY, SHOP), **Know**, **Help**.
+
+### 5.4 Workspaces
+
+One account can hold several workspaces. The workspace switcher is in Account and the avatar menu.
+
+| Workspace | Compact navigation | Expanded sidebar (grouped) |
 |---|---|---|
-| Provider `/provider` | Bottom bar: Today · Bookings · Listings · Inbox · More | Left sidebar 240 wide: Today, Bookings, Calendar, Listings, Requests (photographers and guides), Inbox, Earnings, Reviews, Business profile |
-| Desk `/desk` | Bottom bar: Scan · Arrivals · Alerts · Lost & found · More | Left sidebar: Scan, Arrivals, Alerts, Lost & found, Complaints |
-| Admin `/admin` | Bottom bar: Overview · Approvals · Help desk · More | Left sidebar: Overview, Destinations, Providers, Listings, Bookings, Payments, Payouts, Lost & found, Complaints, Alerts, Users, Settings, Audit |
+| Provider `/provider` | Bottom bar: Today · Bookings · Listings · Inbox · More | **Today** · **Sell:** Listings, Calendar, Kitchen / Photo studio / Ride bids (by service type) · **Customers:** Bookings, Inbox, Reviews · **Money:** Earnings · **Lost & found** |
+| Desk `/desk` | Bottom bar: Scan · Arrivals · Alerts · Lost & found · More | Scan, Arrivals, Alerts, Lost & found, Complaints |
+| Admin `/admin` | Bottom bar: Overview · Approvals · Help desk · More | **Catalogue:** Destinations, Providers, Listings, Reviews · **Operations:** Bookings, Alerts, Lost & found, Complaints · **Finance:** Payments, Payouts · **System:** Users & roles, Settings, Audit log |
 
-The provider sidebar adapts to the provider's service types: a hotel sees Rooms; a restaurant sees
-Menu and Tables; a photographer sees Requests, Packages and Portfolio.
+- Portals use the same tokens, components, pending states and skeletons.
+- Their motion is calmer: no tilt, no morphs, no WebGL.
+- The header has a persistent "View site" link.
 
 ## 6. Routes
 
-Public routes are stable deep links.
+Public routes are stable deep links. Retired routes answer with a permanent redirect from
+`apps/web/next.config.ts`, keeping their query string.
 
 ### 6.1 Visitor
 
-| Route | Page | Shape | Status on `dev` |
-|---|---|---|---|
-| `/` | Explore | Hub | Implemented |
-| `/destinations` | All destinations directory | List | Implemented |
-| `/stays`, `/dining`, `/sunbeds` | Top-level cross-destination stay, dining and sunbed directories | List | Implemented |
-| `/photographers` | Photographers marketplace: profiles, packages, requests, bids and jobs | Hub | Implemented (API-backed, WP-26–28) |
-| `/activities` | Activities, boats, tours and entry tickets across destinations | List | Implemented (offering engine) |
-| `/search?q=&type=&destination=` | Search results | List | Implemented |
-| `/planner` | Route builder: presets, place search, map pins, checkpoints, stops along the route, share | Planner | Implemented (section 7.17) |
-| `/guide` | Nautix virtual guide chat | Detail | Implemented |
-| `/nearby` | What is near the visitor or a spot | List | Implemented |
-| `/routes/[shareCode]` | Read-only shared route | Detail | Implemented |
-| `/d/[destination]` | Destination | Hub | Implemented (seeded destinations) |
-| `/d/[destination]/[service]` | Service list in a destination (`stay`, `food`, `sunbeds`, `activities`, `photographers`, `rides`, plus planned `boats`, `tours`, `tickets`, `shopping`, `facilities`) | List | Implemented (`stay`, `food`, `sunbeds`, `activities`, `photographers`, `rides`) |
-| `/d/[destination]/s/[spot]` | Spot hub | Hub | Implemented |
-| `/d/[destination]/s/[spot]/[service]` | Service list at a spot | List | Implemented (`stay`, `food`, `sunbeds`) |
-| `/l/[listing]` | Listing detail (any bookable or info listing) | Detail | Implemented (stays & dining) |
-| `/l/[listing]/book` | Booking steps for that listing | Flow | Implemented (stays & dining) |
-| `/sunbeds/[beachPoint]` | Sunbed picker (map) | Flow | Implemented |
-| `/photographers/[provider]` | Photographer profile, packages, portfolio | Detail | Not a separate route: profiles open inside `/photographers` |
-| `/requests/new?type=photographer&spot=` | Post a photographer request | Flow | Not a separate route: handled inside `/photographers` |
-| `/requests/[ref]` | Request with incoming bids | Detail | Not a separate route: handled inside `/photographers` |
-| `/checkout/[draft]` | Shared checkout | Flow | Implemented (quote + direct create) |
-| `/trips` | Trips timeline | List | Implemented |
-| `/trips/[ref]` | Ticket or order detail | Detail | Implemented |
-| `/inbox` | Inbox; conversations open in place | List, Detail | Implemented (WP-24) |
-| `/saved` | Saved items | List | Implemented |
-| `/help` | Help centre for the current destination | Hub | Implemented |
-| `/help/emergency` | Emergency information | Detail | Implemented |
-| `/help/lost-found` | Lost and found board and actions | List | Implemented (WP-21) |
-| `/help/lost-found/report?kind=lost\|found` | Report an item | Flow | Implemented (WP-21) |
-| `/help/lost-found/[ref]` | A report or a found item, with claim | Detail | Implemented (WP-21) |
-| `/help/report` | Old "Report a problem" link | Redirect | `next.config.ts` redirect to `/help/complaints/new` (keeps the query) |
-| `/help/complaints`, `/help/complaints/new`, `/help/complaints/[ref]` | Complaints list, report form, detail with updates and reopen | List, Flow, Detail | Implemented (WP-22); also listed in Trips, Reports |
-| `/profile` | Profile and settings | Hub | Implemented |
-| `/sign-in`, `/sign-up` | Sign in with username or email and password; create an account | Flow | Implemented (WP-35) |
-| `/about`, `/terms`, `/privacy` | Information pages | Detail | Implemented |
-
-### 6.2 Provider, desk, admin
-
-| Route | Page | Status on `dev` |
+| Route | Page | Shape |
 |---|---|---|
-| `/become-a-provider` | Become a provider: business details, service types, destination, documents | Implemented (WP-16) |
-| `/provider` | Today: arrivals, open requests, recent bookings, earnings this week | Implemented |
-| `/provider/listings`, `/provider/listings/[id]` | Listings and editor adapting to the approved vertical (rooms, menus/tables, sunbeds, offerings) with revisions | Implemented |
-| `/provider/orders` | Kitchen queue (food orders) | Implemented |
-| `/provider/calendar` | Availability and blocked dates (offering slots) | Implemented |
-| `/provider/bookings` | Bookings, check-in, cancel, no-show | Implemented |
-| `/provider/requests` | Open photographer requests, place a bid (Photo Studio) | Implemented (`PHOTOGRAPHER` only) |
-| `/provider/rides` | Ride requests, sealed bids, offers and trip jobs | Implemented (`RIDE` only) |
-| `/provider/inbox` | Conversations | Implemented (WP-24) |
-| `/provider/earnings` | Gross, commission, net, payouts | Implemented (WP-19) |
-| `/provider/lost-found` | Log items found at the provider's premises | Implemented (WP-21) |
-| `/provider/reviews` | Reviews of the provider's listings; one public reply each | Implemented (WP-25) |
-| `/desk` | Scan a ticket or enter a reference | Implemented |
-| `/desk/arrivals` | Arrivals by day | Implemented |
-| `/desk/lost-found`, `/desk/lost-found/new`, `/desk/lost-found/[ref]` | Log found items, verify claims, hand over | Implemented (WP-21) |
-| `/desk/complaints`, `/desk/complaints/[ref]` | Complaints queue for the desk's destinations: acknowledge, internal or visitor notes, escalate, resolve (`/desk/reports` redirects here) | Implemented (WP-23) |
-| `/desk/alerts` | Spot alerts for the desk's destination | Implemented |
-| `/admin` | Overview | Implemented |
-| `/admin/destinations`, `/admin/destinations/[slug]` | Destinations, spots and emergency contacts editor | Implemented |
-| `/admin/providers`, `/admin/providers/[id]` | Provider applications, decisions, service types and members | Implemented |
-| `/admin/listings` | Listing and revision approvals with a diff | Implemented |
-| `/admin/bookings` | All bookings | Implemented |
-| `/admin/payments`, `/admin/payouts` | Payment records, refunds, commission, payouts, CSV export | Implemented (WP-19) |
-| `/admin/alerts` | Spot alerts | Implemented |
-| `/admin/lost-found`, `/admin/lost-found/[ref]`, `/admin/complaints`, `/admin/complaints/[ref]` | Help operations: lost-and-found oversight; complaints with filters, assign, note, resolve | Implemented (WP-21, WP-22) |
-| `/admin/reviews` | Review moderation: filter by status, hide or restore with a reason (audited, ratings recalculated) | Implemented (WP-25) |
-| `/admin/users`, `/admin/settings`, `/admin/audit` | Users, roles and desk assignments; platform settings; audit log | Implemented |
-| `/dev/components` | Component gallery in both themes | Implemented (local only; 404 elsewhere) |
+| `/` | Explore | Hub (3D map hero) |
+| `/destinations` | All destinations | List |
+| `/search?q=&type=&d=&spot=` | Search results and cross-destination service lists | List |
+| `/d/[d]` | Destination: Overview | Hub (photo hero + 3D terrain) |
+| `/d/[d]/spots` | Spots in the destination | List |
+| `/d/[d]/book` | Service chips and popular listings | Hub section |
+| `/d/[d]/[service]?spot=` | Service list (`stay`, `food`, `sunbeds`, `rides`, `things-to-do`, `photographers`); `spot` pre-selects the spot chip | List |
+| `/d/[d]/know` | Before you go | Detail |
+| `/d/[d]/help` | Help scoped to the destination | Hub |
+| `/d/[d]/s/[s]` | Spot: Overview | Hub (photo hero) |
+| `/d/[d]/s/[s]/book`, `/nearby`, `/know`, `/help` | Spot sections | Hub sections |
+| `/l/[listing]` | Listing detail | Detail |
+| `/l/[listing]/book` | Booking steps | Flow |
+| `/checkout/[draft]` | Shared checkout | Flow |
+| `/plan` | Route planner + guide panel (`?panel=guide`) | Planner |
+| `/routes/[shareCode]` | Read-only shared route | Detail |
+| `/trips`, `/trips/[ref]` | Trips timeline; ticket or order detail | List, Detail |
+| `/inbox` | Inbox; conversations open in place | List, Detail |
+| `/account` | Account and settings | Hub |
+| `/help`, `/help/emergency`, `/help/lost-found…`, `/help/complaints…` | Help hub and its flows (unchanged paths) | Hub, Detail, Flow |
+| `/sign-in`, `/sign-up`, `/become-a-provider` | Auth and provider onboarding | Flow |
+| `/about`, `/terms`, `/privacy` | Information | Detail |
 
-### 6.3 Routes from the current build
+**Photographers and rides inside a destination:**
 
-| Current | New |
+- `/d/[d]/photographers` has two tabs: **Discover** (profiles, packages, portfolio) and **Request
+  bids** (post a request, compare sealed bids).
+- `/d/[d]/rides` has two tabs: **Fixed fares** and **Request a ride** (sealed bids).
+- Photographer setup lives in `/become-a-provider` and `/provider/requests`, not in the visitor
+  marketplace.
+
+### 6.2 Redirects (v2 → v3)
+
+| Old | New |
 |---|---|
-| `/` (beach map) | `/` Explore; the map moves to `/sunbeds/[beachPoint]` |
-| `/hotels`, `/hotels/[slug]` | `/d/[destination]/stay`, `/l/[listing]` |
-| `/food`, `/food/[code]` | `/d/[destination]/food`, `/l/[listing]` |
-| `/bookings`, `/bookings/[ref]`, `/food/orders/[ref]`, `/food/reservations/[ref]` | `/trips`, `/trips/[ref]` |
-| `/rides` | `/d/[destination]/rides` |
-| `/admin/points`, `/admin/dining/*` | `/admin/destinations/[slug]`, `/provider/*` |
-| `/login` | `/sign-in` |
-| `/help/report`, `/desk/reports` | `/help/complaints/new`, `/desk/complaints` |
+| `/planner` | `/plan` |
+| `/guide` | `/plan?panel=guide` |
+| `/saved` | `/trips` |
+| `/nearby` | `/search?type=nearby` |
+| `/profile` | `/account` |
+| `/stays`, `/dining`, `/activities`, `/rides`, `/photographers`, `/sunbeds` | `/search?type=stay`, `food`, `things-to-do`, `rides`, `photographers`, `sunbeds` |
+| `/sunbeds/[beachPoint]` | `/d/[d]/sunbeds?spot=[s]` (resolved from the beach point) |
+| `/d/[d]/activities` | `/d/[d]/things-to-do` |
+| `/d/[d]/s/[s]/[service]` | `/d/[d]/[service]?spot=[s]` |
+| Older v1 redirects (`/hotels`, `/food`, `/bookings`, `/login`, `/help/report`, `/desk/reports`, …) | Unchanged |
 
-Every old route answers with a permanent redirect from `apps/web/next.config.ts`. `/admin/bookings` stayed a live page: the unified admin bookings board.
+### 6.3 Provider, desk, admin
+
+These are unchanged from v2. Only the sidebar grouping (§5.4) and the visuals change.
+
+- **Provider:** `/provider`, `/provider/listings[/id]`, `/orders`, `/calendar`, `/bookings`,
+  `/requests`, `/rides`, `/inbox`, `/earnings`, `/lost-found`, `/reviews`.
+- **Desk:** `/desk`, `/desk/arrivals`, `/lost-found[/new|/ref]`, `/complaints[/ref]`, `/alerts`.
+- **Admin:** `/admin`, `/admin/destinations[/slug]`, `/providers[/id]`, `/listings`, `/bookings`,
+  `/payments`, `/payouts`, `/alerts`, `/lost-found[/ref]`, `/complaints[/ref]`, `/reviews`,
+  `/users`, `/settings`, `/audit`.
+- **Local only:** `/dev/components`, which shows every component in every state.
 
 ## 7. Page specifications
 
 ### 7.1 Explore (`/`)
 
-> **Immersive Hub (ADR-003).** The 21:9 hero and destination chips described below are replaced by a
-> full-viewport drone stage with a place rail and search inside the hero, followed by destination
-> discovery and a detailed service showcase. The homepage omits the Spots by Destination rail.
-> Service cards explain features inline in English and Bangla without links or booking actions;
-> the tour planner is also presented as an informational card. Preview services retain a badge.
-> See `docs/design-drone-landing.md` section 2.1. Search and destination discovery remain the
-> entry points for exploring bookable listings.
+```text
++--------------------------------------------------------------+
+| [glass top bar]                                              |
+| +----------------------------------------------------------+ |
+| | 3D Bangladesh map (photo poster while loading / lite)    | |
+| | (Watch flyover)                     (• place tag)        | |
+| | Everything you need, wherever you go in Bangladesh       | |
+| | Stays, food, sunbeds, rides, tours and photographers…    | |
+| | [ Where | Spot | When |  (Search)  ]   ← white field pill| |
+| +----------------------------------------------------------+ |
+| Continue (returning visitors): next ticket · open request    |
+| Where to next            [photo card rail with tilt]  All >  |
+| What do you need?        [Stay][Food][Sunbeds][Get around]…  |
+| Plan the day as a route  [3D route card]  [Open planner]     |
+| footer (data-driven destinations, help, credits)             |
++--------------------------------------------------------------+
+```
+
+- **Hero map.** Destination pins carry bilingual names.
+  - Tapping a pin flies the camera to it, shows a glass preview card (photo, spots, "Open"), and
+    fills the search pill's Where field.
+  - In `lite` mode or before WebGL is ready, a crossfading photo carousel shows (7 s, pause on
+    hover or focus, none under reduced motion).
+- **Search pill:** Where (destination), Spot (optional), When (dates), Search.
+  - Search goes to `/d/[d]` (or `/d/[d]/book` when a spot is chosen) with the dates kept.
+  - Free text in Where suggests places, listings and service types ("boat Kaptai").
+- **Destination photo chips** sit under the search pill in the first viewport (a 40 px round photo
+  and the name). Each one fills Where and runs the search. They scroll sideways on phones.
+- **Service chips** always link. Without a destination they open a destination picker sheet
+  first.
+- **Removed from home:** the trust strip, account marketing, spot marquee, ambient audio, Lite/HD
+  toggle and HUD.
+
+### 7.2 Destination (`/d/[d]`)
+
+- **Photo hero:** name (display-xl), Bangla name (Baloo Da 2), tagline, and status chips (weather
+  when configured, current alert, best time, spot count).
+- **Below the hero:**
+  - an alert banner when active
+  - **Spots in 3D:** the terrain with spot pins, with a list toggle
+  - service chips
+  - popular listings per service
+  - about, best time and how to get there
+  - help contacts
+- On desktop, the optional "Watch flyover" opens the drone video in a dialog.
+
+### 7.3 Spot hub (`/d/[d]/s/[s]`)
 
 ```text
 +-----------------------------------------+
-| (logo)          [Cox's Bazar v]   (bell) |
-| +-------------------------------------+ |
-| | Search stays, food, boats, places   | |
-| +-------------------------------------+ |
-| (Cox's Bazar)(Sylhet)(Rangamati)(More>) |
-|                                         |
-| [   destination hero photo         ]    |
-| Cox's Bazar · 120 km of sea beach       |
-| [!] Sea: caution today        Details > |
-|                                         |
-| What do you need?                       |
-| [Stay ][Food ][Sunbed][Rides]           |
-| [Boats][Tours][Photo ][Tickets]         |
-|                                         |
-| Spots in Cox's Bazar             All >  |
-| [photo][photo][photo]  >                |
-| Popular stays                    All >  |
-| [card][card][card]  >                   |
-| Recently viewed                         |
-+-----------------------------------------+
-| Explore Saved Trips Inbox Profile   (?) |
+| [top bar] / [place bar: ‹ Cox's Bazar   |
+|  Overview · Book · Nearby · Know · Help]|
+| [ photo hero: Laboni Beach / লাবণী সৈকত ]|
+| (☀ 31° glass chip)(Sea: caution)(Free)  |
+| Book here  [Sunbeds][Food][Stay][Get…]  |
+| Popular at Laboni  [card][card][card] > |
+| Nearby  [List | Map]  ATM 200 m · …     |
+| Need help? [Lost & found][Emergency]…   |
+| Know before you go: rules, tides …    > |
 +-----------------------------------------+
 ```
 
-- Search accepts free text and suggests places, listings and service types as the visitor types
-  ("boat Kaptai", "photographer Inani").
-- Destination chips switch the page below them; the choice is remembered.
-- Service tiles show only service types that have at least one active listing in the destination.
-- Active spot alerts for the destination appear as one compact banner with the highest severity.
+- **Status line:** live conditions, the current alert, and entry price or "free".
+- **Book:** the bookable service types present, then popular listings.
+- **Nearby:** facility listings sorted by distance, with a map toggle.
+- **Know:** operator-written rules, safety, best time, entry hours, how to get there, customs.
+- **Help:** the destination's desk, emergency numbers and the lost-and-found shortcut.
+- **On expanded screens,** an "At a glance" card shows hours, entry, the emergency number, the
+  nearest desk and "Report lost item".
 
-### 7.2 Destination (`/d/[destination]`)
+### 7.4 Service list (`/d/[d]/[service]`)
 
-> **Immersive Hub (ADR-003).** The 21:9 hero is replaced by a full-height drone stage (media video
-> or photo, breadcrumb, giant name, Bangla name, serif tagline, facts). See
-> `docs/design-drone-landing.md` section 2.2. All content and behaviours below remain in scope.
-
-Hero (21:9 desktop, 4:3 phone) with name, tagline and accent. Section tab row. Overview holds: about,
-best time to visit, how to get there, the service tiles, the spot list, popular listings per service,
-current alerts, and help contacts for the destination.
-
-### 7.3 Spot hub (`/d/[destination]/s/[spot]`)
-
-> **Immersive Hub (ADR-003).** The hero and spot hub use nested, crossfading spot backgrounds: the
-> selected spot's photo fills the hub and crossfades when another spot is picked, with a photo spot
-> picker and Book / Nearby / Know / Help segments. See `docs/design-drone-landing.md` section 2.2.
-> Every booking, alert, emergency and help behaviour below is preserved.
-
-```text
-+-----------------------------------------+
-| <  Laboni Beach                 (♡)(⋯)  |
-| [          hero photo              ]    |
-| Cox's Bazar · Beach · Open 6am-7pm      |
-| (sun) 31°  Sea: caution  Entry: free    |
-| Overview  Book  Nearby  Know  Help      |
-|-----------------------------------------|
-| Book here                               |
-| [Sunbeds][Food][Stay][Rides]            |
-| [Photographers][Tours]                  |
-|                                         |
-| Popular at Laboni                       |
-| [card][card][card] >                    |
-|                                         |
-| Nearby          [List | Map]            |
-| (ATM 200m)(Pharmacy)(Washroom)(Prayer)  |
-|                                         |
-| Need help?                              |
-| [Lost & found] [Emergency] [Report]     |
-|                                         |
-| Know before you go                    > |
-| Rules · Safe swimming zones · Tides     |
-+-----------------------------------------+
-```
-
-- The status line shows live conditions: weather (when a provider is configured), the current alert
-  and entry price or "free".
-- **Book** lists the bookable service types present at the spot, then popular listings.
-- **Nearby** lists facility listings (ATM, pharmacy, hospital, washroom, prayer room, parking,
-  police box, lifeguard post, first aid) sorted by distance from the spot, with a map toggle.
-- **Know** holds operator-written content: rules, safety notes, best time, entry hours, how to get
-  there, local customs.
-- **Help** shows the destination's desk, emergency numbers and the lost-and-found shortcut.
-- On expanded screens an "At a glance" card sits on the right: hours, entry, emergency number,
-  nearest desk, "Report lost item".
-
-### 7.4 Service list (`/d/[destination]/[service]`)
-
-Filter chips row: spot, date, price range, rating, service-specific filters (stay: guests, room
-type; food: cuisine, reserve, delivers to sunbed; rides: vehicle, seats; photographers: photo, video,
-drone, price per photo). Sort: recommended, price, rating, distance.
-
-Card: photo 4:3, name, spot and distance, rating with count, one key fact (for example "Sea view",
-"Delivers to your sunbed", "Tk 5 per photo"), price "from Tk 3,500 / night" with the unit always
-shown, save button. Map view shows price pins.
+- **Page header:** service name, the destination, and the spot chip when `?spot=` is set.
+- **Filter chips:** spot, date, price range, rating, and service-specific filters:
+  - stay: guests, room type
+  - food: cuisine, reserve, delivers to sunbed
+  - get around: vehicle, seats
+  - photographers: photo, video, drone, price per photo
+- **Sort:** recommended, price, rating, distance.
+- **Card:**
+  - 4:3 photo with the service chip on glass
+  - name, spot and distance, rating with count
+  - one key fact
+  - price with its unit
+  - it lifts on hover, sinks on press and shows the loading veil while navigating
+- **Map view** shows price pins, with the selected card synced.
+- **No save button.**
 
 ### 7.5 Listing detail (`/l/[listing]`)
 
-Gallery (swipe on phone, grid of five on desktop), name, provider, spot, rating, key facts as chips,
-description, what is included, options (rooms, menu, packages, departure times), cancellation rule,
-location card, reviews, provider card with "Message". Sticky booking card or bottom bar: price with
-unit, the inputs needed for that type (dates, time, seats, quantity) and the primary button.
+**Content, in order:**
 
-The booking inputs depend on the listing's booking mode (see [workflows.md](workflows.md)):
+- gallery: swipe on phone, a five-photo mosaic on desktop that opens a full-screen viewer with
+  spring zoom
+- name, provider, spot, rating, key facts as chips
+- description, what is included
+- options (rooms, menu, packages, departure times)
+- cancellation rule
+- location card
+- reviews
+- provider card with "Message"
+
+**Booking:** a sticky booking card (desktop) or glass bottom bar (phone) shows the price with its
+unit, the inputs that listing type needs, and the primary button. The button shows the pending
+state while a draft is created.
 
 | Mode | Inputs | Examples |
 |---|---|---|
@@ -462,294 +532,330 @@ The booking inputs depend on the listing's booking mode (see [workflows.md](work
 | `QUOTE` | Request form; providers bid | Photographers, private guides, charters |
 | `INFO` | No booking; contact and directions | Facilities, shops, emergency points |
 
-### 7.6 Sunbed picker (`/sunbeds/[beachPoint]`)
+Slot pickers show **every** slot. Taken slots fade back with a "Booked" label; they never
+disappear.
+
+### 7.6 Sunbed picker (`/d/[d]/sunbeds?spot=&date=`)
 
 ```text
 +-----------------------------------------+
-| <  Sunbeds · Laboni Beach               |
+| [place bar]                             |
 | (Laboni)(Sugandha)(Kolatoli)(Inani) >   |
 | [Today v]  [2 pm v]  [2 hours v]        |
 | +-------------------------------------+ |
-| |                                     | |
-| |   map of the bed row, full width    | |
-| |   o free   * yours   x booked       | |
-| |                                     | |
+| |  bed row map, full width, tilted    | |
+| |  o free   ● yours   × booked        | |
 | +-------------------------------------+ |
 | Bed list (accessible alternative)    v  |
 |-----------------------------------------|
-| 2 beds · 2 h · Tk 200        [Continue] |
+| [glass bar] 2 beds · 2 h · Tk 200 [Continue] |
 +-----------------------------------------+
 ```
 
-The map is full width. Every bed is also selectable from an accessible list below the map. The
-summary bar shows count, time and total and leads to checkout.
+- The bed map tilts slightly in 3D on capable devices.
+- Selected beds pop up with a spring.
+- Every bed can also be chosen from the list below the map.
 
-### 7.7 Photographers
+### 7.7 Photographers (`/d/[d]/photographers`)
 
-**Two ways to hire**, matching how photographers work at Bangladeshi spots:
+There are two ways to hire, matching how photographers work at Bangladeshi spots:
 
-1. **Book a package directly** from a photographer's profile: for example "20 photos for Tk 100",
-   "Tk 5 per edited photo", "30-minute reel Tk 800". Packages state price unit (per photo, per
-   package, per hour), the photo count included, extra-photo price, delivery time and format (soft
-   copy, print).
-2. **Post a request and receive bids** (`/requests/new`): spot, date, time window, number of people,
-   type (photo, video, drone, reel), expected photo count, optional budget per photo or total.
-   Verified photographers at that destination bid during the bidding window.
+1. **Book a package directly** from a photographer's profile. Packages state:
+   - the price unit (per photo, per package, per hour)
+   - the photo count included and the extra-photo price
+   - delivery time and format
+2. **Request bids:** spot, date, time window, people, type (photo, video, drone, reel), expected
+   photo count and optional budget. Verified photographers at that destination bid during the
+   bidding window.
 
-Request page:
+**The request page** shows:
 
-```text
-+-----------------------------------------+
-| <  Your request · CXB-PH-4821           |
-| Laboni Beach · Sat 23 Nov · 4-6 pm      |
-| Photos · 4 people · ~30 photos          |
-| Bids close in 1 h 12 m                  |
-|-----------------------------------------|
-| 5 bids                     Sort: Best v |
-| +-------------------------------------+ |
-| | (img) Rafiq Studio  ★4.8 (126)      | |
-| | Tk 4 / photo · 30 photos = Tk 120   | |
-| | Extra photos Tk 4 · delivery 2 h    | |
-| | [portfolio thumbnails]              | |
-| | [Counter]   [Message]   [Accept]    | |
-| +-------------------------------------+ |
-| ...                                     |
-+-----------------------------------------+
-```
+- the reference, spot, date and window, and a live countdown until bids close
+- the bid count
+- bid cards with the comparable total for the requested count, the per-photo and extra price,
+  delivery, and portfolio thumbnails
+- **Counter**, **Message** and **Accept**
 
-- Bids are sealed: a photographer sees only their own bid.
-- Each bid shows the comparable total for the requested photo count, plus the per-photo and extra
-  price, so visitors compare like with like.
-- The visitor may send one counter-offer per bid; the photographer accepts, declines or revises once.
-- Accepting creates a booking that goes to checkout for a deposit (operator setting, default 20 %).
-  The other bids close automatically.
-- After the shoot the photographer uploads a preview set or a delivery link and states the final
-  count. The visitor selects the photos they keep (per-photo pricing) or confirms the package, and
-  pays the balance. See [workflows.md](workflows.md) section 5.
+New bids slide into the list with a short highlight.
+
+**Bidding rules:**
+
+- Bids are sealed.
+- Each bid gets one counter-offer.
+- Accepting creates a booking that goes to checkout for a deposit (default 20 %), and the other
+  bids close.
+- After the shoot, the photographer uploads a preview set or link and the final count. The
+  visitor confirms and pays the balance (see [workflows.md](workflows.md) §5).
 
 ### 7.8 Checkout (`/checkout/[draft]`)
 
-One page for every service:
+One page for every service. A step bar sits at the top and the steps slide.
 
-1. **Review**: items, dates, price lines, platform fee line, total, cancellation rule.
-2. **Contact**: name and phone (prefilled from the account).
-3. **Pay**: choose bKash, Nagad, card or pay at the venue (where the provider allows it). The
-   payment step opens the gateway screen of the payment provider in use. While the sandbox gateway
-   is active it shows the method, amount and Approve / Decline, and never asks for card numbers,
-   PINs or one-time codes.
-4. **Done**: the ticket.
+1. **Review:** items, dates, price lines, platform fee, total, cancellation rule.
+2. **Contact:** name and phone, prefilled.
+3. **Pay:** bKash, Nagad, card or pay at the venue (where allowed). This opens the payment
+   provider's gateway screen. The sandbox shows the method, the amount and Approve / Decline, and
+   never asks for card numbers, PINs or one-time codes. The Pay button stays pending until the
+   gateway answers.
+4. **Done:** the ticket flips in, and a toast confirms it is saved in Trips.
 
-If the server total differs from the shown total, checkout stops and shows the new total.
+If the server total differs from the shown total, checkout stops, shows the new total and asks
+again.
 
 ### 7.9 Ticket and trip detail (`/trips/[ref]`)
 
-Large QR, reference in a mono font, service icon and name, spot, date and time, people or items,
-paid amount and the receipt link, status, cancellation button with its deadline, directions,
-"Message provider", "Report a problem". Tickets cache in the browser and open offline.
+The ticket card contains:
+
+- a perforated notch and a large QR
+- the reference in a monospace face (data, not decoration)
+- the service icon and name, spot, date and time, people or items
+- the amount paid and the receipt link, and the status label
+
+Below it: the cancellation button with its deadline, directions, "Message provider" and "Report a
+problem". Tickets cache in the browser and open offline.
 
 ### 7.10 Trips (`/trips`)
 
-Tabs: Upcoming · Past · Requests · Reports. Upcoming groups by day; "Today" shows live items first
-(active sunbed time, food order status, photographer arriving). Requests holds photographer and guide
-requests with bid counts. Reports holds lost-item reports, claims and complaints with status.
+- **Tabs:** Upcoming · Past · Requests · Reports.
+- **Upcoming** groups by day. Today shows live items first: active sunbed time, food order status,
+  a photographer arriving.
 
 ### 7.11 Inbox (`/inbox`)
 
-Threads with providers (per booking or per request), system updates (booking confirmed, bid received,
-match found, alert). A conversation shows the linked booking or request as a pinned card at the top.
-Text only; images are attached through the relevant feature (portfolio, lost item), not chat.
+- Threads with providers, and system updates.
+- A conversation shows the linked booking or request as a pinned card.
+- Text only.
+- New messages slide in; unread badges update with a small pop.
 
 ### 7.12 Help
 
-Help sheet (from the floating button):
+The Help sheet (from the top bar) has four items:
 
-```text
-+-----------------------------------------+
-| How can we help?                        |
-| [!] Emergency                         > |
-|     Call 999, nearest hospital          |
-| [?] Lost something / found something  > |
-| [flag] Report a problem               > |
-|     Overcharging, safety, a listing     |
-| [i] Help centre                       > |
-+-----------------------------------------+
-```
+- **Emergency**
+- **Lost and found**
+- **Report a problem**
+- **Help centre**
 
-**Emergency** (`/help/emergency`): the national emergency number 999 and other public numbers the
-operator enters for the destination (tourist police, fire, hospital, coast guard), each with a call
-button, then the nearest hospital, first aid and lifeguard posts from Nearby. The page states these
-are public numbers and Coastline does not dispatch help.
+`HelpHub` is the single component behind `/help`, `/d/[d]/help` and `/d/[d]/s/[s]/help`.
+
+**Emergency** (`/help/emergency`):
+
+- the national emergency number 999 and the operator-entered public numbers for the destination,
+  each with a call button
+- the nearest hospital, first aid and lifeguard posts
+- a statement that these are public numbers and Coastline does not dispatch help
 
 **Lost and found** (`/help/lost-found`):
 
-- Two primary actions: "I lost something" and "I found something".
-- The board lists found items for the current destination with category, spot, date and a generic
-  description. Distinguishing details and photos are private.
-- "This might be mine" starts a claim: the visitor answers the item's verification questions and
-  books a time to collect at the desk.
-- The visitor's own reports show status and suggested matches.
+- two primary actions: "I lost something" and "I found something"
+- the board of found items: category, spot, date, generic description (details and photos are
+  private)
+- "This might be mine" starts a claim with verification questions and a desk pickup time
+- your own reports show their status and matches
 
-**Report a problem** (`/help/complaints/new`; the old `/help/report` redirects there): category (overcharging, safety, cleanliness, a listing is
-wrong, a provider behaved badly, other), spot, optional linked booking, description, optional
-photos. Returns a reference; status appears in Trips, Reports.
+**Report a problem** (`/help/complaints/new`; `/help/report` redirects here):
 
-### 7.13 Profile (`/profile`)
+- fields: category, spot, optional booking, description, optional photos
+- it returns a reference, and the status appears in Trips → Reports
 
-Account details, language (Bangla, English), saved payment method labels (never credentials),
-workspace switcher, become a provider, help centre, about, terms, privacy.
+### 7.13 Account (`/account`)
+
+Account details, language (English, Bangla), saved payment method labels (never credentials),
+workspace switcher, become a provider, help centre, about, terms, privacy. **No theme setting.**
 
 ### 7.14 Provider portal
 
-- **Onboarding**: business name, service types, destination and spots, contact, payout method
-  label, verification documents (uploaded, reviewed by the operator). Status: submitted, approved,
-  changes requested, rejected.
-- **Today**: arrivals and departures, open requests near them, pending orders, today's earnings.
-- **Listing editor**: one form shell with sections that depend on booking mode: photos, details,
-  options, prices with units, capacity and schedule, cancellation rule. New listings and material
+- **Onboarding:** business name, service types, destination and spots, contact, payout method
+  label, verification documents. Status: submitted, approved, changes requested, rejected.
+  Photographers also set up packages and portfolio here (moved from the visitor marketplace).
+- **Today:** arrivals and departures, open requests, pending orders, today's earnings.
+- **Listing editor:** one form shell with sections by booking mode. New listings and material
   changes go to operator approval.
-- **Calendar**: availability per listing; block dates or slots.
-- **Bookings**: list with filters; check in by scanning or reference; cancel with a reason.
-- **Requests** (photographers, guides): open requests at their destination with time left, place or
-  revise a bid, accepted jobs, mark delivered with photo count.
-- **Earnings**: per booking gross, commission, net; payout history and the next payout.
-- **Reviews**: reply once per review.
+- **Calendar:** availability per listing.
+- **Bookings:** filters, check-in by scan or reference, cancel with a reason.
+- **Requests** (photographers, guides): open requests with time left, place or revise a bid,
+  accepted jobs, mark delivered with photo count.
+- **Earnings:** gross, commission, net, payouts.
+- **Reviews:** reply once per review.
 
 ### 7.15 Desk
 
-- **Scan**: camera scanner with a reference fallback; result card with ticket, service and status,
-  and "Check in".
-- **Lost and found**: log a found item (category, spot, where found, description, private details,
-  verification questions, photos, storage location); claims queue; hand over after checking ID;
-  expiry list.
-- **Reports**: complaints for the desk's destination; acknowledge, add a note, escalate to admin,
-  resolve.
+- **Scan:** camera scanner with a reference fallback; result card and "Check in".
+- **Lost and found:** log a found item, claims queue, handover after an ID check, expiry list.
+- **Complaints:** acknowledge, note, escalate, resolve.
 
 ### 7.16 Admin console
 
-Overview (bookings, gross, commission, active providers, open complaints, per destination);
-destinations and spots editor with drag ordering, hero photo, accent, content sections and help
-contacts; provider approvals; listing approvals with a diff of changes; payments and refunds;
-commission settings per service type; payouts; lost-and-found and complaints oversight; alerts;
-users and roles; audit search.
+- Overview per destination.
+- Destinations and spots editor, with hero photo, terrain focus point, accent, content sections and
+  help contacts.
+- Provider and listing approvals with a diff.
+- Payments and refunds, commission settings, payouts.
+- Lost-and-found and complaints oversight.
+- Alerts, users and roles, audit search.
 
-### 7.17 Tour planner (`/planner`, `/routes/[shareCode]`)
-
-**As built (2026-12-04).** The planner is a visual route builder, not a chatbot. It replaced the
-two-route card selector specified earlier; there is no `/planner/[routeSlug]` page and no AI guide.
-
-**Planner page (`/planner`):**
+### 7.17 Plan (`/plan`, `/routes/[shareCode]`)
 
 ```text
-+----------------------------------------------------+
-| Presets: Laboni -> Inani · Ratargul -> Jaflong ·    |
-|          Rangamati -> Cox's Bazar                    |
-| From [search / spot / map pin]  To [ ... ]          |
-| Checkpoints (up to 10)  [reorder] [remove]          |
-| [Map: route line, checkpoints, suggested stops]     |
-| [Food] [Tourist spots] [Viewpoints] [Nature] ...    |
-|----------------------------------------------------|
-| Suggested stops along the route                     |
-|   Name · Coastline listing | General place          |
-|   Source · freshness · distance from route          |
-|   [Add as checkpoint]  [View listing]               |
-|----------------------------------------------------|
-| Distance / time (only from road routing)            |
-| [Open in Google Maps]  [Share with hired ride]      |
-+----------------------------------------------------+
++------------------------------------------------------------------+
+| [top bar]                                                        |
+| [glass panel]                        3D tilted map (terrain,     |
+|  From [search / spot / pin]          route ribbon above ground,  |
+|  To   [ ... ]                        checkpoints, stops)         |
+|  Checkpoints (≤10) [drag] [remove]                               |
+|  Tabs: Route · Stops along the way                               |
+|  Distance / time (road routing only)          [Guide panel ›]    |
+|  [Open in Google Maps] [Share with hired ride]                   |
++------------------------------------------------------------------+
 ```
 
-- Endpoints come from presets, the Coastline spot catalogue, place search or a map pin. No GPS
+- **Endpoints** come from presets, the spot catalogue, place search or a map pin. No GPS
   permission is requested.
-- Suggested stops show their type (`Coastline listing` or `General place`), source, attribution
-  and freshness. Only Coastline listings link to `/l/[listing]`; a general place is never shown as
-  bookable or as a partner.
-- When routing falls back to a straight preview line (`isDemoGeometry`), the UI says so and omits
-  distance and travel time. Provider limitations from the API are shown in plain language.
-- "Open in Google Maps" hands off navigation; Coastline does not offer turn-by-turn guidance, live
-  traffic or current conditions.
-- "Share with hired ride" saves the route, shows its share code and `/routes/<code>` link, and lets
-  the visitor attach it to a ride request or an active ride job.
-- Copy is available in English and Bangla.
-
-**Shared route (`/routes/[shareCode]`):** read-only map, endpoints, checkpoints, distance and
-duration when known, demo-geometry notice, and the external navigation link.
-
-**Still to verify against the rest of this guide:** an accessible ordered stop list as a full
-alternative to the map, 360/768/1280 layouts, keyboard reordering, and WCAG 2.2 AA (WP-30).
+- **Suggested stops** show their type (Coastline listing or General place), source, attribution
+  and freshness. Only Coastline listings link to `/l/[listing]`.
+- **Fallback straight-line geometry** is labelled as a preview, and its distance and time are
+  omitted.
+- **The Nautix guide** opens as a side panel (a bottom sheet on phones). It is grounded in the
+  route's data and never required for the planner to work.
+- **"Share with hired ride"** saves the route, shows its share code and link, and lets the visitor
+  attach it to a ride request.
+- **Layout:**
+  - The canvas height comes from the shell's `--top-h` variable.
+  - The footer is hidden on `/plan`.
+  - An accessible ordered stop list is a full alternative to the map.
+  - Checkpoints can be reordered with the keyboard.
 
 ## 8. Component library
 
-Shared by all workspaces, built on accessible primitives (native `<dialog>` for sheets and dialogs,
-or Radix primitives where complex widgets require them).
+Shared by all workspaces, built on accessible primitives (native `<dialog>`, or Radix where needed).
+Every component ships these states:
 
-Foundations: `Button` (primary, secondary, text, danger; sizes), `IconButton`, `Chip` (filter,
-choice, input), `Badge`, `StatusBadge`, `TextField`, `TextArea`, `Select`, `DatePicker`,
-`TimePicker`, `Stepper` (quantity), `Tabs`, `SectionTabs` (sticky), `Sheet`, `Dialog`, `Snackbar`,
-`Skeleton`, `EmptyState`, `ErrorState`, `Avatar`, `Rating`, `Money`, `PriceUnit`.
+- rest, hover, focus, press, pending, disabled, error, empty and skeleton (where it holds content)
+- English and Bangla
 
-Patterns: `TopBar`, `BottomBar`, `Sidebar`, `WorkspaceSwitcher`, `DestinationSwitcher`,
-`SearchField` with suggestions, `HelpButton` and `HelpSheet`, `Hero`, `ServiceTile`, `CardRow`,
-`ListingCard`, `SpotCard`, `ProviderCard`, `FilterBar`, `MapToggle`, `MapView`, `Gallery`,
-`BookingCard` / `BookingBar`, `PriceBreakdown`, `CheckoutSteps`, `GatewayScreen`, `Ticket` with QR,
-`TripTimeline`, `BidCard`, `CounterOfferSheet`, `ThreadList`, `MessageComposer`, `AlertBanner`,
-`NearbyList`, `LostItemCard`, `ClaimForm`, `ReportForm`, `DataTable` (responsive: cards on compact),
-`MetricCard`, `ApprovalDiff`, `ImageUploader`.
+`/dev/components` shows each of them.
 
-Every component supports Bangla text, keyboard use and a loading state.
+**Foundations:**
+
+- **Actions:** `Button` (primary, secondary, ghost, danger; md, lg; pending), `IconButton`
+- **Choice and status:** `Chip` (filter, choice, service), `Badge`, `StatusBadge`
+- **Inputs:** `TextField`, `TextArea`, `Select`, `DatePicker`, `TimePicker`, `Stepper`
+- **Navigation:** `Tabs` (sliding pill)
+- **Overlays and feedback:** `Sheet`, `Dialog`, `Toast`, `ProgressLine`, `Skeleton` (block, text,
+  card, row, ticket)
+- **States:** `EmptyState`, `ErrorState`
+- **Display:** `Avatar`, `Rating`, `Money`, `PriceUnit`, `Glass` (surface primitive)
+
+**Patterns:**
+
+- **Shell:** `AppHeader`, `BottomBar`, `PlaceBar`, `PageHeader`, `Sidebar` (grouped),
+  `WorkspaceSwitcher`
+- **Search and help:** `SearchSheet` with suggestions, `HelpSheet`, `HelpHub`
+- **Heroes and 3D:** `PhotoHero`, `MapHero3D`, `TerrainSpots3D`
+- **Cards and lists:** `ServiceChip`, `CardRail`, `ListingCard`, `SpotCard`, `DestinationCard`
+  (tilt + morph), `ProviderCard`, `FilterBar`, `MapToggle`, `MapView`, `Gallery`
+- **Booking:** `BookingCard` / `BookingBar`, `PriceBreakdown`, `CheckoutSteps`, `GatewayScreen`,
+  `Ticket` with QR
+- **Trips, bids and inbox:** `TripTimeline`, `BidCard`, `CounterOfferSheet`, `ThreadList`,
+  `MessageComposer`
+- **Help and alerts:** `AlertBanner`, `NearbyList`, `LostItemCard`, `ClaimForm`, `ReportForm`
+- **Portals:** `DataTable` (cards on compact), `MetricCard`, `ApprovalDiff`, `ImageUploader`
+
+`SaveButton` is removed.
 
 ## 9. Loading, empty, error and offline
 
-- Loading: skeletons in the shape of the content; never a full-page spinner.
-- Empty: one sentence on why it is empty and one action ("No boats at this spot yet. See boats in
-  Rangamati").
-- Error: what failed, a retry button, and the reference of anything already paid.
-- Offline: a bar at the top; tickets and the last viewed trip work; booking actions are disabled
-  with an explanation.
-- Optimistic actions (save, mark read) with an undo snackbar instead of confirmation dialogs.
-  Destructive actions (cancel booking, reject bid) use a confirmation sheet that states the result.
+- **Loading:**
+  - Skeletons in the shape of the content (§3.7).
+  - A route-level `loading.tsx` for every page shape.
+  - Never a full-page spinner, never a blank region.
+- **Empty:** one sentence on why it is empty, plus one action ("No boats at this spot yet. See
+  boats in Rangamati").
+- **Error:**
+  - What failed, a retry button (pending while retrying), and the reference of anything already
+    paid.
+  - It always sits below the fixed bars.
+  - Home and every hub have their own error state.
+- **Offline:**
+  - A bar under the top bar.
+  - Tickets and the last viewed trip work.
+  - Booking actions are disabled with an explanation.
+- **Optimistic actions** (mark read) offer an undo toast. Destructive actions (cancel booking,
+  reject bid) use a confirmation sheet that states the result.
 
 ## 10. Content and copy
 
-- Plain words, sentence case, active voice. Buttons are verbs ("Book sunbed", "Accept bid").
-- Money: "Tk 1,250" in English and "৳১,২৫০" in Bangla (Bangla digits, South Asian grouping such as
-  "৳১,২৩,৪৫৬"); always with the unit ("/ night",
-  "/ hour", "/ photo", "/ person").
-- Dates and times in Asia/Dhaka, 12-hour clock in English.
-- Prices are set by providers; nothing calls them official or government tariffs. Reviews come only
-  from completed bookings.
-- Payment wording is the same as a live gateway. Receipts, provider earnings and admin finance views
-  show each payment's provider field (for example `SANDBOX`), so recorded payments are never read as
-  settled money.
-- Emergency and safety content states its source and that Coastline does not dispatch help.
-- Bangla and English: shared visitor copy lives in the `MESSAGES` catalogue (`apps/web/src/lib/i18n.ts`);
-  one-off strings use the inline `t(en, bn)` helper from `getI18n()` or `useLanguage()`. Names show
-  `nameBn`, `titleBn` or `labelBn` in Bangla and fall back to English. Numbers, money, dates and times
-  go through `format.ts` with the active language so Bangla digits are used. Operator-entered text is
-  shown as entered. Text on `--danger-deep` uses light text in both themes.
-- Lost and found never mentions police verification.
+- **Tone:** plain words, sentence case, active voice. Buttons are verbs ("Book sunbed", "Accept
+  bid"). No eyebrow labels above headings.
+- **Money:**
+  - English: "Tk 1,250".
+  - Bangla: "৳১,২৫০", with Bangla digits and South Asian grouping.
+  - Always with the unit.
+- **Dates and times:** Asia/Dhaka, 12-hour clock in English.
+- **Prices and reviews:** prices are set by providers, never "official". Reviews come only from
+  completed bookings.
+- **Payment wording** matches a live gateway. Receipts and finance views show the payment
+  provider field (for example `SANDBOX`).
+- **Emergency content** states its source, and that Coastline does not dispatch help.
+- **Bilingual copy:**
+  - English is the default.
+  - Shared copy lives in `MESSAGES` (`apps/web/src/lib/i18n.ts`); one-off strings use `t(en, bn)`.
+  - Names show their Bangla field in Bangla and fall back to English.
+  - Numbers, money and dates go through `format.ts`.
+- **Lost and found** never mentions police verification.
+- **Sample and demo content** is labelled as sample.
 
 ## 11. Accessibility
 
-WCAG 2.2 AA. Every interactive element is keyboard reachable in visual order with a visible 2 px
-focus ring. Sheets and dialogs trap focus and return it on close. The bed map, all maps and the QR
-scanner have list or text alternatives. Form errors are announced and linked to their field. Touch
-targets are at least 44 x 44. Text scales to 200 % without loss. Language is set on the document and
-on mixed-language fragments.
+- **Standard:** WCAG 2.2 AA.
+- **Keyboard:** every interactive element is reachable in visual order, with a visible 3 px focus
+  ring in brand green.
+- **Sheets and dialogs** trap focus and return it on close.
+- **Maps, 3D scenes, the bed map and the QR scanner** have list or text alternatives.
+- **Glass** never sits behind body text, and text over photos uses `scrim-media`.
+- **Pending controls** set `aria-busy`, and the progress line has a live-region announcement
+  ("Loading Cox's Bazar").
+- **Motion** respects `prefers-reduced-motion`, and auto-advancing media has a pause control.
+- **Forms:** errors are announced and linked to their field.
+- **Size:** targets are at least 44 × 44, and text scales to 200 %.
+- **Language** is set on the document and on mixed-language fragments.
 
 ## 12. Performance
 
-On a mid-range Android over 4G: first contentful paint under 2 s on Explore, interaction to next
-paint under 200 ms, JavaScript for a visitor page under 200 KB compressed. Maps load only on pages
-and views that show a map. Images are served resized with `srcset` and lazy below the fold.
+**Budget** (mid-range Android over 4G):
+
+- **Explore:** first contentful paint under 2 s, with the photo poster as LCP (under 2.5 s).
+- **Interaction to next paint:** under 200 ms.
+- **JavaScript for a visitor page:** under 200 KB compressed, excluding the lazily loaded map
+  chunk.
+
+**WebGL:**
+
+- MapLibre and terrain load only on `/`, `/d/[d]` and `/plan`.
+- They load after first paint and when the scene is near the viewport, and never in `lite` mode.
+- The terrain tile requests are capped.
+
+**Assets:**
+
+- Images are resized with `srcset` and lazy below the fold.
+- Fonts are subset and preloaded for the visible scripts only.
+
+**Animation:** only transform, opacity, filter and clip-path are animated. `will-change` is used
+sparingly.
 
 ## 13. Acceptance checklist
 
-- A destination, spot, provider and listing created through the portals appear on Explore with no
-  code change, and disappear when hidden.
+- A destination, spot, provider and listing created through the portals appear on Explore (map
+  pin, card, footer) with no code change, and disappear when hidden.
 - Each booking mode books through the shared checkout and produces a ticket in Trips.
 - A photographer request receives bids, one is accepted, the job is delivered and paid by photo
   count, and the commission appears in admin finance.
 - Lost item: report, match, claim, hand over, all visible in Trips and the desk.
 - Help is reachable in one tap from every visitor screen.
-- Every page works at 320, 360, 768 and 1280 px, by keyboard, in Bangla and English, and never
-  scrolls sideways.
+- The top bar, bottom bar and place bar are identical across `/`, `/d/*`, `/d/*/s/*`, `/l/*`,
+  `/trips` and `/help`.
+- Every button that waits shows a pending state. Every navigation shows the progress line. Every
+  data region shows a skeleton while loading.
+- Every retired route redirects (§6.2).
+- Every page works at 320, 360, 390, 768, 1366 and 1440 px, by keyboard, in English and Bangla,
+  in `lite` mode and under reduced motion, and never scrolls sideways.

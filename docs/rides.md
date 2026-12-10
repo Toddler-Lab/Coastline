@@ -39,7 +39,7 @@ Listed vehicle ─► Fare offer ─► Provider accepts / counters / declines
   counters (with a counter fare) or declines.
 - **Tour routes:** a shared route from the planner can be attached to a request or to an active job
   (`POST /rides/jobs/{ref}/attach-route`); see [workflows.md](workflows.md) section 11.
-- **UI:** `/d/[destination]/rides` (`/rides` redirects there) for tourists; `/provider/rides` for
+- **UI:** `/d/[destination]/rides` with Fixed fares and Request a ride tabs (v3; `/rides` redirects to `/search?type=rides`) for tourists, shown as "Get around"; `/provider/rides` for
   `RIDE`-approved providers.
 
 ### Completed marketplace follow-up (2026-12-08)
