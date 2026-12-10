@@ -15,7 +15,11 @@ import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 const FILTER_TABS = [
   { id: 'all', label: 'All Venues', href: '/search?type=food' },
   { id: 'delivery', label: 'Delivers to Sunbed', href: '/search?type=food&filter=delivery' },
-  { id: 'reservations', label: 'Table Reservations', href: '/search?type=food&filter=reservations' },
+  {
+    id: 'reservations',
+    label: 'Table Reservations',
+    href: '/search?type=food&filter=reservations',
+  },
   { id: 'seafood', label: 'Seafood Grill', href: '/search?type=food&filter=seafood' },
   { id: 'cafe', label: 'Beach Cafes', href: '/search?type=food&filter=cafe' },
 ];
