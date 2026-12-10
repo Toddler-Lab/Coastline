@@ -51,7 +51,7 @@ const SERVICE_DETAILS: Partial<Record<ServiceKey, ShowcaseDetails>> = {
       features: ['মানচিত্রে বিচ পয়েন্ট দেখা', 'সানবেড, তারিখ ও সময় নির্বাচন'],
     },
   },
-  activities: {
+  'things-to-do': {
     en: {
       description: 'Rentals, local experiences and attraction passes in one catalogue.',
       features: ['Browse activities by destination', 'Review schedules and booking options'],
@@ -69,36 +69,6 @@ const SERVICE_DETAILS: Partial<Record<ServiceKey, ShowcaseDetails>> = {
     bn: {
       description: 'বাইক, টমটম, কার, হাইএস ও জিপ ভাড়া—অফার তুলনা ও রুট শেয়ার।',
       features: ['রাইডের অনুরোধ ও অফার তুলনা', 'ভাড়া করা গাড়ির সাথে রুট শেয়ার'],
-    },
-  },
-  boats: {
-    en: {
-      description: 'Boat trips and charter hire options listed for coastal and lake spots.',
-      features: ['Discover available boat departures', 'Review trip details and capacity'],
-    },
-    bn: {
-      description: 'সমুদ্র ও হ্রদের স্পটে তালিকাভুক্ত নৌভ্রমণ ও নৌকা ভাড়ার সুযোগ।',
-      features: ['নৌভ্রমণের সময়সূচি খোঁজা', 'ভ্রমণের তথ্য ও ধারণক্ষমতা'],
-    },
-  },
-  tours: {
-    en: {
-      description: 'Guided outings and organised local experiences across destinations.',
-      features: ['Browse listed guided tours', 'Check available dates and slots'],
-    },
-    bn: {
-      description: 'গাইডেড ট্যুর ও আয়োজিত অভিজ্ঞতার মাধ্যমে গন্তব্যকে জানুন।',
-      features: ['তালিকাভুক্ত ট্যুর দেখা', 'উপলভ্য তারিখ ও স্লট'],
-    },
-  },
-  tickets: {
-    en: {
-      description: 'Park and attraction entry passes with QR tickets stored in Trips.',
-      features: ['Explore ticketed parks and sites', 'Keep entry QR tickets in Trips'],
-    },
-    bn: {
-      description: 'পার্ক ও দর্শনীয় স্থানের প্রবেশ পাস, কিউআর টিকিটসহ ট্রিপে সংরক্ষিত।',
-      features: ['টিকিটযুক্ত পার্ক ও স্থান দেখা', 'ট্রিপে কিউআর টিকিট রাখা'],
     },
   },
   photographers: {

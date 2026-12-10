@@ -4,7 +4,8 @@ import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Calendar, Clock, Minus, Plus, ShieldCheck, Sparkles } from '@/components/ui/icons';
-import type { ListingDetailDto, OfferingSlotDto } from '@coastline/api-contracts';
+import type { ListingDetailDto, ListingType, OfferingSlotDto } from '@coastline/api-contracts';
+import { serviceForListingType } from '@/lib/services';
 import type { ActivityItem } from '@/lib/activities-data';
 import { clientApi } from '@/lib/api';
 import { saveDraft } from '@/lib/checkout';
@@ -61,12 +62,8 @@ function priceUnitText(unit: string): string {
   }
 }
 
-function serviceKeyForType(type?: string) {
-  if (type === 'BOAT') return 'boats' as const;
-  if (type === 'RIDE') return 'rides' as const;
-  if (type === 'TICKET') return 'tickets' as const;
-  if (type === 'TOUR') return 'tours' as const;
-  return 'activities' as const;
+function serviceKeyForType(type?: ListingType) {
+  return (type && serviceForListingType(type)) || 'things-to-do';
 }
 
 export function ActivityBookingPanel({

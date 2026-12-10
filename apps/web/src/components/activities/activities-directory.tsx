@@ -189,7 +189,10 @@ export function ActivitiesDirectory() {
           >
             {CATEGORIES.map((c) => {
               const active = catFilter === c.key;
-              const Icon = c.key === 'all' ? null : SERVICES[c.key].icon;
+              const Icon =
+                c.key === 'all'
+                  ? null
+                  : SERVICES[c.key === 'rides' ? 'rides' : 'things-to-do'].icon;
               return (
                 <button
                   key={c.key}

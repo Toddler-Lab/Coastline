@@ -29,6 +29,7 @@ import {
 import { getViewer } from '@/lib/session';
 import { apiErrorMessage, loadDestination, loadInventory, loadSpot } from '@/lib/places-server';
 import { servicesPresent, spotInventory, spotKindLabel } from '@/lib/places';
+import { serviceHref } from '@/lib/services';
 import { formatMoney, hoursRange, localizeDigits } from '@/lib/format';
 import { getI18n } from '@/lib/i18n-server';
 import { localizedName, translate } from '@/lib/i18n';
@@ -109,7 +110,7 @@ export default async function SpotPageContent({
   const spotActivities = (here.offerings ?? []).map(listingSummaryToActivityItem);
   const baseServices = servicesPresent(spot.services);
   const services =
-    spotActivities.length > 0 ? [...baseServices, 'activities' as const] : baseServices;
+    spotActivities.length > 0 ? [...baseServices, 'things-to-do' as const] : baseServices;
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${spot.latitude},${spot.longitude}`;
   const firstNumber = spot.emergencyContacts[0] ?? NATIONAL_EMERGENCY;
   const hours = spot.openHours ? hoursRange(spot.openHours.open, spot.openHours.close, lang) : null;
@@ -266,11 +267,11 @@ export default async function SpotPageContent({
                                 <ServiceTile
                                   key={service}
                                   service={service}
-                                  href={`/d/${destination.slug}/s/${spot.slug}/${service}`}
+                                  href={serviceHref(service, destination.slug, spot.slug)}
                                   count={
                                     service === 'sunbeds'
                                       ? (point?.freeBeds ?? 0)
-                                      : service === 'activities'
+                                      : service === 'things-to-do'
                                         ? spotActivities.length
                                         : spot.services[service]
                                   }

@@ -1,34 +1,26 @@
+import type { ListingType } from '@coastline/api-contracts';
 import {
-  Building2,
+  BedDouble,
   Camera,
   Car,
   Compass,
-  Sailboat,
-  ShoppingBag,
-  Ticket,
   Umbrella,
   UtensilsCrossed,
-  BedDouble,
-  Waves,
   type LucideIcon,
 } from '@/components/ui/icons';
 
 /**
- * Service types (design.md 6.1 and 7.4). Each type has one fixed icon used
- * everywhere: tile, card badge, ticket and filter.
+ * The service vocabulary (design.md §5.3): one key, one name and one icon each, everywhere —
+ * tiles, chips, filters, tickets, URLs and the footer. Nearby (facilities, shops), Know and Help
+ * are info layers, not services.
  */
 export const SERVICE_KEYS = [
   'stay',
   'food',
   'sunbeds',
-  'activities',
   'rides',
-  'boats',
-  'tours',
-  'tickets',
+  'things-to-do',
   'photographers',
-  'shopping',
-  'facilities',
 ] as const;
 
 export type ServiceKey = (typeof SERVICE_KEYS)[number];
@@ -47,13 +39,14 @@ export interface ServiceMeta {
   blurb: string;
   blurbBn: string;
   status: ServiceStatus;
-  globalHref?: string;
+  /** Listing types this service lists. */
+  listingTypes: readonly ListingType[];
 }
 
 export const SERVICES: Record<ServiceKey, ServiceMeta> = {
   stay: {
     key: 'stay',
-    label: 'Stays',
+    label: 'Stay',
     labelBn: 'থাকা',
     noun: 'places to stay',
     one: 'place to stay',
@@ -61,11 +54,11 @@ export const SERVICES: Record<ServiceKey, ServiceMeta> = {
     blurb: 'Hotels and resorts',
     blurbBn: 'হোটেল ও রিসোর্ট',
     status: 'live',
-    globalHref: '/stays',
+    listingTypes: ['STAY'],
   },
   food: {
     key: 'food',
-    label: 'Dining',
+    label: 'Food',
     labelBn: 'খাবার',
     noun: 'places to eat',
     one: 'place to eat',
@@ -73,7 +66,7 @@ export const SERVICES: Record<ServiceKey, ServiceMeta> = {
     blurb: 'Tables and sunbed delivery',
     blurbBn: 'টেবিল ও সানবেড ডেলিভারি',
     status: 'live',
-    globalHref: '/dining',
+    listingTypes: ['DINING'],
   },
   sunbeds: {
     key: 'sunbeds',
@@ -85,64 +78,31 @@ export const SERVICES: Record<ServiceKey, ServiceMeta> = {
     blurb: 'Book by the hour',
     blurbBn: 'ঘণ্টা হিসেবে বুক করুন',
     status: 'live',
-    globalHref: '/sunbeds',
-  },
-  activities: {
-    key: 'activities',
-    label: 'Activities',
-    labelBn: 'অ্যাক্টিভিটি',
-    noun: 'activities',
-    one: 'activity',
-    icon: Waves,
-    blurb: 'Boats, tours, rentals & passes',
-    blurbBn: 'নৌকা, ট্যুর, রাইড ও পাস',
-    status: 'live',
-    globalHref: '/activities',
+    listingTypes: ['SUNBED'],
   },
   rides: {
     key: 'rides',
-    label: 'Rides',
-    labelBn: 'রাইড',
+    label: 'Get around',
+    labelBn: 'যাতায়াত',
     noun: 'rides',
     one: 'ride',
     icon: Car,
-    blurb: 'Bike, TomTom, Car, Hiace & Jeep hire',
+    blurb: 'Bike, TomTom, car, Hiace & jeep hire',
     blurbBn: 'বাইক, টমটম, কার, হাইএস ও জিপ ভাড়া',
     status: 'live',
-    globalHref: '/rides',
+    listingTypes: ['RIDE'],
   },
-  boats: {
-    key: 'boats',
-    label: 'Boats',
-    labelBn: 'নৌকা',
-    noun: 'boat trips',
-    one: 'boat trip',
-    icon: Sailboat,
-    blurb: 'Trips and hire',
-    blurbBn: 'নৌভ্রমণ ও ভাড়া',
-    status: 'live',
-  },
-  tours: {
-    key: 'tours',
-    label: 'Tours',
-    labelBn: 'ট্যুর',
-    noun: 'tours and activities',
-    one: 'tour',
+  'things-to-do': {
+    key: 'things-to-do',
+    label: 'Things to do',
+    labelBn: 'করণীয়',
+    noun: 'things to do',
+    one: 'thing to do',
     icon: Compass,
-    blurb: 'Guided days out',
-    blurbBn: 'গাইডেড ট্যুর',
+    blurb: 'Boat trips, tours, activities & passes',
+    blurbBn: 'নৌভ্রমণ, ট্যুর, অ্যাক্টিভিটি ও পাস',
     status: 'live',
-  },
-  tickets: {
-    key: 'tickets',
-    label: 'Tickets',
-    labelBn: 'টিকিট',
-    noun: 'entry tickets',
-    one: 'entry ticket',
-    icon: Ticket,
-    blurb: 'Parks and sites',
-    blurbBn: 'পার্ক ও দর্শনীয় স্থান',
-    status: 'live',
+    listingTypes: ['TOUR', 'ACTIVITY', 'BOAT', 'TICKET'],
   },
   photographers: {
     key: 'photographers',
@@ -154,34 +114,35 @@ export const SERVICES: Record<ServiceKey, ServiceMeta> = {
     blurb: 'Packages and bids',
     blurbBn: 'প্যাকেজ ও বিডিং',
     status: 'live',
-    globalHref: '/photographers',
+    listingTypes: ['PHOTOGRAPHER', 'GUIDE'],
   },
-  shopping: {
-    key: 'shopping',
-    label: 'Shopping',
-    labelBn: 'শপিং',
-    noun: 'shops',
-    one: 'shop',
-    icon: ShoppingBag,
-    blurb: 'Local markets',
-    blurbBn: 'স্থানীয় বাজার',
-    status: 'planned',
-  },
-  facilities: {
-    key: 'facilities',
-    label: 'Facilities',
-    labelBn: 'সুবিধা',
-    noun: 'facilities',
-    one: 'facility',
-    icon: Building2,
-    blurb: 'ATM, pharmacy, washroom',
-    blurbBn: 'এটিএম, ফার্মেসি, ওয়াশরুম',
-    status: 'planned',
-  },
+};
+
+/** v2 service keys that now live inside a v3 service (redirected, never shown). */
+const LEGACY_ALIASES: Record<string, ServiceKey> = {
+  activities: 'things-to-do',
+  boats: 'things-to-do',
+  tours: 'things-to-do',
+  tickets: 'things-to-do',
 };
 
 export function isServiceKey(value: string): value is ServiceKey {
   return (SERVICE_KEYS as readonly string[]).includes(value);
+}
+
+/** The v3 service for a current or retired key, or null for anything else. */
+export function resolveServiceKey(value: string): ServiceKey | null {
+  if (isServiceKey(value)) return value;
+  return LEGACY_ALIASES[value] ?? null;
+}
+
+/** The service a listing type belongs to (for icons on tickets, cards and filters). */
+export function serviceForListingType(type: ListingType): ServiceKey | null {
+  return SERVICE_KEYS.find((key) => SERVICES[key].listingTypes.includes(type)) ?? null;
+}
+
+export function listingTypesFor(key: ServiceKey): readonly ListingType[] {
+  return SERVICES[key].listingTypes;
 }
 
 /** Live services ready for booking across Explore, destinations, and spots. */
@@ -194,17 +155,16 @@ export function getPreviewServices(): ServiceMeta[] {
   return SERVICE_KEYS.map((key) => SERVICES[key]).filter((s) => s.status === 'preview');
 }
 
-/** Canonical href for a service, scoped to destination/spot when available. */
+/**
+ * The one service list link: the destination list with the spot preselected when a destination
+ * is known, otherwise the cross-destination search.
+ */
 export function serviceHref(
   key: ServiceKey,
   destinationSlug?: string | null,
   spotSlug?: string | null,
 ): string {
-  if (destinationSlug && spotSlug) {
-    return `/d/${destinationSlug}/s/${spotSlug}/${key}`;
-  }
-  if (destinationSlug) {
-    return `/d/${destinationSlug}/${key}`;
-  }
-  return SERVICES[key].globalHref ?? '/search';
+  if (!destinationSlug) return `/search?type=${key}`;
+  const base = `/d/${destinationSlug}/${key}`;
+  return spotSlug ? `${base}?spot=${encodeURIComponent(spotSlug)}` : base;
 }
