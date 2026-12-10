@@ -7,7 +7,7 @@ import type {
   ReservationDto,
   RideJobDto,
 } from '@coastline/api-contracts';
-import type { ServiceKey } from './services';
+import { serviceForListingType, type ServiceKey } from './services';
 import type { Tone } from './tone';
 import { orderPhase } from './booking';
 import { foodStatusPresentation } from './dining/delivery';
@@ -61,14 +61,7 @@ export function offeringBookingToTrip(
   const firstLine = booking.lines[0];
   const startsAt = firstLine?.startsAt ?? booking.createdAt;
   const dateKey = dhakaDateKey(new Date(startsAt));
-  const service: ServiceKey =
-    booking.listingType === 'RIDE'
-      ? 'rides'
-      : booking.listingType === 'BOAT'
-        ? 'boats'
-        : booking.listingType === 'TICKET'
-          ? 'tickets'
-          : 'tours';
+  const service: ServiceKey = serviceForListingType(booking.listingType) ?? 'things-to-do';
   const cancelled = booking.status === 'CANCELLED' || booking.status === 'EXPIRED';
   const completed = booking.status === 'COMPLETED' || booking.status === 'CHECKED_IN';
   const phase: OrderPhase = cancelled ? 'CANCELLED' : completed ? 'PAST' : 'UPCOMING';

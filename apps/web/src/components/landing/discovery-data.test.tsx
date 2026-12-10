@@ -96,7 +96,7 @@ describe('API-driven discovery', () => {
       <ServiceListView
         destination={destination}
         spot={null}
-        service="tours"
+        service="things-to-do"
         inventory={{
           spots: [],
           hotels: [],

@@ -22,7 +22,7 @@ export function ActivityCard({
   onQuickBook?: (activity: ActivityItem) => void;
 }) {
   const bookingCopy = useBookingCopy();
-  const serviceMeta = SERVICES[activity.category];
+  const serviceMeta = SERVICES[activity.category === 'rides' ? 'rides' : 'things-to-do'];
   const Icon = serviceMeta.icon;
   const catMeta = ACTIVITY_CATEGORY_META[activity.category];
   const href = listingHref(activityListingId(activity.slug));

@@ -19,7 +19,7 @@ import type {
 } from '@coastline/api-contracts';
 import type { PlaceInventory } from '@/lib/places';
 import { sunbedPickerHref } from '@/lib/places';
-import { SERVICES, type ServiceKey } from '@/lib/services';
+import { SERVICES, type ServiceKey, listingTypesFor } from '@/lib/services';
 import { formatMoney, hoursRange, slotLabel } from '@/lib/format';
 import { DiscoveryMap, type DiscoveryPin } from '@/components/map/discovery-map';
 import { ChipLink, ChipRow } from '@/components/ui/chip';
@@ -319,20 +319,11 @@ export function ServiceListView({
           : bookingCopy('Browse photographers and their current packages →')}
       </Link>
     );
-  } else if (
-    service === 'activities' ||
-    service === 'tours' ||
-    service === 'rides' ||
-    service === 'boats' ||
-    service === 'tickets'
-  ) {
+  } else if (service === 'things-to-do' || service === 'rides') {
+    const types = listingTypesFor(service);
     const liveOfferings = (inventory.offerings ?? []).filter((l) => {
       if (spotFilter && l.spotSlug !== spotFilter) return false;
-      if (service === 'boats') return l.type === 'BOAT';
-      if (service === 'tours') return l.type === 'TOUR';
-      if (service === 'tickets') return l.type === 'TICKET';
-      if (service === 'rides') return l.type === 'RIDE';
-      return true;
+      return types.includes(l.type);
     });
     const rawItems = liveOfferings.map(listingSummaryToActivityItem);
     mapItems = liveOfferings.flatMap((l) =>
@@ -356,10 +347,8 @@ export function ServiceListView({
   const sortable =
     (service === 'stay' ||
       service === 'food' ||
-      service === 'tours' ||
       service === 'rides' ||
-      service === 'boats' ||
-      service === 'tickets') &&
+      service === 'things-to-do') &&
     count > 1;
 
   const content = (

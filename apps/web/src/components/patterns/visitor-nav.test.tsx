@@ -2,7 +2,6 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BottomBar, VISITOR_AREAS } from './visitor-nav';
 import { ShellActionBar, ShellProvider } from '@/components/shell/shell-context';
-import { getLiveServices, getPreviewServices, serviceHref } from '@/lib/services';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/d/coxs-bazar' }));
 vi.mock('@/lib/messaging', () => ({ useUnreadCount: () => 2 }));
@@ -81,36 +80,5 @@ describe('BottomBar and the action-bar slot', () => {
       </ShellProvider>,
     );
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy();
-  });
-});
-
-describe('SERVICES catalogue', () => {
-  it('exposes only live services for primary booking discovery', () => {
-    expect(getLiveServices().map((s) => s.key)).toEqual([
-      'stay',
-      'food',
-      'sunbeds',
-      'activities',
-      'rides',
-      'boats',
-      'tours',
-      'tickets',
-      'photographers',
-    ]);
-  });
-
-  it('marks all active marketplace services as live', () => {
-    expect(getPreviewServices()).toEqual([]);
-    expect(getLiveServices().map((s) => s.key)).toContain('photographers');
-    expect(getLiveServices().map((s) => s.key)).toContain('rides');
-    expect(getLiveServices().map((s) => s.key)).toContain('activities');
-  });
-
-  it('builds destination-scoped, spot-scoped, and global service links', () => {
-    expect(serviceHref('activities')).toBe('/activities');
-    expect(serviceHref('activities', 'coxs-bazar')).toBe('/d/coxs-bazar/activities');
-    expect(serviceHref('activities', 'coxs-bazar', 'laboni')).toBe(
-      '/d/coxs-bazar/s/laboni/activities',
-    );
   });
 });

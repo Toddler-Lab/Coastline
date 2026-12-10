@@ -7,6 +7,7 @@ import { ArrowRight, CalendarDays, Compass, LogIn, MapPin } from '@/components/u
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import type { SearchEntry } from '@/lib/search';
 import { cn } from '@/lib/cn';
+import { SERVICES, SERVICE_KEYS } from '@/lib/services';
 import { useNavigate } from '@/components/ui/progress-line';
 import { Button } from '@/components/ui/button';
 import { useSession } from '@/components/patterns/session';
@@ -16,13 +17,8 @@ import { UNDER_HEADER } from '@/components/patterns/visitor-main-shell';
 
 const LAUNCHER_SERVICES = [
   { key: 'all', en: 'Explore all', bn: 'সবকিছু দেখুন' },
-  { key: 'stay', en: 'Stays', bn: 'থাকা' },
-  { key: 'food', en: 'Dining', bn: 'খাবার' },
-  { key: 'sunbeds', en: 'Sunbeds', bn: 'সানবেড' },
-  { key: 'activities', en: 'Activities', bn: 'অ্যাক্টিভিটি' },
-  { key: 'rides', en: 'Rides & Hire', bn: 'রাইড ও গাড়ি' },
-  { key: 'photographers', en: 'Photographers', bn: 'ফটোগ্রাফার' },
-] as const;
+  ...SERVICE_KEYS.map((key) => ({ key, en: SERVICES[key].label, bn: SERVICES[key].labelBn })),
+];
 
 const heroContainer = {
   hidden: {},
