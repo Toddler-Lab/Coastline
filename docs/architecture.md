@@ -66,7 +66,7 @@ apps/api/src/
     help/            complaints, lost and found, claims, their jobs
     messaging/       conversations, messages, notifications
     reviews/         reviews, provider replies, moderation
-    saved/           saved items
+    saved/           saved items (to be removed: WP-45, ADR-004)
     workspaces/      provider, desk and admin portals, provider applications and approvals
     audit/
   health/
@@ -83,10 +83,10 @@ are separate modules rather than one shared `quotes` module.
 ```text
 apps/web/src/
   app/
-    (visitor)/        Explore, /destinations, /stays, /dining, /sunbeds, /activities, /photographers,
-                      /planner, /routes/[shareCode], /guide, /become-a-provider,
-                      destination, spot, lists, listing, sunbeds/[beachPoint],
-                      checkout/[draft], trips, inbox, saved, help, profile, search, nearby,
+    (visitor)/        v3 routes (design.md §6): Explore, /destinations, /search, /d/[d] and its
+                      sections and service lists, /d/[d]/s/[s], /l/[listing], /plan, /routes/[shareCode],
+                      /become-a-provider, checkout/[draft], trips, inbox, account, help,
+                      (retired v2 paths redirect from next.config.ts)
                       sign-in, sign-up
     provider/         provider workspace
     desk/             desk workspace
@@ -100,7 +100,7 @@ apps/web/src/
     workspace/        provider, desk and admin shared workspace UI
     activities/ auth/ complaints/ guide/ lost-found/ map/ motion/ photographers/ planner/
     reviews/ rides/ trips/ dev/   feature folders
-  lib/                api client, session, places, checkout, format, i18n, theme, imagery
+  lib/                api client, session, places, checkout, format, i18n, services, motion (lite detection), imagery
 ```
 
 Server components fetch public data; client components handle interaction. Each workspace has its

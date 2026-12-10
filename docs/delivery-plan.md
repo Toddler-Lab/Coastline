@@ -19,6 +19,7 @@ outside the plan are in [implementation-plan.md](implementation-plan.md) section
 | M9 Release quality | WP-29 to WP-31 | Done (EN/BN visitor surfaces, Playwright journeys, a11y, responsive and performance specs, clean-up; JavaScript budget and landing contrast tracked as follow-ups) | Full Bangla switch, journeys at 360 and 1280 px |
 | M10 Tour planner prototype | WP-32 to WP-34 | Done (route builder with presets, local place search, map pins and checkpoints; fixture default with opt-in OSRM/Overpass; ranking and schedule; shareable routes with 30-day retention attachable to rides; Nautix guide at `/guide`) | Plan Laboni -> Inani or a custom route, see stops along it, share it with a hired ride |
 | M11 Sign-in | WP-35 | Done (username or email plus password, sessions, CSRF, rate limits; switcher refused in production) | Real sign-in with seeded accounts |
+| M12 Light, modern 3D experience | WP-40 to WP-49 | WP-40 done 2026-12-11 (ADR-004, DESIGN.md, design.md v3, approved preview at `/design-preview/index.html`). WP-41 to WP-45 have a file-by-file checklist ([build-checklist-wp41-44.md](build-checklist-wp41-44.md)); WP-41 to WP-49 planned | One light shell everywhere, 3D map, terrain and planner, a photo morphing from card to hub, pending buttons, progress line and skeletons on every page |
 
 Each milestone ends with a working site, so the project can be presented after any of them.
 
@@ -33,6 +34,11 @@ Each milestone ends with a working site, so the project can be presented after a
 - Photographer bids are sealed and jobs settle on the actual photo count.
 - Lost-and-found claims need verification and a recorded handover; private details never leak.
 - Help is one tap from every visitor screen.
+- **v3:** the same top bar, bottom bar and place bar on every visitor page.
+- **v3:** every waiting button shows a pending state, every navigation shows the progress line, and every data region shows a skeleton.
+- **v3:** every retired route redirects.
+- **v3:** light theme only.
+- **v3:** WebGL scenes have list alternatives, `lite` mode and reduced motion work, and the performance budget in design.md §12 holds.
 - All checks in implementation-plan.md section 3 pass.
 
 ## 3. Walkthrough (10 minutes)

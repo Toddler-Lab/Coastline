@@ -16,7 +16,7 @@ service.
   matches routes.
 - **PostgreSQL integration:** migrations from empty and from the `dev` data; backfill correctness;
   constraints; slot locking; idempotency; ledger balance and reversal; payout netting.
-- **Web unit (Vitest + Testing Library):** components in light and dark, keyboard behaviour,
+- **Web unit (Vitest + Testing Library):** components in every state (rest, pending, disabled, error, empty, skeleton), keyboard behaviour,
   Bangla rendering, route helpers.
 - **Tour planner (WP-32–34):** implemented tests cover geometry helpers (`geo-utils.spec.ts`), the
   planner service with fixture adapters (`tour-planner.service.spec.ts`), attaching shared routes to
@@ -74,8 +74,34 @@ pnpm build
 ```
 
 Plus the Playwright suite (`pnpm test:e2e`), and a manual check of changed pages at 360, 768 and
-1280 px in light and dark, by keyboard. Do not report a check as passed unless it was run; list
+1280 px (plus 390, 1366 and 1440 for v3 pages) by keyboard, in `lite` mode and with reduced motion. Do not report a check as passed unless it was run; list
 gaps separately from failures.
+
+
+### 4.1 v3 experience gates (WP-41 to WP-49)
+
+- **Shell:** a Playwright test asserts that the same `AppHeader`, `BottomBar` (at 390 px) and,
+  inside `/d/*`, `PlaceBar` render on `/`, `/d/[d]`, `/d/[d]/s/[s]`, `/l/[listing]`, `/trips` and
+  `/help`. Nothing overflows horizontally at 320 and 390 px.
+- **Redirects:** one test per row of design.md §6.2, checking the permanent status and that the
+  query string is kept.
+- **Feedback:**
+  - With network throttling, navigation shows the progress line.
+  - Buttons that wait become `aria-busy`, keep their width and show the spinner.
+  - Data regions render skeletons before content.
+  - Unit tests cover the `Button` pending and disabled states.
+- **Theme:** no `data-theme` attribute and no dark styles. With the browser forced to
+  `prefers-color-scheme: dark`, the page renders identically.
+- **Motion modes:**
+  - With `prefers-reduced-motion: reduce`, nothing translates or scales, and fades still run.
+  - With Save-Data emulated (`lite`), there is no backdrop blur, no WebGL canvas and one hero image
+    request.
+- **3D:** each WebGL scene has a list alternative reachable by keyboard. Fixture mode renders
+  without network access. The card-to-hero morph is reviewed in a motion capture.
+- **Accessibility:** axe on every page shape. Contrast of text over hero photos is checked on
+  every rotating hero image.
+- **Performance:** Lighthouse mobile on `/`, `/d/[d]` and `/plan` against design.md §12.
+- **Design check:** `impeccable detect` on changed UI files, with findings fixed or justified.
 
 ## 5. Fixtures
 

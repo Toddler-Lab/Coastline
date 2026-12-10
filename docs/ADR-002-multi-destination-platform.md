@@ -25,7 +25,7 @@ journey.
    charters.
 5. One **checkout** through a payment-provider port with a sandbox adapter; record every payment
    with a **commission** split in a double-entry **ledger**; record **payouts**.
-6. New UI: place-first hubs, one column, four page shapes, Explore · Saved · Trips · Inbox ·
+6. New UI (v3 update: ADR-004 removed Saved and set Explore · Plan · Trips · Inbox · Account): place-first hubs, one column, four page shapes, Explore · Saved · Trips · Inbox ·
    Profile, an always-available Help button; provider, desk and admin workspaces.
 7. Allow **image uploads** and an **in-app inbox**; build **sign-in last**, with real role and scope
    checks from the start through the seeded-account switcher.

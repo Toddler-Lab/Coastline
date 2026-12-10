@@ -459,8 +459,8 @@ reviewed change.
 | Item | Why it is open |
 |---|---|
 | JavaScript budget (WP-30): visitor pages ship 248–373 KB gzip against 200 KB | `motion` loads on every page through the shared nav, save button and landing; moving to `LazyMotion` + `m` touches frozen landing files and needs review |
-| Hub text contrast over video and undersized landing top-bar controls | Frozen landing; awaiting a design decision |
-| Dead classes in `scenic-landing.css` and the drone utilities block in `globals.css` | Frozen landing and glass styles; WP-31 removed only the unused components |
+| Hub text contrast over video and undersized landing top-bar controls | Decided by ADR-004: photo heroes with scrims, new shell (WP-43, WP-47) |
+| Dead classes in `scenic-landing.css` and the drone utilities block in `globals.css` | Whole file and block deleted in WP-41 (ADR-004) |
 | Bangla fields for operator content (alert titles, spot rules and tips, listing descriptions) | Needs a data-model change; shown as entered today |
 | Ride cancellation tiers, disputes UI and ride-specific messaging | Separate target features in [rides.md](rides.md) |
 | Photographer quote and job timeouts on a scheduler | Today they run only from `POST /admin/photographers/sweep-timeouts` |
@@ -489,3 +489,113 @@ checkout; repeat-safe request/offer expiry and covered-fare settlement. Positive
 visitor approval. API tests cover tampering, roles, concurrency, gateway retries, expiry and balanced
 ledger entries; browser/unit journeys cover real handoff and failure states. Separate target features
 (cancellation tiers, disputes UI and ride-specific messaging) remain documented in rides.md.
+
+## 8. v3 experience work packages (WP-40 to WP-49)
+
+These were approved on 2026-12-11. The sources are:
+
+- [ADR-004](ADR-004-light-modern-3d-direction.md)
+- [design.md](design.md) v3
+- `apps/web/DESIGN.md` (tokens)
+- `apps/web/PRODUCT.md` (owner decisions)
+- [ux-overhaul-plan.md](ux-overhaul-plan.md) §4 (phases)
+
+The reference build is `apps/web/public/design-preview/index.html`. Each package ships on its own,
+and the site works after each one. Order: WP-40 → 41 → 42 → 43 → 44/45 → 46/47 → 48 → 49.
+
+### Phase L: Light, modern 3D experience
+
+#### WP-40 Decisions and docs (S), done 2026-12-11
+- **Scope:**
+  - Interview record in PRODUCT.md, ADR-004, DESIGN.md and sidecar, design.md v3.
+  - Overhaul plan; PRD, API, data model, security, testing and README updates; approved preview.
+
+#### WP-41 Light-only foundations (M)
+Step-by-step files for WP-41 to WP-45: [build-checklist-wp41-44.md](build-checklist-wp41-44.md).
+
+- **Scope:**
+  - Port the DESIGN.md tokens into `globals.css` (`@theme`).
+  - Delete the dark blocks, `prefers-color-scheme` handling, `ThemeChoice`, `lib/theme.ts` and the
+    theme cookie.
+  - Delete `scenic-landing.css`, the JetBrains Mono and Instrument Serif fonts, the raw hex and
+    `white/NN` utilities.
+  - Self-host Figtree, Baloo Da 2 and Noto Sans Bengali via `next/font/local`.
+  - Set `themeColor` to the light background.
+  - New logo SVG and one `Container` (1200).
+- **Done when:**
+  - No `data-theme` or dark rule remains.
+  - The detector is clean on `globals.css`.
+  - Contrast passes on every page shape.
+
+#### WP-42 Motion and feedback kit (M)
+- **Scope:**
+  - `Button` pending, ripple and press states; `ProgressLine` driven by `useLinkStatus` /
+    `useTransition`.
+  - `Skeleton` set and a `loading.tsx` for every page shape; `Toast`; spring `Sheet`; sliding-pill
+    `Tabs`.
+  - `lite` detection (Save-Data, effective type, device memory) as a root class.
+  - Reduced-motion rules.
+  - `/dev/components` showing every component in every state.
+- **Done when:** Vitest covers pending and disabled states, and Playwright asserts that the progress
+  line and skeletons appear on a throttled navigation.
+
+#### WP-43 One visitor shell (M)
+- **Scope:**
+  - `AppHeader`, `BottomBar` (Explore · Plan · Trips · Inbox · Account), `PlaceBar` from the
+    `/d/[destination]` layout, `PageHeader`.
+  - Remove the `HubNavigation` portal and the duplicate Trips, Planner and Search pills.
+  - Fixed-bar page padding, so errors never render under the bar.
+  - Home and hub error and empty states.
+- **Done when:** the shell is identical across the six reference routes, and nothing overflows at
+  320 or 390 px.
+
+#### WP-44 Information architecture and routes (M)
+- **Scope:**
+  - Service vocabulary in `lib/services.ts`.
+  - Five place tabs at both levels; spot services via `?spot=`.
+  - Every redirect in design.md §6.2 in `next.config.ts`.
+  - `HelpHub` behind `/help`, `/d/[d]/help` and `/d/[d]/s/[s]/help`.
+  - Actionable home service chips; a footer generated from data.
+  - `/profile` → `/account`.
+- **Done when:** Playwright redirect tests pass for every retired path.
+
+#### WP-45 Remove Saved (S)
+- **Scope:**
+  - Delete `SaveButton`, `/saved` and the saved hooks.
+  - Delete the `/saved` endpoints, `SavedModule` and the `saved` field on listing cards.
+  - A migration drops `saved_items`. The migration is new, never a rewrite of an applied one.
+  - Update contracts and tests.
+- **Done when:** no `saved` reference remains outside migration history.
+
+#### WP-46 3D map, terrain and planner map (L)
+- **Scope:**
+  - `MapHero3D` (home) and `TerrainSpots3D` (destination) on MapLibre with a raster-DEM terrain
+    source.
+  - A 3D tilted planner map with the route drawn above the terrain.
+  - Load after first paint and near the viewport; never in `lite` mode.
+  - Photo or 2D fallback and a list alternative for each scene.
+- **Done when:** fixture mode works offline, the performance budget (design.md §12) holds, and
+  axe passes.
+
+#### WP-47 Hubs and spatial transitions (M)
+- **Scope:**
+  - `PhotoHero` and `DestinationCard` with tilt and press.
+  - Card-to-hero morph with React `<ViewTransition>`, reversed on back.
+  - Destination and spot hubs per design.md §7.2–7.3, with the optional desktop "Watch flyover".
+  - Remove the drone HUD, ambient audio, the Lite/HD toggle and `FixedVideoBackdrop` on hubs.
+- **Done when:** the morph is verified in a motion capture, and it degrades to a cross-fade in
+  `lite` mode and to a fade under reduced motion.
+
+#### WP-48 Features regrouped (M)
+- **Scope:**
+  - `/plan` with the guide panel; remove `/guide` and the Guide button.
+  - Trips Requests tab with bid counts.
+  - Photographer studio moved to `/become-a-provider` and `/provider/requests`.
+  - Photographers and Get around tabs; sunbed picker at `/d/[d]/sunbeds`.
+- **Done when:** the visitor journeys in testing.md pass on the new routes.
+
+#### WP-49 Portals on the new system (M)
+- **Scope:**
+  - `WorkspaceShell` on the new tokens, with grouped admin and provider sidebars (design.md §5.4).
+  - "View site" link; skeletons and pending states; calmer motion.
+- **Done when:** role-portal tests pass and every portal page passes the 1366 / 390 checks.

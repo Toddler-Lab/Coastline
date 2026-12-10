@@ -24,7 +24,7 @@ switcher.
 
 | Role | Can |
 |---|---|
-| `TOURIST` | Own bookings, requests, messages, reviews, saved items, reports, claims |
+| `TOURIST` | Own bookings, requests, messages, reviews, reports, claims (saved items removed by ADR-004) |
 | `PROVIDER` (member `OWNER` or `STAFF`) | Only their provider's listings, bookings, bids, jobs, earnings. `STAFF` cannot change prices, payout details or members |
 | `DESK` | Check-in, lost and found, complaints and alerts in assigned destinations only |
 | `ADMIN` | Everything, with audit; cannot edit ledger or audit rows |
@@ -153,7 +153,7 @@ Unshared planner state stays in the browser. Visit durations are visitor assumpt
 estimates preserve unknown road timing. No location or route text is sent to a guide model by the
 ranking/schedule feature; Nautix remains a separate guide interface.
 
-## 11. Virtual guide chatbot (`/guide`)
+## 11. Virtual guide chatbot (guide panel in `/plan`; `/guide` redirects)
 
 - **Server-only API key:** `GEMINI_API_KEY` is read exclusively by the NestJS API and passed to the
   Google AI Studio Gemini Developer API via the `x-goog-api-key` header (never in URL query
@@ -167,5 +167,5 @@ ranking/schedule feature; Nautix remains a separate guide interface.
   to the offline Coastline catalog responder. Under `NODE_ENV=test`, external Gemini calls are
   disabled.
 - **Server-verified links & safe rendering:** Suggested Coastline links (`/d/...`, `/l/...`,
-  `/planner`, `/help/emergency`) are matched server-side against active database rows, and replies
+  `/plan`, `/help/emergency`) are matched server-side against active database rows, and replies
   are rendered as plain text (no `dangerouslySetInnerHTML`).
