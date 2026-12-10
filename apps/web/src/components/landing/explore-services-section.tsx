@@ -232,7 +232,7 @@ export function ExploreServicesSection({
               : 'Build your own itinerary with checkpoints from listed spots and dining venues. Add stops on the map, share your route, and attach it to a ride.'}
           </p>
         </div>
-        <Link href="/planner" className={cn(buttonClass('primary'), 'shrink-0')}>
+        <Link href="/plan" className={cn(buttonClass('primary'), 'shrink-0')}>
           <span>{lang === 'bn' ? 'প্ল্যানার খুলুন' : 'Open Tour Planner'}</span>
           <ArrowRight aria-hidden className="size-4" />
         </Link>

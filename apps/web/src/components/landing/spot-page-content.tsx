@@ -27,7 +27,14 @@ import {
   MAX_HOURS_PER_ITEM,
 } from '@coastline/api-contracts';
 import { getViewer } from '@/lib/session';
-import { apiErrorMessage, loadDestination, loadInventory, loadSpot } from '@/lib/places-server';
+import {
+  apiErrorMessage,
+  loadDestination,
+  loadInventory,
+  loadNearby,
+  loadSpot,
+} from '@/lib/places-server';
+import { NearbyExplorer } from '@/components/patterns/nearby-explorer';
 import { servicesPresent, spotInventory, spotKindLabel } from '@/lib/places';
 import { serviceHref } from '@/lib/services';
 import { formatMoney, hoursRange, localizeDigits } from '@/lib/format';
@@ -78,7 +85,7 @@ export default async function SpotPageContent({
   section,
 }: {
   params: Promise<Params>;
-  section?: 'book' | 'know' | 'help';
+  section?: 'book' | 'nearby' | 'know' | 'help';
 }) {
   const { destination: destinationSlug, spot: spotSlug } = await params;
   const viewer = await getViewer();
@@ -111,6 +118,10 @@ export default async function SpotPageContent({
   const baseServices = servicesPresent(spot.services);
   const services =
     spotActivities.length > 0 ? [...baseServices, 'things-to-do' as const] : baseServices;
+  const nearby =
+    section === 'nearby'
+      ? (await loadNearby(spot.latitude, spot.longitude, viewer.userId)).items
+      : null;
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${spot.latitude},${spot.longitude}`;
   const firstNumber = spot.emergencyContacts[0] ?? NATIONAL_EMERGENCY;
   const hours = spot.openHours ? hoursRange(spot.openHours.open, spot.openHours.close, lang) : null;
@@ -167,7 +178,7 @@ export default async function SpotPageContent({
             <div className="grid grid-cols-2 divide-x divide-y divide-line md:grid-cols-4 md:divide-y-0">
               {point && point.totalBeds > 0 ? (
                 <Link
-                  href={`/d/${destination.slug}/s/${spot.slug}/sunbeds`}
+                  href={serviceHref('sunbeds', destination.slug, spot.slug)}
                   className="group flex items-center gap-2.5 p-3 sm:gap-3 sm:p-4 transition-colors hover:bg-primary-soft/30"
                 >
                   <div className="grid size-9 sm:size-10 flex-none place-items-center rounded-xl bg-primary/12 text-primary transition-transform group-hover:scale-110">
@@ -288,7 +299,7 @@ export default async function SpotPageContent({
                                     {m('spot.activitiesAt', { name: spotName })}
                                   </h3>
                                   <Link
-                                    href={`/d/${destination.slug}/s/${spot.slug}/activities`}
+                                    href={serviceHref('things-to-do', destination.slug, spot.slug)}
                                     className="text-xs font-semibold text-primary hover:underline"
                                   >
                                     {m('spot.seeAllActivities', { count: spotActivities.length })}
@@ -311,7 +322,7 @@ export default async function SpotPageContent({
                                     {m('spot.diningAt', { name: spotName })}
                                   </h3>
                                   <Link
-                                    href={`/d/${destination.slug}/s/${spot.slug}/food`}
+                                    href={serviceHref('food', destination.slug, spot.slug)}
                                     className="text-xs font-semibold text-primary hover:underline"
                                   >
                                     {m('spot.seeAllFood', { count: here.venues.length })}
@@ -334,7 +345,7 @@ export default async function SpotPageContent({
                                     {m('spot.staysNear', { name: spotName })}
                                   </h3>
                                   <Link
-                                    href={`/d/${destination.slug}/s/${spot.slug}/stay`}
+                                    href={serviceHref('stay', destination.slug, spot.slug)}
                                     className="text-xs font-semibold text-primary hover:underline"
                                   >
                                     {m('spot.seeAllStays', { count: here.hotels.length })}
@@ -364,6 +375,17 @@ export default async function SpotPageContent({
                     </div>
                   </>
                 )}
+                {section === 'nearby' && nearby ? (
+                  <div className="bg-surface shadow-1 ring-1 ring-line rounded-lg p-6 md:p-8">
+                    <NearbyExplorer
+                      initialItems={nearby}
+                      defaultLat={spot.latitude}
+                      defaultLng={spot.longitude}
+                      placeLabel={spotName}
+                    />
+                  </div>
+                ) : null}
+
                 {section === 'know' && (
                   <>
                     {/* Section: Know Before You Go */}
@@ -497,7 +519,7 @@ export default async function SpotPageContent({
                     <div className="mt-6 flex flex-col gap-2">
                       {point && point.totalBeds > 0 ? (
                         <Link
-                          href={`/d/${destination.slug}/s/${spot.slug}/sunbeds`}
+                          href={serviceHref('sunbeds', destination.slug, spot.slug)}
                           className={buttonClass(
                             'primary',
                             'md',

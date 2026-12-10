@@ -1,6 +1,5 @@
 import { getI18n } from '@/lib/i18n-server';
 import { translateBookingText } from '@/lib/booking-copy';
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Clock, MapPin, Sparkles, UtensilsCrossed, ArrowRight } from '@/components/ui/icons';
 import type { DiningVenueSummary } from '@coastline/api-contracts';
@@ -13,21 +12,15 @@ import { venueFallbackImage } from '@/lib/imagery';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 
-export const metadata: Metadata = {
-  title: 'Dining & Sunbed Delivery | Coastline',
-  description:
-    'Explore coastal seafood kitchens, beach cafes and restaurants with live delivery directly to your sunbed in Cox’s Bazar.',
-};
-
 const FILTER_TABS = [
-  { id: 'all', label: 'All Venues', href: '/dining' },
-  { id: 'delivery', label: 'Delivers to Sunbed', href: '/dining?filter=delivery' },
-  { id: 'reservations', label: 'Table Reservations', href: '/dining?filter=reservations' },
-  { id: 'seafood', label: 'Seafood Grill', href: '/dining?filter=seafood' },
-  { id: 'cafe', label: 'Beach Cafes', href: '/dining?filter=cafe' },
+  { id: 'all', label: 'All Venues', href: '/search?type=food' },
+  { id: 'delivery', label: 'Delivers to Sunbed', href: '/search?type=food&filter=delivery' },
+  { id: 'reservations', label: 'Table Reservations', href: '/search?type=food&filter=reservations' },
+  { id: 'seafood', label: 'Seafood Grill', href: '/search?type=food&filter=seafood' },
+  { id: 'cafe', label: 'Beach Cafes', href: '/search?type=food&filter=cafe' },
 ];
 
-export default async function DiningPage({
+export async function FoodDirectory({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -48,7 +41,7 @@ export default async function DiningPage({
         <ErrorState
           title={bookingCopy('Dining venues could not be loaded')}
           message={apiErrorMessage(error)}
-          retryHref="/dining"
+          retryHref="/search?type=food"
         />
       </div>
     );
@@ -139,7 +132,7 @@ export default async function DiningPage({
             body={bookingCopy(
               'Try selecting another category or view all dining venues across destinations.',
             )}
-            action={{ label: bookingCopy('View all venues'), href: '/dining' }}
+            action={{ label: bookingCopy('View all venues'), href: '/search?type=food' }}
           />
         </div>
       ) : (

@@ -114,7 +114,7 @@ describe('DroneLandingView', () => {
     expect(container.querySelector('[class*="dl-"], [class*="glass-"]')).toBeNull();
     const services = container.querySelector('section#services');
     expect(services?.querySelector('a[href="/d/coxs-bazar/stay"]')).not.toBeNull();
-    expect(services?.querySelector('a[href="/planner"]')).not.toBeNull();
+    expect(services?.querySelector('a[href="/plan"]')).not.toBeNull();
     expect(services?.textContent).toContain('Compare properties and room types');
     expect(container.querySelector('section#account')).toBeNull();
 

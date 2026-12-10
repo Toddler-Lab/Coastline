@@ -10,7 +10,7 @@ export default function TermsPage() {
       <PageHeader
         title="Terms of Service"
         subtitle="Platform usage, booking rules and cancellation terms"
-        backHref="/profile"
+        backHref="/account"
         backLabel="Back to Profile"
         className="lg:pt-6"
       />

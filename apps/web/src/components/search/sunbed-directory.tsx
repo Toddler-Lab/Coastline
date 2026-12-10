@@ -1,6 +1,5 @@
 import { getI18n } from '@/lib/i18n-server';
 import { translateBookingText } from '@/lib/booking-copy';
-import type { Metadata } from 'next';
 import { Umbrella } from '@/components/ui/icons';
 import { MAX_ADVANCE_DAYS, type BeachPointSummary } from '@coastline/api-contracts';
 import { serverApi } from '@/lib/server-api';
@@ -10,13 +9,7 @@ import { addDays, dhakaDateKey, isDateKey } from '@/lib/format';
 import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 import { SunbedPicker } from '@/components/flows/sunbed-picker';
 
-export const metadata: Metadata = {
-  title: 'Beach Sunbeds Booking | Coastline',
-  description:
-    'Reserve front-row beach umbrellas and sunbeds by the hour across Laboni, Sugandha, Kolatoli, and Inani beaches in Cox’s Bazar.',
-};
-
-export default async function SunbedsHubPage({
+export async function SunbedDirectory({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -44,7 +37,7 @@ export default async function SunbedsHubPage({
         <ErrorState
           title={bookingCopy('Beach points could not be loaded')}
           message={apiErrorMessage(error)}
-          retryHref="/sunbeds"
+          retryHref="/search?type=sunbeds"
         />
       </div>
     );

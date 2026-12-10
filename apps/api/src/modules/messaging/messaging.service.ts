@@ -689,7 +689,7 @@ export class MessagingService {
       case 'COMPLAINT':
         return `/help/complaints/${encodeURIComponent(subjectId)}`;
       case 'REQUEST':
-        return `/photographers`;
+        return `/search?type=photographers`;
       case 'CLAIM':
         return `/help/lost-found`;
       default:

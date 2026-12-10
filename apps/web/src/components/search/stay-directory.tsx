@@ -1,6 +1,5 @@
 import { getI18n } from '@/lib/i18n-server';
 import { translateBookingText } from '@/lib/booking-copy';
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BedDouble, MapPin, Sparkles, Star, ArrowRight } from '@/components/ui/icons';
 import type { HotelSummaryDto } from '@coastline/api-contracts';
@@ -12,21 +11,15 @@ import { listingHref, hotelListingId } from '@/lib/places';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
 
-export const metadata: Metadata = {
-  title: 'Hotels & Resorts in Bangladesh | Coastline',
-  description:
-    'Book beachfront resorts, heritage cottages and boutique hotels across Bangladesh with instant confirmation.',
-};
-
 const DEST_TABS = [
-  { id: 'all', label: 'All Destinations', href: '/stays' },
-  { id: 'coxs-bazar', label: "Cox's Bazar", href: '/stays?dest=coxs-bazar' },
-  { id: 'sylhet', label: 'Sylhet', href: '/stays?dest=sylhet' },
-  { id: 'rangamati', label: 'Rangamati', href: '/stays?dest=rangamati' },
-  { id: 'bandarban', label: 'Bandarban', href: '/stays?dest=bandarban' },
+  { id: 'all', label: 'All Destinations', href: '/search?type=stay' },
+  { id: 'coxs-bazar', label: "Cox's Bazar", href: '/search?type=stay&dest=coxs-bazar' },
+  { id: 'sylhet', label: 'Sylhet', href: '/search?type=stay&dest=sylhet' },
+  { id: 'rangamati', label: 'Rangamati', href: '/search?type=stay&dest=rangamati' },
+  { id: 'bandarban', label: 'Bandarban', href: '/search?type=stay&dest=bandarban' },
 ];
 
-export default async function StaysPage({
+export async function StayDirectory({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -47,7 +40,7 @@ export default async function StaysPage({
         <ErrorState
           title={bookingCopy('Hotels could not be loaded')}
           message={apiErrorMessage(error)}
-          retryHref="/stays"
+          retryHref="/search?type=stay"
         />
       </div>
     );
@@ -122,7 +115,7 @@ export default async function StaysPage({
             icon={BedDouble}
             title={`No stays listed for this region yet`}
             body="New boutique hotels and eco-cottages are added regularly."
-            action={{ label: bookingCopy('View all destinations'), href: '/stays' }}
+            action={{ label: bookingCopy('View all destinations'), href: '/search?type=stay' }}
           />
         </div>
       ) : (

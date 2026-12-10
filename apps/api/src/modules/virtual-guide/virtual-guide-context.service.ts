@@ -308,7 +308,7 @@ export class VirtualGuideContextService {
         title: 'Open Interactive Tour Route Planner',
         titleBn: 'ইন্টারেক্টিভ ট্যুর রুট প্ল্যানার খুলুন',
         subtitle: 'Map checkpoints & share with a hired ride',
-        href: '/planner',
+        href: '/plan',
         kind: 'PLANNER',
       });
     }

@@ -25,11 +25,13 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
       ? SERVICES[service].label
       : service === 'spots'
         ? 'Spots'
-        : service === 'know'
-          ? 'Know before you go'
-          : service === 'help'
-            ? 'Help'
-            : 'Not found',
+        : service === 'book'
+          ? 'Book'
+          : service === 'know'
+            ? 'Know before you go'
+            : service === 'help'
+              ? 'Help'
+              : 'Not found',
   };
 }
 
@@ -41,7 +43,10 @@ export default async function DestinationServicePage({
   searchParams: Promise<ListParams>;
 }) {
   const { destination: slug, service } = await params;
-  const section = service === 'spots' || service === 'know' || service === 'help' ? service : null;
+  const section =
+    service === 'spots' || service === 'book' || service === 'know' || service === 'help'
+      ? service
+      : null;
   if (!section && !isServiceKey(service)) notFound();
   const viewer = await getViewer();
   let destination;
@@ -106,6 +111,8 @@ export default async function DestinationServicePage({
       isDateKey(requestedDate) && requestedDate >= today && requestedDate <= last
         ? requestedDate
         : today;
+    // `?spot=` preselects the spot's beach point (v3); `?point=` is the v2 code, still accepted.
+    const requestedSpot = Array.isArray(query.spot) ? query.spot[0] : query.spot;
     const requestedPoint = Array.isArray(query.point) ? query.point[0] : query.point;
 
     let points: BeachPointSummary[];
@@ -143,9 +150,11 @@ export default async function DestinationServicePage({
       );
     }
 
-    const matched = requestedPoint
-      ? active.find((point) => point.code.toLowerCase() === requestedPoint.toLowerCase())
-      : undefined;
+    const matched =
+      (requestedSpot ? active.find((point) => point.spotSlug === requestedSpot) : undefined) ??
+      (requestedPoint
+        ? active.find((point) => point.code.toLowerCase() === requestedPoint.toLowerCase())
+        : undefined);
     const selectedCode = matched?.code ?? active[0].code;
 
     return (

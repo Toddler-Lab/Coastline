@@ -59,7 +59,7 @@ export const VISITOR_AREAS: readonly VisitorArea[] = [
   },
   {
     id: 'plan',
-    href: '/planner',
+    href: '/plan',
     label: MESSAGES['nav.plan'].en,
     labelBn: MESSAGES['nav.plan'].bn,
     icon: Map,
@@ -88,7 +88,7 @@ export const VISITOR_AREAS: readonly VisitorArea[] = [
   },
   {
     id: 'account',
-    href: '/profile',
+    href: '/account',
     label: MESSAGES['nav.account'].en,
     labelBn: MESSAGES['nav.account'].bn,
     icon: UserRound,

@@ -104,7 +104,7 @@ export default async function ProfilePage() {
             <SignInPrompt
               title="Sign in to your Coastline account"
               body="Access your bookings, offline QR tickets, saved places, and inbox across devices."
-              nextPath="/profile"
+              nextPath="/account"
             />
             <section
               aria-labelledby="guest-ws-title"

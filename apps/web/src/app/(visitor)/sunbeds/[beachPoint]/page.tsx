@@ -1,57 +1,49 @@
-import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { MAX_ADVANCE_DAYS, type BeachPointSummary } from '@coastline/api-contracts';
+import { notFound, permanentRedirect } from 'next/navigation';
+import type { BeachPointSummary } from '@coastline/api-contracts';
 import { serverApi } from '@/lib/server-api';
 import { getViewer } from '@/lib/session';
-import { apiErrorMessage } from '@/lib/places-server';
-import { addDays, dhakaDateKey, isDateKey } from '@/lib/format';
+import { dhakaDateKey, isDateKey } from '@/lib/format';
 import { ErrorState } from '@/components/ui/feedback-states';
-import { SunbedPicker } from '@/components/flows/sunbed-picker';
+import { Container } from '@/components/ui/container';
+import { apiErrorMessage } from '@/lib/places-server';
 
-export const metadata: Metadata = { title: 'Sunbeds' };
-
-type Params = { beachPoint: string };
-
-export default async function SunbedPickerPage({
+/**
+ * `/sunbeds/[beachPoint]` (v2) resolves the beach point's destination and spot, then redirects to
+ * the one sunbed picker at `/d/[d]/sunbeds?spot=[s]` (design.md §6.2), keeping the date.
+ */
+export default async function LegacySunbedPointRedirect({
   params,
   searchParams,
 }: {
-  params: Promise<Params>;
+  params: Promise<{ beachPoint: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const code = (await params).beachPoint.toUpperCase();
   const query = await searchParams;
-  const today = dhakaDateKey();
-  const requested = typeof query.date === 'string' ? query.date : undefined;
-  const last = addDays(today, MAX_ADVANCE_DAYS);
-  const date = isDateKey(requested) && requested >= today && requested <= last ? requested : today;
+  const date = typeof query.date === 'string' && isDateKey(query.date) ? query.date : undefined;
   const viewer = await getViewer();
 
   let points: BeachPointSummary[];
   try {
-    points = await serverApi<BeachPointSummary[]>(`/beach-points?date=${date}`, viewer.userId);
+    points = await serverApi<BeachPointSummary[]>(
+      `/beach-points?date=${date ?? dhakaDateKey()}`,
+      viewer.userId,
+    );
   } catch (error) {
     return (
-      <div className="page py-10">
+      <Container className="max-w-xl py-6">
         <ErrorState
           title="Sunbeds could not be loaded"
           message={apiErrorMessage(error)}
           retryHref={`/sunbeds/${code.toLowerCase()}`}
         />
-      </div>
+      </Container>
     );
   }
-  const current = points.find(
-    (point) => point.code === code && point.isActive && point.totalBeds > 0,
-  );
-  if (!current) notFound();
-  // Beach chips switch between the sunbed rows of the same destination.
-  const active = points
-    .filter(
-      (point) =>
-        point.isActive && point.totalBeds > 0 && point.destinationSlug === current.destinationSlug,
-    )
-    .sort((a, b) => a.sortOrder - b.sortOrder);
 
-  return <SunbedPicker key={code} points={active} code={code} initialDate={date} today={today} />;
+  const point = points.find((p) => p.code.toUpperCase() === code);
+  if (!point) notFound();
+  const target = new URLSearchParams({ spot: point.spotSlug });
+  if (date) target.set('date', date);
+  permanentRedirect(`/d/${point.destinationSlug}/sunbeds?${target.toString()}`);
 }

@@ -10,7 +10,7 @@ export default function PrivacyPage() {
       <PageHeader
         title="Privacy Policy"
         subtitle="Data protection and privacy commitments"
-        backHref="/profile"
+        backHref="/account"
         backLabel="Back to Profile"
         className="lg:pt-6"
       />

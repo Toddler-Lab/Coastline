@@ -28,7 +28,7 @@ export default async function VirtualGuidePage() {
           </p>
         </div>
         <Link
-          href="/planner"
+          href="/plan"
           className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 py-2 text-xs font-semibold text-fg transition hover:bg-surface-alt"
         >
           {t('Open Route Planner', 'রুট প্ল্যানার খুলুন')}

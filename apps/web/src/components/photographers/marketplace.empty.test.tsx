@@ -24,6 +24,6 @@ describe('Photographers empty state (build checklist 43.5)', () => {
       screen
         .getByRole('link', { name: /photographers in other destinations/i })
         .getAttribute('href'),
-    ).toBe('/photographers');
+    ).toBe('/search?type=photographers');
   });
 });

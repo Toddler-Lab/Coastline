@@ -11,7 +11,7 @@ export default function AboutPage() {
       <PageHeader
         title="About Coastline"
         subtitle="The independent multi-destination tourism platform for Bangladesh"
-        backHref="/profile"
+        backHref="/account"
         backLabel="Back to Profile"
         className="lg:pt-6"
       />

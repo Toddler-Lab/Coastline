@@ -19,6 +19,7 @@ describe('placeTabs (design.md §5.2)', () => {
     const { back, tabs } = placeTabs(DEST, '/d/coxs-bazar', 'en');
     expect(back).toEqual({ href: '/', label: 'Bangladesh' });
     expect(tabs.map((t) => t.label)).toEqual(['Overview', 'Spots', 'Book', 'Know', 'Help']);
+    expect(tabs.find((t) => t.id === 'book')?.href).toBe('/d/coxs-bazar/book');
     for (const t of tabs) expect(t.href.startsWith('/d/coxs-bazar')).toBe(true);
     expect(tabs.some((t) => t.href.includes('/s/'))).toBe(false);
   });
@@ -26,7 +27,7 @@ describe('placeTabs (design.md §5.2)', () => {
   it('spot: tabs stay at spot scope and the back link is the destination', () => {
     const { back, tabs } = placeTabs(DEST, '/d/coxs-bazar/s/laboni-beach/know', 'en');
     expect(back).toEqual({ href: '/d/coxs-bazar', label: "Cox's Bazar" });
-    expect(tabs.map((t) => t.label).slice(0, 2)).toEqual(['Overview', 'Book']);
+    expect(tabs.map((t) => t.label)).toEqual(['Overview', 'Book', 'Nearby', 'Know', 'Help']);
     for (const t of tabs) expect(t.href.startsWith('/d/coxs-bazar/s/laboni-beach')).toBe(true);
   });
 
