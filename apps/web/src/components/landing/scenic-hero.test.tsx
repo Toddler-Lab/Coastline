@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import { DroneLandingView } from './explore-landing-view';
 import { LanguageProvider } from '@/components/patterns/language';
@@ -110,17 +110,57 @@ describe('DroneLandingView', () => {
         />
       </LanguageProvider>,
     );
-
     expect(container.querySelector('[class*="dl-"], [class*="glass-"]')).toBeNull();
-    const services = container.querySelector('section#services');
-    expect(services?.querySelector('a[href="/d/coxs-bazar/stay"]')).not.toBeNull();
-    expect(services?.querySelector('a[href="/plan"]')).not.toBeNull();
-    expect(services?.textContent).toContain('Compare properties and room types');
-    expect(container.querySelector('section#account')).toBeNull();
+    expect(container.querySelector('section#destinations a[href="/d/sylhet"]')).not.toBeNull();
+    expect(container.querySelector('a[href="/plan"]')).not.toBeNull();
+  });
 
-    // Switching destination pill updates service card links to that destination
-    fireEvent.click(screen.getByRole('button', { name: 'Sylhet' }));
-    expect(services?.querySelector('a[href="/d/sylhet/stay"]')).not.toBeNull();
+  it('service chips open a destination picker whose links lead to that service list', () => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute('open');
+    };
+    render(
+      <LanguageProvider initial="en">
+        <DroneLandingView
+          destinations={SEEDED_DESTINATIONS}
+          destination={null}
+          searchIndex={[]}
+          inventory={null}
+        />
+      </LanguageProvider>,
+    );
+    const services = screen.getByRole('region', { name: 'What do you need?' });
+    fireEvent.click(within(services).getByRole('button', { name: /Get around/ }));
+    const sheet = screen.getByRole('dialog');
+    expect(
+      within(sheet)
+        .getByRole('link', { name: /Sylhet/ })
+        .getAttribute('href'),
+    ).toBe('/d/sylhet/rides');
+    expect(
+      within(sheet)
+        .getByRole('link', { name: /All destinations/ })
+        .getAttribute('href'),
+    ).toBe('/search?type=rides');
+  });
+
+  it('shows the next trip in a Continue row for a returning visitor', () => {
+    render(
+      <LanguageProvider initial="en">
+        <DroneLandingView
+          destinations={SEEDED_DESTINATIONS}
+          destination={null}
+          searchIndex={[]}
+          inventory={null}
+          nextTrip={{ ref: 'BK-123', title: 'Sayeman Beach Resort', when: 'Fri 12 Dec' }}
+        />
+      </LanguageProvider>,
+    );
+    const link = screen.getByRole('link', { name: /Sayeman Beach Resort/ });
+    expect(link.getAttribute('href')).toBe('/trips/BK-123');
   });
 
   it('shows an error with retry, not a blank page, when destinations fail to load', () => {

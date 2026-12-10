@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { buttonClass } from '@/components/ui/button';
 import type { DestinationDetailDto } from '@coastline/api-contracts';
-import { EmergencyContacts, NoDispatchNote } from '@/components/patterns/help-sections';
+import { HelpHub } from '@/components/help/help-hub';
 
 export function DestinationSupport({
   destination,
@@ -43,16 +43,14 @@ export function DestinationSupport({
           </div>
         )}
         {section === 'help' && (
-          <>
-            <EmergencyContacts contacts={destination.emergencyContacts} lang={lang} />
-            <NoDispatchNote lang={lang} />
-            <Link
-              href={`/help/emergency?destination=${destination.slug}`}
-              className={buttonClass()}
-            >
-              {lang === 'bn' ? 'কাছাকাছি জরুরি সহায়তা' : 'Nearby emergency help'}
-            </Link>
-          </>
+          <HelpHub
+            lang={lang}
+            place={{
+              destination: destination.slug,
+              name: lang === 'bn' ? destination.nameBn || destination.name : destination.name,
+            }}
+            contacts={destination.emergencyContacts}
+          />
         )}
         <Link href="/destinations" className={buttonClass('secondary')}>
           {lang === 'bn' ? 'সব গন্তব্য' : 'All destinations'}

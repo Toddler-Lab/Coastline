@@ -51,14 +51,27 @@ const HELP_ITEMS: Array<{
   },
 ];
 
-export function HelpMenu({ onNavigate }: { onNavigate?: () => void }) {
-  const { m } = useLanguage();
+/** The place a help flow starts from; its forms open pre-filled for that destination or spot. */
+export interface HelpScope {
+  destination: string;
+  spot?: string;
+}
+
+function scopedHref(href: string, scope?: HelpScope): string {
+  if (!scope || href === '/help') return href;
+  const params = new URLSearchParams({ destination: scope.destination });
+  if (scope.spot) params.set('spot', scope.spot);
+  return `${href}?${params.toString()}`;
+}
+
+export function HelpMenu({ onNavigate, scope }: { onNavigate?: () => void; scope?: HelpScope }) {
+  const { m, t } = useLanguage();
   return (
-    <ul className="-mx-2 space-y-1">
+    <ul className="-mx-2 space-y-1" aria-label={t('Help options', 'সহায়তার বিকল্প')}>
       {HELP_ITEMS.map((item) => (
         <li key={item.href}>
           <Link
-            href={item.href}
+            href={scopedHref(item.href, scope)}
             onClick={onNavigate}
             className="flex min-h-16 items-center gap-4 rounded-md px-2 py-2 hover:bg-surface-alt"
           >

@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import { ArrowRight, CalendarDays, Compass, LogIn, MapPin } from '@/components/ui/icons';
+import { ArrowRight, CalendarDays, Compass, LogIn } from '@/components/ui/icons';
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import type { SearchEntry } from '@/lib/search';
 import { cn } from '@/lib/cn';
@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { useSession } from '@/components/patterns/session';
 import { TIDAL_EASE } from '@/components/motion/primitives';
 import { PHOTO_SHADE } from './destination-hero';
+import { placeHero } from '@/lib/place-media';
 import { UNDER_HEADER } from '@/components/patterns/visitor-main-shell';
 
 const LAUNCHER_SERVICES = [
@@ -35,7 +36,7 @@ const FIELD =
 const SELECT =
   'mt-0.5 w-full appearance-none bg-transparent text-body font-semibold text-ink outline-none';
 const HERO_CHIP =
-  'inline-flex min-h-11 items-center gap-1.5 rounded-full bg-field-pill px-4 text-label text-ink transition-transform duration-[var(--t-fast)] hover:-translate-y-0.5 active:scale-95';
+  'inline-flex min-h-[52px] shrink-0 items-center gap-2.5 rounded-full bg-field-pill py-1.5 pl-1.5 pr-[18px] text-label text-ink transition-transform duration-[var(--t-fast)] hover:-translate-y-0.5 active:scale-95';
 
 /**
  * Home hero, interim v3 (WP-41): a real Bangladesh photo with Photo Shade, the destination and
@@ -52,7 +53,12 @@ export function DroneStage({
   const navigate = useNavigate();
   const { user } = useSession();
 
-  const destOptions = destinations.map((d) => ({ id: d.slug, name: d.name, bn: d.nameBn }));
+  const destOptions = destinations.map((d) => ({
+    id: d.slug,
+    name: d.name,
+    bn: d.nameBn,
+    photo: placeHero(d),
+  }));
 
   const handleLaunchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -155,10 +161,14 @@ export function DroneStage({
           </Button>
         </motion.form>
 
-        <motion.div variants={heroItem} className="mt-4 flex flex-wrap items-center gap-2">
+        <motion.div
+          variants={heroItem}
+          className="mt-4 flex max-w-[940px] gap-2.5 overflow-x-auto pb-1 scrollbar-none"
+        >
           {destOptions.map((d) => (
             <Link key={d.id} href={`/d/${d.id}`} className={HERO_CHIP}>
-              <MapPin aria-hidden className="size-4 text-primary" />
+              {/* eslint-disable-next-line @next/next/no-img-element -- 40 px destination photo chip */}
+              <img src={d.photo} alt="" className="size-10 rounded-full object-cover" />
               <span>{lang === 'bn' && d.bn ? d.bn : d.name}</span>
             </Link>
           ))}
