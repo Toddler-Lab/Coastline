@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
+import React from 'react';
 import { usePathname } from 'next/navigation';
 import { CalendarDays, MapPinned, Search } from '@/components/ui/icons';
 import { AccountMenuButton } from '@/components/patterns/workspace-switcher';
@@ -12,7 +11,7 @@ import { LogoMark } from '@/components/patterns/logo';
 import { VISITOR_NAV, hidesBottomBar } from '@/components/patterns/visitor-nav';
 import { useHubNavigation } from '@/components/patterns/hub-navigation';
 import { useUnreadCount } from '@/lib/messaging';
-import { ScrollProgressBar } from '@/components/motion/primitives';
+import { NavLink, ProgressLine } from '@/components/ui/progress-line';
 import { cn } from '@/lib/cn';
 
 const NAV_LINK =
@@ -35,37 +34,19 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
   const hubNavigation = useHubNavigation();
   const isHub = pathname.startsWith('/d/');
   const isHome = pathname === '/';
-  const hasFullHero =
-    isHome || /^\/d\/[^/]+$/.test(pathname) || /^\/d\/[^/]+\/s\/[^/]+$/.test(pathname);
-
-  const [isSolid, setIsSolid] = useState(!hasFullHero);
-
-  useEffect(() => {
-    if (!hasFullHero) {
-      setIsSolid(true);
-      return;
-    }
-    function handleScroll() {
-      setIsSolid(window.scrollY > window.innerHeight * 0.4);
-    }
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [hasFullHero]);
-
   return (
     <header
       className="no-print glass fixed inset-x-3 top-3 z-50 flex h-[68px] items-center gap-1 rounded-float pl-2.5 pr-2 sm:gap-2 sm:pl-4 sm:pr-3"
       id="nav"
     >
-      <Link
+      <NavLink
         className="flex items-center gap-2.5 rounded-sm sm:me-3 text-[19px] tracking-[-0.02em] text-ink"
         href="/"
         aria-label="Coastline home"
       >
         <LogoMark />
         <span className="hidden font-extrabold tracking-tight min-[440px]:inline">Coastline</span>
-      </Link>
+      </NavLink>
 
       {/* The home hero provides discovery; other pages keep visitor navigation. */}
       {isHub ? (
@@ -76,7 +57,7 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
             const active = item.match(pathname);
             const showBadge = item.href === '/inbox' && unreadCount > 0;
             return (
-              <Link
+              <NavLink
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
@@ -96,10 +77,10 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
                     </span>
                   ) : null}
                 </span>
-              </Link>
+              </NavLink>
             );
           })}
-          <Link
+          <NavLink
             href="/planner"
             aria-current={
               pathname.startsWith('/planner') || pathname.startsWith('/routes') ? 'page' : undefined
@@ -115,8 +96,8 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
               <MapPinned className="size-3.5" aria-hidden />
               {lang === 'bn' ? 'প্ল্যানার' : 'Planner'}
             </span>
-          </Link>
-          <Link
+          </NavLink>
+          <NavLink
             href="/search"
             aria-current={pathname.startsWith('/search') ? 'page' : undefined}
             className={cn(
@@ -130,7 +111,7 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
               <Search className="size-3.5" aria-hidden />
               {lang === 'bn' ? 'অনুসন্ধান' : 'Search'}
             </span>
-          </Link>
+          </NavLink>
         </nav>
       ) : null}
 
@@ -138,26 +119,26 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
         {/* Home has search in the hero; other pages retain the mobile shortcuts. */}
         {!isHome ? (
           <>
-            <Link
+            <NavLink
               href="/planner"
               aria-label={lang === 'bn' ? 'ট্যুর প্ল্যানার' : 'Tour Planner'}
               className={cn(NAV_ICON, 'lg:hidden')}
             >
               <MapPinned className="size-4" aria-hidden />
-            </Link>
-            <Link
+            </NavLink>
+            <NavLink
               href="/search"
               aria-label={lang === 'bn' ? 'অনুসন্ধান' : 'Search'}
               className={cn(NAV_ICON, 'lg:hidden')}
             >
               <Search className="size-4" aria-hidden />
-            </Link>
+            </NavLink>
           </>
         ) : null}
 
         {/* Trips shortcut on hub pages (where global VISITOR_NAV is replaced) and mobile dock pages */}
         {isHub || hidesBottomBar(pathname) ? (
-          <Link
+          <NavLink
             href="/trips"
             aria-label={lang === 'bn' ? 'ট্রিপ' : 'Trips'}
             title={lang === 'bn' ? 'ট্রিপ' : 'Trips'}
@@ -169,7 +150,7 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
           >
             <CalendarDays aria-hidden className="size-4 text-primary" />
             <span className="hidden sm:inline">{lang === 'bn' ? 'ট্রিপ' : 'Trips'}</span>
-          </Link>
+          </NavLink>
         ) : null}
 
         <VirtualGuideTopButton compactOnMobile className="max-sm:hidden" />
@@ -202,7 +183,7 @@ export function LandingNav({ lang: propLang, onLangChange: propOnLangChange }: L
 
         <AccountMenuButton current="visitor" />
       </div>
-      {isSolid ? <ScrollProgressBar /> : null}
+      <ProgressLine />
     </header>
   );
 }

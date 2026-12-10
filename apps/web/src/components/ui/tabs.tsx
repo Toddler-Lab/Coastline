@@ -1,0 +1,133 @@
+'use client';
+
+import { useEffect, useId, useRef } from 'react';
+import { motion } from 'motion/react';
+import { TIDAL_SPRING } from '@/components/motion/primitives';
+import { cn } from '@/lib/cn';
+
+export interface TabItem<T extends string = string> {
+  id: T;
+  label: React.ReactNode;
+  /** Optional count shown after the label, for example bids on a request. */
+  count?: number;
+}
+
+export interface TabsProps<T extends string> {
+  /** Accessible name of the tab list. */
+  label: string;
+  items: readonly TabItem<T>[];
+  value: T;
+  onChange: (id: T) => void;
+  /** `pill`: green active pill (DESIGN.md tab-active). `soft`: white pill on a sunk track. */
+  tone?: 'pill' | 'soft';
+  className?: string;
+}
+
+/**
+ * The one tab control (design.md §3.7, §8): the active pill slides to its new position on a
+ * spring, arrows/Home/End move between tabs, and only the active tab is a tab stop.
+ */
+export function Tabs<T extends string>({
+  label,
+  items,
+  value,
+  onChange,
+  tone = 'pill',
+  className,
+}: TabsProps<T>) {
+  const pillId = useId();
+  const refs = useRef(new Map<T, HTMLButtonElement>());
+  const focusOnChange = useRef(false);
+
+  useEffect(() => {
+    if (!focusOnChange.current) return;
+    focusOnChange.current = false;
+    refs.current.get(value)?.focus();
+  }, [value]);
+
+  function onKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+    const index = items.findIndex((item) => item.id === value);
+    const last = items.length - 1;
+    const next =
+      event.key === 'ArrowRight'
+        ? index === last
+          ? 0
+          : index + 1
+        : event.key === 'ArrowLeft'
+          ? index <= 0
+            ? last
+            : index - 1
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? last
+              : null;
+    if (next === null) return;
+    event.preventDefault();
+    focusOnChange.current = true;
+    onChange(items[next]!.id);
+  }
+
+  return (
+    <div
+      role="tablist"
+      aria-label={label}
+      className={cn(
+        'relative flex max-w-full gap-1 overflow-x-auto scrollbar-none',
+        tone === 'soft' && 'rounded-control bg-ink/5 p-1',
+        className,
+      )}
+    >
+      {items.map((item) => {
+        const active = item.id === value;
+        return (
+          <button
+            key={item.id}
+            ref={(node) => {
+              if (node) refs.current.set(item.id, node);
+              else refs.current.delete(item.id);
+            }}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            tabIndex={active ? 0 : -1}
+            onClick={() => onChange(item.id)}
+            onKeyDown={onKeyDown}
+            className={cn(
+              'relative inline-flex h-11 shrink-0 items-center gap-2 rounded-control px-4 text-label transition-colors duration-[var(--t-fast)]',
+              active
+                ? tone === 'pill'
+                  ? 'text-on-primary'
+                  : 'text-ink'
+                : 'text-muted hover:text-ink',
+            )}
+          >
+            {active ? (
+              <motion.span
+                data-pill
+                layoutId={pillId}
+                transition={TIDAL_SPRING}
+                aria-hidden="true"
+                className={cn(
+                  'absolute inset-0 -z-0 rounded-control',
+                  tone === 'pill' ? 'bg-action-bg' : 'bg-surface shadow-1',
+                )}
+              />
+            ) : null}
+            <span className="relative">{item.label}</span>
+            {typeof item.count === 'number' ? (
+              <span
+                className={cn(
+                  'relative min-w-5 rounded-full px-1.5 text-center text-caption tabular',
+                  active && tone === 'pill' ? 'bg-on-primary/20' : 'bg-primary-soft text-primary',
+                )}
+              >
+                {item.count}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

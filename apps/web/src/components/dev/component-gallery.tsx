@@ -22,8 +22,12 @@ import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
 import { SectionTabs } from '@/components/patterns/section-tabs';
 import { Container } from '@/components/ui/container';
+import { Tabs } from '@/components/ui/tabs';
+import { ProgressLine, navigationProgress } from '@/components/ui/progress-line';
+import { useLanguage } from '@/components/patterns/language';
 
 const GALLERY_TABS = [
+  { id: 'gallery-motion', label: 'Motion & Feedback' },
   { id: 'gallery-actions', label: 'Actions & Chips' },
   { id: 'gallery-inputs', label: 'Inputs & Choices' },
   { id: 'gallery-display', label: 'Display & Money' },
@@ -37,6 +41,23 @@ export function ComponentGallery() {
   const [paymentMethod, setPaymentMethod] = useState<'BKASH' | 'NAGAD' | 'CARD'>('BKASH');
   const [sheetOpen, setSheetOpen] = useState(false);
   const [agree, setAgree] = useState(true);
+  const { lang, setLang, t } = useLanguage();
+  const [tab, setTab] = useState<'all' | 'stays' | 'food' | 'boats'>('all');
+  const [softTab, setSoftTab] = useState<'upcoming' | 'requests' | 'past'>('upcoming');
+  const [demoPending, setDemoPending] = useState(false);
+
+  function simulateNavigation() {
+    navigationProgress.start();
+    window.setTimeout(() => navigationProgress.stop(), 1600);
+  }
+
+  function simulateSubmit() {
+    setDemoPending(true);
+    window.setTimeout(() => {
+      setDemoPending(false);
+      push(t('Booking confirmed', 'বুকিং নিশ্চিত হয়েছে'), 'success');
+    }, 1600);
+  }
 
   return (
     <Container as="main" className="space-y-10 py-8 lg:py-12">
@@ -50,6 +71,103 @@ export function ComponentGallery() {
         </div>
         <SectionTabs tabs={GALLERY_TABS} label="Component sections" />
       </header>
+
+      <Section
+        id="gallery-motion"
+        title="Motion & Feedback"
+        description="WP-42 kit: pending buttons, progress line, tabs, toast and skeletons. Hover, focus (Tab key) and press each control; switch language to check Bangla."
+      >
+        <div className="space-y-6">
+          <Card className="flex flex-wrap items-center gap-3 p-5">
+            <span className="text-label text-muted">Language</span>
+            <Tabs
+              label="Language"
+              tone="soft"
+              items={[
+                { id: 'en', label: 'EN' },
+                { id: 'bn', label: 'বাংলা' },
+              ]}
+              value={lang}
+              onChange={(next) => setLang(next)}
+            />
+          </Card>
+
+          <Card className="space-y-4 p-5">
+            <p className="text-label text-muted">Button states: rest · pending · disabled</p>
+            {(['primary', 'secondary', 'ghost', 'danger'] as const).map((variant) => (
+              <div key={variant} className="flex flex-wrap items-center gap-3">
+                <span className="w-20 text-caption text-muted">{variant}</span>
+                <Button variant={variant}>{t('Book now', 'এখনই বুক করুন')}</Button>
+                <Button variant={variant} pending>
+                  {t('Book now', 'এখনই বুক করুন')}
+                </Button>
+                <Button variant={variant} disabled>
+                  {t('Book now', 'এখনই বুক করুন')}
+                </Button>
+              </div>
+            ))}
+            <div className="flex flex-wrap items-center gap-3">
+              <Button size="lg" pending={demoPending} onClick={simulateSubmit}>
+                {t('Pay and confirm', 'পেমেন্ট ও নিশ্চিত করুন')}
+              </Button>
+              <span className="text-caption text-muted">
+                Press: ripple, then pending for 1.6 s, then a success toast.
+              </span>
+            </div>
+          </Card>
+
+          <Card className="space-y-4 p-5">
+            <p className="text-label text-muted">Tabs (arrow keys, Home, End)</p>
+            <Tabs
+              label="Services"
+              items={[
+                { id: 'all', label: t('All', 'সব') },
+                { id: 'stays', label: t('Stays', 'থাকা') },
+                { id: 'food', label: t('Food', 'খাবার') },
+                { id: 'boats', label: t('Boats', 'নৌকা') },
+              ]}
+              value={tab}
+              onChange={setTab}
+            />
+            <Tabs
+              label="Trips"
+              tone="soft"
+              items={[
+                { id: 'upcoming', label: t('Upcoming', 'আসন্ন') },
+                { id: 'requests', label: t('Requests', 'অনুরোধ'), count: 3 },
+                { id: 'past', label: t('Past', 'অতীত') },
+              ]}
+              value={softTab}
+              onChange={setSoftTab}
+            />
+          </Card>
+
+          <Card className="space-y-3 p-5">
+            <p className="text-label text-muted">Progress line (runs along the top bar)</p>
+            <div className="glass relative flex h-[68px] items-center rounded-float px-4">
+              <span className="text-label">Top bar</span>
+              <ProgressLine />
+            </div>
+            <Button variant="secondary" onClick={simulateNavigation}>
+              Simulate a navigation
+            </Button>
+          </Card>
+
+          <Card className="space-y-4 p-5">
+            <p className="text-label text-muted">Skeletons (static under reduced motion)</p>
+            <Skeleton.Text lines={3} className="max-w-md" />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <Skeleton.Card />
+              <Skeleton.Ticket />
+              <div className="rounded-lg bg-surface px-4 shadow-1 ring-1 ring-line">
+                <Skeleton.Row />
+                <Skeleton.Row />
+                <Skeleton.Row />
+              </div>
+            </div>
+          </Card>
+        </div>
+      </Section>
 
       <Section
         id="gallery-actions"

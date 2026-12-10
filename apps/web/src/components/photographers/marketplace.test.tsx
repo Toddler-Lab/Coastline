@@ -1,6 +1,6 @@
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { PhotographerMarketplace } from './marketplace';
 
 beforeAll(() => {
@@ -17,6 +17,11 @@ function createRequest() {
   fireEvent.click(screen.getByRole('button', { name: 'Post a shoot request' }));
   fireEvent.change(screen.getByLabelText('Shoot date'), { target: { value: '2027-12-20' } });
   fireEvent.click(screen.getByRole('button', { name: 'Post request' }));
+}
+
+/** A closing sheet plays its exit motion (--t-slow) before it leaves the DOM. */
+function finishSheetExit() {
+  act(() => vi.advanceTimersByTime(600));
 }
 
 function bookPackage() {
@@ -113,11 +118,14 @@ describe('Photographers UI preview', () => {
   });
 
   it('keeps an unrelated request open when a package is booked directly', () => {
+    vi.useFakeTimers();
     render(<PhotographerMarketplace />);
     createRequest();
+    finishSheetExit();
     fireEvent.click(screen.getByRole('button', { name: 'Discover photographers' }));
     bookPackage();
     fireEvent.click(screen.getByRole('button', { name: 'My requests' }));
     expect(screen.getByText('Open for bids')).toBeTruthy();
+    vi.useRealTimers();
   });
 });

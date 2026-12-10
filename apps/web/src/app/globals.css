@@ -10,30 +10,30 @@
   color-scheme: light;
 
   /* Colour roles (DESIGN.md colors). */
-  --bg: #F7F8F6;
-  --surface: #FFFFFF;
-  --surface-alt: #F0F3F1;
-  --fg: #14201B;
-  --ink: #14201B;
-  --muted: #56625C;
-  --line: #E2E7E4;
-  --primary: #006A4E;
-  --primary-press: #00523C;
-  --primary-ink: #00523C;
-  --primary-soft: #E2F1EB;
-  --on-primary: #FFFFFF;
-  --action-bg: #006A4E;
-  --action-fg: #FFFFFF;
-  --sun: #E8303F;
-  --danger: #B8152E;
-  --danger-soft: #FDE4E7;
-  --warn: #8A5A00;
-  --warn-soft: #FFF1D6;
-  --success: #1C7A43;
-  --success-soft: #E3F4EA;
-  --info: #1F5FA8;
+  --bg: #f7f8f6;
+  --surface: #ffffff;
+  --surface-alt: #f0f3f1;
+  --fg: #14201b;
+  --ink: #14201b;
+  --muted: #56625c;
+  --line: #e2e7e4;
+  --primary: #006a4e;
+  --primary-press: #00523c;
+  --primary-ink: #00523c;
+  --primary-soft: #e2f1eb;
+  --on-primary: #ffffff;
+  --action-bg: #006a4e;
+  --action-fg: #ffffff;
+  --sun: #e8303f;
+  --danger: #b8152e;
+  --danger-soft: #fde4e7;
+  --warn: #8a5a00;
+  --warn-soft: #fff1d6;
+  --success: #1c7a43;
+  --success-soft: #e3f4ea;
+  --info: #1f5fa8;
   --photo-shade: #081410;
-  --on-media: #FFFFFF;
+  --on-media: #ffffff;
   --scrim: rgb(20 32 27 / 0.45);
 
   /* Glass: floating layers only (top bar, bottom bar, sheets, map controls). */
@@ -65,9 +65,24 @@
   /* Motion. */
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --spring: linear(
-    0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%,
-    1.108 26%, 1.105, 1.088 30.3%, 1.014 38.6%, 0.993 42.9%, 0.984 47.1%, 0.992 59.9%,
-    1.001 73.1%, 1
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141 4.4%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017 19.4%,
+    1.067,
+    1.099 24.3%,
+    1.108 26%,
+    1.105,
+    1.088 30.3%,
+    1.014 38.6%,
+    0.993 42.9%,
+    0.984 47.1%,
+    0.992 59.9%,
+    1.001 73.1%,
+    1
   );
   --t-fast: 160ms;
   --t: 260ms;
@@ -177,6 +192,21 @@ html.lite {
 @theme {
   --breakpoint-md: 37.5rem;
   --breakpoint-lg: 64rem;
+
+  /* Press ripple on filled buttons (design.md §3.7). */
+  --animate-ripple: ripple 600ms var(--ease) forwards;
+
+  @keyframes ripple {
+    from {
+      transform: scale(0);
+      opacity: 0.28;
+    }
+
+    to {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
 }
 
 /* Type scale (design.md 3.3). */
@@ -352,43 +382,83 @@ html.lite {
   font-variant-numeric: tabular-nums;
 }
 
-/* Sheets: bottom sheet on compact screens, centred dialog from 1024. */
+/*
+ * Sheets (design.md §3.7, DESIGN.md sheet): spring up from the bottom on phones, scale-fade centred
+ * from 1024, scrim fades. [data-closing] plays the exit before the dialog closes.
+ */
 .sheet {
   margin: auto auto 0;
   width: 100%;
   max-width: 100%;
   max-height: calc(100dvh - 48px);
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
   padding: 0;
   border: 0;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 0 0 1px var(--glass-line),
+    var(--sh-3);
+  transition:
+    transform var(--t-slow) var(--ease),
+    opacity var(--t) var(--ease);
 }
 
 .sheet[open] {
-  animation: sheet-up 220ms ease-out;
+  animation: sheet-up var(--t-slow) var(--spring) both;
+}
+
+.sheet[data-closing] {
+  transform: translateY(100%);
+  opacity: 0;
+}
+
+.sheet::backdrop {
+  background: var(--scrim);
+  animation: fade-in var(--t) var(--ease) both;
+  transition: opacity var(--t) var(--ease);
+}
+
+.sheet[data-closing]::backdrop {
+  opacity: 0;
 }
 
 @media (width >=1024px) {
   .sheet {
     margin: auto;
     max-width: 560px;
-    border-radius: 20px;
+    border-radius: var(--r-lg);
   }
 
   .sheet[open] {
-    animation: fade-in 180ms ease-out;
+    animation: sheet-in var(--t) var(--ease) both;
+  }
+
+  .sheet[data-closing] {
+    transform: scale(0.96);
   }
 }
 
 @keyframes sheet-up {
   from {
-    transform: translateY(24px);
-    opacity: 0.4;
+    transform: translateY(100%);
   }
 
   to {
     transform: translateY(0);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+
+  to {
+    transform: none;
     opacity: 1;
   }
 }
@@ -407,15 +477,112 @@ html.lite {
   animation: fade-in 200ms ease-out;
 }
 
+/* Skeletons shimmer once per 1.4 s; reduced motion leaves a static fill (design.md §3.7). */
 .skeleton {
-  background: var(--surface-alt);
-  border-radius: 8px;
-  animation: pulse 1.4s ease-in-out infinite;
+  background-color: var(--surface-alt);
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.65) 50%,
+    transparent 70%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  border-radius: var(--r-sm);
+  animation: shimmer 1.4s linear infinite;
 }
 
-@keyframes pulse {
-  50% {
-    opacity: 0.55;
+@keyframes shimmer {
+  from {
+    background-position: 130% 0;
+  }
+
+  to {
+    background-position: -30% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    background-image: none;
+  }
+}
+
+/* Navigation progress line along the bottom of the top bar (design.md §3.7). */
+.progress-line {
+  opacity: 0;
+  transition: opacity var(--t-fast);
+}
+
+.progress-line::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--primary);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.progress-line[data-state='loading'] {
+  opacity: 1;
+}
+
+.progress-line[data-state='loading']::after {
+  animation: progress-run 1.2s var(--ease) forwards;
+}
+
+.progress-line[data-state='done'] {
+  opacity: 0;
+  transition-delay: 150ms;
+}
+
+.progress-line[data-state='done']::after {
+  transform: scaleX(1);
+}
+
+@keyframes progress-run {
+  0% {
+    transform: scaleX(0);
+  }
+
+  60% {
+    transform: scaleX(0.72);
+  }
+
+  100% {
+    transform: scaleX(0.9);
+  }
+}
+
+/* Under reduced motion the bar shows as a static 90% fill instead of running. */
+@media (prefers-reduced-motion: reduce) {
+  .progress-line[data-state='loading']::after {
+    transform: scaleX(0.9);
+  }
+}
+
+/* Toasts spring in from under the top bar and lift away (design.md §3.7). */
+.toast {
+  animation: toast-in var(--t-slow) var(--spring) both;
+  transition:
+    opacity var(--t) var(--ease),
+    transform var(--t) var(--ease);
+}
+
+.toast[data-leaving] {
+  opacity: 0;
+  transform: translateY(-12px) scale(0.98);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 

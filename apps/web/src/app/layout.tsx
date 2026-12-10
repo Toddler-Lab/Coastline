@@ -8,6 +8,7 @@ import { ToastProvider } from '@/components/ui/toast';
 import { MotionProvider } from '@/components/motion/motion-provider';
 import { LANG_COOKIE, parseLanguage, translate } from '@/lib/i18n';
 import { getDemoUsers, getViewer } from '@/lib/session';
+import { LITE_BOOT_SCRIPT } from '@/lib/motion';
 
 export const metadata: Metadata = {
   title: {
@@ -33,6 +34,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang={lang} className={fontClassNames} suppressHydrationWarning>
+      <head>
+        {/* Sets html.lite before first paint (Save-Data, 2G/3G, low memory); design.md §3.7. */}
+        <script dangerouslySetInnerHTML={{ __html: LITE_BOOT_SCRIPT }} />
+      </head>
       <body className="min-h-dvh" suppressHydrationWarning>
         <a
           href="#main"

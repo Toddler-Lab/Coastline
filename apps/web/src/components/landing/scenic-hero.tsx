@@ -2,12 +2,13 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
 import { ArrowRight, CalendarDays, Compass, LogIn, MapPin } from '@/components/ui/icons';
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import type { SearchEntry } from '@/lib/search';
 import { cn } from '@/lib/cn';
+import { useNavigate } from '@/components/ui/progress-line';
+import { Button } from '@/components/ui/button';
 import { useSession } from '@/components/patterns/session';
 import { TIDAL_EASE } from '@/components/motion/primitives';
 import { PHOTO_SHADE } from './destination-hero';
@@ -51,7 +52,7 @@ export function DroneStage({
   destinations?: DestinationSummaryDto[];
   searchIndex?: SearchEntry[];
 }) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const { user } = useSession();
 
   const destOptions = destinations.map((d) => ({ id: d.slug, name: d.name, bn: d.nameBn }));
@@ -63,7 +64,7 @@ export function DroneStage({
       (form.elements.namedItem('where') as HTMLSelectElement)?.value || destOptions[0]?.id;
     if (!where) return;
     const service = (form.elements.namedItem('service') as HTMLSelectElement)?.value || 'all';
-    router.push(service === 'all' ? `/d/${where}` : `/d/${where}/${service}`);
+    navigate.push(service === 'all' ? `/d/${where}` : `/d/${where}/${service}`);
   };
 
   return (
@@ -141,14 +142,16 @@ export function DroneStage({
               ))}
             </select>
           </div>
-          <button
-            className="inline-flex min-h-16 items-center justify-center gap-2 rounded-[20px] bg-action-bg px-7 text-label text-action-fg shadow-action transition-[background-color,transform] duration-[var(--t-fast)] hover:bg-primary-press active:scale-[0.97] disabled:opacity-60"
+          <Button
+            size="lg"
             type="submit"
+            className="min-h-16"
+            pending={navigate.pending}
             disabled={!destOptions.length}
           >
             <span>{lang === 'bn' ? 'ঘুরে দেখুন' : 'Explore'}</span>
             <ArrowRight aria-hidden className="size-5" />
-          </button>
+          </Button>
         </motion.form>
 
         <motion.div variants={heroItem} className="mt-4 flex flex-wrap items-center gap-2">

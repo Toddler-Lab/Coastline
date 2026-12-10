@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { X } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { useLanguage } from '@/components/patterns/language';
@@ -9,8 +9,16 @@ import { IconButton } from './button';
 /**
  * Bottom sheet on compact screens, centred dialog (max 560) on expanded ones.
  * Built on the native modal <dialog>: it traps focus, closes on Escape and
- * returns focus to the opener, and renders in the top layer.
+ * returns focus to the opener, and renders in the top layer. It springs up on phones, scale-fades
+ * on desktop, and plays its exit motion for --t-slow before the dialog closes (design.md §3.7).
  */
+
+/** --t-slow: how long the exit motion runs before `dialog.close()`. */
+const EXIT_MS = 520;
+
+function prefersReducedMotion(): boolean {
+  return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+}
 export function Sheet({
   open,
   onClose,
@@ -34,15 +42,27 @@ export function Sheet({
   const descriptionId = useId();
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const [closing, setClosing] = useState(false);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
+    if (open) {
+      setClosing(false);
+      if (!dialog.open) dialog.showModal();
+      return;
     }
+    if (!dialog.open) return;
+    if (prefersReducedMotion()) {
+      dialog.close();
+      return;
+    }
+    setClosing(true);
+    const timer = window.setTimeout(() => {
+      setClosing(false);
+      dialog.close();
+    }, EXIT_MS);
+    return () => window.clearTimeout(timer);
   }, [open]);
 
   useEffect(() => {
@@ -58,13 +78,15 @@ export function Sheet({
       ref={ref}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
+      data-closing={closing || undefined}
+      inert={closing || undefined}
       className={cn('sheet', className)}
       onClick={(event) => {
         // A click on the backdrop lands on the dialog element itself.
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      {open ? (
+      {open || closing ? (
         <div className="flex max-h-[calc(100dvh-48px)] flex-col">
           <div aria-hidden className="mx-auto mt-2 h-1 w-10 rounded-full bg-line lg:hidden" />
           <header className="flex items-start gap-3 px-5 pb-2 pt-3 lg:pt-5">
