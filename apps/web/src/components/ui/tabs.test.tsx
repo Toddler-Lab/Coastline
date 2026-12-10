@@ -54,3 +54,26 @@ describe('Tabs', () => {
     expect(container.querySelectorAll('[data-pill]').length).toBe(1);
   });
 });
+
+describe('TabLinks (URL-driven tabs)', () => {
+  it('is a labelled nav of links with the current one marked and one pill', async () => {
+    const { TabLinks } = await import('./tabs');
+    const { container } = render(
+      <TabLinks
+        label="Trip views"
+        items={[
+          { id: 'upcoming', label: 'Upcoming', href: '/trips' },
+          { id: 'requests', label: 'Requests', href: '/trips?tab=requests', count: 2 },
+        ]}
+        value="requests"
+      />,
+    );
+    const nav = screen.getByRole('navigation', { name: 'Trip views' });
+    const links = nav.querySelectorAll('a');
+    expect(links.length).toBe(2);
+    expect(links[1]!.getAttribute('aria-current')).toBe('page');
+    expect(links[0]!.getAttribute('aria-current')).toBeNull();
+    expect(links[1]!.textContent).toContain('2');
+    expect(container.querySelectorAll('[data-pill]').length).toBe(1);
+  });
+});

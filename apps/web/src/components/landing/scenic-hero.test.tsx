@@ -122,4 +122,21 @@ describe('DroneLandingView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sylhet' }));
     expect(services?.querySelector('a[href="/d/sylhet/stay"]')).not.toBeNull();
   });
+
+  it('shows an error with retry, not a blank page, when destinations fail to load', () => {
+    render(
+      <LanguageProvider initial="en">
+        <DroneLandingView
+          destinations={[]}
+          destination={null}
+          searchIndex={[]}
+          inventory={null}
+          loadFailed
+        />
+      </LanguageProvider>,
+    );
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toMatch(/destinations/i);
+    expect(screen.getByRole('link', { name: /Try again/i }).getAttribute('href')).toBe('/');
+  });
 });

@@ -6,8 +6,8 @@ import { usePathname } from 'next/navigation';
 import {
   CalendarDays,
   Compass,
-  Heart,
   Inbox,
+  Map,
   UserRound,
   WifiOff,
   type LucideIcon,
@@ -19,121 +19,129 @@ import { useUnreadCount } from '@/lib/messaging';
 import { MESSAGES } from '@/lib/i18n';
 import { localizeDigits } from '@/lib/format';
 import { useLanguage } from './language';
+import { useActionBarActive } from '@/components/shell/shell-context';
 
-export const VISITOR_NAV: Array<{
+export interface VisitorArea {
+  id: 'explore' | 'plan' | 'trips' | 'inbox' | 'account';
   href: string;
   label: string;
   labelBn: string;
   icon: LucideIcon;
   match: (path: string) => boolean;
-}> = [
+}
+
+/**
+ * The five visitor areas (design.md §5.1). There is no Saved area. Plan and Account point at
+ * today's /planner and /profile until WP-44 adds /plan and /account with redirects.
+ */
+export const VISITOR_AREAS: readonly VisitorArea[] = [
   {
+    id: 'explore',
     href: '/',
-    label: 'Explore',
+    label: MESSAGES['nav.explore'].en,
     labelBn: MESSAGES['nav.explore'].bn,
     icon: Compass,
     match: (path) =>
       path === '/' ||
-      path.startsWith('/d/') ||
-      path.startsWith('/destinations') ||
-      path.startsWith('/search') ||
-      path.startsWith('/l/') ||
-      path.startsWith('/stays') ||
-      path.startsWith('/dining') ||
-      path.startsWith('/sunbeds') ||
-      path.startsWith('/rides') ||
-      path.startsWith('/activities') ||
-      path.startsWith('/photographers'),
+      [
+        '/d/',
+        '/l/',
+        '/destinations',
+        '/search',
+        '/stays',
+        '/dining',
+        '/sunbeds',
+        '/rides',
+        '/activities',
+        '/photographers',
+        '/nearby',
+      ].some((prefix) => path.startsWith(prefix)),
   },
   {
-    href: '/saved',
-    label: 'Saved',
-    labelBn: MESSAGES['nav.saved'].bn,
-    icon: Heart,
-    match: (path) => path.startsWith('/saved'),
+    id: 'plan',
+    href: '/planner',
+    label: MESSAGES['nav.plan'].en,
+    labelBn: MESSAGES['nav.plan'].bn,
+    icon: Map,
+    match: (path) =>
+      path === '/plan' ||
+      path.startsWith('/plan/') ||
+      path.startsWith('/planner') ||
+      path.startsWith('/routes') ||
+      path.startsWith('/guide'),
   },
   {
+    id: 'trips',
     href: '/trips',
-    label: 'Trips',
+    label: MESSAGES['nav.trips'].en,
     labelBn: MESSAGES['nav.trips'].bn,
     icon: CalendarDays,
-    match: (path) => path.startsWith('/trips'),
+    match: (path) => path.startsWith('/trips') || path.startsWith('/checkout'),
   },
   {
+    id: 'inbox',
     href: '/inbox',
-    label: 'Inbox',
+    label: MESSAGES['nav.inbox'].en,
     labelBn: MESSAGES['nav.inbox'].bn,
     icon: Inbox,
     match: (path) => path.startsWith('/inbox'),
   },
   {
+    id: 'account',
     href: '/profile',
-    label: 'Profile',
-    labelBn: MESSAGES['nav.profile'].bn,
+    label: MESSAGES['nav.account'].en,
+    labelBn: MESSAGES['nav.account'].bn,
     icon: UserRound,
-    match: (path) => path.startsWith('/profile'),
+    match: (path) => path.startsWith('/account') || path.startsWith('/profile'),
   },
 ];
 
-/** Detail and flow screens carry their own sticky action bar instead. */
-export function hidesBottomBar(pathname: string): boolean {
-  return (
-    /^\/l\/[^/]+/.test(pathname) ||
-    pathname.startsWith('/sunbeds') ||
-    /^\/d\/[^/]+\/sunbeds(?:\/|$)/.test(pathname) ||
-    /^\/d\/[^/]+\/s\/[^/]+\/sunbeds(?:\/|$)/.test(pathname) ||
-    pathname.startsWith('/checkout')
-  );
-}
-
+/** Compact and medium screens: the five areas, glass, floating, with a sliding pill. */
 export function BottomBar() {
   const pathname = usePathname();
   const unreadCount = useUnreadCount();
   const { lang, m } = useLanguage();
-  if (hidesBottomBar(pathname)) return null;
+  if (useActionBarActive()) return null;
 
   return (
     <nav
       aria-label={m('nav.main')}
-      className="no-print fixed inset-x-0 bottom-0 z-50 border-t border-line glass pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="no-print glass fixed inset-x-2.5 bottom-[calc(10px+env(safe-area-inset-bottom))] z-50 h-[var(--bottombar-h)] rounded-float p-1.5 lg:hidden"
     >
-      <ul className="mx-auto grid h-[var(--bottombar-h)] max-w-xl grid-cols-5">
-        {VISITOR_NAV.map((item) => {
+      <ul className="mx-auto grid h-full max-w-xl grid-cols-5">
+        {VISITOR_AREAS.map((item) => {
           const active = item.match(pathname);
-          const showBadge = item.href === '/inbox' && unreadCount > 0;
+          const showBadge = item.id === 'inbox' && unreadCount > 0;
           return (
-            <li key={item.href}>
+            <li key={item.id} className="h-full">
               <NavLink
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex h-full flex-col items-center justify-center gap-0.5 text-caption font-medium transition-all',
-                  active ? 'text-primary font-bold' : 'text-muted hover:text-fg',
+                  'relative flex h-full flex-col items-center justify-center gap-0.5 rounded-[18px] text-[12px] font-semibold transition-[color,transform] duration-[var(--t-fast)] active:scale-[0.92]',
+                  active ? 'text-primary' : 'text-muted hover:text-ink',
                 )}
               >
-                <span className="relative grid h-8 w-14 place-items-center rounded-full">
-                  {active ? (
-                    <motion.span
-                      layoutId="bottombar-active-pill"
-                      transition={TIDAL_SPRING}
-                      className="absolute inset-0 rounded-full bg-primary-soft shadow-sm"
-                    />
-                  ) : null}
-                  <item.icon
+                {active ? (
+                  <motion.span
+                    layoutId="bottombar-active-pill"
+                    transition={TIDAL_SPRING}
                     aria-hidden
-                    className={cn('relative z-10 size-5', active && 'text-primary')}
-                    strokeWidth={active ? 2.2 : 1.75}
+                    className="absolute inset-0 rounded-[18px] bg-primary-soft"
                   />
+                ) : null}
+                <span className="relative">
+                  <item.icon aria-hidden className="size-5" strokeWidth={active ? 2.2 : 1.9} />
                   {showBadge ? (
                     <span
                       aria-label={m('nav.unread', { count: unreadCount })}
-                      className="absolute right-2 top-0.5 z-20 min-w-4 rounded-full bg-action-bg px-1 text-center text-[10px] font-bold leading-4 text-action-fg tabular"
+                      className="absolute -right-3 -top-1.5 min-w-5 rounded-full bg-action-bg px-1.5 text-center text-[11px] font-bold leading-5 text-action-fg tabular"
                     >
                       {localizeDigits(unreadCount > 99 ? '99+' : unreadCount, lang)}
                     </span>
                   ) : null}
                 </span>
-                <span className="text-[11px] leading-tight">
+                <span className="relative leading-tight">
                   {lang === 'bn' ? item.labelBn : item.label}
                 </span>
               </NavLink>

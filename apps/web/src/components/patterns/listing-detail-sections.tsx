@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowLeft } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
+import { ShellActionBar } from '@/components/shell/shell-context';
 import { Photo } from './spot-hub-sections';
 
 /** Swipe gallery on phones, a grid of up to five on expanded screens. */
@@ -99,9 +100,7 @@ export function DetailLayout({
         </div>
       </div>
       <div className="h-24 lg:hidden" aria-hidden />
-      <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 shadow-soft lg:hidden">
-        {bookingBar}
-      </div>
+      <ShellActionBar className="lg:hidden">{bookingBar}</ShellActionBar>
     </div>
   );
 }

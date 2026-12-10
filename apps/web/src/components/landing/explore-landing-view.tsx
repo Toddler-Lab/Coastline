@@ -9,12 +9,15 @@ import { DroneStage } from './scenic-hero';
 import { DestinationsSection } from './destinations-section';
 import { ExploreServicesSection } from './explore-services-section';
 import { ScrollReveal } from './scroll-reveal';
+import { ErrorState } from '@/components/ui/feedback-states';
 
 export interface DroneLandingViewProps {
   destinations: DestinationSummaryDto[];
   destination: DestinationDetailDto | null;
   searchIndex: SearchEntry[];
   inventory: InventoryResult | null;
+  /** The destinations request failed: show an error with retry instead of empty sections. */
+  loadFailed?: boolean;
 }
 
 /** Content panel on the v3 light tokens (design.md v3; never glass on content). */
@@ -28,25 +31,41 @@ export function DroneLandingView({
   destinations,
   destination,
   searchIndex,
+  loadFailed = false,
 }: DroneLandingViewProps) {
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
 
   return (
     <div className="relative w-full text-fg" data-accent={destination?.accent ?? 'NEUTRAL'}>
       <DroneStage lang={lang} destinations={destinations} searchIndex={searchIndex} />
 
       <div className="px-4 pb-12 sm:px-6 lg:px-8">
-        <ScrollReveal>
-          <div className={PANEL}>
-            <DestinationsSection lang={lang} destinations={destinations} />
-          </div>
-        </ScrollReveal>
+        {loadFailed ? (
+          <ErrorState
+            className="mx-auto my-6 max-w-[1200px]"
+            title={t('Destinations did not load', 'গন্তব্যগুলো লোড হয়নি')}
+            message={t(
+              'We could not reach Coastline just now. Check your connection and try again.',
+              'এই মুহূর্তে কোস্টলাইনে সংযোগ করা যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।',
+            )}
+            retryHref="/"
+            retryLabel={t('Try again', 'আবার চেষ্টা করুন')}
+          />
+        ) : (
+          <>
+            <ScrollReveal>
+              <div className={PANEL}>
+                <DestinationsSection lang={lang} destinations={destinations} />
+              </div>
+            </ScrollReveal>
 
-        <ScrollReveal>
-          <div className={PANEL}>
-            <ExploreServicesSection lang={lang} destinations={destinations} />
-          </div>
-        </ScrollReveal>
+            <ScrollReveal>
+              <div className={PANEL}>
+                <ExploreServicesSection lang={lang} destinations={destinations} />
+              </div>
+            </ScrollReveal>
+          </>
+        )}
       </div>
     </div>
   );

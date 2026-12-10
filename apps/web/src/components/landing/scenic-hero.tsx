@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { useSession } from '@/components/patterns/session';
 import { TIDAL_EASE } from '@/components/motion/primitives';
 import { PHOTO_SHADE } from './destination-hero';
+import { UNDER_HEADER } from '@/components/patterns/visitor-main-shell';
 
 const LAUNCHER_SERVICES = [
   { key: 'all', en: 'Explore all', bn: 'সবকিছু দেখুন' },
@@ -70,7 +71,10 @@ export function DroneStage({
   return (
     <section
       id="hero"
-      className="relative isolate mx-3 mt-3 flex min-h-[min(86dvh,820px)] items-end overflow-hidden rounded-xl"
+      className={cn(
+        'relative isolate mx-3 flex min-h-[min(86dvh,820px)] items-end overflow-hidden rounded-xl',
+        UNDER_HEADER,
+      )}
       aria-label="Scenic views of Bangladesh"
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- local photo, sized by CSS */}
@@ -84,7 +88,8 @@ export function DroneStage({
       <motion.div
         className="w-full px-5 pb-8 text-on-media sm:px-10 sm:pb-12"
         variants={heroContainer}
-        initial="hidden"
+        // Server-rendered visible: the headline and search must not wait for hydration (LCP).
+        initial={false}
         animate="visible"
       >
         <motion.p variants={heroItem} className="text-caption">

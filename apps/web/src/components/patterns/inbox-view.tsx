@@ -31,6 +31,7 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback-state
 import { useSession } from '@/components/patterns/session';
 import { cn } from '@/lib/cn';
 import { inboxSwrKey, messagingApi, useInbox } from '@/lib/messaging';
+import { Tabs } from '@/components/ui/tabs';
 import type { Tone } from '@/lib/tone';
 
 type InboxTab = 'notifications' | 'conversations';
@@ -216,49 +217,34 @@ function InboxContent({ workspace }: { workspace: 'visitor' | 'provider' }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-        <div role="tablist" aria-label="Inbox sections" className="flex gap-2">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'notifications'}
-            onClick={() => setTab('notifications')}
-            className={cn(
-              'inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-label transition-colors',
-              tab === 'notifications'
-                ? 'bg-action-bg text-action-fg'
-                : 'bg-surface-alt text-muted hover:text-fg',
-            )}
-          >
-            <Bell aria-hidden className="size-4" />
-            <span>Notifications</span>
-            {unreadNotifications > 0 ? (
-              <span className="rounded-full bg-bg/25 px-2 py-0.5 text-caption tabular">
-                {unreadNotifications}
-              </span>
-            ) : null}
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'conversations'}
-            onClick={() => setTab('conversations')}
-            className={cn(
-              'inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-label transition-colors',
-              tab === 'conversations'
-                ? 'bg-action-bg text-action-fg'
-                : 'bg-surface-alt text-muted hover:text-fg',
-            )}
-          >
-            <MessageSquare aria-hidden className="size-4" />
-            <span>Conversations</span>
-            {unreadMessages > 0 ? (
-              <span className="rounded-full bg-bg/25 px-2 py-0.5 text-caption tabular">
-                {unreadMessages}
-              </span>
-            ) : null}
-          </button>
-        </div>
+        <Tabs
+          label="Inbox sections"
+          tone="soft"
+          value={tab}
+          onChange={setTab}
+          items={[
+            {
+              id: 'notifications',
+              label: (
+                <span className="inline-flex items-center gap-2">
+                  <Bell aria-hidden className="size-4" />
+                  Notifications
+                </span>
+              ),
+              count: unreadNotifications > 0 ? unreadNotifications : undefined,
+            },
+            {
+              id: 'conversations',
+              label: (
+                <span className="inline-flex items-center gap-2">
+                  <MessageSquare aria-hidden className="size-4" />
+                  Conversations
+                </span>
+              ),
+              count: unreadMessages > 0 ? unreadMessages : undefined,
+            },
+          ]}
+        />
 
         {tab === 'notifications' && unreadNotifications > 0 ? (
           <Button

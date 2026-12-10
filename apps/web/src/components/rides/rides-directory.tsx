@@ -23,6 +23,8 @@ import { RideBookingSheet } from './ride-booking-sheet';
 import { RideCustomBids } from './ride-custom-bids';
 import { listRidePackages } from '@/lib/rides-api';
 import { RideOffers } from './ride-offers';
+import { PageHeader } from '@/components/shell/page-header';
+import { Tabs } from '@/components/ui/tabs';
 import { VehicleIcon } from './vehicle-icon';
 
 const DRIVER_FILTERS = [
@@ -171,23 +173,16 @@ export function RidesDirectory({
       ) : null}
 
       {/* Header & Fleet Quick-Fare Strip */}
-      <header className="bg-surface shadow-2 ring-1 ring-line rounded-3xl p-5 sm:p-6 space-y-5">
+      <div className="space-y-5 rounded-lg bg-surface p-5 shadow-1 ring-1 ring-line sm:p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           {!embeddedInShell ? (
-            <div className="max-w-2xl space-y-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
-                <Car className="size-3.5" aria-hidden />
-                {bookingCopy('Ride Fares & Vehicle Hire')}
-              </span>
-              <h1 className="text-3xl font-extrabold tracking-tight text-fg md:text-4xl">
-                {bookingCopy('Hire bikes, TomToms, cars, Hiace & jeeps with clear fares')}
-              </h1>
-              <p className="text-sm leading-relaxed text-muted">
-                {bookingCopy(
-                  'Book fixed-fare routes and hourly packages upfront, or post a custom trip for verified local operators to bid on.',
-                )}
-              </p>
-            </div>
+            <PageHeader
+              className="mb-0 max-w-2xl"
+              title={bookingCopy('Hire bikes, TomToms, cars, Hiace & jeeps with clear fares')}
+              subtitle={bookingCopy(
+                'Book fixed-fare routes and hourly packages upfront, or post a custom trip for verified local operators to bid on.',
+              )}
+            />
           ) : (
             <p className="text-body-sm text-muted">
               {bookingCopy('Choose a vehicle class below or search routes and operators.')}
@@ -287,34 +282,24 @@ export function RidesDirectory({
 
         {/* Mode Switcher Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line/60 pt-5">
-          <div className="inline-flex rounded-2xl border border-line bg-surface-alt/70 p-1">
-            <button
-              type="button"
-              onClick={() => setTab('fixed')}
-              className={cn(
-                'min-h-11 rounded-xl px-4 text-xs font-bold transition-all',
-                tab === 'fixed'
-                  ? 'bg-action-bg text-action-fg shadow-sm'
-                  : 'text-muted hover:text-fg',
-              )}
-            >
-              {bookingCopy('Fixed-Fare Vehicles (')}
-              {filtered.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('custom')}
-              className={cn(
-                'inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-xs font-bold transition-all',
-                tab === 'custom'
-                  ? 'bg-action-bg text-action-fg shadow-sm'
-                  : 'text-muted hover:text-fg',
-              )}
-            >
-              <LockKeyhole className="size-3.5" aria-hidden />
-              {bookingCopy('Custom Request & Sealed Bids')}
-            </button>
-          </div>
+          <Tabs
+            label={bookingCopy('Ride booking mode')}
+            tone="soft"
+            items={[
+              { id: 'fixed', label: bookingCopy('Fixed-Fare Vehicles'), count: filtered.length },
+              {
+                id: 'custom',
+                label: (
+                  <span className="inline-flex items-center gap-1.5">
+                    <LockKeyhole className="size-3.5" aria-hidden />
+                    {bookingCopy('Custom Request & Sealed Bids')}
+                  </span>
+                ),
+              },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
 
           {tab === 'fixed' && !destination && (
             <div className="flex flex-wrap items-center gap-2">
@@ -339,7 +324,7 @@ export function RidesDirectory({
             </div>
           )}
         </div>
-      </header>
+      </div>
 
       {tab === 'custom' ? (
         <RideCustomBids

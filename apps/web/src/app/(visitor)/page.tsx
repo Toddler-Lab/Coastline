@@ -26,7 +26,7 @@ export default async function ExplorePage({
 }) {
   const query = searchParams ? await searchParams : {};
   const viewer = await getViewer();
-  const { destinations } = await loadDestinations(viewer.userId);
+  const { destinations, offline } = await loadDestinations(viewer.userId);
   const requested = typeof query.destination === 'string' ? query.destination : null;
   const slug =
     requested && destinations.some((destination) => destination.slug === requested)
@@ -49,6 +49,7 @@ export default async function ExplorePage({
       destination={destination}
       inventory={inventory}
       searchIndex={index}
+      loadFailed={offline}
     />
   );
 }

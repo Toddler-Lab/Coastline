@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import {
   AlertTriangle,
   Calendar,
@@ -98,25 +99,25 @@ export function DestinationHero({ destination, lang, isCoxsBazar }: DestinationH
           <p className="mt-3 max-w-[46ch] text-body">{destination.tagline}</p>
 
           <div className="mt-5 flex flex-wrap items-center gap-2.5">
-            <a
+            <NavLink
               href={`/d/${destination.slug}/spots`}
               className={cn(HERO_CHIP, 'bg-action-bg text-action-fg shadow-action')}
             >
               <MapPin aria-hidden className="size-4" />
               {lang === 'bn' ? `${spotCount}টি স্পট দেখুন` : `Explore ${spotCount} spots`}
-            </a>
-            <a
+            </NavLink>
+            <NavLink
               href={`/d/${destination.slug}/stay`}
               className={cn(HERO_CHIP, 'bg-field-pill text-ink')}
             >
               {lang === 'bn' ? 'বুকিং ও সেবা' : 'Stays & Dining'}
-            </a>
-            <a
+            </NavLink>
+            <NavLink
               href={`/d/${destination.slug}/help`}
               className={cn(HERO_CHIP, 'bg-field-pill text-ink')}
             >
               {lang === 'bn' ? 'সহায়তা ও জরুরি' : 'Help & 999'}
-            </a>
+            </NavLink>
           </div>
         </div>
       </header>

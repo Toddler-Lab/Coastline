@@ -20,7 +20,6 @@ import { EmptyState, ErrorState, Notice, Skeleton, Spinner } from '@/components/
 import { Checkbox, Field, Input, Select, TextArea } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
-import { SectionTabs } from '@/components/patterns/section-tabs';
 import { Container } from '@/components/ui/container';
 import { Tabs } from '@/components/ui/tabs';
 import { ProgressLine, navigationProgress } from '@/components/ui/progress-line';
@@ -69,7 +68,17 @@ export function ComponentGallery() {
             Foundations and interactive patterns on the v3 light role tokens.
           </p>
         </div>
-        <SectionTabs tabs={GALLERY_TABS} label="Component sections" />
+        <nav aria-label="Component sections" className="flex flex-wrap gap-2">
+          {GALLERY_TABS.map((tab) => (
+            <a
+              key={tab.id}
+              href={`#${tab.id}`}
+              className="inline-flex h-11 items-center rounded-full bg-surface px-4 text-label ring-1 ring-line hover:bg-surface-alt"
+            >
+              {tab.label}
+            </a>
+          ))}
+        </nav>
       </header>
 
       <Section
