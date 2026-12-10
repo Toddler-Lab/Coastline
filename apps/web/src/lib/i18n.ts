@@ -25,7 +25,6 @@ type Entry = { en: string; bn: string };
 export const MESSAGES = {
   /* Navigation and chrome */
   'nav.explore': { en: 'Explore', bn: 'অন্বেষণ' },
-  'nav.saved': { en: 'Saved', bn: 'সংরক্ষিত' },
   'nav.plan': { en: 'Plan', bn: 'পরিকল্পনা' },
   'nav.account': { en: 'Account', bn: 'অ্যাকাউন্ট' },
   'nav.trips': { en: 'Trips', bn: 'ট্রিপ' },

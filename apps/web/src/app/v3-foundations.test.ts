@@ -172,3 +172,11 @@ describe('WP-41.5 logo', () => {
     expect(logo).toMatch(/#E8303F/i);
   });
 });
+
+describe('WP-45 Saved removed', () => {
+  it('has no Saved page, SaveButton or saved-items API call', () => {
+    expect(existsSync(path.join(SRC, 'app/(visitor)/saved'))).toBe(false);
+    expect(existsSync(path.join(SRC, 'components/patterns/save-button.tsx'))).toBe(false);
+    expect(offenders(/SaveButton|clientApi\(\s*['"`]\/saved|SavedItem/)).toEqual([]);
+  });
+});

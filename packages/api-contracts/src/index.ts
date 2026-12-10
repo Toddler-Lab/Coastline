@@ -945,30 +945,6 @@ export interface ProviderMembershipDto {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Saved items (WP-25)                                                        */
-/* -------------------------------------------------------------------------- */
-
-export const SAVED_ITEM_TYPES = ['HOTEL', 'VENUE', 'SPOT'] as const;
-export type SavedItemType = (typeof SAVED_ITEM_TYPES)[number];
-
-/** `key`: hotel slug, venue code, or `"<destination>/<spot>"`. */
-export interface SaveItemRequest {
-  type: SavedItemType;
-  key: string;
-}
-
-export interface SavedItemDto {
-  type: SavedItemType;
-  key: string;
-  title: string;
-  subtitle: string | null;
-  imageUrl: string | null;
-  /** Web path of the saved thing. */
-  href: string;
-  savedAt: string;
-}
-
-/* -------------------------------------------------------------------------- */
 /* Checkout quote                                                             */
 /* -------------------------------------------------------------------------- */
 

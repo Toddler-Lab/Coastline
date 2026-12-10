@@ -178,7 +178,6 @@ export function PhotographerMarketplace({
   const [search, setSearch] = useState('');
   const [budget, setBudget] = useState('all');
   const [sort, setSort] = useState('recommended');
-  const [saved, setSaved] = useState<string[]>([]);
   const [profile, setProfile] = useState<Photographer | null>(null);
   const [pack, setPack] = useState(packages[0]);
   const [bookingDate, setBookingDate] = useState('');
@@ -835,23 +834,6 @@ export function PhotographerMarketplace({
                         {bookingCopy('Demo')}
                       </Badge>
                     </div>
-                    <button
-                      aria-label={`${saved.includes(p.id) ? bookingCopy('Unsave') : bookingCopy('Save')} ${p.name}`}
-                      aria-pressed={saved.includes(p.id)}
-                      onClick={() =>
-                        setSaved(
-                          saved.includes(p.id)
-                            ? saved.filter((id) => id !== p.id)
-                            : [...saved, p.id],
-                        )
-                      }
-                      className="absolute right-4 top-4 grid size-11 place-items-center rounded-full bg-glass-strong text-primary backdrop-blur-md hover:bg-surface"
-                    >
-                      <Heart
-                        aria-hidden
-                        className={cn('size-5', saved.includes(p.id) && 'fill-current')}
-                      />
-                    </button>
                     <span className="absolute bottom-4 left-4 rounded-full bg-glass-strong px-3 py-1.5 text-body-sm text-ink backdrop-blur-md">
                       {p.specialty}
                     </span>

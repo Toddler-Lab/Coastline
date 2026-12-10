@@ -17,7 +17,6 @@ import { DiningModule } from './modules/dining/dining.module';
 import { PlacesModule } from './modules/places/places.module';
 import { WorkspacesModule } from './modules/workspaces/workspaces.module';
 import { CheckoutModule } from './modules/checkout/checkout.module';
-import { SavedModule } from './modules/saved/saved.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { PhotographersModule } from './modules/photographers/photographers.module';
 import { ListingsModule } from './modules/listings/listings.module';
@@ -54,7 +53,6 @@ import { AuthModule as UserAuthModule } from './modules/auth/auth.module';
     PlacesModule,
     WorkspacesModule,
     CheckoutModule,
-    SavedModule,
     PhotographersModule,
     ListingsModule,
     OfferingsModule,
