@@ -16,7 +16,7 @@ export default async function VirtualGuidePage() {
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-serif text-2xl font-semibold text-fg sm:text-3xl">
+          <h1 className="text-2xl font-semibold text-fg sm:text-3xl">
             {t('Nautix — Virtual Guide', 'নটিক্স — ভার্চুয়াল গাইড')}
           </h1>
           <p className="mt-1 text-sm text-muted">

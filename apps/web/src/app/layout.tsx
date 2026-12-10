@@ -1,41 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
-import { Hind_Siliguri, Instrument_Serif, Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
+import { fontClassNames } from './fonts';
 import { SessionProvider } from '@/components/patterns/session';
 import { LanguageProvider, LanguageRefresh } from '@/components/patterns/language';
 import { ToastProvider } from '@/components/ui/toast';
 import { MotionProvider } from '@/components/motion/motion-provider';
 import { LANG_COOKIE, parseLanguage, translate } from '@/lib/i18n';
 import { getDemoUsers, getViewer } from '@/lib/session';
-
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter',
-  display: 'swap',
-});
-
-const hind = Hind_Siliguri({
-  subsets: ['bengali', 'latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-hind',
-  display: 'swap',
-});
-
-const instrumentSerif = Instrument_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--font-instrument',
-  display: 'swap',
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500'],
-  variable: '--font-jetbrains',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: {
@@ -51,7 +23,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#071316',
+  themeColor: '#F7F8F6',
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -62,7 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang={lang}
-      className={`${inter.variable} ${hind.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
+      className={fontClassNames}
       suppressHydrationWarning
     >
       <body className="min-h-dvh" suppressHydrationWarning>

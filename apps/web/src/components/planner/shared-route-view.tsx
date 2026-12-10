@@ -56,7 +56,7 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
               <Route className="size-3.5" />
               Shared Driver &amp; Tour Route
             </span>
-            <h1 className="mt-1 font-serif text-2xl font-semibold text-fg sm:text-3xl">
+            <h1 className="mt-1 text-2xl font-semibold text-fg sm:text-3xl">
               {route.title}
             </h1>
             {distanceText || durationText ? (
