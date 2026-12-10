@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Sheet } from './sheet';
 
@@ -56,7 +56,8 @@ describe('Sheet (native modal dialog)', () => {
     expect(onClose).toHaveBeenCalledTimes(3);
   });
 
-  it('calls dialog.close() when open transitions from true to false', () => {
+  it('plays the exit motion, then calls dialog.close() after --t-slow', () => {
+    vi.useFakeTimers();
     const onClose = vi.fn();
     const { rerender } = render(
       <Sheet open={true} onClose={onClose} title="Booking sheet">
@@ -70,6 +71,38 @@ describe('Sheet (native modal dialog)', () => {
       </Sheet>,
     );
 
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.hasAttribute('data-closing')).toBe(true);
+    expect(dialog.hasAttribute('inert')).toBe(true);
+    // Content stays while it animates out.
+    expect(screen.getByText('Content')).toBeTruthy();
+    expect(closeMock).not.toHaveBeenCalled();
+
+    act(() => vi.advanceTimersByTime(520));
     expect(closeMock).toHaveBeenCalledTimes(1);
+    expect(dialog.hasAttribute('data-closing')).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it('closes at once under reduced motion', () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('reduce'),
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    const { rerender } = render(
+      <Sheet open={true} onClose={() => {}} title="Booking sheet">
+        <p>Content</p>
+      </Sheet>,
+    );
+    rerender(
+      <Sheet open={false} onClose={() => {}} title="Booking sheet">
+        <p>Content</p>
+      </Sheet>,
+    );
+    expect(closeMock).toHaveBeenCalledTimes(1);
+    window.matchMedia = original;
   });
 });

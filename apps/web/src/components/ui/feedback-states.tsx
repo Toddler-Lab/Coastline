@@ -3,9 +3,7 @@ import { CloudOff, LoaderCircle, type LucideIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { buttonClass } from './button';
 
-export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn('skeleton', className)} />;
-}
+export { Skeleton } from './skeleton';
 
 export function Spinner({ label, className }: { label: string; className?: string }) {
   return (

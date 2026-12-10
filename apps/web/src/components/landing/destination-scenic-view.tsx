@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import type { DestinationDetailDto } from '@coastline/api-contracts';
 import type { InventoryResult } from '@/lib/places-server';
 import { useLanguage } from '@/components/patterns/language';
+import { useNavigate } from '@/components/ui/progress-line';
 import { DestinationHero } from './destination-hero';
 import { DestinationSpotHub } from './destination-spot-hub';
 import { DestinationSupport } from './destination-support';
@@ -27,7 +27,7 @@ const PANEL =
  */
 export function DestinationDroneView({ destination, slug, section }: DestinationDroneViewProps) {
   const { lang } = useLanguage();
-  const router = useRouter();
+  const navigate = useNavigate();
   const [selectedSpotIdx, setSelectedSpotIdx] = useState(0);
 
   const isCoxsBazar =
@@ -51,7 +51,7 @@ export function DestinationDroneView({ destination, slug, section }: Destination
                   setSelectedSpotIdx(idx);
                 }}
                 onJumpToListings={(spotSlug) => {
-                  router.push(`/d/${destination.slug}/stay?spot=${encodeURIComponent(spotSlug)}`);
+                  navigate.push(`/d/${destination.slug}/stay?spot=${encodeURIComponent(spotSlug)}`);
                 }}
                 lang={lang}
               />

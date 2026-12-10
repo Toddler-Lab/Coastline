@@ -3,7 +3,7 @@
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import { DistrictMap } from './district-map';
 import { useState } from 'react';
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { buttonClass } from '@/components/ui/button';
 
 export function DestinationsSection({
@@ -60,13 +60,14 @@ export function DestinationsSection({
         <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {destinations.map((d) => (
             <li key={d.slug}>
-              <Link
+              <NavLink
                 href={`/d/${d.slug}`}
-                className="bg-surface shadow-1 ring-1 ring-line block rounded-lg p-5 transition-shadow hover:shadow-2"
+                veil
+                className="relative block overflow-hidden rounded-lg bg-surface p-5 shadow-1 ring-1 ring-line transition-shadow hover:shadow-2"
               >
                 <h3 className="text-xl font-bold">{lang === 'bn' ? d.nameBn || d.name : d.name}</h3>
                 {view === 'list' && <p className="mt-2 text-sm text-muted">{d.tagline}</p>}
-              </Link>
+              </NavLink>
             </li>
           ))}
         </ul>

@@ -1,0 +1,183 @@
+import { cn } from '@/lib/cn';
+import { Container } from './container';
+import { Skeleton } from './skeleton';
+import { RouteLoadingSignal } from './progress-line';
+
+/*
+ * Route-level skeletons, one per page shape (design.md §9, build checklist 42.5). Each is one
+ * busy status region in the shape of the content that replaces it; `loading.tsx` files render
+ * these.
+ */
+
+interface ShapeProps {
+  label: string;
+}
+
+function Region({
+  shape,
+  label,
+  className,
+  children,
+}: {
+  shape: string;
+  label: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-live="polite"
+      data-skeleton={shape}
+      data-testid={`skeleton-${shape}`}
+      className={className}
+    >
+      <RouteLoadingSignal />
+      <span className="sr-only">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+function HeaderBars() {
+  return (
+    <div className="space-y-3">
+      <Skeleton.Block className="h-3 w-24" />
+      <Skeleton.Block className="h-8 w-2/3 max-w-md" />
+      <Skeleton.Block className="h-4 w-1/2 max-w-sm" />
+    </div>
+  );
+}
+
+/** Generic visitor page: header, then content panels. */
+export function PageSkeleton({ label }: ShapeProps) {
+  return (
+    <Region shape="page" label={label}>
+      <Container className="space-y-6 py-2">
+        <HeaderBars />
+        <Skeleton.Block className="h-40 rounded-lg" />
+        <Skeleton.Text lines={3} />
+      </Container>
+    </Region>
+  );
+}
+
+/** Destination or spot hub: photo hero, overview strip, spot cards. */
+export function HubSkeleton({ label }: ShapeProps) {
+  return (
+    <Region shape="hub" label={label} className="space-y-5">
+      <div
+        data-part="hero"
+        className="skeleton mx-3 mt-3 min-h-[min(72dvh,640px)] rounded-xl"
+        aria-hidden="true"
+      />
+      <Container className="space-y-5">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton.Block key={i} className="h-16 rounded-md" />
+          ))}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton.Card key={i} />
+          ))}
+        </div>
+      </Container>
+    </Region>
+  );
+}
+
+/** Service list: filter chips, then a grid of listing cards. */
+export function ListGridSkeleton({ label }: ShapeProps) {
+  return (
+    <Region shape="list-grid" label={label}>
+      <Container className="space-y-5">
+        <HeaderBars />
+        <div className="flex gap-2 overflow-hidden">
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton.Block key={i} className="h-11 w-24 shrink-0 rounded-full" />
+          ))}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton.Card key={i} />
+          ))}
+        </div>
+      </Container>
+    </Region>
+  );
+}
+
+/** Listing detail: gallery, title and facts beside a booking panel. */
+export function DetailSkeleton({ label }: ShapeProps) {
+  return (
+    <Region shape="detail" label={label}>
+      <Container className="space-y-6">
+        <Skeleton.Block className="aspect-[16/7] w-full rounded-xl" />
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-8">
+            <HeaderBars />
+            <Skeleton.Text lines={4} />
+          </div>
+          <div className="space-y-3 rounded-lg bg-surface p-5 shadow-1 ring-1 ring-line lg:col-span-4">
+            <Skeleton.Block className="h-6 w-1/2" />
+            <Skeleton.Block className="h-12" />
+            <Skeleton.Block className="h-12" />
+          </div>
+        </div>
+      </Container>
+    </Region>
+  );
+}
+
+/** Trips: tabs, then trip cards with a ticket. */
+export function TripsSkeleton({ label }: ShapeProps) {
+  return (
+    <Region shape="trips" label={label}>
+      <Container className="space-y-5">
+        <HeaderBars />
+        <Skeleton.Block className="h-11 w-72 max-w-full rounded-control" />
+        <div className="grid gap-4 md:grid-cols-2">
+          <Skeleton.Ticket />
+          <Skeleton.Card />
+        </div>
+      </Container>
+    </Region>
+  );
+}
+
+/** Inbox: a list of conversation rows. */
+export function InboxSkeleton({ label }: ShapeProps) {
+  return (
+    <Region shape="inbox" label={label}>
+      <Container className="space-y-4">
+        <HeaderBars />
+        <div className="divide-y divide-line rounded-lg bg-surface px-4 shadow-1 ring-1 ring-line">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton.Row key={i} />
+          ))}
+        </div>
+      </Container>
+    </Region>
+  );
+}
+
+/** Provider, desk and admin portals: header, stat tiles and table rows (no showpiece motion). */
+export function TableSkeleton({ label, className }: ShapeProps & { className?: string }) {
+  return (
+    <Region shape="table" label={label} className={cn('space-y-5 p-4 lg:p-8', className)}>
+      <HeaderBars />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton.Block key={i} className="h-20 rounded-md" />
+        ))}
+      </div>
+      <div className="divide-y divide-line rounded-lg bg-surface px-4 shadow-1 ring-1 ring-line">
+        {Array.from({ length: 8 }, (_, i) => (
+          <Skeleton.Row key={i} />
+        ))}
+      </div>
+    </Region>
+  );
+}

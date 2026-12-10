@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { usePathname } from 'next/navigation';
 import {
   CalendarDays,
@@ -103,7 +103,7 @@ export function BottomBar() {
           const showBadge = item.href === '/inbox' && unreadCount > 0;
           return (
             <li key={item.href}>
-              <Link
+              <NavLink
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
@@ -136,7 +136,7 @@ export function BottomBar() {
                 <span className="text-[11px] leading-tight">
                   {lang === 'bn' ? item.labelBn : item.label}
                 </span>
-              </Link>
+              </NavLink>
             </li>
           );
         })}

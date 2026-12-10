@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useCallback } from 'react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, useScroll, useSpring } from 'motion/react';
 import { cn } from '@/lib/cn';
+import { NavLink } from '@/components/ui/progress-line';
 
 export const TIDAL_EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -85,16 +85,17 @@ export function SpotlightLinkCard({
       transition={TIDAL_SPRING}
       className="h-full"
     >
-      <Link
+      <NavLink
         href={href}
+        veil
         onPointerMove={onPointerMove}
         className={cn(
-          'bg-surface shadow-1 ring-1 ring-line group flex h-full flex-col overflow-hidden rounded-2xl transition-colors duration-300 hover:border-primary/50 hover:shadow-xl',
+          'group relative flex h-full flex-col overflow-hidden rounded-lg bg-surface shadow-1 ring-1 ring-line transition-shadow duration-[var(--t)] hover:shadow-2',
           className,
         )}
       >
         {children}
-      </Link>
+      </NavLink>
     </motion.div>
   );
 }
