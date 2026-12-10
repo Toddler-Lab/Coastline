@@ -17,7 +17,7 @@ import { WorkspaceSwitcher } from '@/components/patterns/workspace-switcher';
 import { SignInPrompt } from '@/components/auth/sign-in-prompt';
 import { AccountSettingsClient } from '@/components/auth/account-settings-client';
 
-export const metadata: Metadata = { title: 'Profile | Coastline' };
+export const metadata: Metadata = { title: 'Account' };
 
 export default async function ProfilePage() {
   const viewer = await getViewer();
@@ -26,7 +26,7 @@ export default async function ProfilePage() {
   return (
     <div className="page max-w-3xl pb-24">
       <PageHeader
-        title="Account & Profile"
+        title="Account"
         subtitle={
           user
             ? 'Manage your account details, password, workspaces, and preferences'

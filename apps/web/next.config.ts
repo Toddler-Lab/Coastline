@@ -1,7 +1,7 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
-import { V3_REDIRECTS } from './src/lib/redirects';
+import { V3_REDIRECTS } from './redirects.mjs';
 
 const apiUrl = (process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:3001').replace(/\/$/, '');
 const monorepoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
