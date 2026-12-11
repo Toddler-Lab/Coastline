@@ -34,7 +34,12 @@ test('explore -> destination -> spot -> book a sunbed -> pay (SANDBOX) -> ticket
   await page.getByRole('link', { name: 'Book sunbeds now' }).click();
   await arrive(page, /\/d\/coxs-bazar\/sunbeds\?spot=laboni-beach/);
   const day = dhakaDayKey(testInfo.project.name === 'mobile-360' ? 7 : 6);
-  await page.locator(`input[type=radio][value="${day}"]`).check({ force: true });
+  // Click the visible day tile, as a visitor does; Playwright scrolls it clear of the fixed
+  // checkout bar (a forced click on the hidden radio can land on the bar instead).
+  await page
+    .locator('label')
+    .filter({ has: page.locator(`input[type=radio][value="${day}"]`) })
+    .click();
   await arrive(page, new RegExp(`date=${day}`));
 
   const freeBed = page.locator('label', { hasText: /free/i }).locator('input[type=checkbox]');

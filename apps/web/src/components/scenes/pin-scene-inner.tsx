@@ -6,17 +6,18 @@ import { LngLatBounds, Marker, NavigationControl, type Map as MapLibreMap } from
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { createSceneMap } from './create-scene-map';
 import { ScenePin } from './scene-pin';
-import type { PinSceneProps } from './pin-scene';
+import { layoutPinSides, pinSides, PIN_DOT_INSET, type PinSide } from './pin-sides';
+import type { PinSceneProps, SceneSafeArea } from './pin-scene';
 
 interface PinHost {
   id: string;
   el: HTMLElement;
 }
 
-type OverviewCamera = { center: [number, number]; zoom: number } | { bounds: LngLatBounds };
-
 /** Camera angle for every pin scene: tilted so the terrain reads as 3D. */
-const PITCH = 55;
+const DEFAULT_PITCH = 55;
+/** Scene width (px) below which pins become dots. */
+const COMPACT_BELOW = 640;
 const FOCUS_PITCH = 62;
 
 /**
@@ -28,7 +29,9 @@ export default function PinSceneInner({
   selectedId,
   onSelect,
   view,
+  safeArea,
   focusZoom,
+  pitch = DEFAULT_PITCH,
   interactive,
   label,
   reducedMotion,
@@ -38,6 +41,10 @@ export default function PinSceneInner({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [hosts, setHosts] = useState<PinHost[]>([]);
+  const hostsRef = useRef<PinHost[]>([]);
+  hostsRef.current = hosts;
+  const [sides, setSides] = useState<Map<string, PinSide>>(new Map());
+  const [compact, setCompact] = useState(false);
 
   const callbacks = useRef({ onReady, onFail });
   callbacks.current = { onReady, onFail };
@@ -48,13 +55,22 @@ export default function PinSceneInner({
   pinsRef.current = pins;
   const viewRef = useRef(view);
   viewRef.current = view;
+  const safeAreaRef = useRef(safeArea);
+  safeAreaRef.current = safeArea;
 
-  const overview = (): OverviewCamera => {
+  /** The area to frame: fixed bounds, or every pin. */
+  const overviewBounds = (): LngLatBounds => {
     const v = viewRef.current;
-    if (v.kind === 'center') return { center: v.center, zoom: v.zoom };
+    if (v.kind === 'bounds') return new LngLatBounds(v.bounds[0], v.bounds[1]);
     const bounds = new LngLatBounds();
     for (const p of pinsRef.current) bounds.extend([p.longitude, p.latitude]);
-    return { bounds };
+    return bounds;
+  };
+
+  /** Camera padding that keeps pins out from under the page content laid over the scene. */
+  const padding = (el: HTMLElement): ReturnType<SceneSafeArea> => {
+    const area = safeAreaRef.current?.(el);
+    return area ?? { top: 72, right: 72, bottom: 72, left: 72 };
   };
 
   useEffect(() => {
@@ -63,17 +79,15 @@ export default function PinSceneInner({
 
     let map: MapLibreMap;
     try {
-      const start = overview();
       map = createSceneMap({
         container,
-        pitch: PITCH,
+        pitch,
         bearing: -12,
         interactive,
         cooperativeGestures: interactive,
         exaggeration: 1.6,
-        ...('bounds' in start
-          ? { bounds: start.bounds, fitBoundsOptions: { padding: 72, maxZoom: 11.5 } }
-          : { center: start.center, zoom: start.zoom }),
+        bounds: overviewBounds(),
+        fitBoundsOptions: { padding: padding(container), maxZoom: 11.5 },
       });
     } catch {
       callbacks.current.onFail();
@@ -84,16 +98,39 @@ export default function PinSceneInner({
     if (interactive) {
       map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
     }
-    map.once('load', () => callbacks.current.onReady());
-
+    // Each marker is a zero-size point on the place; its label is laid out beside it in CSS.
     const markers = pinsRef.current.map((p) => {
       const el = document.createElement('div');
-      const marker = new Marker({ element: el, anchor: 'bottom' })
+      el.style.width = '0';
+      el.style.height = '0';
+      const marker = new Marker({ element: el, anchor: 'center' })
         .setLngLat([p.longitude, p.latitude])
         .addTo(map);
       return { id: p.id, el, marker };
     });
     setHosts(markers.map(({ id, el }) => ({ id, el })));
+    setSides(pinSides(pinsRef.current));
+
+    // After every camera move, put each label on the side where it covers its neighbours least.
+    const relayout = () => {
+      const screen = markers.map(({ id, el }) => {
+        const p = pinsRef.current.find((pin) => pin.id === id)!;
+        const point = map.project([p.longitude, p.latitude]);
+        const width = el.querySelector('button')?.offsetWidth ?? 140;
+        return { id, x: point.x, y: point.y, width };
+      });
+      const next = layoutPinSides(screen);
+      setSides((prev) => ([...next].every(([id, side]) => prev.get(id) === side) ? prev : next));
+    };
+    // Narrow scenes show dot pins (see ScenePin `compact`).
+    const fit = () => setCompact(container.clientWidth < COMPACT_BELOW);
+    fit();
+    map.on('resize', fit);
+    map.once('load', () => {
+      relayout();
+      callbacks.current.onReady();
+    });
+    map.on('moveend', relayout);
     mapRef.current = map;
 
     return () => {
@@ -118,25 +155,29 @@ export default function PinSceneInner({
         pitch: FOCUS_PITCH,
         bearing: -20,
       };
-      if (reducedMotion) map.jumpTo(target);
-      else map.flyTo({ ...target, duration: 2200, essential: false });
+      // Reserve the chosen pin's label on the right, so the whole label lands in the clear area.
+      const pad = { ...padding(map.getContainer()) };
+      const button = hostsRef.current.find((h) => h.id === pin.id)?.el.querySelector('button');
+      const reserve = Math.max(0, (button?.offsetWidth ?? 0) - PIN_DOT_INSET);
+      pad.right = Math.min(pad.right + reserve, map.getContainer().clientWidth - pad.left - 48);
+      if (reducedMotion) map.jumpTo({ ...target, padding: pad });
+      else map.flyTo({ ...target, padding: pad, duration: 2200, essential: false });
       return;
     }
-    const start = overview();
-    if ('bounds' in start) {
-      map.fitBounds(start.bounds, {
-        padding: 72,
-        maxZoom: 11.5,
-        pitch: PITCH,
-        animate: !reducedMotion,
-      });
-    } else if (reducedMotion) {
-      map.jumpTo({ ...start, pitch: PITCH, bearing: -12 });
-    } else {
-      map.flyTo({ ...start, pitch: PITCH, bearing: -12, duration: 1600 });
-    }
+    map.fitBounds(overviewBounds(), {
+      padding: padding(map.getContainer()),
+      maxZoom: 11.5,
+      pitch,
+      bearing: -12,
+      animate: !reducedMotion,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, focusZoom, reducedMotion]);
+
+  // The chosen pin draws above its neighbours.
+  useEffect(() => {
+    for (const host of hosts) host.el.style.zIndex = host.id === selectedId ? '2' : '';
+  }, [hosts, selectedId]);
 
   return (
     <>
@@ -149,6 +190,8 @@ export default function PinSceneInner({
             label={pin.label}
             detail={pin.detail}
             accent={pin.accent}
+            side={sides.get(host.id) ?? 'right'}
+            compact={compact}
             selected={pin.id === selectedId}
             onSelect={() => onSelect(pin.id)}
           />,

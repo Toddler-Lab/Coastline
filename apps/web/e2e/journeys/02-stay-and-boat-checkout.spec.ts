@@ -42,11 +42,11 @@ test('books a stay and a boat departure through the shared checkout', async ({
   const stayRef = await confirmedRef(page);
   await expect(page.getByText('Sayeman Beach Resort')).toBeVisible();
 
-  // Boat: Rangamati boats -> Kaptai Lake cruise -> a departure with seats left.
-  await page.goto('/d/rangamati/boats');
-  // The listing's own Book link, not the place bar's Book tab.
+  // Boat: Rangamati things to do (boats folded in by WP-44) -> Kaptai Lake cruise -> a departure.
+  await page.goto('/d/rangamati/things-to-do');
+  // The cruise's own Book link, not the place bar's Book tab or another activity.
   await page
-    .locator('a[href^="/l/"]')
+    .locator('a[href="/l/activity-kaptai-lake-shuvolong-boat"]')
     .filter({ hasText: /^Book$/ })
     .first()
     .click();

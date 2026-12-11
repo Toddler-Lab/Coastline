@@ -107,6 +107,7 @@ export function DroneStage({
       {pickedDest ? (
         <div
           role="group"
+          data-hero-preview
           aria-label={lang === 'bn' && pickedDest.bn ? pickedDest.bn : pickedDest.name}
           className="glass absolute right-3 top-[calc(var(--topbar-h)+36px)] z-10 w-[min(18rem,calc(100%-1.5rem))] overflow-hidden rounded-float text-ink sm:right-6"
         >
@@ -141,8 +142,10 @@ export function DroneStage({
         </div>
       ) : null}
 
+      {/* Clicks pass through to the map pins except on the controls (pointer-events-auto). */}
       <motion.div
-        className="w-full px-5 pb-8 text-on-media sm:px-10 sm:pb-12"
+        data-hero-content
+        className="pointer-events-none w-full px-5 pb-8 text-on-media sm:px-10 sm:pb-12"
         variants={heroContainer}
         // Server-rendered visible: the headline and search must not wait for hydration (LCP).
         initial={false}
@@ -167,7 +170,7 @@ export function DroneStage({
 
         <motion.form
           variants={heroItem}
-          className="mt-6 grid max-w-[940px] gap-1 rounded-float bg-field-pill p-2 text-ink shadow-3 sm:grid-cols-[1.2fr_1fr_auto]"
+          className="pointer-events-auto mt-6 grid max-w-[940px] gap-1 rounded-float bg-field-pill p-2 text-ink shadow-3 sm:grid-cols-[1.2fr_1fr_auto]"
           id="search"
           role="search"
           aria-label={lang === 'bn' ? 'গন্তব্য ও সেবা খুঁজুন' : 'Launch destination and service'}
@@ -219,7 +222,7 @@ export function DroneStage({
         <motion.ul
           variants={heroItem}
           aria-label={lang === 'bn' ? 'গন্তব্যসমূহ' : 'Destinations'}
-          className="mt-4 flex max-w-[940px] gap-2.5 overflow-x-auto pb-1 scrollbar-none"
+          className="pointer-events-auto mt-4 flex max-w-[940px] gap-2.5 overflow-x-auto pb-1 scrollbar-none"
         >
           {destOptions.map((d) => (
             <li key={d.id} className="shrink-0">
@@ -234,7 +237,7 @@ export function DroneStage({
 
         <motion.div
           variants={heroItem}
-          className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-body-sm"
+          className="pointer-events-auto mt-4 flex w-fit flex-wrap items-center gap-x-4 gap-y-2 text-body-sm"
         >
           {user ? (
             <Link

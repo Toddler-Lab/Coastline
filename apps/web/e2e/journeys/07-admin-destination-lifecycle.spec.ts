@@ -1,5 +1,5 @@
 import { test, expect } from '../support/fixtures';
-import { arrive, expectNoHorizontalOverflow } from '../support/helpers';
+import { arrive, expectNoHorizontalOverflow, expectNotFound } from '../support/helpers';
 
 /** docs/testing.md section 2, journey 7. Places are hidden, never deleted. */
 test('admin creates a destination and spot -> visible on Explore -> hidden again', async ({
@@ -54,7 +54,7 @@ test('admin creates a destination and spot -> visible on Explore -> hidden again
   // 3. Admin hides the spot, then the destination.
   await spotRow.getByRole('button', { name: 'Hide' }).click();
   await expect(spotRow.getByText('Hidden')).toBeVisible();
-  expect((await guest.goto(`/d/${slug}/s/${spotSlug}`))?.status()).toBe(404);
+  await expectNotFound(guest, `/d/${slug}/s/${spotSlug}`);
 
   await admin.getByRole('checkbox', { name: /Visible to visitors/ }).uncheck();
   await admin.getByRole('button', { name: 'Save destination' }).click();
@@ -70,5 +70,5 @@ test('admin creates a destination and spot -> visible on Explore -> hidden again
       .getByRole('search', { name: 'Launch destination and service' })
       .locator(`option[value="${slug}"]`),
   ).toHaveCount(0);
-  expect((await guest.goto(`/d/${slug}`))?.status()).toBe(404);
+  await expectNotFound(guest, `/d/${slug}`);
 });

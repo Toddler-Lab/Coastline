@@ -17,16 +17,28 @@ export interface ScenePinData {
 }
 
 export type SceneView =
-  { kind: 'center'; center: [number, number]; zoom: number } | { kind: 'fit-pins' };
+  { kind: 'bounds'; bounds: [[number, number], [number, number]] } | { kind: 'fit-pins' };
+
+/** Camera padding in px for the scene's container (MapLibre `PaddingOptions`). */
+export type SceneSafeArea = (container: HTMLElement) => {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+};
 
 export interface PinSceneProps {
   pins: ScenePinData[];
   selectedId: string | null;
   onSelect: (id: string) => void;
-  /** Opening camera: a fixed centre and zoom, or framed on the pins. */
+  /** Opening camera: framed on fixed bounds, or on the pins. */
   view: SceneView;
+  /** Keeps the framed area clear of content laid over the scene; 72 px all round by default. */
+  safeArea?: SceneSafeArea;
   /** Zoom used when the camera flies to a chosen pin. */
   focusZoom: number;
+  /** Camera tilt for the overview, in degrees (55 by default). */
+  pitch?: number;
   /** Drag, orbit and zoom (with cooperative gestures); off for a hero backdrop. */
   interactive: boolean;
   /** Accessible name for the map canvas. */

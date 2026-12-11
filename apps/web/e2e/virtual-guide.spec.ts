@@ -22,7 +22,7 @@ test.describe('Virtual Guide chatbot (/guide)', () => {
     const input = page.getByLabel('Ask Virtual Guide');
     await input.fill('How do I plan a route in Sylhet?');
     await page.getByRole('button', { name: 'Send' }).click();
-    await expect(page.locator('a[href="/planner"]').first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('a[href="/plan"]').first()).toBeVisible({ timeout: 15_000 });
 
     // Check 360px mobile viewport has no horizontal overflow
     await page.setViewportSize({ width: 360, height: 800 });

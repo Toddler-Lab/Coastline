@@ -39,7 +39,7 @@ export function AppHeader() {
       <NavLink
         href="/"
         aria-label="Coastline home"
-        className="flex items-center gap-2.5 rounded-sm text-[19px] font-extrabold tracking-[-0.02em] text-ink sm:me-3"
+        className="flex min-h-11 min-w-11 items-center gap-2.5 rounded-sm text-[19px] font-extrabold tracking-[-0.02em] text-ink sm:me-3"
       >
         <LogoMark />
         <span aria-hidden className="hidden min-[440px]:inline">

@@ -103,7 +103,7 @@ test('photographer request -> two sealed bids -> counter -> accept -> deposit ->
 
   // Accepting one bid closes the other.
   await visitor.goto('/d/coxs-bazar/photographers');
-  await visitor.getByRole('button', { name: 'My requests' }).click();
+  await visitor.getByRole('tab', { name: 'My requests' }).click();
   await expect(visitor.getByText('Accepted · other bids closed')).toBeVisible();
   await expect(rafiOffer.getByText('Closed', { exact: true })).toBeVisible();
   await expect(nilaOffer.getByText('Accepted', { exact: true })).toBeVisible();
@@ -120,7 +120,7 @@ test('photographer request -> two sealed bids -> counter -> accept -> deposit ->
 
   // 7. The tourist selects photos and pays the balance through SANDBOX.
   await visitor.goto('/d/coxs-bazar/photographers');
-  await visitor.getByRole('button', { name: 'My shoots' }).click();
+  await visitor.getByRole('tab', { name: 'My shoots' }).click();
   await expect(visitor.getByRole('heading', { name: 'Your preview gallery' })).toBeVisible();
   await visitor.getByRole('button', { name: /Deselect photo 20$/ }).click();
   await visitor.getByRole('button', { name: /Select photo 21$/ }).click();

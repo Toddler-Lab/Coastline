@@ -41,3 +41,17 @@ test('/sunbeds/[beachPoint] resolves to the spot in the one picker', async ({ re
   expect([301, 308]).toContain(res.status());
   expect(res.headers()['location']).toMatch(/^\/d\/coxs-bazar\/sunbeds\?spot=/);
 });
+
+test('/sunbeds/[beachPoint] keeps the date and sends an unknown code to sunbed search', async ({
+  request,
+}) => {
+  const dated = await request.get('/sunbeds/kol?date=2030-01-15', { maxRedirects: 0 });
+  expect(dated.status()).toBe(308);
+  expect(new URL(dated.headers()['location']!, 'http://x').searchParams.get('date')).toBe(
+    '2030-01-15',
+  );
+
+  const unknown = await request.get('/sunbeds/no-such-point', { maxRedirects: 0 });
+  expect(unknown.status()).toBe(307);
+  expect(unknown.headers()['location']).toBe('/search?type=sunbeds');
+});
