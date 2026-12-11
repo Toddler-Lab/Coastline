@@ -7,6 +7,7 @@ import type {
 import type { VirtualGuideChatDto } from './dto/virtual-guide.dto';
 import { GeminiChatProvider } from './gemini-chat.provider';
 import {
+  PLANNER_PATTERN,
   type ResolvedGuideRoute,
   type VirtualGuideCatalogSnapshot,
   VirtualGuideContextService,
@@ -44,6 +45,9 @@ export const VIRTUAL_GUIDE_STARTER_PROMPTS: VirtualGuideStarterPrompt[] = [
   },
 ];
 
+// Stop links the guide returns (the 5-link cap keeps one slot for the planner link).
+const LINKED_STOP_LIMIT = 4;
+
 const DISCLAIMER_EN =
   'AI & guide suggestions are informational only. Verify live prices on listing pages; do not share personal contact or payment details.';
 const DISCLAIMER_BN =
@@ -72,6 +76,7 @@ export class VirtualGuideService {
     const message = dto.message.trim();
     const history = dto.history ?? [];
 
+    // resolveRoute handles its own lookup failures (all points counted as unlisted).
     const resolved = dto.route ? await this.contextService.resolveRoute(dto.route) : null;
     const route = resolved && resolved.stops.length > 0 ? resolved : null;
     // A resolved route replaces the destination hint for grounding.
@@ -151,7 +156,11 @@ export class VirtualGuideService {
         );
       }
       if (preview) parts.push('• রুট রেখাটি কেবল সরলরেখার প্রিভিউ; দূরত্ব বা সময় বলা যাচ্ছে না।');
-      parts.push('প্রতিটি স্টপের পাতা খুলতে নিচের লিংক ব্যবহার করুন।');
+      parts.push(
+        route.stops.length > LINKED_STOP_LIMIT
+          ? 'প্রথম কয়েকটি স্টপের লিংক নিচে দেওয়া হলো।'
+          : 'প্রতিটি স্টপের পাতা খুলতে নিচের লিংক ব্যবহার করুন।',
+      );
       return parts.join('\n');
     }
     const parts = [`Here are the catalogue stops on your route, in order: ${names}`];
@@ -165,7 +174,11 @@ export class VirtualGuideService {
         '• The route line is a straight-line preview, so I cannot give a distance or travel time.',
       );
     }
-    parts.push('Open the links below to see each stop.');
+    parts.push(
+      route.stops.length > LINKED_STOP_LIMIT
+        ? 'Links below are given for the first stops on your route.'
+        : 'Open the links below to see each stop.',
+    );
     return parts.join('\n');
   }
 
@@ -184,7 +197,7 @@ export class VirtualGuideService {
         : 'For any emergency, please call the national emergency number 999 directly. Coastline does not dispatch emergency help, and you can view destination public emergency contacts on /help/emergency.';
     }
 
-    if (route && route.stops.length > 0) {
+    if (route && route.stops.length > 0 && PLANNER_PATTERN.test(q)) {
       return this.buildRouteFallbackReply(route, locale);
     }
 
