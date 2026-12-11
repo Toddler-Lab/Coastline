@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type {
   VirtualGuideRouteContext,
   VirtualGuideRouteGeometry,
@@ -71,11 +71,12 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 
 const EMERGENCY_PATTERN =
   /\b(999|emergency|ambulance|police|hospital|coast\s*guard|rescue|help)\b|জরুরি|হাসপাতাল|পুলিশ|অ্যাম্বুলেন্স/i;
-const PLANNER_PATTERN =
+export const PLANNER_PATTERN =
   /\b(route|itinerary|map|drive|checkpoint|stop|stops|planner|plan\s+a\s+trip)\b|রুট|ম্যাপ|প্ল্যান|ভ্রমণ\s*পরিকল্পনা/i;
 
 @Injectable()
 export class VirtualGuideContextService {
+  private readonly logger = new Logger(VirtualGuideContextService.name);
   private cache: VirtualGuideCatalogSnapshot | null = null;
 
   constructor(private readonly prisma: PrismaService) {}
@@ -182,19 +183,33 @@ export class VirtualGuideContextService {
    */
   async resolveRoute(route: VirtualGuideRouteContext): Promise<ResolvedGuideRoute> {
     const ids = route.placeIds.map((p) => p.slice(SPOT_PREFIX.length));
-    const rows =
-      ids.length === 0
-        ? []
-        : await this.prisma.spot.findMany({
-            where: { id: { in: ids }, isActive: true, destination: { isActive: true } },
-            select: {
-              id: true,
-              slug: true,
-              name: true,
-              nameBn: true,
-              destination: { select: { slug: true, name: true } },
-            },
-          });
+    let rows: Array<{
+      id: string;
+      slug: string;
+      name: string;
+      nameBn: string | null;
+      destination: { slug: string; name: string };
+    }> = [];
+    if (ids.length > 0) {
+      try {
+        rows = await this.prisma.spot.findMany({
+          where: { id: { in: ids }, isActive: true, destination: { isActive: true } },
+          select: {
+            id: true,
+            slug: true,
+            name: true,
+            nameBn: true,
+            destination: { select: { slug: true, name: true } },
+          },
+        });
+      } catch (err) {
+        // Log the error class only: no route ids or other client data.
+        this.logger.warn(
+          `Guide route lookup failed (${err instanceof Error ? err.name : 'unknown'}); answering without the route`,
+        );
+        rows = [];
+      }
+    }
     const byId = new Map(rows.map((r) => [r.id, r]));
     const stops: ResolvedGuideRouteStop[] = [];
     for (const id of ids) {
@@ -355,8 +370,10 @@ export class VirtualGuideContextService {
     const links: VirtualGuideSuggestedLink[] = [];
     const seen = new Set<string>();
 
-    const pushLink = (link: VirtualGuideSuggestedLink) => {
-      if (links.length >= 5 || seen.has(link.href)) return;
+    // With route stops, one slot stays free for the planner link.
+    const hasRoute = (route?.stops.length ?? 0) > 0;
+    const pushLink = (link: VirtualGuideSuggestedLink, cap = hasRoute ? 4 : 5) => {
+      if (links.length >= cap || seen.has(link.href)) return;
       seen.add(link.href);
       links.push(link);
     };
@@ -451,14 +468,17 @@ export class VirtualGuideContextService {
       }
     }
 
-    if (PLANNER_PATTERN.test(combined) || links.length < 2) {
-      pushLink({
-        title: 'Open Interactive Tour Route Planner',
-        titleBn: 'ইন্টারেক্টিভ ট্যুর রুট প্ল্যানার খুলুন',
-        subtitle: 'Map checkpoints & share with a hired ride',
-        href: '/plan',
-        kind: 'PLANNER',
-      });
+    if (hasRoute || PLANNER_PATTERN.test(combined) || links.length < 2) {
+      pushLink(
+        {
+          title: 'Open Interactive Tour Route Planner',
+          titleBn: 'ইন্টারেক্টিভ ট্যুর রুট প্ল্যানার খুলুন',
+          subtitle: 'Map checkpoints & share with a hired ride',
+          href: '/plan',
+          kind: 'PLANNER',
+        },
+        5,
+      );
     }
 
     return links;

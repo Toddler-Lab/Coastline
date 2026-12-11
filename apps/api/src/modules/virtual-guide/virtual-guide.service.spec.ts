@@ -382,6 +382,60 @@ describe('VirtualGuideService & Controller', () => {
       expect(spy.mock.calls[0]![1]).toBe('sylhet');
     });
 
+    it('still answers when route resolution throws', async () => {
+      const { prisma, service } = setup();
+      const inner = prisma.spot.findMany;
+      prisma.spot.findMany = vi
+        .fn()
+        .mockImplementation((args: { where: { id?: unknown } }) =>
+          args.where.id ? Promise.reject(new Error('db down')) : inner(args),
+        ) as never;
+      const res = await service.chat({
+        message: "What can I do at Laboni Beach in Cox's Bazar?",
+        route: route([ID_A, ID_B], { unlistedPointCount: 1 }),
+      });
+      expect(res.reply).toContain('Laboni Beach');
+    });
+
+    it('resolveRoute treats a failed lookup as all-unlisted and keeps geometry', async () => {
+      const { prisma, ctx } = setup();
+      prisma.spot.findMany = vi.fn().mockRejectedValue(new Error('db down')) as never;
+      const r = await ctx.resolveRoute(
+        route([ID_A, ID_B], { unlistedPointCount: 1, geometry: 'PREVIEW' }),
+      );
+      expect(r.stops).toEqual([]);
+      expect(r.unlistedCount).toBe(3);
+      expect(r.geometry).toBe('PREVIEW');
+    });
+
+    it('uses the normal fallback for non-route questions even with a route attached', async () => {
+      const { service } = setup();
+      const res = await service.chat({ message: "what's good for dinner", route: route([ID_A]) });
+      expect(res.reply).not.toContain('stops on your route');
+    });
+
+    it('caps links at 5, keeps the planner link and does not promise a link per stop', async () => {
+      const { service } = setup();
+      const ids = Array.from({ length: 7 }, (_, i) => `3e2a9d8${i}-6f4b-4c0d-8d74-8a5fbb0c4d6${i}`);
+      ids.forEach((id, i) => {
+        rows[id] = {
+          id,
+          slug: `stop-${i}`,
+          name: `Stop Number ${i}`,
+          nameBn: null,
+          destination: { slug: 'coxs-bazar', name: "Cox's Bazar" },
+        };
+      });
+      const res = await service.chat({
+        message: 'what should I stop at on my route?',
+        route: route(ids),
+      });
+      expect(res.suggestedLinks).toHaveLength(5);
+      expect(res.suggestedLinks.some((l) => l.href === '/plan')).toBe(true);
+      expect(res.reply).not.toMatch(/links below to see each stop/i);
+      expect(res.reply).toMatch(/first/i);
+    });
+
     it('fallback lists route stops and links each one', async () => {
       const { service } = setup();
       const res = await service.chat({
