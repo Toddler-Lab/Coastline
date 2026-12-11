@@ -18,6 +18,11 @@ import { SunbedPicker } from '@/components/flows/sunbed-picker';
 
 type Params = { destination: string; service: string };
 
+/** `?request=<ref>`: a public reference, never free text. */
+function requestRefParam(value: unknown): string | undefined {
+  return typeof value === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(value) ? value : undefined;
+}
+
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { service } = await params;
   return {
@@ -63,8 +68,7 @@ export default async function DestinationServicePage({
   if (service === 'photographers') {
     // `?tab=bids&request=<ref>` (Trips → Requests) opens one of the visitor's requests.
     const { tab, request } = await searchParams;
-    const initialRequestRef =
-      typeof request === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(request) ? request : undefined;
+    const initialRequestRef = requestRefParam(request);
     return (
       <DestinationServiceShell
         destination={destination}
@@ -83,7 +87,7 @@ export default async function DestinationServicePage({
   }
   if (service === 'rides') {
     // `/rides?route=<code>` (the planner's "Hire a new ride for this route") redirects here.
-    const { route } = await searchParams;
+    const { route, tab, request, package: packageSlug } = await searchParams;
     const initialRouteCode = typeof route === 'string' && route ? route : undefined;
     return (
       <DestinationServiceShell
@@ -92,11 +96,7 @@ export default async function DestinationServicePage({
         subtitle={`Hire bikes, TomToms, cars, Hiace & jeeps in ${destination.name} with clear fares or custom bids.`}
       >
         <RidesDirectory
-          initialPackageSlug={
-            typeof (await searchParams).package === 'string'
-              ? ((await searchParams).package as string)
-              : undefined
-          }
+          initialPackageSlug={typeof packageSlug === 'string' ? packageSlug : undefined}
           key={destination.slug}
           destination={{
             slug: destination.slug,
@@ -104,6 +104,8 @@ export default async function DestinationServicePage({
             accent: destination.accent,
           }}
           initialRouteCode={initialRouteCode}
+          initialTab={tab === 'request' ? 'request' : 'fixed'}
+          initialRequestRef={requestRefParam(request)}
           embeddedInShell
         />
       </DestinationServiceShell>

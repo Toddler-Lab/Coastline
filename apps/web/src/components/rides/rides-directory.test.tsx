@@ -2,11 +2,12 @@ vi.mock(
   '@/lib/rides-api',
   async () => (await import('@/lib/rides-api.test-fixture')).rideApiFixture,
 );
-const { pushMock, sessionState } = vi.hoisted(() => ({
+const { pushMock, replaceMock, sessionState } = vi.hoisted(() => ({
   pushMock: vi.fn(),
+  replaceMock: vi.fn(),
   sessionState: { user: null as null | { id: string } },
 }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: pushMock }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: pushMock, replace: replaceMock }) }));
 vi.mock('@/components/patterns/session', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/components/patterns/session')>();
   return {
@@ -20,8 +21,9 @@ vi.mock('@/components/patterns/session', async (importOriginal) => {
 });
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { listRidePackages, bookRidePackage } from '@/lib/rides-api';
+import { listRidePackages, bookRidePackage, listMyRideRequests } from '@/lib/rides-api';
 import { loadDraft } from '@/lib/checkout';
+import { translateBookingText } from '@/lib/booking-copy';
 import { RidesDirectory } from './rides-directory';
 
 beforeAll(() => {
@@ -54,13 +56,96 @@ describe('RidesDirectory', () => {
     expect(screen.queryByText('Coastal 155cc Bike Hire — Laboni to Inani')).toBeNull();
   });
 
-  it('switches to Custom Request & Sealed Bids tab', async () => {
+  it('switches to the Request a ride tab', async () => {
     render(<RidesDirectory />);
 
-    fireEvent.click(screen.getByRole('tab', { name: /Custom Request & Sealed Bids/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Request a ride/i }));
 
     expect(screen.getByRole('heading', { name: /Post a custom vehicle request/i })).toBeTruthy();
     expect(screen.queryByText('RREQ-84A2F1')).toBeNull();
+  });
+
+  it('names the tabs Fixed fares and Request a ride, in Bangla too', () => {
+    render(<RidesDirectory />);
+    expect(screen.getByRole('tab', { name: /Fixed fares/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Request a ride/i })).toBeTruthy();
+    expect(translateBookingText('Fixed fares', 'bn')).not.toBe('Fixed fares');
+    expect(translateBookingText('Request a ride', 'bn')).not.toBe('Request a ride');
+  });
+
+  it('opens the request tab for initialTab="request" and mirrors tab changes in the URL', () => {
+    replaceMock.mockClear();
+    render(<RidesDirectory initialTab="request" />);
+    expect(screen.getByRole('heading', { name: /Post a custom vehicle request/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: /Fixed fares/i }));
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).toContain('tab=fixed');
+    expect(url).not.toContain('request=');
+  });
+
+  it('still opens the request tab for initialRouteCode', () => {
+    render(<RidesDirectory initialRouteCode="ROUTE-1" />);
+    expect(screen.getByRole('heading', { name: /Post a custom vehicle request/i })).toBeTruthy();
+  });
+
+  describe('initialRequestRef', () => {
+    const request = {
+      id: 'rq-1',
+      publicRef: 'RREQ-OPEN1',
+      destinationId: 'd1',
+      destinationSlug: 'coxs-bazar',
+      destinationName: "Cox's Bazar",
+      vehicleType: 'MICROBUS',
+      withDriver: true,
+      rideDate: '2027-12-20',
+      timeWindow: '08:00 – 18:00',
+      pickupPoint: 'Laboni',
+      dropoffPoint: 'Inani',
+      passengerCount: 6,
+      priceUnit: 'FULL_DAY',
+      estimatedHours: 10,
+      budgetMinor: 600000,
+      currency: 'BDT',
+      notes: null,
+      bidsCloseAt: '2027-12-19T10:00:00.000Z',
+      status: 'OPEN',
+      createdAt: '2027-12-10T10:00:00.000Z',
+      bids: [
+        {
+          id: 'b1',
+          requestId: 'rq-1',
+          providerId: 'p1',
+          providerName: 'Sea Wheels Transport',
+          vehicleType: 'MICROBUS',
+          vehicleLabel: 'Toyota Hiace',
+          withDriver: true,
+          priceUnit: 'FULL_DAY',
+          unitPriceMinor: 550000,
+          includedHours: 10,
+          extraHourPriceMinor: 50000,
+          estimatedTotalMinor: 550000,
+          message: null,
+          status: 'ACTIVE',
+          revision: 1,
+          currency: 'BDT',
+          counter: null,
+          createdAt: '2027-12-10T11:00:00.000Z',
+        },
+      ],
+    };
+    it('opens the request tab and shows the request with its bids', async () => {
+      vi.mocked(listMyRideRequests).mockResolvedValueOnce([request] as never);
+      render(<RidesDirectory initialRequestRef="RREQ-OPEN1" />);
+      expect(await screen.findByText('Sea Wheels Transport')).toBeTruthy();
+      expect(screen.getAllByText('RREQ-OPEN1').length).toBeGreaterThan(0);
+      expect(screen.queryByText('Request not found')).toBeNull();
+    });
+    it('says the request was not found and keeps the form usable', async () => {
+      vi.mocked(listMyRideRequests).mockResolvedValueOnce([request] as never);
+      render(<RidesDirectory initialRequestRef="RREQ-GONE" />);
+      expect(await screen.findByText('Request not found')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Post Request for Sealed Bids' })).toBeTruthy();
+    });
   });
 
   it('allows tourists to switch to Bid Your Fare inside the booking sheet', async () => {
@@ -123,7 +208,7 @@ describe('RidesDirectory', () => {
     try {
       sessionState.user = null;
       const view = render(<RidesDirectory />);
-      fireEvent.click(screen.getByRole('tab', { name: /Custom Request & Sealed Bids/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Request a ride/i }));
       // The session loads after hydration: user-keyed children remount for the new account.
       sessionState.user = { id: 'user-tourist-1' } as never;
       view.rerender(<RidesDirectory />);

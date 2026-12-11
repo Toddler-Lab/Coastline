@@ -37,6 +37,8 @@ import {
 import { getSharedTourRouteClient } from '@/lib/tour-planner-api';
 import type { SharedTourRouteDto } from '@coastline/api-contracts';
 import { AttachedRouteBadge } from '@/components/planner/attached-route-badge';
+import { cn } from '@/lib/cn';
+import { Notice } from '@/components/ui/feedback-states';
 import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, DetailRows } from '@/components/ui/display';
@@ -61,9 +63,12 @@ function todayDhaka(): string {
 export function RideCustomBids({
   initialDestination = 'coxs-bazar',
   initialRouteCode,
+  initialRequestRef,
 }: {
   initialDestination?: string;
   initialRouteCode?: string;
+  /** `?request=<ref>`: opened first and highlighted; not found shows a note. */
+  initialRequestRef?: string;
 }) {
   const bookingCopy = useBookingCopy();
   const checkoutRouter = useRouter();
@@ -85,6 +90,7 @@ export function RideCustomBids({
   const [budgetBdt, setBudgetBdt] = useState('6000');
   const [notes, setNotes] = useState('');
   const [formNotice, setFormNotice] = useState<string | null>(null);
+  const [requestsLoaded, setRequestsLoaded] = useState(false);
 
   // Counter-offer inline state
   const [counterBidId, setCounterBidId] = useState<string | null>(null);
@@ -121,6 +127,7 @@ export function RideCustomBids({
     Promise.all([listMyRideRequests(), listMyRideJobs()])
       .then(([apiReqs, apiJobs]) => {
         if (!active) return;
+        setRequestsLoaded(true);
         if (apiReqs.length > 0) {
           setRequests(
             apiReqs.map((r) => ({
@@ -662,6 +669,14 @@ export function RideCustomBids({
           </section>
         )}
 
+        {initialRequestRef &&
+        requestsLoaded &&
+        !requests.some((req) => req.publicRef === initialRequestRef) ? (
+          <Notice tone="warn" title={bookingCopy('Request not found')}>
+            {bookingCopy('It may have been posted from another account. Post a new request below.')}
+          </Notice>
+        ) : null}
+
         {/* Open Quote Requests & Sealed Bids */}
         <section
           className="space-y-4"
@@ -674,180 +689,199 @@ export function RideCustomBids({
             </h2>
           </div>
 
-          {requests.map((req) => {
-            const vMeta = VEHICLE_META_MAP[req.vehicleType];
-            return (
-              <Card key={req.id} className="p-5 space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line/60 pb-3.5">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-primary">
-                        {req.publicRef}
-                      </span>
-                      <StatusBadge
-                        tone={req.status === 'ACCEPTED' ? 'success' : 'primary'}
-                        label={req.status}
-                      />
-                      <Badge tone="neutral">
-                        <VehicleIcon type={req.vehicleType} className="size-3.5" />
-                        {bookingCopy(vMeta.label)}
-                      </Badge>
-                    </div>
-                    <h3 className="text-sm font-bold text-fg">
-                      {req.destinationName}: {req.pickupPoint} → {req.dropoffPoint}
-                    </h3>
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="size-3.5 text-primary/80" aria-hidden />
-                        {req.rideDate} ({req.timeWindow})
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Users className="size-3.5 text-primary/80" aria-hidden />
-                        {req.passengerCount} {bookingCopy('pax ·')}{' '}
-                        {PRICE_UNIT_LABELS[req.priceUnit]}
-                      </span>
-                      {req.budgetMinor && (
-                        <span>
-                          {bookingCopy('Target:')}{' '}
-                          {formatBdtMinor(req.budgetMinor, bookingCopy.lang)}
+          {[...requests]
+            .sort(
+              (a, b) =>
+                Number(b.publicRef === initialRequestRef) -
+                Number(a.publicRef === initialRequestRef),
+            )
+            .map((req) => {
+              const vMeta = VEHICLE_META_MAP[req.vehicleType];
+              return (
+                <Card
+                  key={req.id}
+                  className={cn(
+                    'p-5 space-y-4',
+                    req.publicRef === initialRequestRef && 'ring-2 ring-primary/50',
+                  )}
+                  aria-current={req.publicRef === initialRequestRef ? 'true' : undefined}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line/60 pb-3.5">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-semibold text-primary">
+                          {req.publicRef}
                         </span>
-                      )}
+                        <StatusBadge
+                          tone={req.status === 'ACCEPTED' ? 'success' : 'primary'}
+                          label={req.status}
+                        />
+                        <Badge tone="neutral">
+                          <VehicleIcon type={req.vehicleType} className="size-3.5" />
+                          {bookingCopy(vMeta.label)}
+                        </Badge>
+                      </div>
+                      <h3 className="text-sm font-bold text-fg">
+                        {req.destinationName}: {req.pickupPoint} → {req.dropoffPoint}
+                      </h3>
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="size-3.5 text-primary/80" aria-hidden />
+                          {req.rideDate} ({req.timeWindow})
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Users className="size-3.5 text-primary/80" aria-hidden />
+                          {req.passengerCount} {bookingCopy('pax ·')}{' '}
+                          {PRICE_UNIT_LABELS[req.priceUnit]}
+                        </span>
+                        {req.budgetMinor && (
+                          <span>
+                            {bookingCopy('Target:')}{' '}
+                            {formatBdtMinor(req.budgetMinor, bookingCopy.lang)}
+                          </span>
+                        )}
+                      </div>
+                      {req.notes && <p className="pt-1 text-xs text-muted">{req.notes}</p>}
+                      {req.tourRoute ? <AttachedRouteBadge route={req.tourRoute} /> : null}
                     </div>
-                    {req.notes && <p className="pt-1 text-xs text-muted">{req.notes}</p>}
-                    {req.tourRoute ? <AttachedRouteBadge route={req.tourRoute} /> : null}
+                    <span className="text-xs font-medium text-muted">{req.bidsCloseLabel}</span>
                   </div>
-                  <span className="text-xs font-medium text-muted">{req.bidsCloseLabel}</span>
-                </div>
 
-                {/* Sealed Bids list */}
-                {req.bids.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-line bg-surface-alt/40 p-4 text-center text-xs text-muted">
-                    {bookingCopy('Waiting for verified')} {req.destinationName}{' '}
-                    {bookingCopy('operators to submit sealed bids. Switch to')}{' '}
-                    <span className="font-semibold text-fg">/provider/rides</span>{' '}
-                    {bookingCopy('to simulate an operator bid.')}
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {req.bids.map((bid) => {
-                      const deposit = computeRideDepositMinor(bid.estimatedTotalMinor, 20);
-                      const isCounterOpen = counterBidId === bid.id;
+                  {/* Sealed Bids list */}
+                  {req.bids.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-line bg-surface-alt/40 p-4 text-center text-xs text-muted">
+                      {bookingCopy('Waiting for verified')} {req.destinationName}{' '}
+                      {bookingCopy('operators to submit sealed bids. Switch to')}{' '}
+                      <span className="font-semibold text-fg">/provider/rides</span>{' '}
+                      {bookingCopy('to simulate an operator bid.')}
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {req.bids.map((bid) => {
+                        const deposit = computeRideDepositMinor(bid.estimatedTotalMinor, 20);
+                        const isCounterOpen = counterBidId === bid.id;
 
-                      return (
-                        <div
-                          key={bid.id}
-                          className="rounded-2xl border border-line bg-surface-alt/40 p-4 space-y-3"
-                        >
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div className="space-y-0.5">
-                              <div className="flex items-center gap-2">
-                                <p className="text-sm font-bold text-fg">{bid.providerName}</p>
-                                <span className="inline-flex items-center gap-1 text-xs font-semibold text-warn">
-                                  <Star className="size-3 fill-current" aria-hidden />
-                                  {bid.providerRating.toFixed(1)}
-                                </span>
-                                <span className="text-xs text-muted">
-                                  ({bid.completedTrips} {bookingCopy('trips)')}
-                                </span>
+                        return (
+                          <div
+                            key={bid.id}
+                            className="rounded-2xl border border-line bg-surface-alt/40 p-4 space-y-3"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div className="space-y-0.5">
+                                <div className="flex items-center gap-2">
+                                  <p className="text-sm font-bold text-fg">{bid.providerName}</p>
+                                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-warn">
+                                    <Star className="size-3 fill-current" aria-hidden />
+                                    {bid.providerRating.toFixed(1)}
+                                  </span>
+                                  <span className="text-xs text-muted">
+                                    ({bid.completedTrips} {bookingCopy('trips)')}
+                                  </span>
+                                </div>
+                                <p className="text-xs font-medium text-fg">
+                                  {bid.vehicleLabel} ·{' '}
+                                  {bid.withDriver
+                                    ? bookingCopy('With driver')
+                                    : bookingCopy('Self-drive')}
+                                </p>
+                                <p className="text-xs text-muted">{bid.message}</p>
                               </div>
-                              <p className="text-xs font-medium text-fg">
-                                {bid.vehicleLabel} ·{' '}
-                                {bid.withDriver
-                                  ? bookingCopy('With driver')
-                                  : bookingCopy('Self-drive')}
-                              </p>
-                              <p className="text-xs text-muted">{bid.message}</p>
+
+                              <div className="text-right">
+                                <p className="text-base font-extrabold text-primary tabular">
+                                  {formatBdtMinor(bid.estimatedTotalMinor, bookingCopy.lang)}
+                                </p>
+                                <p className="text-[11px] text-muted tabular">
+                                  {bookingCopy('20% deposit:')}{' '}
+                                  {formatBdtMinor(deposit, bookingCopy.lang)}
+                                </p>
+                                <p className="text-[11px] text-muted tabular">
+                                  +{formatBdtMinor(bid.extraHourPriceMinor, bookingCopy.lang)}
+                                  {bookingCopy('/hr overtime')}
+                                </p>
+                              </div>
                             </div>
 
-                            <div className="text-right">
-                              <p className="text-base font-extrabold text-primary tabular">
-                                {formatBdtMinor(bid.estimatedTotalMinor, bookingCopy.lang)}
-                              </p>
-                              <p className="text-[11px] text-muted tabular">
-                                {bookingCopy('20% deposit:')}{' '}
-                                {formatBdtMinor(deposit, bookingCopy.lang)}
-                              </p>
-                              <p className="text-[11px] text-muted tabular">
-                                +{formatBdtMinor(bid.extraHourPriceMinor, bookingCopy.lang)}
-                                {bookingCopy('/hr overtime')}
-                              </p>
-                            </div>
-                          </div>
+                            {bid.counter && (
+                              <div className="flex items-center justify-between rounded-xl bg-primary-soft/60 px-3 py-2 text-xs">
+                                <span className="flex items-center gap-1.5 text-fg">
+                                  <MessageSquare className="size-3.5 text-primary" aria-hidden />
+                                  {bookingCopy('Counter-offer:')}
+                                  <strong>
+                                    {formatBdtMinor(
+                                      bid.counter.proposedTotalMinor,
+                                      bookingCopy.lang,
+                                    )}
+                                  </strong>{' '}
+                                  — {bid.counter.message}
+                                </span>
+                                <StatusBadge tone="warn" label={bid.counter.status} />
+                              </div>
+                            )}
 
-                          {bid.counter && (
-                            <div className="flex items-center justify-between rounded-xl bg-primary-soft/60 px-3 py-2 text-xs">
-                              <span className="flex items-center gap-1.5 text-fg">
-                                <MessageSquare className="size-3.5 text-primary" aria-hidden />
-                                {bookingCopy('Counter-offer:')}
-                                <strong>
-                                  {formatBdtMinor(bid.counter.proposedTotalMinor, bookingCopy.lang)}
-                                </strong>{' '}
-                                — {bid.counter.message}
-                              </span>
-                              <StatusBadge tone="warn" label={bid.counter.status} />
-                            </div>
-                          )}
-
-                          {req.status === 'OPEN' && bid.status === 'ACTIVE' && (
-                            <div className="space-y-2.5 pt-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <Button size="sm" onClick={() => handleAcceptBid(req, bid)}>
-                                  {bookingCopy('Accept & Pay 20% Deposit (')}
-                                  {formatBdtMinor(deposit, bookingCopy.lang)})
-                                </Button>
-                                {!bid.counter && (
-                                  <Button
-                                    size="sm"
-                                    variant="secondary"
-                                    onClick={() => {
-                                      setCounterBidId(isCounterOpen ? null : bid.id);
-                                      setCounterPriceBdt(
-                                        String(Math.round(bid.estimatedTotalMinor / 100) - 300),
-                                      );
-                                    }}
-                                  >
-                                    {isCounterOpen
-                                      ? bookingCopy('Cancel Counter')
-                                      : bookingCopy('Counter-Offer (1 round)')}
+                            {req.status === 'OPEN' && bid.status === 'ACTIVE' && (
+                              <div className="space-y-2.5 pt-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <Button size="sm" onClick={() => handleAcceptBid(req, bid)}>
+                                    {bookingCopy('Accept & Pay 20% Deposit (')}
+                                    {formatBdtMinor(deposit, bookingCopy.lang)})
                                   </Button>
+                                  {!bid.counter && (
+                                    <Button
+                                      size="sm"
+                                      variant="secondary"
+                                      onClick={() => {
+                                        setCounterBidId(isCounterOpen ? null : bid.id);
+                                        setCounterPriceBdt(
+                                          String(Math.round(bid.estimatedTotalMinor / 100) - 300),
+                                        );
+                                      }}
+                                    >
+                                      {isCounterOpen
+                                        ? bookingCopy('Cancel Counter')
+                                        : bookingCopy('Counter-Offer (1 round)')}
+                                    </Button>
+                                  )}
+                                </div>
+
+                                {isCounterOpen && (
+                                  <div className="grid gap-2 rounded-xl border border-line bg-surface p-3 sm:grid-cols-3">
+                                    <Input
+                                      type="number"
+                                      min={100}
+                                      value={counterPriceBdt}
+                                      onChange={(e) => setCounterPriceBdt(e.target.value)}
+                                      placeholder={bookingCopy('Proposed Tk')}
+                                      aria-label={bookingCopy('Counter offer amount in Tk')}
+                                    />
+                                    <Input
+                                      value={counterMsg}
+                                      onChange={(e) => setCounterMsg(e.target.value)}
+                                      placeholder={bookingCopy('Optional note to operator')}
+                                      aria-label={bookingCopy('Counter offer message')}
+                                    />
+                                    <Button
+                                      size="sm"
+                                      onClick={() => handleSendCounter(req.id, bid)}
+                                    >
+                                      {bookingCopy('Send Counter')}
+                                    </Button>
+                                  </div>
                                 )}
                               </div>
+                            )}
 
-                              {isCounterOpen && (
-                                <div className="grid gap-2 rounded-xl border border-line bg-surface p-3 sm:grid-cols-3">
-                                  <Input
-                                    type="number"
-                                    min={100}
-                                    value={counterPriceBdt}
-                                    onChange={(e) => setCounterPriceBdt(e.target.value)}
-                                    placeholder={bookingCopy('Proposed Tk')}
-                                    aria-label={bookingCopy('Counter offer amount in Tk')}
-                                  />
-                                  <Input
-                                    value={counterMsg}
-                                    onChange={(e) => setCounterMsg(e.target.value)}
-                                    placeholder={bookingCopy('Optional note to operator')}
-                                    aria-label={bookingCopy('Counter offer message')}
-                                  />
-                                  <Button size="sm" onClick={() => handleSendCounter(req.id, bid)}>
-                                    {bookingCopy('Send Counter')}
-                                  </Button>
-                                </div>
-                              )}
-                            </div>
-                          )}
-
-                          {bid.status === 'ACCEPTED' && (
-                            <Badge tone="success">{bookingCopy('Accepted · Deposit paid')}</Badge>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </Card>
-            );
-          })}
+                            {bid.status === 'ACCEPTED' && (
+                              <Badge tone="success">{bookingCopy('Accepted · Deposit paid')}</Badge>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </Card>
+              );
+            })}
         </section>
       </div>
     </div>

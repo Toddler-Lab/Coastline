@@ -4,6 +4,7 @@ import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Car, Check, Clock, LockKeyhole, MapPin, Search, Star, Users } from '@/components/ui/icons';
 import {
   PRICE_UNIT_LABELS,
@@ -41,7 +42,7 @@ const UNIT_FILTERS: Array<{ key: 'all' | RidePriceUnit; label: string }> = [
   { key: 'PER_SEAT', label: 'Per Seat' },
 ];
 
-type TabMode = 'fixed' | 'custom';
+export type RidesTab = 'fixed' | 'request';
 
 export function RidesDirectory({
   initialPackageSlug,
@@ -49,6 +50,8 @@ export function RidesDirectory({
   destination,
   spotSlug,
   initialRouteCode,
+  initialTab = 'fixed',
+  initialRequestRef,
   embeddedInShell = false,
 }: {
   initialPackageSlug?: string;
@@ -56,9 +59,14 @@ export function RidesDirectory({
   destination?: { slug: string; name: string; accent?: string };
   spotSlug?: string;
   initialRouteCode?: string;
+  /** From `?tab=`. `?route=` and `?request=` always open the request tab. */
+  initialTab?: RidesTab;
+  /** From `?request=<ref>`: one of the visitor's own ride requests. */
+  initialRequestRef?: string;
   embeddedInShell?: boolean;
 } = {}) {
   const bookingCopy = useBookingCopy();
+  const router = useRouter();
   const { user } = useSession();
   const [packages, setPackages] = useState<RidePackage[]>([]);
   const [packageError, setPackageError] = useState(false);
@@ -93,7 +101,17 @@ export function RidesDirectory({
     ).values(),
   ];
   const scopedDestSlug = destination?.slug;
-  const [tab, setTab] = useState<TabMode>(initialRouteCode ? 'custom' : 'fixed');
+  const [tab, setTab] = useState<RidesTab>(
+    initialRouteCode || initialRequestRef ? 'request' : initialTab,
+  );
+  /** Mirrors the tab in the URL; the open request is dropped so tab and request never disagree. */
+  function selectTab(next: RidesTab) {
+    setTab(next);
+    const params = new URLSearchParams(window.location.search);
+    params.set('tab', next);
+    if (next === 'fixed') params.delete('request');
+    router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false });
+  }
   const [destFilter, setDestFilter] = useState<string>(scopedDestSlug ?? initialDestination);
   const [vehicleFilter, setVehicleFilter] = useState<'all' | VehicleType>('all');
   const [driverFilter, setDriverFilter] = useState<'all' | 'driver' | 'self'>('all');
@@ -200,7 +218,7 @@ export function RidesDirectory({
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
-                if (tab !== 'fixed') setTab('fixed');
+                if (tab !== 'fixed') selectTab('fixed');
               }}
               placeholder={bookingCopy('Search Hiace, bike, Inani...')}
               aria-label={bookingCopy('Search vehicles and routes')}
@@ -286,19 +304,19 @@ export function RidesDirectory({
             label={bookingCopy('Ride booking mode')}
             tone="soft"
             items={[
-              { id: 'fixed', label: bookingCopy('Fixed-Fare Vehicles'), count: filtered.length },
+              { id: 'fixed', label: bookingCopy('Fixed fares'), count: filtered.length },
               {
-                id: 'custom',
+                id: 'request',
                 label: (
                   <span className="inline-flex items-center gap-1.5">
                     <LockKeyhole className="size-3.5" aria-hidden />
-                    {bookingCopy('Custom Request & Sealed Bids')}
+                    {bookingCopy('Request a ride')}
                   </span>
                 ),
               },
             ]}
             value={tab}
-            onChange={setTab}
+            onChange={selectTab}
           />
 
           {tab === 'fixed' && !destination && (
@@ -326,13 +344,14 @@ export function RidesDirectory({
         </div>
       </div>
 
-      {tab === 'custom' ? (
+      {tab === 'request' ? (
         <RideCustomBids
           key={`custom-bids:${user?.id ?? 'anonymous'}`}
           initialDestination={
             destFilter === 'sylhet' || destFilter === 'rangamati' ? destFilter : 'coxs-bazar'
           }
           initialRouteCode={initialRouteCode}
+          initialRequestRef={initialRequestRef}
         />
       ) : (
         <div className="space-y-6">
@@ -380,7 +399,7 @@ export function RidesDirectory({
               title={bookingCopy('No matching vehicles')}
               body="Try clearing a filter or post a custom ride request so local operators can send sealed bids."
               action={
-                <Button onClick={() => setTab('custom')}>
+                <Button onClick={() => selectTab('request')}>
                   {bookingCopy('Post Custom Ride Request')}
                 </Button>
               }
