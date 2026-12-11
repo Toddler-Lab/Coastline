@@ -12,6 +12,12 @@ import { expect, test, type Page } from '@playwright/test';
 
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const SCENE = '.maplibregl-canvas';
+/**
+ * Headless Chromium renders WebGL in software, and terrain reads pixels back, so a scene's first
+ * full draw takes from about 1 s to 20 s on the test machine (measured the same before and after
+ * WP-47). Real GPUs draw in well under a second; this budget is for the test environment only.
+ */
+const SCENE_DRAWN = { timeout: 60_000 };
 
 /** Emulates Save-Data before the inline `lite` boot script runs. */
 async function emulateLite(page: Page) {
@@ -51,7 +57,7 @@ test.describe('home 3D map', () => {
     await page.goto('/');
 
     const hero = page.locator('#hero [data-scene-state]');
-    await expect(hero).toHaveAttribute('data-scene-state', 'shown', { timeout: 30_000 });
+    await expect(hero).toHaveAttribute('data-scene-state', 'shown', SCENE_DRAWN);
     await expect(page.locator(`#hero ${SCENE}`)).toHaveCount(1);
 
     const pin = page.locator('#hero .maplibregl-marker').getByRole('button', { name: /Sylhet/ });
@@ -86,7 +92,7 @@ test.describe('destination spots in 3D', () => {
     await expect(section.locator('[data-scene-state]')).toHaveAttribute(
       'data-scene-state',
       'shown',
-      { timeout: 30_000 },
+      SCENE_DRAWN,
     );
 
     await section.getByRole('button', { name: 'Nilgiri' }).click();
