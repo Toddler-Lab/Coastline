@@ -6,13 +6,13 @@ relevant to the assigned task; [README.md](README.md) maps work areas to docs.
 ## Current state
 
 The repository is a working pnpm monorepo on branch `dev`: the Next.js web app, the NestJS API,
-the Prisma schema with 42 migrations and multi-destination seeds, unit/API/integration tests and
+the Prisma schema with 43 migrations and multi-destination seeds, unit/API/integration tests and
 Playwright journeys. Every v2 work package in [docs/implementation-plan.md](docs/implementation-plan.md)
-is done (WP-01 to WP-35). The v3 experience (ADR-004, WP-40 to WP-49) is approved and documented; WP-41 onward are not built yet. Running: sunbed booking, dining, hotels, activities/offerings,
+is done (WP-01 to WP-35). The v3 experience (ADR-004, WP-40 to WP-49) is approved and documented; WP-40 to WP-46 are built, and WP-47 to WP-49 are not built yet. Running: the 3D home map, destination spot terrain and tilted planner map (WP-46), sunbed booking, dining, hotels, activities/offerings,
 photographers marketplace, rides fare and vehicle-hire marketplace, tour planner with shareable
 routes, the Nautix virtual guide, multi-destination discovery (`Cox's Bazar`, `Sylhet`,
 `Rangamati`, `Bandarban`, `Sundarbans`), held checkout through the `SANDBOX` payment port with
-commission, ledger, refunds and payouts, trips and tickets, reviews and saved items (Saved is removed in v3, WP-45), complaints,
+commission, ledger, refunds and payouts, trips and tickets, reviews, complaints,
 lost and found, inbox and in-app notifications, Bangla and English, real sign-in, and role-scoped
 operational portals (`TOURIST`, `PROVIDER` isolated by `ProviderServiceType` + `OWNER`/`STAFF`,
 `DESK`, `ADMIN`). Follow-up work outside the work packages is listed in
