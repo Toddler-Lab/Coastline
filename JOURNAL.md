@@ -285,6 +285,9 @@ contributions is in the [README](README.md#team--contributions).
       `/trips/<jobRef>`.
     - Photographers now has Discover and Request bids tabs, Get around has Fixed fares and Request
       a ride, and the photographer studio preview left the visitor site.
-    - Verified on a fresh E2E database: API 526 and web 322 unit tests, and the full Playwright
-      suite (137 tests) twice, journeys 03 and 08 updated for the new routes. A flaky paint check
-      in `performance.spec.ts` predates WP-48 and is logged as a follow-up.
+    - Verified on a fresh E2E database: API 526 and web 322 unit tests, journeys 03 and 08
+      updated for the new routes. The full Playwright suite (137 tests) ran twice: first run 136
+      passed, 1 failed; second run 135 passed, 2 failed. Every journey passed at both widths in
+      the first run. Journey 02 failed once at `desktop-1280` in the second run (no free room
+      within 20 s) and passed when rerun alone (9 of 9). The other failures are a flaky paint
+      check in `performance.spec.ts` that predates WP-48 and is logged as a follow-up.
