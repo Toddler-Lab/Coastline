@@ -610,6 +610,84 @@ html.lite {
   }
 }
 
+/* ------------------------------------------------------ View transitions ---- */
+
+/*
+ * Card-to-hero morph (design.md §3.6, WP-47; Next.js view-transitions guide). Named pairs carry the
+ * `morph` class (`share="morph"`). Full motion: the photo flies to the hero over `--t-slow` with a
+ * soft blur mid-flight. Clicks pass through the overlay to the live page.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(.morph) {
+  animation-duration: var(--t-slow);
+  animation-timing-function: var(--ease);
+}
+
+::view-transition-image-pair(.morph) {
+  animation-name: morph-via-blur;
+  animation-duration: var(--t-slow);
+}
+
+/* A portrait card photo and a wide hero differ in shape: crop both to the flying box, never stretch. */
+::view-transition-image-pair(.morph),
+::view-transition-image-pair(.settle) {
+  overflow: clip;
+  border-radius: var(--r-lg);
+}
+
+::view-transition-old(.morph),
+::view-transition-new(.morph),
+::view-transition-old(.settle),
+::view-transition-new(.settle) {
+  height: 100%;
+  object-fit: cover;
+}
+
+@keyframes morph-via-blur {
+  30% {
+    filter: blur(3px);
+  }
+}
+
+/* The real hero taking over from the skeleton's copy of the same photo: a quick, still swap. */
+::view-transition-group(.settle),
+::view-transition-old(.settle),
+::view-transition-new(.settle) {
+  animation-duration: var(--t-fast);
+}
+
+/* Lite: no flight; the photo cross-fades in place at the hero (durations capped by --t-slow). */
+html.lite::view-transition-group(.morph),
+html.lite::view-transition-group(.settle) {
+  animation: none;
+}
+
+html.lite::view-transition-image-pair(.morph) {
+  animation: none;
+}
+
+html.lite::view-transition-old(.morph),
+html.lite::view-transition-new(.morph) {
+  animation-duration: var(--t);
+}
+
+/* Reduced motion: nothing moves or scales; the photo only fades (design.md §3.7). */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*) {
+    animation: none !important;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 200ms !important;
+    animation-delay: 0s !important;
+  }
+}
+
 /* ---------------------------------------------------------------- Map ---- */
 
 /*

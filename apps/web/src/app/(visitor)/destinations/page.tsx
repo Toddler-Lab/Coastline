@@ -20,7 +20,7 @@ export default async function DestinationsPage() {
           retryHref="/destinations"
         />
       ) : (
-        <DestinationsSection destinations={destinations} lang={lang} />
+        <DestinationsSection destinations={destinations} lang={lang} variant="page" />
       )}
     </div>
   );

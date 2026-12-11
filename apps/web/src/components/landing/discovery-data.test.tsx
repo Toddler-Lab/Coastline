@@ -65,13 +65,11 @@ const listing: ListingSummaryDto = {
   attributes: {},
 };
 describe('API-driven discovery', () => {
-  it('includes a destination with no district shape and allows list/map changes', () => {
+  it('gives any API destination a photo card with its tagline (WP-47 card rail)', () => {
     render(<DestinationsSection destinations={[destination]} />);
-    expect(screen.getByRole('link', { name: 'New region' }).getAttribute('href')).toBe(
-      '/d/new-region',
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'List' }));
-    expect(screen.getByText('An API destination')).toBeTruthy();
+    const card = screen.getByRole('link', { name: /New region/ });
+    expect(card.getAttribute('href')).toBe('/d/new-region');
+    expect(card.textContent).toContain('An API destination');
   });
   it('does not invent destinations during an outage', () => {
     const { container } = render(<DestinationsSection destinations={[]} />);

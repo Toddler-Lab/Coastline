@@ -154,14 +154,16 @@ export default async function SpotPageContent({
           nameBn={spot.nameBn}
           kindLabel={kindLabel}
           description={spot.description}
-          coords={`${spot.latitude.toFixed(2)}°N, ${spot.longitude.toFixed(2)}°E`}
-
-          bestTime={destinationDetail?.content.bestTime}
+          status={{
+            alert: spot.alerts[0] ?? null,
+            entry: spot.entryInfo ?? m('spot.freeEntry'),
+            hours,
+          }}
         />
 
         <div className="mt-6 space-y-6 px-4 sm:px-6 lg:px-8">
           <div className="bg-surface shadow-1 ring-1 ring-line mx-auto max-w-[1200px] overflow-hidden rounded-lg">
-            {/* Interactive Quick-Action HUD Bar */}
+            {/* Quick actions: sunbeds or hours, entry, directions, emergency (design.md §7.3). */}
             <div className="grid grid-cols-2 divide-x divide-y divide-line md:grid-cols-4 md:divide-y-0">
               {point && point.totalBeds > 0 ? (
                 <Link
@@ -253,7 +255,8 @@ export default async function SpotPageContent({
 
             <div className="mt-6 lg:grid lg:grid-cols-12 lg:gap-8">
               <div className="space-y-6 lg:col-span-8">
-                {section === 'book' && (
+                {/* Overview and Book tab: the bookable services here, then popular listings. */}
+                {(!section || section === 'book') && (
                   <>
                     {/* Section: Book & Services */}
                     <div className="bg-surface shadow-1 ring-1 ring-line rounded-lg p-6 md:p-8">
@@ -362,6 +365,32 @@ export default async function SpotPageContent({
                     </div>
                   </>
                 )}
+                {!section ? (
+                  <nav aria-label={m('spot.moreHere')} className="grid gap-3 sm:grid-cols-3">
+                    {(
+                      [
+                        ['nearby', MapPinned, m('spot.moreNearby'), m('spot.moreNearbyHint')],
+                        ['know', ScrollText, m('know.title'), m('spot.moreKnowHint')],
+                        ['help', ShieldAlert, m('spot.moreHelp'), m('spot.moreHelpHint')],
+                      ] as const
+                    ).map(([key, Icon, title, hint]) => (
+                      <Link
+                        key={key}
+                        href={`/d/${destination.slug}/s/${spot.slug}/${key}`}
+                        className="flex min-h-16 items-start gap-3 rounded-lg bg-surface p-4 shadow-1 ring-1 ring-line transition-transform duration-[var(--t-fast)] hover:-translate-y-0.5 active:scale-[0.97]"
+                      >
+                        <span className="grid size-10 shrink-0 place-items-center rounded-sm bg-primary-soft text-primary">
+                          <Icon aria-hidden className="size-5" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-label text-ink">{title}</span>
+                          <span className="block text-caption text-muted">{hint}</span>
+                        </span>
+                      </Link>
+                    ))}
+                  </nav>
+                ) : null}
+
                 {section === 'nearby' && nearby ? (
                   <div className="bg-surface shadow-1 ring-1 ring-line rounded-lg p-6 md:p-8">
                     <NearbyExplorer

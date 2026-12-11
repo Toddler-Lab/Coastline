@@ -1,4 +1,5 @@
 import { cn } from '@/lib/cn';
+import { MorphHeroPlaceholder } from '@/components/heroes/morph-hero-placeholder';
 import { Container } from './container';
 import { Skeleton } from './skeleton';
 import { RouteLoadingSignal } from './progress-line';
@@ -54,6 +55,8 @@ function HeaderBars() {
 export function PageSkeleton({ label }: ShapeProps) {
   return (
     <Region shape="page" label={label}>
+      {/* Leaving a page by a place card can show this skeleton first; it carries the morph. */}
+      <MorphHeroPlaceholder onlyWhenPending />
       <Container className="space-y-6 py-2">
         <HeaderBars />
         <Skeleton.Block className="h-40 rounded-lg" />
@@ -67,11 +70,7 @@ export function PageSkeleton({ label }: ShapeProps) {
 export function HubSkeleton({ label }: ShapeProps) {
   return (
     <Region shape="hub" label={label} className="space-y-5">
-      <div
-        data-part="hero"
-        className="skeleton mx-3 mt-3 min-h-[min(72dvh,640px)] rounded-xl"
-        aria-hidden="true"
-      />
+      <MorphHeroPlaceholder />
       <Container className="space-y-5">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {Array.from({ length: 4 }, (_, i) => (
