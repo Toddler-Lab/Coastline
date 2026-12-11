@@ -205,6 +205,38 @@ describe('VirtualGuideService & Controller', () => {
     expect(await validate(valid)).toHaveLength(0);
   });
 
+  describe('VirtualGuideChatDto route context', () => {
+    const spotId = 'spot:0b9d6a52-3c1e-4f7a-9a41-5d2c8e7f1a30';
+    const check = (route: unknown) =>
+      validate(plainToInstance(VirtualGuideChatDto, { message: 'Hi', route }));
+    const ok = { placeIds: [spotId], unlistedPointCount: 0, geometry: 'ROAD' };
+
+    it('accepts a valid route, an omitted route and a null route', async () => {
+      expect(await check(ok)).toHaveLength(0);
+      expect(await validate(plainToInstance(VirtualGuideChatDto, { message: 'Hi' }))).toHaveLength(
+        0,
+      );
+      expect(await check(null)).toHaveLength(0);
+    });
+
+    it('rejects more than 12 place ids', async () => {
+      const errors = await check({ ...ok, placeIds: Array(13).fill(spotId) });
+      expect(errors.map((e) => e.property)).toContain('route');
+    });
+
+    it.each(['spot:laboni-beach', 'listing:abc'])('rejects place id %s', async (id) => {
+      expect((await check({ ...ok, placeIds: [id] })).length).toBeGreaterThan(0);
+    });
+
+    it.each([13, -1, 1.5])('rejects unlistedPointCount %s', async (n) => {
+      expect((await check({ ...ok, unlistedPointCount: n })).length).toBeGreaterThan(0);
+    });
+
+    it('rejects an unknown geometry', async () => {
+      expect((await check({ ...ok, geometry: 'FLY' })).length).toBeGreaterThan(0);
+    });
+  });
+
   it('rateLimited error helper uses HttpStatus.TOO_MANY_REQUESTS', () => {
     const config = makeConfig();
     const rl = new VirtualGuideRateLimitService(config);

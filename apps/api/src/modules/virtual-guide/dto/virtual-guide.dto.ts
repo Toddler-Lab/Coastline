@@ -1,11 +1,20 @@
+import {
+  SPOT_PLACE_ID_PATTERN,
+  VIRTUAL_GUIDE_ROUTE_GEOMETRY,
+  type VirtualGuideRouteGeometry,
+} from '@coastline/api-contracts';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
   IsIn,
+  IsInt,
   IsOptional,
   IsString,
+  Matches,
+  Max,
   MaxLength,
+  Min,
   MinLength,
   ValidateNested,
 } from 'class-validator';
@@ -18,6 +27,21 @@ export class VirtualGuideHistoryTurnDto {
   @MinLength(1)
   @MaxLength(1500)
   content!: string;
+}
+
+export class VirtualGuideRouteContextDto {
+  @IsArray()
+  @ArrayMaxSize(12)
+  @Matches(SPOT_PLACE_ID_PATTERN, { each: true })
+  placeIds!: string[];
+
+  @IsInt()
+  @Min(0)
+  @Max(12)
+  unlistedPointCount!: number;
+
+  @IsIn(VIRTUAL_GUIDE_ROUTE_GEOMETRY)
+  geometry!: VirtualGuideRouteGeometry;
 }
 
 export class VirtualGuideChatDto {
@@ -41,4 +65,9 @@ export class VirtualGuideChatDto {
   @IsOptional()
   @IsIn(['en', 'bn'])
   locale?: 'en' | 'bn';
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => VirtualGuideRouteContextDto)
+  route?: VirtualGuideRouteContextDto | null;
 }
