@@ -13,8 +13,9 @@ export interface VirtualGuideHistoryTurn {
 export const VIRTUAL_GUIDE_ROUTE_GEOMETRY = ['ROAD', 'PREVIEW', 'NONE'] as const;
 export type VirtualGuideRouteGeometry = (typeof VIRTUAL_GUIDE_ROUTE_GEOMETRY)[number];
 
-/** Catalogue spot IDs are `spot:<uuid>`; slugs and other kinds are not accepted. */
-export const SPOT_PLACE_ID_PATTERN = /^spot:[0-9a-f-]{36}$/i;
+/** Catalogue spot IDs are `spot:<uuid>` (canonical 8-4-4-4-12 hex); slugs and other kinds are not accepted. */
+export const SPOT_PLACE_ID_PATTERN =
+  /^spot:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The planner route the visitor is looking at, sent as catalogue IDs only. */
 export interface VirtualGuideRouteContext {

@@ -254,6 +254,19 @@ export class VirtualGuideContextService {
     }
 
     const lines: string[] = [];
+    // A route that resolved to no catalogue stops: ground normally, but still say so.
+    if (route) {
+      if (route.unlistedCount > 0) {
+        lines.push(
+          `The visitor's planner route includes ${route.unlistedCount} unlisted point(s) that are not in the Coastline catalogue; you have no information about them.`,
+        );
+      }
+      if (route.geometry === 'PREVIEW') {
+        lines.push(
+          'The route line is only a straight-line preview, not a driven road route. Do not state any distance or travel time.',
+        );
+      }
+    }
     lines.push(
       `Active Destinations (${destList.length}): ` +
         destList.map((d) => `${d.name} (/d/${d.slug}) — ${d.tagline}`).join('; '),

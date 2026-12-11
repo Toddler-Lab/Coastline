@@ -194,7 +194,7 @@ What runs on `dev` today:
 13. **Engagement** (`/inbox`, `/provider/inbox`, `/provider/reviews`, `/admin/reviews`): text-only
     conversations, in-app notifications, one review per booking for every booking type with
     provider reply and admin hide/restore.
-14. **Nautix virtual guide** (`/guide`, becoming a panel in `/plan` in v3): grounded guide chat with a deterministic fallback when the
+14. **Nautix virtual guide** (a panel on the planner, `/plan?panel=guide`; `/guide` redirects there): grounded guide chat with a deterministic fallback when the
     AI model is disabled or unavailable.
 15. **Sign-in** (`/sign-in`, `/sign-up`): username or email plus password with server sessions and
     CSRF protection.
@@ -332,7 +332,7 @@ Once started, the following services are available:
 | **Trips & Saved** | [/trips](http://localhost:3000/trips), [/saved](http://localhost:3000/saved) | Bookings with QR tickets, receipts and reviews; saved places and listings |
 | **Sign-in** | [/sign-in](http://localhost:3000/sign-in), `/sign-up` | Username or email plus password |
 | **Help & inbox** | `/help`, `/help/complaints`, `/help/lost-found`, `/help/emergency`, `/inbox` | Complaints, lost and found, emergency numbers, messages and notifications |
-| **Virtual guide** | [/guide](http://localhost:3000/guide) | Nautix guide chat |
+| **Virtual guide** | `/plan?panel=guide` (`/guide` redirects) | Nautix guide chat panel on the planner |
 | **Provider portal** | [/provider](http://localhost:3000/provider) | Vertical-scoped Today KPIs, bookings, listings & inventory, calendar, kitchen, rides & studio, inbox, reviews, earnings |
 | **Provider onboarding** | [/become-a-provider](http://localhost:3000/become-a-provider) | Tourist-to-provider application flow with service type selection |
 | **Desk** | [/desk](http://localhost:3000/desk) | Scan or type a reference (`BK`/`HTL`/`RS`/`ACT`/`PJ`), check in, arrivals, spot alerts, complaints, lost and found (desk-scoped) |

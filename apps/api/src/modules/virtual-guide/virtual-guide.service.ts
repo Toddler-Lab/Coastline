@@ -86,7 +86,9 @@ export class VirtualGuideService {
     const catalogContext = this.contextService.buildCatalogPromptContext(
       snapshot,
       destinationSlug,
-      route,
+      // A route with no catalogue stops still passes its unlisted count and geometry so the
+      // prompt says so; grounding stays on the destination hint (see buildCatalogPromptContext).
+      route ?? resolved,
     );
 
     let replyText = '';

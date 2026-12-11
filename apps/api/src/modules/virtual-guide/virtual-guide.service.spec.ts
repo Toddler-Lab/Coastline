@@ -232,8 +232,20 @@ describe('VirtualGuideService & Controller', () => {
       expect(errors.map((e) => e.property)).toContain('route');
     });
 
-    it.each(['spot:laboni-beach', 'listing:abc'])('rejects place id %s', async (id) => {
+    it.each([
+      'spot:laboni-beach',
+      'listing:abc',
+      `spot:${'-'.repeat(36)}`,
+      `spot:${'a'.repeat(36)}`,
+      'spot:0b9d6a523c1e4f7a9a415d2c8e7f1a30abcd',
+      'spot:0b9d6a52-3c1e-4f7a-9a41-5d2c8e7f1a3g',
+    ])('rejects place id %s', async (id) => {
       expect((await check({ ...ok, placeIds: [id] })).length).toBeGreaterThan(0);
+    });
+
+    it('accepts a canonical UUID in either case', async () => {
+      const upper = `spot:${spotId.slice(5).toUpperCase()}`;
+      expect(await check({ ...ok, placeIds: [upper] })).toHaveLength(0);
     });
 
     it.each([13, -1, 1.5])('rejects unlistedPointCount %s', async (n) => {
@@ -388,6 +400,28 @@ describe('VirtualGuideService & Controller', () => {
       spy.mockClear();
       await service.chat({ message: 'Hi', destinationSlug: 'sylhet', route: route([ID_C]) });
       expect(spy.mock.calls[0]![1]).toBe('sylhet');
+    });
+
+    it('a route that resolves to no stops still tells the prompt about unlisted points', async () => {
+      const { ctx, service } = setup();
+      const spy = vi.spyOn(ctx, 'buildCatalogPromptContext');
+      await service.chat({
+        message: 'Hi',
+        destinationSlug: 'sylhet',
+        route: route([], { unlistedPointCount: 2, geometry: 'PREVIEW' }),
+      });
+      expect(spy.mock.calls[0]![1]).toBe('sylhet');
+      const text = spy.mock.results[0]!.value as string;
+      expect(text).toMatch(/2 unlisted point/i);
+      expect(text).toMatch(/do not state any distance or travel time/i);
+      expect(text).not.toMatch(/looking at a planned route/i);
+    });
+
+    it('without a route nothing mentions unlisted points', async () => {
+      const { ctx, service } = setup();
+      const spy = vi.spyOn(ctx, 'buildCatalogPromptContext');
+      await service.chat({ message: 'Hi', destinationSlug: 'sylhet' });
+      expect(spy.mock.results[0]!.value as string).not.toMatch(/unlisted/i);
     });
 
     it('still answers when route resolution throws', async () => {
