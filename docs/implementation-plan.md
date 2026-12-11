@@ -606,10 +606,10 @@ Step-by-step files for WP-41 to WP-45: [build-checklist-wp41-44.md](build-checkl
     motion, a 260 ms cross-fade in place in `lite`, and a 200 ms fade under reduced motion.
   - Open: browser back does not reverse the morph. React renders `popstate` updates
     synchronously (for scroll restoration), so no view transition starts; back is an instant swap.
-  - Open: when Next skips the loading state and commits the finished page in a later commit, the
-    card has no partner in the animated commit and swaps instantly (about one press in four to one
-    in ten under test load). A deterministic fix is for the card to commit a hero-sized copy of its
-    photo itself on press.
+  - Fixed: the morph no longer depends on what Next commits first. On a plain press the card
+    commits a hero-sized copy of its photo (`MorphFlight`), and only then navigates in a separate
+    transition. Measured 36 of 36 presses morphing as expected in full, `lite` and reduced motion
+    (previously one in four to one in ten swapped instantly). Modified clicks still open new tabs.
 - **Scope:**
   - `PhotoHero` and `DestinationCard` with tilt and press.
   - Card-to-hero morph with React `<ViewTransition>`, reversed on back.

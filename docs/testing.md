@@ -101,8 +101,7 @@ gaps separately from failures.
   - `e2e/hubs-morph.spec.ts` reads the browser's view-transition animations: a photo group flight
     in full motion, none in `lite` (a cross-fade of 260 ms or less) and none under reduced
     motion (a fade). It attaches frames of a slowed morph, and checks the hubs (design.md
-    §7.2–7.3) and the desktop-only flyover dialog. The morph tests allow two retries for the
-    documented loading race (implementation-plan.md WP-47).
+    §7.2–7.3) and the desktop-only flyover dialog.
   - `e2e/scenes-3d.spec.ts` drives the home map, destination Spots in 3D and the planner map on
     loopback only (bundled terrain), in `lite` mode, and with axe including the map pins.
   - `e2e/performance.spec.ts` checks that `/`, `/d/[d]` and `/plan` paint before MapLibre loads

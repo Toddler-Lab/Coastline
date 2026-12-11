@@ -42,13 +42,8 @@ async function recordTransitions(page: Page, lite = false) {
   }, lite);
 }
 
-/**
- * Waits until React has hydrated the card (so a click is a client navigation, not a reload) and
- * route prefetching has settled. A click in the middle of a prefetch can navigate without the
- * morph (an instant swap); that race is accepted and documented, not what these tests measure.
- */
+/** Waits until React has hydrated the card, so a click is a client navigation, not a reload. */
 async function cardReady(page: Page, selector: string) {
-  await page.waitForLoadState('networkidle');
   await page.waitForFunction((sel) => {
     const el = document.querySelector(sel);
     return Boolean(el && Object.keys(el).some((key) => key.startsWith('__reactProps')));
@@ -57,28 +52,13 @@ async function cardReady(page: Page, selector: string) {
 
 const SYLHET_CARD = '[data-place-card="destination"][href="/d/sylhet"]';
 
-/**
- * Resolves once Next has prefetched `path`. Links prefetch when they scroll into view, so a card
- * clicked the moment it appears can race its own prefetch and swap without the morph.
- */
-function prefetched(page: Page, path: string): () => Promise<void> {
-  let done = false;
-  page.on('requestfinished', (request) => {
-    const url = new URL(request.url());
-    if (url.pathname === path && request.headers()['next-router-prefetch']) done = true;
-  });
-  return () => expect.poll(() => done, { timeout: 15_000 }).toBe(true);
-}
-
 async function openSylhetFromHome(page: Page) {
-  const ready = prefetched(page, '/d/sylhet');
   await page.goto('/');
   // A click before hydration is a full page load, which has no view transition.
   await hydrated(page);
   await cardReady(page, SYLHET_CARD);
   const card = page.locator(SYLHET_CARD);
   await card.scrollIntoViewIfNeeded();
-  await ready();
   await card.click();
   await expect(page).toHaveURL(/\/d\/sylhet$/);
   await expect(page.getByRole('region', { name: 'Sylhet' }).first()).toBeVisible();
@@ -88,12 +68,6 @@ async function openSylhetFromHome(page: Page) {
 }
 
 test.describe('card-to-hero morph', () => {
-  // Known race (implementation-plan.md WP-47): when Next skips the loading state and commits the
-  // finished page in a later commit, React has no pair to animate and the card swaps instantly.
-  // A retry measures that the morph works, not how often that race occurs (about one in four to
-  // one in ten under test load).
-  test.describe.configure({ retries: 2 });
-
   test('flies the destination photo into the hero in full motion', async ({ page }) => {
     await recordTransitions(page);
     const animations = await openSylhetFromHome(page);

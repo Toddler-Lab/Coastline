@@ -1,14 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import { DestinationCard, PlaceCard } from './place-card';
 import { setPendingMorph, usePendingMorph } from '@/lib/morph';
 
+const push = vi.fn();
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ push, refresh: vi.fn(), prefetch: vi.fn() }),
 }));
 
-afterEach(() => setPendingMorph(null));
+afterEach(() => {
+  setPendingMorph(null);
+  push.mockReset();
+  delete (document as { startViewTransition?: unknown }).startViewTransition;
+});
 
 const SYLHET = {
   slug: 'sylhet',
@@ -51,7 +56,8 @@ describe('DestinationCard', () => {
       </>,
     );
     const link = screen.getByRole('link', { name: /Sylhet/ });
-    link.addEventListener('click', (e) => e.preventDefault());
+    // Stop jsdom's own navigation after React has handled the click.
+    window.addEventListener('click', (e) => e.preventDefault(), { once: true });
     fireEvent.click(link);
     expect(JSON.parse(screen.getByTestId('pending').textContent!)).toMatchObject({
       from: '/',
@@ -78,9 +84,51 @@ describe('PlaceCard', () => {
       </>,
     );
     const link = screen.getByRole('link', { name: /Nilgiri/ });
-    link.addEventListener('click', (e) => e.preventDefault());
+    // Stop jsdom's own navigation after React has handled the click.
+    window.addEventListener('click', (e) => e.preventDefault(), { once: true });
     fireEvent.click(link);
     expect(screen.getByTestId('pending').textContent).toContain('spot-photo-nilgiri');
     expect(link.getAttribute('data-place-card')).toBe('spot');
+  });
+});
+
+describe('PlaceCard flight', () => {
+  function card() {
+    render(<DestinationCard destination={SYLHET} lang="en" />);
+    return screen.getByRole('link', { name: /Sylhet/ });
+  }
+
+  it('commits a hero-sized copy of its photo, then navigates', async () => {
+    (document as { startViewTransition?: unknown }).startViewTransition = vi.fn();
+    const link = card();
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    await act(async () => {
+      link.dispatchEvent(event);
+    });
+    expect(event.defaultPrevented).toBe(true);
+    const flight = document.body.querySelector('[data-morph-flight="destination-photo-sylhet"]');
+    expect(flight).not.toBeNull();
+    expect(flight?.getAttribute('aria-hidden')).toBe('true');
+    expect(link.getAttribute('aria-busy')).toBe('true');
+    expect(push).toHaveBeenCalledWith('/d/sylhet');
+  });
+
+  it('leaves a modified click to the browser (open in a new tab)', () => {
+    (document as { startViewTransition?: unknown }).startViewTransition = vi.fn();
+    const link = card();
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
+    link.dispatchEvent(event);
+    expect(document.body.querySelector('[data-morph-flight]')).toBeNull();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('navigates plainly where view transitions are unsupported', () => {
+    const link = card();
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    // Stop jsdom's own navigation after React has handled the click.
+    window.addEventListener('click', (e) => e.preventDefault(), { once: true });
+    link.dispatchEvent(event);
+    expect(document.body.querySelector('[data-morph-flight]')).toBeNull();
+    expect(push).not.toHaveBeenCalled();
   });
 });

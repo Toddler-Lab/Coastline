@@ -5,6 +5,9 @@ import { TerrainSpots3D } from './terrain-spots-3d';
 
 // The WebGL chunk never loads in jsdom; the gate decides what shows.
 vi.mock('./pin-scene-inner', () => ({ default: () => null }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+}));
 
 const spot = (slug: string, name: string, nameBn: string, lat: number, lng: number) => ({
   slug,
