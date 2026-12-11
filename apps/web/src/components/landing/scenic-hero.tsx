@@ -91,7 +91,8 @@ export function DroneStage({
         lang={lang}
         posterPriority
         className="absolute inset-0 -z-20"
-        controlClassName="right-4 top-[calc(var(--topbar-h)+28px)] sm:right-6"
+        // Phones: bottom-right, clear of the headline that fills the top. Wider: top-right.
+        controlClassName="bottom-4 right-4 sm:bottom-auto sm:right-6 sm:top-[calc(var(--topbar-h)+28px)]"
         shade={PHOTO_SHADE}
       />
 

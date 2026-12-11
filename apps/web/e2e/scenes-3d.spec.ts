@@ -66,6 +66,27 @@ test.describe('home video hero', () => {
     await expectAccessible(page);
   });
 
+  test('keeps the Pause button clear of the hero content on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/');
+    const button = page.getByRole('button', { name: 'Pause video' });
+    await expect(button).toBeVisible();
+    const box = (await button.boundingBox())!;
+    for (const target of [
+      page.getByRole('heading', { level: 1 }),
+      page.getByRole('search'),
+      page.getByRole('list', { name: 'Destinations' }),
+    ]) {
+      const other = (await target.boundingBox())!;
+      const overlaps =
+        box.x < other.x + other.width &&
+        other.x < box.x + box.width &&
+        box.y < other.y + other.height &&
+        other.y < box.y + box.height;
+      expect(overlaps, `Pause button overlaps ${target}`).toBe(false);
+    }
+  });
+
   test('keeps the cropped poster and no video in lite mode', async ({ page }) => {
     await emulateLite(page);
     await page.goto('/');
