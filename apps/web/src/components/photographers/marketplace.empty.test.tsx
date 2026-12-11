@@ -1,14 +1,14 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}));
 vi.mock('@/lib/photographers', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/photographers')>();
   return {
     ...actual,
     listPhotographers: vi.fn().mockResolvedValue([]),
-    listMyQuoteRequests: vi.fn().mockResolvedValue([]),
-    listMyPhotoJobs: vi.fn().mockResolvedValue([]),
   };
 });
 

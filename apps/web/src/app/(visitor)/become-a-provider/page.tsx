@@ -8,11 +8,35 @@ import { ProviderOnboardingForm } from '@/components/workspace/provider-onboardi
 import { SignInPrompt } from '@/components/auth/sign-in-prompt';
 import { serverApi } from '@/lib/server-api';
 import { Container } from '@/components/ui/container';
+import { getLanguage } from '@/lib/i18n-server';
+import { translateBookingText } from '@/lib/booking-copy';
 
 export const metadata: Metadata = { title: 'Become a provider · Coastline' };
 
+/** Photographers already listed manage their profile, packages and bids in the provider portal. */
+function ExistingPhotographerLink({ label }: { label: string }) {
+  return (
+    <p className="mb-6 text-body-sm">
+      <Link
+        href="/provider/requests"
+        className="text-label text-primary underline-offset-4 hover:underline"
+      >
+        {label}
+      </Link>
+    </p>
+  );
+}
+
 export default async function BecomeAProviderPage() {
   const viewer = await getViewer();
+  const existingPhotographer = (
+    <ExistingPhotographerLink
+      label={translateBookingText(
+        'Already a photographer on Coastline? Manage your profile and bids',
+        await getLanguage(),
+      )}
+    />
+  );
   if (!viewer.user) {
     return (
       <Container className="max-w-3xl py-8">
@@ -20,6 +44,7 @@ export default async function BecomeAProviderPage() {
           <ArrowLeft aria-hidden className="size-4" /> Back to Explore
         </Link>
         <h1 className="mb-6 text-title-lg">Become a Coastline service provider</h1>
+        {existingPhotographer}
         <SignInPrompt
           title="Sign in to apply as a provider"
           body="Create or sign in to your Coastline account first so we can link your provider application."
@@ -61,6 +86,7 @@ export default async function BecomeAProviderPage() {
         List stays, dining venues, sunbeds, boats, rides, tours, or photography packages. Coastline
         is an independent marketplace and reviews every application before publishing.
       </p>
+      {existingPhotographer}
       <ProviderOnboardingForm destinations={destOptions} />
     </Container>
   );

@@ -60,7 +60,11 @@ export default async function DestinationServicePage({
     );
   }
   if (!destination) notFound();
-  if (service === 'photographers')
+  if (service === 'photographers') {
+    // `?tab=bids&request=<ref>` (Trips → Requests) opens one of the visitor's requests.
+    const { tab, request } = await searchParams;
+    const initialRequestRef =
+      typeof request === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(request) ? request : undefined;
     return (
       <DestinationServiceShell
         destination={destination}
@@ -71,9 +75,12 @@ export default async function DestinationServicePage({
           key={destination.slug}
           destination={{ slug: destination.slug, name: destination.name }}
           embeddedInShell
+          initialTab={tab === 'bids' ? 'bids' : 'discover'}
+          initialRequestRef={initialRequestRef}
         />
       </DestinationServiceShell>
     );
+  }
   if (service === 'rides') {
     // `/rides?route=<code>` (the planner's "Hire a new ride for this route") redirects here.
     const { route } = await searchParams;

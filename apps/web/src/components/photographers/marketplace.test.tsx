@@ -1,6 +1,7 @@
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => router }));
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { PhotographerMarketplace } from './marketplace';
 
 beforeAll(() => {
@@ -11,27 +12,10 @@ beforeAll(() => {
     this.removeAttribute('open');
   };
 });
+beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
-function createRequest() {
-  fireEvent.click(screen.getByRole('button', { name: 'Post a shoot request' }));
-  fireEvent.change(screen.getByLabelText('Shoot date'), { target: { value: '2027-12-20' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Post request' }));
-}
-
-/** A closing sheet plays its exit motion (--t-slow) before it leaves the DOM. */
-function finishSheetExit() {
-  act(() => vi.advanceTimersByTime(600));
-}
-
-function bookPackage() {
-  fireEvent.click(screen.getByRole('button', { name: 'View Rafi’s profile' }));
-  fireEvent.change(screen.getByLabelText('Shoot date'), { target: { value: '2027-12-20' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Review deposit' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm demo deposit' }));
-}
-
-describe('Photographers UI preview', () => {
+describe('Photographers marketplace', () => {
   it('keeps a destination page scoped when filters are cleared', () => {
     render(<PhotographerMarketplace destination={{ slug: 'sylhet', name: 'Sylhet' }} />);
     expect(screen.getByRole('heading', { name: 'Arif Chowdhury' })).toBeTruthy();
@@ -60,72 +44,50 @@ describe('Photographers UI preview', () => {
     expect(screen.getByText('4 demo photographers')).toBeTruthy();
   });
 
-  it('previews a deposit, charges only extras above the package and unlocks review after settlement', () => {
+  it('has exactly the Discover and Request bids tabs and no studio, shoots or sample copy', () => {
     render(<PhotographerMarketplace />);
-    bookPackage();
-    expect(screen.getAllByText('Confirmed', { selector: 'span' }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('button', { name: 'Save demo review' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Preview completed shoot' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Select photo 21' }));
-    const selection = screen.getByRole('heading', { name: 'Your selection' }).parentElement!;
-    expect(within(selection).getByText('Tk 105')).toBeTruthy();
-    expect(within(selection).getByText('Tk 85')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Settle demo balance & unlock' }));
-    expect(screen.getByText('Demo files unlocked')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Deselect photo 1' }).hasAttribute('disabled')).toBe(
-      true,
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Save demo review' }));
-    expect(screen.getByText('Thanks — demo review saved.')).toBeTruthy();
-  });
-
-  it('shows a refund when per-photo keepers cost less than the deposit', () => {
-    render(<PhotographerMarketplace />);
-    fireEvent.click(screen.getByRole('button', { name: 'View Rafi’s profile' }));
-    fireEvent.click(screen.getByRole('radio', { name: /Just your favourites/ }));
-    fireEvent.change(screen.getByLabelText('Shoot date'), { target: { value: '2027-12-20' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Review deposit' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm demo deposit' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Preview completed shoot' }));
-    for (let i = 2; i <= 20; i++) {
-      fireEvent.click(screen.getByRole('button', { name: `Deselect photo ${i}` }));
+    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent?.trim());
+    expect(tabs).toEqual(['Discover', 'Request bids']);
+    expect(screen.queryByRole('tab', { name: /My shoots/ })).toBeNull();
+    expect(screen.queryByRole('tab', { name: /For photographers/ })).toBeNull();
+    for (const tab of ['discover', 'bids'] as const) {
+      cleanup();
+      render(<PhotographerMarketplace initialTab={tab} />);
+      const text = document.body.textContent ?? '';
+      expect(text).not.toMatch(/UI preview/i);
+      expect(text).not.toMatch(/samples/i);
+      expect(text).not.toMatch(/My shoots|For photographers/);
     }
-    const selection = screen.getByRole('heading', { name: 'Your selection' }).parentElement!;
-    expect(within(selection).getByText('Demo refund')).toBeTruthy();
-    expect(within(selection).getByText('Tk 15')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Preview refund & unlock' }));
-    expect(screen.getByText('Demo files unlocked')).toBeTruthy();
-  }, 30_000); // Heaviest flow: walks the full deposit and keeper selection; slow under parallel load.
-
-  it('allows one counter per sample bid and closes competing bids after the deposit', () => {
-    render(<PhotographerMarketplace />);
-    createRequest();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Make one counter-offer' })[0]);
-    fireEvent.change(screen.getByLabelText('Your proposed total (Tk)'), {
-      target: { value: '90' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Preview counter-offer' }));
-    expect(
-      screen
-        .getByRole('button', { name: 'Counter sent · awaiting reply' })
-        .hasAttribute('disabled'),
-    ).toBe(true);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Accept & review deposit' })[0]);
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm demo deposit' }));
-    fireEvent.click(screen.getByRole('tab', { name: 'My requests' }));
-    expect(screen.getByText('Accepted · other bids closed')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Accept & review deposit' })).toBeNull();
   });
 
-  it('keeps an unrelated request open when a package is booked directly', () => {
-    vi.useFakeTimers();
+  it('opens the tab named by the URL and writes tab changes back with router.replace', () => {
+    render(<PhotographerMarketplace initialTab="bids" />);
+    expect(screen.getByRole('tab', { name: 'Request bids' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Post request' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Discover' }));
+    expect(router.replace).toHaveBeenLastCalledWith(expect.stringMatching(/[?&]tab=discover\b/), {
+      scroll: false,
+    });
+    expect(screen.queryByRole('button', { name: 'Post request' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Request bids' }));
+    expect(router.replace).toHaveBeenLastCalledWith(expect.stringMatching(/[?&]tab=bids\b/), {
+      scroll: false,
+    });
+  });
+
+  it('sends "Post a shoot request" to the Request bids form', () => {
     render(<PhotographerMarketplace />);
-    createRequest();
-    finishSheetExit();
-    fireEvent.click(screen.getByRole('tab', { name: 'Discover photographers' }));
-    bookPackage();
-    fireEvent.click(screen.getByRole('tab', { name: 'My requests' }));
-    expect(screen.getByText('Open for bids')).toBeTruthy();
-    vi.useRealTimers();
+    fireEvent.click(screen.getByRole('button', { name: 'Post a shoot request' }));
+    expect(screen.getByRole('tab', { name: 'Request bids' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    expect(screen.getByLabelText('Shoot date')).toBeTruthy();
+    expect(router.replace).toHaveBeenLastCalledWith(expect.stringMatching(/[?&]tab=bids\b/), {
+      scroll: false,
+    });
   });
 });
