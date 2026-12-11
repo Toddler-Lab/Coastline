@@ -7,6 +7,7 @@ import type {
 import type { VirtualGuideChatDto } from './dto/virtual-guide.dto';
 import { GeminiChatProvider } from './gemini-chat.provider';
 import {
+  type ResolvedGuideRoute,
   type VirtualGuideCatalogSnapshot,
   VirtualGuideContextService,
 } from './virtual-guide-context.service';
@@ -69,11 +70,19 @@ export class VirtualGuideService {
   async chat(dto: VirtualGuideChatDto): Promise<VirtualGuideChatResponse> {
     const locale: 'en' | 'bn' = dto.locale === 'bn' ? 'bn' : 'en';
     const message = dto.message.trim();
-    const destinationSlug = dto.destinationSlug?.trim().toLowerCase() || null;
     const history = dto.history ?? [];
 
+    const resolved = dto.route ? await this.contextService.resolveRoute(dto.route) : null;
+    const route = resolved && resolved.stops.length > 0 ? resolved : null;
+    // A resolved route replaces the destination hint for grounding.
+    const destinationSlug = route ? null : dto.destinationSlug?.trim().toLowerCase() || null;
+
     const snapshot = await this.contextService.getSnapshot();
-    const catalogContext = this.contextService.buildCatalogPromptContext(snapshot, destinationSlug);
+    const catalogContext = this.contextService.buildCatalogPromptContext(
+      snapshot,
+      destinationSlug,
+      route,
+    );
 
     let replyText = '';
     let mode: 'AI' | 'FALLBACK' = 'FALLBACK';
@@ -108,7 +117,7 @@ export class VirtualGuideService {
     }
 
     if (!replyText) {
-      replyText = this.buildFallbackReply(snapshot, message, destinationSlug, locale);
+      replyText = this.buildFallbackReply(snapshot, message, destinationSlug, locale, route);
     }
 
     const suggestedLinks = this.contextService.matchSuggestedLinks(
@@ -116,6 +125,7 @@ export class VirtualGuideService {
       message,
       replyText,
       destinationSlug,
+      route,
     );
 
     return {
@@ -128,11 +138,43 @@ export class VirtualGuideService {
     };
   }
 
+  private buildRouteFallbackReply(route: ResolvedGuideRoute, locale: 'en' | 'bn'): string {
+    const names = route.stops
+      .map((s) => (locale === 'bn' && s.nameBn ? s.nameBn : s.name))
+      .join(' → ');
+    const preview = route.geometry === 'PREVIEW';
+    if (locale === 'bn') {
+      const parts = [`আপনার রুটের তালিকাভুক্ত স্টপ: ${names}`];
+      if (route.unlistedCount > 0) {
+        parts.push(
+          `• রুটে কোস্টলাইন ক্যাটালগের বাইরে আরও ${route.unlistedCount}টি পয়েন্ট আছে; সেগুলো সম্পর্কে তথ্য নেই।`,
+        );
+      }
+      if (preview) parts.push('• রুট রেখাটি কেবল সরলরেখার প্রিভিউ; দূরত্ব বা সময় বলা যাচ্ছে না।');
+      parts.push('প্রতিটি স্টপের পাতা খুলতে নিচের লিংক ব্যবহার করুন।');
+      return parts.join('\n');
+    }
+    const parts = [`Here are the catalogue stops on your route, in order: ${names}`];
+    if (route.unlistedCount > 0) {
+      parts.push(
+        `• Your route also has ${route.unlistedCount} unlisted point(s) outside the Coastline catalogue, so I have no details on them.`,
+      );
+    }
+    if (preview) {
+      parts.push(
+        '• The route line is a straight-line preview, so I cannot give a distance or travel time.',
+      );
+    }
+    parts.push('Open the links below to see each stop.');
+    return parts.join('\n');
+  }
+
   private buildFallbackReply(
     snapshot: VirtualGuideCatalogSnapshot,
     message: string,
     destinationSlug: string | null,
     locale: 'en' | 'bn',
+    route: ResolvedGuideRoute | null = null,
   ): string {
     const q = message.toLowerCase();
 
@@ -140,6 +182,10 @@ export class VirtualGuideService {
       return locale === 'bn'
         ? 'জরুরি সহায়তার জন্য অনুগ্রহ করে জাতীয় জরুরি নম্বর ৯৯৯-এ কল করুন। কোস্টলাইন কোনো জরুরি ডিসপ্যাচ সেবা দেয় না, তবে আপনার গন্তব্যের সরকারি জরুরি নম্বরগুলো /help/emergency পাতায় দেখতে পারেন।'
         : 'For any emergency, please call the national emergency number 999 directly. Coastline does not dispatch emergency help, and you can view destination public emergency contacts on /help/emergency.';
+    }
+
+    if (route && route.stops.length > 0) {
+      return this.buildRouteFallbackReply(route, locale);
     }
 
     const matchedDest =

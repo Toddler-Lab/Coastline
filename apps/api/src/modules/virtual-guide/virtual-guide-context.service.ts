@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { VirtualGuideSuggestedLink } from '@coastline/api-contracts';
+import type {
+  VirtualGuideRouteContext,
+  VirtualGuideRouteGeometry,
+  VirtualGuideSuggestedLink,
+} from '@coastline/api-contracts';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
 export interface GuideDestinationItem {
@@ -43,6 +47,25 @@ export interface VirtualGuideCatalogSnapshot {
   listings: GuideListingItem[];
   alerts: GuideAlertItem[];
 }
+
+export interface ResolvedGuideRouteStop {
+  id: string;
+  name: string;
+  nameBn: string | null;
+  slug: string;
+  destinationSlug: string;
+  destinationName: string;
+}
+
+export interface ResolvedGuideRoute {
+  stops: ResolvedGuideRouteStop[];
+  destinationSlugs: string[];
+  unlistedCount: number;
+  geometry: VirtualGuideRouteGeometry;
+}
+
+const SPOT_PREFIX = 'spot:';
+const LISTING_CAP = 16;
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
@@ -153,9 +176,51 @@ export class VirtualGuideContextService {
     return snapshot;
   }
 
+  /**
+   * Resolves the visitor's planner route from catalogue IDs only. Unknown, hidden or
+   * inactive spots are dropped and counted as unlisted; request order is preserved.
+   */
+  async resolveRoute(route: VirtualGuideRouteContext): Promise<ResolvedGuideRoute> {
+    const ids = route.placeIds.map((p) => p.slice(SPOT_PREFIX.length));
+    const rows =
+      ids.length === 0
+        ? []
+        : await this.prisma.spot.findMany({
+            where: { id: { in: ids }, isActive: true, destination: { isActive: true } },
+            select: {
+              id: true,
+              slug: true,
+              name: true,
+              nameBn: true,
+              destination: { select: { slug: true, name: true } },
+            },
+          });
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const stops: ResolvedGuideRouteStop[] = [];
+    for (const id of ids) {
+      const r = byId.get(id);
+      if (!r) continue;
+      stops.push({
+        id: r.id,
+        name: r.name,
+        nameBn: r.nameBn,
+        slug: r.slug,
+        destinationSlug: r.destination.slug,
+        destinationName: r.destination.name,
+      });
+    }
+    return {
+      stops,
+      destinationSlugs: [...new Set(stops.map((s) => s.destinationSlug))],
+      unlistedCount: route.unlistedPointCount + (ids.length - stops.length),
+      geometry: route.geometry,
+    };
+  }
+
   buildCatalogPromptContext(
     snapshot: VirtualGuideCatalogSnapshot,
     destinationSlug?: string | null,
+    route?: ResolvedGuideRoute | null,
   ): string {
     const slug = destinationSlug?.trim().toLowerCase() || null;
     const destList = snapshot.destinations;
@@ -168,6 +233,10 @@ export class VirtualGuideContextService {
     const alerts = slug
       ? snapshot.alerts.filter((a) => a.destinationSlug === slug)
       : snapshot.alerts.slice(0, 8);
+
+    if (route && route.stops.length > 0) {
+      return this.buildRoutePromptContext(snapshot, route);
+    }
 
     const lines: string[] = [];
     lines.push(
@@ -207,11 +276,80 @@ export class VirtualGuideContextService {
     return lines.join('\n');
   }
 
+  private buildRoutePromptContext(
+    snapshot: VirtualGuideCatalogSnapshot,
+    route: ResolvedGuideRoute,
+  ): string {
+    const dests = route.destinationSlugs;
+    const destName = (slug: string) =>
+      route.stops.find((s) => s.destinationSlug === slug)?.destinationName ?? slug;
+    const lines: string[] = [];
+    lines.push(
+      'The visitor is looking at a planned route in the Coastline planner. Answer about this route.',
+    );
+    lines.push(
+      `Route stops in order: ` +
+        route.stops
+          .map(
+            (s, i) =>
+              `${i + 1}. ${s.name} (${s.destinationName}, /d/${s.destinationSlug}/s/${s.slug})`,
+          )
+          .join('; '),
+    );
+    lines.push(`Route destinations: ${dests.map(destName).join(', ')}`);
+    if (route.unlistedCount > 0) {
+      lines.push(
+        `The route also includes ${route.unlistedCount} unlisted point(s) that are not in the Coastline catalogue; you have no information about them.`,
+      );
+    }
+    if (route.geometry === 'PREVIEW') {
+      lines.push(
+        'The route line is only a straight-line preview, not a driven road route. Do not state any distance or travel time.',
+      );
+    }
+
+    // Listings: split the cap across route destinations, round-robin in route order.
+    const perDest = dests.map((d) => snapshot.listings.filter((l) => l.destinationSlug === d));
+    const listings: GuideListingItem[] = [];
+    for (let i = 0; listings.length < LISTING_CAP; i++) {
+      let added = false;
+      for (const list of perDest) {
+        const item = list[i];
+        if (item && listings.length < LISTING_CAP) {
+          listings.push(item);
+          added = true;
+        }
+      }
+      if (!added) break;
+    }
+    if (listings.length > 0) {
+      lines.push(
+        `Bookable Listings: ` +
+          listings
+            .map(
+              (l) =>
+                `${l.title} (${l.type}, ${l.destinationName}, from ${l.currency} ${Math.round(l.fromPriceMinor / 100)}, /l/${l.publicId})`,
+            )
+            .join('; '),
+      );
+    }
+
+    const alerts = snapshot.alerts.filter((a) => dests.includes(a.destinationSlug));
+    if (alerts.length > 0) {
+      lines.push(
+        `Active Advisories: ` +
+          alerts.map((a) => `[${a.severity}] ${a.destinationName}: ${a.title}`).join('; '),
+      );
+    }
+    return lines.join('\n');
+  }
+
   matchSuggestedLinks(
     snapshot: VirtualGuideCatalogSnapshot,
     message: string,
     reply: string,
     destinationSlug?: string | null,
+    route?: ResolvedGuideRoute | null,
   ): VirtualGuideSuggestedLink[] {
     const combined = `${message} ${reply}`.toLowerCase();
     const links: VirtualGuideSuggestedLink[] = [];
@@ -230,6 +368,16 @@ export class VirtualGuideContextService {
         subtitle: 'Public emergency numbers & nearby hospitals',
         href: '/help/emergency',
         kind: 'EMERGENCY',
+      });
+    }
+
+    for (const stop of route?.stops ?? []) {
+      pushLink({
+        title: stop.name,
+        titleBn: stop.nameBn,
+        subtitle: stop.destinationName,
+        href: `/d/${stop.destinationSlug}/s/${stop.slug}`,
+        kind: 'SPOT',
       });
     }
 

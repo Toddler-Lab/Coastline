@@ -237,6 +237,165 @@ describe('VirtualGuideService & Controller', () => {
     });
   });
 
+  describe('route grounding', () => {
+    const ID_A = '0b9d6a52-3c1e-4f7a-9a41-5d2c8e7f1a30';
+    const ID_B = '1c0e7b63-4d2f-4a8b-8b52-6e3d9f8a2b41';
+    const ID_C = '2d1f8c74-5e3a-4b9c-9c63-7f4eaa9b3c52';
+    const rows = {
+      [ID_A]: {
+        id: ID_A,
+        slug: 'laboni-beach',
+        name: 'Laboni Beach',
+        nameBn: 'লাবনী বিচ',
+        destination: { slug: 'coxs-bazar', name: "Cox's Bazar" },
+      },
+      [ID_B]: {
+        id: ID_B,
+        slug: 'ratargul',
+        name: 'Ratargul Swamp Forest',
+        nameBn: null,
+        destination: { slug: 'sylhet', name: 'Sylhet' },
+      },
+    } as Record<string, unknown>;
+
+    function setup() {
+      const prisma = makePrismaMock();
+      const base = prisma.spot.findMany;
+      prisma.spot.findMany = vi
+        .fn()
+        .mockImplementation((args: { where: { id?: { in: string[] } } }) => {
+          if (!args.where.id) return base(args);
+          // Shuffled on purpose: reverse order, skipping unknown ids.
+          return Promise.resolve(
+            [...args.where.id.in]
+              .reverse()
+              .map((id) => rows[id])
+              .filter(Boolean),
+          );
+        }) as never;
+      const ctx = new VirtualGuideContextService(prisma as never);
+      const config = makeConfig();
+      const service = new VirtualGuideService(
+        ctx,
+        new GeminiChatProvider(config),
+        new VirtualGuideRateLimitService(config),
+      );
+      return { prisma, ctx, service };
+    }
+    const route = (ids: string[], extra = {}) => ({
+      placeIds: ids.map((i) => `spot:${i}`),
+      unlistedPointCount: 0,
+      geometry: 'ROAD' as const,
+      ...extra,
+    });
+
+    it('keeps request order and queries once with active filters', async () => {
+      const { prisma, ctx } = setup();
+      const r = await ctx.resolveRoute(route([ID_B, ID_A]));
+      expect(r.stops.map((s) => s.slug)).toEqual(['ratargul', 'laboni-beach']);
+      const calls = prisma.spot.findMany.mock.calls.filter(
+        (c: unknown[]) => (c[0] as { where: { id?: unknown } }).where.id,
+      );
+      expect(calls).toHaveLength(1);
+      expect((calls[0]![0] as { where: unknown }).where).toEqual({
+        id: { in: [ID_B, ID_A] },
+        isActive: true,
+        destination: { isActive: true },
+      });
+      expect(r.destinationSlugs).toEqual(['sylhet', 'coxs-bazar']);
+    });
+
+    it('drops unresolved ids and counts them with unlistedPointCount', async () => {
+      const { ctx } = setup();
+      const r = await ctx.resolveRoute(route([ID_A, ID_C], { unlistedPointCount: 2 }));
+      expect(r.stops).toHaveLength(1);
+      expect(r.unlistedCount).toBe(3);
+    });
+
+    it('returns no stops without querying when placeIds is empty', async () => {
+      const { ctx } = setup();
+      const r = await ctx.resolveRoute(route([], { unlistedPointCount: 1 }));
+      expect(r.stops).toEqual([]);
+      expect(r.unlistedCount).toBe(1);
+    });
+
+    it('prompt names stops in order, every route destination and its alerts', async () => {
+      const { ctx, prisma } = setup();
+      prisma.spotAlert.findMany.mockResolvedValue([
+        {
+          severity: 'CAUTION',
+          title: 'High tide',
+          destination: { slug: 'coxs-bazar', name: "Cox's Bazar" },
+        },
+        {
+          severity: 'INFO',
+          title: 'Boat closure',
+          destination: { slug: 'sylhet', name: 'Sylhet' },
+        },
+        {
+          severity: 'INFO',
+          title: 'Other town',
+          destination: { slug: 'bandarban', name: 'Bandarban' },
+        },
+      ]);
+      const snap = await ctx.getSnapshot();
+      const r = await ctx.resolveRoute(route([ID_A, ID_B]));
+      const text = ctx.buildCatalogPromptContext(snap, null, r);
+      expect(text.indexOf('Laboni Beach')).toBeLessThan(text.indexOf('Ratargul Swamp Forest'));
+      expect(text).toMatch(/route/i);
+      expect(text).toContain("Cox's Bazar");
+      expect(text).toContain('Sylhet');
+      expect(text).toContain('High tide');
+      expect(text).toContain('Boat closure');
+      expect(text).not.toContain('Other town');
+    });
+
+    it('PREVIEW forbids distance and travel time claims; ROAD does not', async () => {
+      const { ctx } = setup();
+      const snap = await ctx.getSnapshot();
+      const preview = await ctx.resolveRoute(route([ID_A], { geometry: 'PREVIEW' }));
+      const road = await ctx.resolveRoute(route([ID_A]));
+      expect(ctx.buildCatalogPromptContext(snap, null, preview)).toMatch(
+        /do not state any distance or travel time/i,
+      );
+      expect(ctx.buildCatalogPromptContext(snap, null, road)).not.toMatch(/travel time/i);
+    });
+
+    it('mentions the unlisted point count and never coordinates', async () => {
+      const { ctx } = setup();
+      const snap = await ctx.getSnapshot();
+      const r = await ctx.resolveRoute(route([ID_A, ID_C], { unlistedPointCount: 1 }));
+      const text = ctx.buildCatalogPromptContext(snap, null, r);
+      expect(text).toMatch(/2 unlisted point/i);
+      expect(text).not.toMatch(/\d+\.\d{3,}/);
+    });
+
+    it('chat grounds on the route, ignoring destinationSlug; falls back when none resolve', async () => {
+      const { ctx, service } = setup();
+      const spy = vi.spyOn(ctx, 'buildCatalogPromptContext');
+      await service.chat({ message: 'Hi', destinationSlug: 'sylhet', route: route([ID_A]) });
+      expect(spy.mock.calls[0]![1]).toBeNull();
+      expect(spy.mock.calls[0]![2]?.stops).toHaveLength(1);
+
+      spy.mockClear();
+      await service.chat({ message: 'Hi', destinationSlug: 'sylhet', route: route([ID_C]) });
+      expect(spy.mock.calls[0]![1]).toBe('sylhet');
+    });
+
+    it('fallback lists route stops and links each one', async () => {
+      const { service } = setup();
+      const res = await service.chat({
+        message: 'what should I stop at on my route?',
+        route: route([ID_A, ID_B]),
+      });
+      expect(res.reply).toContain('Laboni Beach');
+      expect(res.reply).toContain('Ratargul Swamp Forest');
+      const hrefs = res.suggestedLinks.map((l) => l.href);
+      expect(hrefs).toContain('/d/coxs-bazar/s/laboni-beach');
+      expect(hrefs).toContain('/d/sylhet/s/ratargul');
+    });
+  });
+
   it('rateLimited error helper uses HttpStatus.TOO_MANY_REQUESTS', () => {
     const config = makeConfig();
     const rl = new VirtualGuideRateLimitService(config);
