@@ -1,3 +1,4 @@
+import type { VirtualGuideRouteContext } from '@coastline/api-contracts';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LanguageProvider } from '@/components/patterns/language';
@@ -110,6 +111,28 @@ describe('VirtualGuideChat', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Send' }));
       await waitFor(() => expect(mockSendMessage).toHaveBeenCalledTimes(1));
       expect(mockSendMessage.mock.calls[0]?.[0]).toMatchObject({ message: 'Hi', route });
+    });
+
+    it('sends the route that is current at send time', async () => {
+      mockSendMessage.mockResolvedValue(reply);
+      const first = { placeIds: [], unlistedPointCount: 1, geometry: 'NONE' as const };
+      const second = { placeIds: [], unlistedPointCount: 3, geometry: 'ROAD' as const };
+      const ui = (r: VirtualGuideRouteContext) => (
+        <LanguageProvider initial="en">
+          <VirtualGuideChat variant="panel" route={r} />
+        </LanguageProvider>
+      );
+      const { rerender } = render(ui(first));
+      const box = screen.getByLabelText('Ask Virtual Guide');
+      fireEvent.change(box, { target: { value: 'one' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+      await waitFor(() => expect(mockSendMessage).toHaveBeenCalledTimes(1));
+      rerender(ui(second));
+      fireEvent.change(screen.getByLabelText('Ask Virtual Guide'), { target: { value: 'two' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+      await waitFor(() => expect(mockSendMessage).toHaveBeenCalledTimes(2));
+      expect(mockSendMessage.mock.calls[0]?.[0]).toMatchObject({ route: first });
+      expect(mockSendMessage.mock.calls[1]?.[0]).toMatchObject({ route: second });
     });
 
     it('omits the route key when there is no route', async () => {

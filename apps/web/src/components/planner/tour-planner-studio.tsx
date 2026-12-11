@@ -35,7 +35,7 @@ import { useLanguage } from '@/components/patterns/language';
 import { Button } from '@/components/ui/button';
 import { computeTourRoute, geocodeTourPlaces } from '@/lib/tour-planner-api';
 import { buildGuideRouteContext } from './guide-route-context';
-import { PlannerGuidePanel } from './planner-guide-panel';
+import { PLANNER_GUIDE_PANEL_ID, PlannerGuidePanel } from './planner-guide-panel';
 import { ShareRouteSheet } from './share-route-sheet';
 import { TourPlannerMap } from './tour-planner-map';
 import type { RealMapPlace } from './tour-planner-map-inner';
@@ -459,7 +459,7 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
   return (
     <div className="relative h-[calc(100dvh-7rem)] min-h-[560px] w-full overflow-hidden bg-bg text-fg">
       {/* Full-Bleed Interactive Vector Map */}
-      <div className="absolute inset-0">
+      <div className={`absolute inset-y-0 left-0 right-0 ${guideOpen ? 'lg:right-[396px]' : ''}`}>
         <TourPlannerMap
           origin={origin}
           checkpoints={checkpoints}
@@ -533,6 +533,7 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
                 type="button"
                 onClick={() => setGuideOpen(!guideOpen)}
                 aria-expanded={guideOpen}
+                aria-controls={PLANNER_GUIDE_PANEL_ID}
                 className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface-alt/80 px-2.5 text-xs font-semibold text-fg transition hover:border-primary/50"
               >
                 <Sparkles className="size-3.5 text-primary" aria-hidden />
@@ -925,7 +926,9 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
 
       {/* Bottom-Right Floating Action Card for the clicked real map name */}
       {activePlace ? (
-        <div className="pointer-events-auto absolute bottom-16 left-4 right-4 z-30 rounded-2xl border border-line bg-surface/95 p-4 shadow-2xl backdrop-blur-2xl sm:left-auto sm:right-4 sm:w-96">
+        <div
+          className={`pointer-events-auto absolute bottom-16 left-4 right-4 z-30 rounded-2xl border border-line bg-surface/95 p-4 shadow-2xl backdrop-blur-2xl sm:left-auto sm:right-4 sm:w-96 ${guideOpen ? 'lg:right-[412px]' : ''}`}
+        >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
