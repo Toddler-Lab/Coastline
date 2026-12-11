@@ -176,7 +176,23 @@ endpoints are `@AllowAnonymous`.
 | Endpoint | Purpose |
 |---|---|
 | `GET /virtual-guide/status` | Returns whether Gemini AI is configured (`AI` vs `FALLBACK`), active model name, and bilingual starter prompts |
-| `POST /virtual-guide/chat` | Accepts `{ message, history?, destinationSlug?, locale? }`, grounds answers in active Coastline destinations, spots, listings and alerts, and returns `{ reply, mode, model, suggestedLinks, disclaimer, notice? }` |
+| `POST /virtual-guide/chat` | Accepts `{ message, history?, destinationSlug?, locale?, route? }`, grounds answers in active Coastline destinations, spots, listings and alerts, and returns `{ reply, mode, model, suggestedLinks, disclaimer, notice? }` |
+
+`route` (optional, `VirtualGuideRouteContext`) is the planner route on screen, sent as catalogue IDs
+only: `{ placeIds, unlistedPointCount, geometry }`.
+
+- `placeIds`: at most 12, each `spot:<uuid>`, in route order (origin, checkpoints, destination).
+- `unlistedPointCount`: integer 0–12, the searched places and map pins with no catalogue ID. They
+  are counted, never named.
+- `geometry`: `ROAD`, `PREVIEW` (straight-line fallback) or `NONE`. With `PREVIEW` the guide quotes
+  no distance or travel time.
+
+The API trusts no name, coordinate or distance from the browser. It looks the IDs up itself (active
+spots in visible destinations); unknown or hidden IDs are dropped and counted as unlisted. A route
+that resolves to spots grounds the answer in every destination on it, in route order, and
+`destinationSlug` is used only when it resolves to none. In `FALLBACK` mode a route question ("What
+should I stop for along this route?") answers with the resolved stops in order and links to their
+spot pages, keeping one link slot for the planner.
 
 When `GEMINI_API_KEY` is configured (outside `NODE_ENV=test`), `GeminiChatProvider` calls the
 Google AI Studio Gemini Developer API (`VIRTUAL_GUIDE_MODEL`, default `gemini-flash-lite-latest`). If the

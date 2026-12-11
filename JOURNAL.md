@@ -277,3 +277,14 @@ contributions is in the [README](README.md#team--contributions).
     - At the owner's request, wrote a plan rather than code for reorganising features in the
       layout: [docs/build-checklist-wp41-44.md](docs/build-checklist-wp41-44.md), with exact files,
       changes and checks for WP-41 to WP-45.
+  - **WP-48 features regrouped:**
+    - The Nautix guide moved into the planner as a `/plan?panel=guide` panel (a sheet on phones),
+      grounded in the route by catalogue IDs; `/guide` redirects there.
+    - Trips gained a Requests tab with photographer and ride requests and their bid counts; photo
+      job actions (gallery, selection, balance unlock, messages, dispute) moved to
+      `/trips/<jobRef>`.
+    - Photographers now has Discover and Request bids tabs, Get around has Fixed fares and Request
+      a ride, and the photographer studio preview left the visitor site.
+    - Verified on a fresh E2E database: API 526 and web 322 unit tests, and the full Playwright
+      suite (137 tests) twice, journeys 03 and 08 updated for the new routes. A flaky paint check
+      in `performance.spec.ts` predates WP-48 and is logged as a follow-up.
