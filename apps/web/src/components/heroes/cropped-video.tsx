@@ -30,6 +30,7 @@ export function CroppedVideo({
   className,
   controlClassName = 'right-3 top-3',
   posterPriority = false,
+  shade,
 }: {
   src: string;
   poster: string;
@@ -39,6 +40,8 @@ export function CroppedVideo({
   controlClassName?: string;
   /** The poster is the page's LCP image. */
   posterPriority?: boolean;
+  /** Background classes for a scrim over the clip, drawn under the Pause/Play button. */
+  shade?: string;
 }) {
   const reducedMotion = useReducedMotion();
   const lite = useLite();
@@ -87,42 +90,43 @@ export function CroppedVideo({
         style={MEDIA_STYLE}
       />
       {showVideo ? (
-        <>
-          <video
-            ref={videoRef}
-            key={src}
-            src={src}
-            muted
-            autoPlay
-            loop
-            playsInline
-            preload="auto"
-            aria-hidden
-            onCanPlay={() => setReady(true)}
-            onLoadedData={() => setReady(true)}
-            className={cn(
-              MEDIA,
-              'transition-opacity duration-700',
-              ready ? 'opacity-100' : 'opacity-0',
-            )}
-            style={MEDIA_STYLE}
-          />
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label={label}
-            className={cn(
-              'glass absolute z-10 grid size-11 place-items-center rounded-full text-ink',
-              controlClassName,
-            )}
-          >
-            {playing ? (
-              <Pause aria-hidden className="size-5" />
-            ) : (
-              <Play aria-hidden className="size-5" />
-            )}
-          </button>
-        </>
+        <video
+          ref={videoRef}
+          key={src}
+          src={src}
+          muted
+          autoPlay
+          loop
+          playsInline
+          preload="auto"
+          aria-hidden
+          onCanPlay={() => setReady(true)}
+          onLoadedData={() => setReady(true)}
+          className={cn(
+            MEDIA,
+            'transition-opacity duration-700',
+            ready ? 'opacity-100' : 'opacity-0',
+          )}
+          style={MEDIA_STYLE}
+        />
+      ) : null}
+      {shade ? <div aria-hidden className={cn('absolute inset-0', shade)} /> : null}
+      {showVideo ? (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={label}
+          className={cn(
+            'glass absolute z-10 grid size-11 place-items-center rounded-full text-ink',
+            controlClassName,
+          )}
+        >
+          {playing ? (
+            <Pause aria-hidden className="size-5" />
+          ) : (
+            <Play aria-hidden className="size-5" />
+          )}
+        </button>
       ) : null}
     </div>
   );
