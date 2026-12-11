@@ -89,9 +89,11 @@ export function DroneStage({
       )}
       aria-label="Scenic views of Bangladesh"
     >
+      {/* Shown until the 3D map paints and when WebGL is off. Not the drone-video poster: that
+          frame carries the source channel's burned-in watermark. */}
       {/* eslint-disable-next-line @next/next/no-img-element -- local photo, sized by CSS */}
       <img
-        src="/media/places/bd_cinematic_poster.webp"
+        src="/media/places/bd_river_delta.webp"
         alt=""
         className="absolute inset-0 -z-20 size-full object-cover"
       />

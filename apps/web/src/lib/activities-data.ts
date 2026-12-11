@@ -1,4 +1,5 @@
 import type { ListingSummaryDto } from '@coastline/api-contracts';
+import { PLACE_PLACEHOLDER } from '@/lib/place-media';
 
 export type ActivityCategory = 'tours' | 'rides' | 'boats' | 'tickets';
 export type ActivityBookingMode = 'TIME_SLOT' | 'DEPARTURE' | 'ENTRY';
@@ -551,8 +552,8 @@ export function listingSummaryToActivityItem(listing: ListingSummaryDto): Activi
     groupLimit: attrs.groupLimit ?? 'Ask provider',
     rating: listing.ratingAvg,
     reviewsCount: listing.ratingCount,
-    image: listing.featuredImage ?? '/media/places/bd_cinematic_poster.webp',
-    gallery: [listing.featuredImage ?? '/media/places/bd_cinematic_poster.webp'],
+    image: listing.featuredImage ?? PLACE_PLACEHOLDER,
+    gallery: [listing.featuredImage ?? PLACE_PLACEHOLDER],
     providerName: listing.providerName,
     cancellationText: 'See the cancellation policy before checkout.',
     safetyNote: attrs.safetyNote ?? 'Follow the operator’s safety briefing at check-in.',

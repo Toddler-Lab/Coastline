@@ -33,6 +33,7 @@ import { Button, buttonClass } from '@/components/ui/button';
 import { Card, DetailRows } from '@/components/ui/display';
 import { EmptyState, Notice, Skeleton } from '@/components/ui/feedback-states';
 import { useAuthPrompt, useSession } from '@/components/patterns/session';
+import { BookingAccessNotice } from './booking-access-notice';
 import { FlowShell } from '@/components/patterns/booking-flow-shell';
 import { OrderSummary } from '@/components/patterns/order-summary';
 import { useOnline } from '@/components/patterns/visitor-nav';
@@ -383,19 +384,11 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
       summary={phase === 'review' ? undefined : summary}
       footer={footer}
     >
-      {!canBook ? (
-        <Notice
-          tone="warn"
-          icon={Info}
-          className="mb-5"
-          title={t('Switch to a visitor account to book', 'বুক করতে ভিজিটর অ্যাকাউন্টে যান')}
-        >
-          {t(
-            'You are using a staff account. Open the account menu to switch.',
-            'আপনি কর্মীর অ্যাকাউন্ট ব্যবহার করছেন। বদলাতে অ্যাকাউন্ট মেনু খুলুন।',
-          )}
-        </Notice>
-      ) : null}
+      <BookingAccessNotice
+        className="mb-5"
+        staffTitle="Switch to a visitor account to book"
+        staffBody="You are using a staff account. Open the account menu to switch."
+      />
       {!online ? (
         <Notice
           tone="warn"

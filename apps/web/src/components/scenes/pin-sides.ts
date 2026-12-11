@@ -42,6 +42,8 @@ export interface ScreenPin {
 /** Distance from a pin label's edge to the centre of its dot, and the label height (px). */
 export const PIN_DOT_INSET = 15;
 export const PIN_HEIGHT = 44;
+/** The visible dot a folded pin keeps, with a little clearance (px). Labels must not cover it. */
+const DOT_CLEAR = 16;
 
 function labelBox(pin: ScreenPin, side: PinSide) {
   const left = side === 'right' ? pin.x - PIN_DOT_INSET : pin.x + PIN_DOT_INSET - pin.width;
@@ -59,20 +61,50 @@ function overlap(a: ReturnType<typeof labelBox>, b: ReturnType<typeof labelBox>)
   return w > 0 && h > 0 ? w * h : 0;
 }
 
+/** Where a pin's label goes: beside the dot on one side, or folded into the dot alone. */
+export type PinPlacement = PinSide | 'dot';
+
 /**
- * Screen-space label layout: from top to bottom, each pin takes the side whose label overlaps
- * least with the labels already placed (right on a tie). Runs after every camera move, because a
- * tilted camera brings places that are far apart on the ground close together on screen.
+ * Screen-space label layout that never lets two labels cover each other. Pins are placed in
+ * priority order (the chosen pin first, then top to bottom); each takes the side that overlaps the
+ * placed labels and the other pins' dots least, and a pin that would still cover one folds into its
+ * dot. A folded pin stays a 44 px button with its name as accessible text, and choosing it shows
+ * its label. In a tight cluster most pins fold, which keeps every dot visible and tappable.
  */
-export function layoutPinSides(pins: ScreenPin[]): Map<string, PinSide> {
+export function layoutPinLabels(
+  pins: ScreenPin[],
+  selectedId: string | null = null,
+): Map<string, PinPlacement> {
   const placed: ReturnType<typeof labelBox>[] = [];
-  const sides = new Map<string, PinSide>();
-  for (const pin of [...pins].sort((a, b) => a.y - b.y)) {
-    const cost = (side: PinSide) =>
-      placed.reduce((sum, box) => sum + overlap(labelBox(pin, side), box), 0);
+  const placements = new Map<string, PinPlacement>();
+  const order = [...pins].sort((a, b) => {
+    if (a.id === selectedId) return -1;
+    if (b.id === selectedId) return 1;
+    return a.y - b.y;
+  });
+  const dot = (pin: ScreenPin) => ({
+    left: pin.x - DOT_CLEAR / 2,
+    right: pin.x + DOT_CLEAR / 2,
+    top: pin.y - DOT_CLEAR / 2,
+    bottom: pin.y + DOT_CLEAR / 2,
+  });
+  for (const pin of order) {
+    const cost = (side: PinSide) => {
+      const box = labelBox(pin, side);
+      const labels = placed.reduce((sum, other) => sum + overlap(box, other), 0);
+      const dots = pins.reduce(
+        (sum, other) => (other.id === pin.id ? sum : sum + overlap(box, dot(other))),
+        0,
+      );
+      return labels + dots;
+    };
     const side: PinSide = cost('left') < cost('right') ? 'left' : 'right';
-    sides.set(pin.id, side);
+    if (pin.id !== selectedId && cost(side) > 0) {
+      placements.set(pin.id, 'dot');
+      continue;
+    }
+    placements.set(pin.id, side);
     placed.push(labelBox(pin, side));
   }
-  return sides;
+  return placements;
 }

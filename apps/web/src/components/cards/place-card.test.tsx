@@ -62,7 +62,7 @@ describe('DestinationCard', () => {
     expect(JSON.parse(screen.getByTestId('pending').textContent!)).toMatchObject({
       from: '/',
       name: 'destination-photo-sylhet',
-      photo: '/media/places/bd_cinematic_poster.webp',
+      photo: '/media/places/sylhet_ratargul_boats.webp',
       href: '/d/sylhet',
     });
   });

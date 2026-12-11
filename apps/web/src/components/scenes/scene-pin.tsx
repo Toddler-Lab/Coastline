@@ -25,7 +25,8 @@ export function ScenePin({
   side?: 'left' | 'right';
   /**
    * A 44 px dot target centred on the place, with the name kept as accessible text. Used on narrow
-   * screens, where the destination chips show the names; the chosen pin still shows its label.
+   * screens, where the destination chips show the names, and for a pin whose label would cover a
+   * neighbour's; the chosen pin still shows its label.
    */
   compact?: boolean;
   onSelect: () => void;
@@ -34,6 +35,7 @@ export function ScenePin({
     return (
       <button
         type="button"
+        data-pin="dot"
         data-accent={accent}
         aria-pressed={false}
         onClick={onSelect}
@@ -54,6 +56,7 @@ export function ScenePin({
   return (
     <button
       type="button"
+      data-pin="label"
       data-accent={accent}
       aria-pressed={selected}
       onClick={onSelect}

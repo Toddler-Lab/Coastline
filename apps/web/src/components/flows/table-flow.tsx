@@ -3,7 +3,6 @@ import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Info } from '@/components/ui/icons';
 import type {
   DiningVenueDetail,
   TableAvailability,
@@ -21,8 +20,9 @@ import { formatDateKey, formatIsoTime, formatMoney, formatTimeRange } from '@/li
 import { Button } from '@/components/ui/button';
 import { ChoiceGroup, Stepper } from '@/components/ui/display';
 import { Field, TextArea } from '@/components/ui/field';
-import { EmptyState, ErrorState, Notice, Skeleton } from '@/components/ui/feedback-states';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback-states';
 import { useSession } from '@/components/patterns/session';
+import { BookingAccessNotice } from './booking-access-notice';
 import { DateStrip, FlowShell } from '@/components/patterns/booking-flow-shell';
 import { OrderSummary } from '@/components/patterns/order-summary';
 
@@ -199,16 +199,11 @@ export function TableFlow({
         )
       }
     >
-      {!canBook ? (
-        <Notice
-          tone="warn"
-          icon={Info}
-          className="mb-5"
-          title={bookingCopy('Switch to a visitor account to book')}
-        >
-          {bookingCopy('You are using a staff account. Open the account menu to switch.')}
-        </Notice>
-      ) : null}
+      <BookingAccessNotice
+        className="mb-5"
+        staffTitle="Switch to a visitor account to book"
+        staffBody="You are using a staff account. Open the account menu to switch."
+      />
 
       {step === 0 ? (
         <div className="space-y-6">

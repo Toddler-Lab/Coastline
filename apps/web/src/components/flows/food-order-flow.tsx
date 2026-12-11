@@ -4,7 +4,7 @@ import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Clock, Info, Umbrella } from '@/components/ui/icons';
+import { Clock, Umbrella } from '@/components/ui/icons';
 import type { DeliverableBedDto, DiningVenueDetail } from '@coastline/api-contracts';
 import { MAX_FOOD_ITEM_QUANTITY, MAX_FOOD_ORDER_LINES } from '@coastline/api-contracts';
 import { ApiError, clientApi } from '@/lib/api';
@@ -17,6 +17,7 @@ import { ChoiceGroup, Stepper } from '@/components/ui/display';
 import { Field, TextArea } from '@/components/ui/field';
 import { EmptyState, ErrorState, Notice, Skeleton } from '@/components/ui/feedback-states';
 import { useSession } from '@/components/patterns/session';
+import { BookingAccessNotice } from './booking-access-notice';
 import { FlowShell } from '@/components/patterns/booking-flow-shell';
 import { OrderSummary } from '@/components/patterns/order-summary';
 
@@ -162,16 +163,11 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
         )
       }
     >
-      {!canBook ? (
-        <Notice
-          tone="warn"
-          icon={Info}
-          className="mb-5"
-          title={bookingCopy('Switch to a visitor account to order')}
-        >
-          {bookingCopy("Food goes to a visitor's booked sunbed. Open the account menu to switch.")}
-        </Notice>
-      ) : null}
+      <BookingAccessNotice
+        className="mb-5"
+        staffTitle="Switch to a visitor account to order"
+        staffBody="Food goes to a visitor's booked sunbed. Open the account menu to switch."
+      />
       {!openNow ? (
         <Notice
           tone="warn"
