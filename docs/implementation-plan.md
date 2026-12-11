@@ -587,6 +587,9 @@ Step-by-step files for WP-41 to WP-45: [build-checklist-wp41-44.md](build-checkl
   - Terrain source: AWS Terrain Tiles with a bundled offline set (`apps/web/public/terrain`,
     operations.md §5.1).
   - Home fallback is the photo poster, not the §7.1 carousel, so `lite` keeps one hero image.
+  - 2026-12-12: `MapHero3D` was retired in favour of the cropped drone-video home hero (ADR-004
+    amendment, `docs/superpowers/specs/2026-12-12-home-video-hero-design.md`); `/` now loads no
+    MapLibre and `scenes-3d.spec.ts` checks the video hero instead.
   - Hidden and missing visitor pages stream behind `loading.tsx` (WP-42), so they answer `200` with
     the not-found UI and `noindex`; journeys assert that. `/sunbeds/[beachPoint]` is a route
     handler so old links get a real `308`.

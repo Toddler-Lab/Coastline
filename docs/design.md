@@ -35,7 +35,7 @@ Data: [data-model.md](data-model.md). Endpoints: [api.md](api.md).
 | Person | Situation | What that demands |
 |---|---|---|
 | Visitor on the spot | Outdoors, phone in one hand, sun glare, mobile data | Light theme, solid readable surfaces, large targets, short flows, tickets that open offline, help one tap away, instant feedback on every press |
-| Visitor planning ahead | Laptop or phone, days before the trip | Big real photos, clear prices, comparison, 3D map and terrain to understand the place |
+| Visitor planning ahead | Laptop or phone, days before the trip | Big real photos, clear prices, comparison, 3D terrain to understand the place |
 | Service provider | Hotel desk, restaurant counter, boatman or photographer on the sand | A portal that fits their service type; works on a phone |
 | Spot desk staff | Standing at a counter or walking a beach | Scan tickets, log found items, take complaints; fast and dense |
 | Operator (admin) | Desktop | Destinations, approvals, finance, disputes, audit |
@@ -90,7 +90,7 @@ A modern, light product UI in the spirit of Airbnb:
 - themed motifs (maps, crafts, posters as decoration)
 - gradient text
 - emoji as icons
-- autoplaying video heroes
+- a third-party watermark in frame, or moving video without a pause control
 
 ### 3.2 Colour roles
 
@@ -173,7 +173,7 @@ DESIGN.md.
 |---|---|---|
 | Component depth | Every card, button, chip, sheet | Three shadow levels. **Hover** (fine pointer): lift 4–6 px, plus a tilt of up to 7° toward the pointer on photo cards. **Press**: scale 0.96–0.97 with the shadow dropping to `sh-1` |
 | Spatial transitions | Card → page, tab → tab, sheet open | **Shared-element morph** of the card photo into the next hero, built with React `<ViewTransition>` as described in the Next.js view-transitions guide (`node_modules/next/dist/docs/01-app/02-guides/view-transitions.md`), with a cross-fade fallback. On a plain press the card first commits a hero-sized copy of its photo, then navigates; the hub skeleton and hero settle over that copy (`lib/morph.ts`, `MorphFlight`). Browser back swaps without a morph (React renders `popstate` synchronously). **Sliding indicators** on tabs, the nav and the bottom bar. **Spring-in sheets** |
-| WebGL scenes | Exactly three | **Home:** 3D Bangladesh map with destination pins. Choosing one flies the camera in, then morphs into the destination page. **Destination:** 3D spot terrain below the photo hero, with spots as pins to orbit and tap. **Plan:** 3D tilted route map with terrain and the route drawn above the ground |
+| WebGL scenes | Exactly two | **Destination:** 3D spot terrain below the photo hero, with spots as pins to orbit and tap. **Plan:** 3D tilted route map with terrain and the route drawn above the ground |
 
 **WebGL rules:**
 
@@ -354,7 +354,7 @@ Public routes are stable deep links. Retired routes answer with a permanent redi
 
 | Route | Page | Shape |
 |---|---|---|
-| `/` | Explore | Hub (3D map hero) |
+| `/` | Explore | Hub (drone video hero) |
 | `/destinations` | All destinations | List |
 | `/search?q=&type=&d=&spot=` | Search results and cross-destination service lists | List |
 | `/d/[d]` | Destination: Overview | Hub (photo hero + 3D terrain) |
@@ -420,8 +420,8 @@ These are unchanged from v2. Only the sidebar grouping (§5.4) and the visuals c
 +--------------------------------------------------------------+
 | [glass top bar]                                              |
 | +----------------------------------------------------------+ |
-| | 3D Bangladesh map (photo poster while loading / lite)    | |
-| | (Watch flyover)                     (• place tag)        | |
+| | drone video, bottom cropped (poster: reduced motion/lite)| |
+| |                                          (❚❚ pause)      | |
 | | Everything you need, wherever you go in Bangladesh       | |
 | | Stays, food, sunbeds, rides, tours and photographers…    | |
 | | [ Where | Spot | When |  (Search)  ]   ← white field pill| |
@@ -434,16 +434,16 @@ These are unchanged from v2. Only the sidebar grouping (§5.4) and the visuals c
 +--------------------------------------------------------------+
 ```
 
-- **Hero map.** Destination pins carry bilingual names.
-  - Tapping a pin flies the camera to it, shows a glass preview card (photo, spots, "Open"), and
-    fills the search pill's Where field.
-  - The camera frames the country in the space the hero content leaves free: right of the
-    headline on wide screens, above it on phones. The chosen pin lands clear of the card.
-  - Pin labels take the side that covers their neighbours least, recomputed after each camera
-    move. Below 640 px, pins are 44 px dots with accessible names. The destination chips are the
-    equivalent control (WCAG 2.5.8), since close places overlap at country zoom.
-  - In `lite` mode or before WebGL is ready, a crossfading photo carousel shows (7 s, pause on
-    hover or focus, none under reduced motion).
+- **Hero video** (replaced the 3D map on 2026-12-12, ADR-004 amendment). The `bd_cinematic` drone
+  clip plays muted, looping and inline under Photo Shade (`CroppedVideo`).
+  - The clips carry the source channel's burned-in watermark from about 92% down. The video and
+    its poster are drawn `1 / (1 − 0.14)` of the frame's height, anchored top with `object-cover`
+    and `object-position: top`, so at least the bottom 14% (`WATERMARK_CROP`) is always out of
+    frame at any aspect ratio.
+  - The cropped poster is the LCP element. Under reduced motion or in `lite` mode only the poster
+    renders and the clip is never fetched.
+  - A 44 px glass Pause/Play button sits top-right under the top bar (WCAG 2.2.2).
+  - The Destination field and the destination chips are the ways to pick a place.
 - **Search pill:** Where (destination), Spot (optional), When (dates), Search.
   - Search goes to `/d/[d]` (or `/d/[d]/book` when a spot is chosen) with the dates kept.
   - Free text in Where suggests places, listings and service types ("boat Kaptai").
@@ -465,7 +465,9 @@ These are unchanged from v2. Only the sidebar grouping (§5.4) and the visuals c
   - popular listings per service
   - about, best time and how to get there
   - help contacts
-- On desktop, the optional "Watch flyover" opens the drone video in a dialog.
+- On desktop, the optional "Watch flyover" opens the drone video in a dialog, cropped the same way
+  as the home hero (Pause/Play instead of native controls). It plays even under reduced motion,
+  since the visitor started it.
 
 ### 7.3 Spot hub (`/d/[d]/s/[s]`)
 
@@ -760,7 +762,7 @@ Every component ships these states:
 - **Shell:** `AppHeader`, `BottomBar`, `PlaceBar`, `PageHeader`, `Sidebar` (grouped),
   `WorkspaceSwitcher`
 - **Search and help:** `SearchSheet` with suggestions, `HelpSheet`, `HelpHub`
-- **Heroes and 3D:** `PhotoHero`, `MapHero3D`, `TerrainSpots3D`
+- **Heroes and 3D:** `PhotoHero`, `CroppedVideo` (home hero and flyover), `TerrainSpots3D`
 - **Cards and lists:** `ServiceChip`, `CardRail`, `ListingCard`, `SpotCard`, `DestinationCard`
   (tilt + morph), `ProviderCard`, `FilterBar`, `MapToggle`, `MapView`, `Gallery`
 - **Booking:** `BookingCard` / `BookingBar`, `PriceBreakdown`, `CheckoutSteps`, `GatewayScreen`,
@@ -840,7 +842,7 @@ Every component ships these states:
 
 **WebGL:**
 
-- MapLibre and terrain load only on `/`, `/d/[d]` and `/plan`.
+- MapLibre and terrain load only on `/d/[d]` and `/plan`.
 - They load after first paint and when the scene is near the viewport, and never in `lite` mode.
 - The terrain tile requests are capped: the DEM source stops at zoom 10 and overzooms beyond it.
 
