@@ -8,7 +8,9 @@ import { LanguageProvider } from '@/components/patterns/language';
 import { FlowShell } from '@/components/patterns/booking-flow-shell';
 import { PhotographerMarketplace } from '@/components/photographers/marketplace';
 import { RidesDirectory } from '@/components/rides/rides-directory';
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}));
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute('open', '');
