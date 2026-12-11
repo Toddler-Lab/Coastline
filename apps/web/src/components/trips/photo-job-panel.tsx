@@ -95,9 +95,9 @@ export function PhotoJobPanel({
     try {
       update(await apiSendJobMessage(job.publicRef, { body: text }));
       setMessage('');
-      setNotice(`Message sent on ${job.publicRef}.`);
+      setNotice(`${bookingCopy('Message sent on')} ${job.publicRef}.`);
     } catch {
-      setNotice('The message could not be sent. Try again.');
+      setNotice(bookingCopy('The message could not be sent. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -112,9 +112,9 @@ export function PhotoJobPanel({
         router.push(balanceDraftHref(updated));
         return;
       }
-      setNotice('Selection settled. Your files are unlocked.');
+      setNotice(bookingCopy('Selection settled. Your files are unlocked.'));
     } catch {
-      setNotice('Your selection could not be saved. Nothing was charged. Try again.');
+      setNotice(bookingCopy('Your selection could not be saved. Nothing was charged. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -128,9 +128,11 @@ export function PhotoJobPanel({
     try {
       update(await apiDisputeJob(job.publicRef, { reason: text }));
       setDisputeOpen(false);
-      setNotice('Report received. An admin will review the delivery before settlement.');
+      setNotice(
+        bookingCopy('Report received. An admin will review the delivery before settlement.'),
+      );
     } catch {
-      setNotice('The report could not be sent. Try again.');
+      setNotice(bookingCopy('The report could not be sent. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -144,16 +146,16 @@ export function PhotoJobPanel({
     setBusy(true);
     try {
       update(await apiReviewJob(job.publicRef, { rating }));
-      setNotice('Thanks, your review is saved.');
+      setNotice(bookingCopy('Thanks, your review is saved.'));
     } catch {
-      setNotice('Your review could not be saved. Try again.');
+      setNotice(bookingCopy('Your review could not be saved. Try again.'));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <section className="space-y-5" aria-label="Photo shoot">
+    <section className="space-y-5" aria-label={bookingCopy('Photo shoot')}>
       {notice ? (
         <p role="status" className="text-body-sm text-muted">
           {notice}
@@ -162,10 +164,11 @@ export function PhotoJobPanel({
 
       {job.status === 'DISPUTED' ? (
         <Card className="p-5">
-          <StatusBadge tone="warn" label="Report received" />
+          <StatusBadge tone="warn" label={bookingCopy('Report received')} />
           <p className="mt-2 text-body-sm text-muted">
             {job.disputeReason ? `“${job.disputeReason}” · ` : ''}
-            {job.disputeResolution ?? 'An admin is reviewing this delivery before settlement.'}
+            {job.disputeResolution ??
+              bookingCopy('An admin is reviewing this delivery before settlement.')}
           </p>
         </Card>
       ) : null}
@@ -174,9 +177,10 @@ export function PhotoJobPanel({
         <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
           <div>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-title">Your preview gallery</h3>
+              <h3 className="text-title">{bookingCopy('Your preview gallery')}</h3>
               <span className="text-body-sm text-muted">
-                {selectedCount} selected · {GALLERY_SIZE} sample previews
+                {selectedCount} {bookingCopy('selected')} · {GALLERY_SIZE}{' '}
+                {bookingCopy('sample previews')}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -188,7 +192,7 @@ export function PhotoJobPanel({
                   key={`${image}-${i}`}
                   type="button"
                   disabled={settled || busy}
-                  aria-label={`${selected.includes(i) ? bookingCopy('Deselect') : bookingCopy('Select')} photo ${i + 1}`}
+                  aria-label={`${selected.includes(i) ? bookingCopy('Deselect') : bookingCopy('Select')} ${bookingCopy('photo')} ${i + 1}`}
                   aria-pressed={selected.includes(i)}
                   className={cn(
                     'relative aspect-[4/5] overflow-hidden rounded-md border-2 text-fg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',
@@ -202,7 +206,7 @@ export function PhotoJobPanel({
                 >
                   <img
                     src={photo(image)}
-                    alt={`Destination gallery sample ${i + 1}`}
+                    alt={`${bookingCopy('Destination gallery sample')} ${i + 1}`}
                     loading="lazy"
                     decoding="async"
                     className="h-full w-full object-cover"
@@ -210,7 +214,7 @@ export function PhotoJobPanel({
                   {!settled && (
                     <span className="absolute inset-0 grid place-items-center bg-scrim/30 text-label text-on-primary">
                       <span className="-rotate-12 rounded-md bg-fg/70 px-2 py-1 text-center text-caption text-bg">
-                        COASTLINE · PREVIEW
+                        {bookingCopy('COASTLINE · PREVIEW')}
                       </span>
                     </span>
                   )}
@@ -228,20 +232,21 @@ export function PhotoJobPanel({
               ))}
             </div>
             <p className="mt-3 text-body-sm text-muted">
-              Destination photos stand in for a private gallery. Watermark removal and file delivery
-              here are visual previews only.
+              {bookingCopy(
+                'Destination photos stand in for a private gallery. Watermark removal and file delivery here are visual previews only.',
+              )}
             </p>
           </div>
           <Card className="p-5 lg:sticky lg:top-28">
             <h3 className="text-title">
-              {settled ? 'Your receipt' : bookingCopy('Your selection')}
+              {settled ? bookingCopy('Your receipt') : bookingCopy('Your selection')}
             </h3>
             <p className="mt-1 text-body-sm text-muted">
               {pack.unit === 'photo'
                 ? bookingCopy('Per-photo pricing')
                 : pack.unit === 'hour'
                   ? bookingCopy('One hour of coverage')
-                  : `${pack.count} photos included`}
+                  : `${pack.count} ${bookingCopy('photos included')}`}
             </p>
             <DetailRows
               className="mt-4"
@@ -274,10 +279,16 @@ export function PhotoJobPanel({
                     ]),
               ]}
             />
-            <p className="mt-3 text-body-sm text-muted">Provider: SANDBOX · No money moves.</p>
+            <p className="mt-3 text-body-sm text-muted">
+              {bookingCopy('Provider: SANDBOX · No money moves.')}
+            </p>
             {settled ? (
               <>
-                <StatusBadge className="mt-4" tone="success" label="Files unlocked" />
+                <StatusBadge
+                  className="mt-4"
+                  tone="success"
+                  label={bookingCopy('Files unlocked')}
+                />
                 {!job.reviewedAt ? (
                   <form className="mt-5 space-y-3" onSubmit={review}>
                     <Field label={bookingCopy('Rate your shoot')} htmlFor="shoot-rating">
@@ -290,21 +301,25 @@ export function PhotoJobPanel({
                       </Select>
                     </Field>
                     <Button type="submit" block disabled={busy}>
-                      Save review
+                      {bookingCopy('Save review')}
                     </Button>
                   </form>
                 ) : (
-                  <p className="mt-4 text-body-sm text-success">Thanks, review saved.</p>
+                  <p className="mt-4 text-body-sm text-success">
+                    {bookingCopy('Thanks, review saved.')}
+                  </p>
                 )}
               </>
             ) : (
               <>
                 <Button className="mt-4 w-full" disabled={!selectedCount || busy} onClick={unlock}>
-                  {balance < 0 ? 'Preview refund & unlock' : 'Settle balance & unlock'}
+                  {balance < 0
+                    ? bookingCopy('Preview refund & unlock')
+                    : bookingCopy('Settle balance & unlock')}
                 </Button>
                 {disputeOpen ? (
                   <form className="mt-3 space-y-3" onSubmit={dispute}>
-                    <Field label="What went wrong?" htmlFor="shoot-dispute">
+                    <Field label={bookingCopy('What went wrong?')} htmlFor="shoot-dispute">
                       <TextArea
                         id="shoot-dispute"
                         required
@@ -314,7 +329,7 @@ export function PhotoJobPanel({
                       />
                     </Field>
                     <Button type="submit" variant="secondary" block disabled={busy}>
-                      Submit report
+                      {bookingCopy('Submit report')}
                     </Button>
                   </form>
                 ) : (
@@ -334,7 +349,7 @@ export function PhotoJobPanel({
 
       {job.status !== 'CANCELLED' ? (
         <Card className="p-5">
-          <h3 className="text-title-sm">Messages</h3>
+          <h3 className="text-title-sm">{bookingCopy('Messages')}</h3>
           {job.messages.length > 0 ? (
             <ul className="mt-3 space-y-2">
               {job.messages.map((m) => (
@@ -347,11 +362,11 @@ export function PhotoJobPanel({
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-body-sm text-muted">No messages yet.</p>
+            <p className="mt-2 text-body-sm text-muted">{bookingCopy('No messages yet.')}</p>
           )}
           <form className="mt-4 flex items-end gap-2" onSubmit={send}>
             <Field
-              label="Message your photographer"
+              label={bookingCopy('Message your photographer')}
               htmlFor="shoot-message"
               className="min-w-0 flex-1"
             >
@@ -361,11 +376,11 @@ export function PhotoJobPanel({
                 maxLength={500}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Let’s meet by the beach entrance…"
+                placeholder={bookingCopy('Let’s meet by the beach entrance…')}
               />
             </Field>
             <Button type="submit" variant="secondary" disabled={busy}>
-              Send message
+              {bookingCopy('Send message')}
             </Button>
           </form>
         </Card>

@@ -2,6 +2,41 @@ import type { Language } from './i18n';
 
 /** Visitor-owned booking UI copy. Operator-entered names and descriptions remain unchanged. */
 export const BOOKING_COPY: Record<string, string> = {
+  'Photo shoot': 'ফটোশুট',
+  'Report received': 'রিপোর্ট পাওয়া গেছে',
+  'An admin is reviewing this delivery before settlement.':
+    'নিষ্পত্তির আগে একজন অ্যাডমিন এই ডেলিভারি পর্যালোচনা করছেন।',
+  'Your preview gallery': 'আপনার প্রিভিউ গ্যালারি',
+  'sample previews': 'নমুনা প্রিভিউ',
+  photo: 'ছবি',
+  'Destination gallery sample': 'গন্তব্যের গ্যালারির নমুনা',
+  'COASTLINE · PREVIEW': 'COASTLINE · প্রিভিউ',
+  'Destination photos stand in for a private gallery. Watermark removal and file delivery here are visual previews only.':
+    'গন্তব্যের ছবি ব্যক্তিগত গ্যালারির বদলে দেখানো হয়েছে। ওয়াটারমার্ক সরানো ও ফাইল ডেলিভারি এখানে শুধু দৃশ্যমান প্রিভিউ।',
+  'Your receipt': 'আপনার রসিদ',
+  'Provider: SANDBOX · No money moves.': 'পেমেন্ট সেবা: SANDBOX · কোনো টাকা সরে না।',
+  'Files unlocked': 'ফাইল আনলক হয়েছে',
+  'Save review': 'রিভিউ সংরক্ষণ করুন',
+  'Thanks, review saved.': 'ধন্যবাদ, রিভিউ সংরক্ষিত হয়েছে।',
+  'Preview refund & unlock': 'ফেরতের হিসাব দেখে আনলক করুন',
+  'Settle balance & unlock': 'বাকি টাকা মিটিয়ে আনলক করুন',
+  'What went wrong?': 'কী সমস্যা হয়েছে?',
+  'Submit report': 'রিপোর্ট জমা দিন',
+  Messages: 'বার্তা',
+  'No messages yet.': 'এখনও কোনো বার্তা নেই।',
+  'Message your photographer': 'আপনার ফটোগ্রাফারকে বার্তা পাঠান',
+  'Send message': 'বার্তা পাঠান',
+  'Let’s meet by the beach entrance…': 'সৈকতের প্রবেশপথে দেখা করি…',
+  'Report received. An admin will review the delivery before settlement.':
+    'রিপোর্ট পাওয়া গেছে। নিষ্পত্তির আগে একজন অ্যাডমিন ডেলিভারি পর্যালোচনা করবেন।',
+  'The report could not be sent. Try again.': 'রিপোর্ট পাঠানো যায়নি। আবার চেষ্টা করুন।',
+  'The message could not be sent. Try again.': 'বার্তা পাঠানো যায়নি। আবার চেষ্টা করুন।',
+  'Selection settled. Your files are unlocked.': 'বাছাই চূড়ান্ত হয়েছে। আপনার ফাইল আনলক হয়েছে।',
+  'Your selection could not be saved. Nothing was charged. Try again.':
+    'আপনার বাছাই সংরক্ষণ করা যায়নি। কোনো টাকা কাটা হয়নি। আবার চেষ্টা করুন।',
+  'Thanks, your review is saved.': 'ধন্যবাদ, আপনার রিভিউ সংরক্ষিত হয়েছে।',
+  'Your review could not be saved. Try again.': 'আপনার রিভিউ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।',
+  'Message sent on': 'বার্তা পাঠানো হয়েছে:',
   'See rooms for': 'রুম দেখুন',
   total: 'মোট',
   'Continue to checkout': 'চেকআউটে যান',
