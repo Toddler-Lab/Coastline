@@ -111,6 +111,13 @@ gaps separately from failures.
   - `e2e/performance.spec.ts` checks that `/`, `/d/[d]` and `/plan` paint before MapLibre loads
     and never load it in `lite` mode.
   - Unit tests cover the tile resolver, the zoom cap, the load gate and the list fallbacks.
+- **Portals (WP-49):** `e2e/portals.spec.ts` signs in as the provider (`rafi`), desk (`rana`) and
+  admin personas. At 1366 px the sidebar shows the design.md §5.4 group headings; at 390 px the
+  bottom bar shows the §5.4 items plus More. Every page in the persona's navigation renders its
+  heading and the "View site" link and never scrolls sideways at either width. A throttled
+  sidebar press shows the progress line and the table skeleton. Unit tests
+  (`workspace-nav.test.ts`, `workspace-shell.test.tsx`) cover the groups, the compact bars, the
+  provider service-type filter, every §6.3 route being reachable, and the Bangla labels.
 - **Accessibility:** axe on every page shape. Contrast of text over hero photos is checked on
   every rotating hero image.
 - **Performance:** Lighthouse mobile on `/`, `/d/[d]` and `/plan` against design.md §12.

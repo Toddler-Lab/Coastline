@@ -1,119 +1,42 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
+import { useId, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import type { ListingType } from '@coastline/api-contracts';
-import {
-  Bell,
-  BookOpen,
-  CalendarDays,
-  Camera,
-  Car,
-  ChefHat,
-  ClipboardList,
-  Ellipsis,
-  Flag,
-  Inbox,
-  LayoutDashboard,
-  ListChecks,
-  MapPinned,
-  PackageSearch,
-  Receipt,
-  ScanLine,
-  ScrollText,
-  Settings,
-  Star,
-  Store,
-  Users,
-  Wallet,
-  type LucideIcon,
-} from '@/components/ui/icons';
+import { Ellipsis, ExternalLink } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
+import { localizeDigits } from '@/lib/format';
 import { useUnreadCount } from '@/lib/messaging';
 import { Sheet } from '@/components/ui/sheet';
+import { NavLink, ProgressLine } from '@/components/ui/progress-line';
 import { Logo } from '@/components/patterns/logo';
+import { useLanguage } from '@/components/patterns/language';
 import { AccountMenuButton } from '@/components/patterns/workspace-switcher';
-import { WORKSPACE_LABEL, useSession, type Workspace } from '@/components/patterns/session';
-import { SLOT_SERVICE_TYPES, providerVerticalSummary } from './provider-service-gate';
+import { useSession } from '@/components/patterns/session';
+import { providerVerticalSummary } from './provider-service-gate';
+import {
+  compactItems,
+  isNavActive,
+  visibleGroups,
+  type NavGroup,
+  type NavItem,
+  type NavText,
+  type StaffWorkspace,
+} from './workspace-nav';
 
-export interface NavItem {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-  /** Shown in the compact bottom bar (max four). */
-  primary?: boolean;
-  /** For provider sidebar adaptation: only show when provider holds one of these types (always shown for ADMIN). */
-  serviceTypes?: ListingType[];
-}
-
-type StaffWorkspace = Exclude<Workspace, 'visitor'>;
-
-/** Navigation per workspace (design.md 5.3). */
-export const WORKSPACE_NAV: Record<StaffWorkspace, NavItem[]> = {
-  provider: [
-    { href: '/provider', label: 'Today', icon: LayoutDashboard, primary: true },
-    { href: '/provider/bookings', label: 'Bookings', icon: ClipboardList, primary: true },
-    { href: '/provider/listings', label: 'Listings', icon: Store, primary: true },
-    {
-      href: '/provider/calendar',
-      label: 'Calendar',
-      icon: CalendarDays,
-      primary: true,
-      serviceTypes: SLOT_SERVICE_TYPES,
-    },
-    {
-      href: '/provider/orders',
-      label: 'Kitchen',
-      icon: ChefHat,
-      serviceTypes: ['DINING'],
-    },
-    {
-      href: '/provider/requests',
-      label: 'Photo Studio',
-      icon: Camera,
-      serviceTypes: ['PHOTOGRAPHER'],
-    },
-    {
-      href: '/provider/rides',
-      label: 'Ride Bids',
-      icon: Car,
-      serviceTypes: ['RIDE'],
-    },
-    { href: '/provider/lost-found', label: 'Lost & found', icon: PackageSearch },
-    { href: '/provider/inbox', label: 'Inbox', icon: Inbox },
-    { href: '/provider/earnings', label: 'Earnings', icon: Wallet },
-    { href: '/provider/reviews', label: 'Reviews', icon: Star },
-  ],
-  desk: [
-    { href: '/desk', label: 'Scan', icon: ScanLine, primary: true },
-    { href: '/desk/arrivals', label: 'Arrivals', icon: ListChecks, primary: true },
-    { href: '/desk/alerts', label: 'Alerts', icon: Bell, primary: true },
-    { href: '/desk/lost-found', label: 'Lost & found', icon: PackageSearch, primary: true },
-    { href: '/desk/complaints', label: 'Complaints', icon: Flag },
-  ],
-  admin: [
-    { href: '/admin', label: 'Overview', icon: LayoutDashboard, primary: true },
-    { href: '/admin/destinations', label: 'Destinations', icon: MapPinned, primary: true },
-    { href: '/admin/providers', label: 'Providers', icon: Store, primary: true },
-    { href: '/admin/listings', label: 'Listings', icon: ListChecks, primary: true },
-    { href: '/admin/bookings', label: 'Bookings', icon: BookOpen },
-    { href: '/admin/alerts', label: 'Alerts', icon: Bell },
-    { href: '/admin/users', label: 'Users & Roles', icon: Users },
-    { href: '/admin/settings', label: 'Settings', icon: Settings },
-    { href: '/admin/audit', label: 'Audit Log', icon: ScrollText },
-    { href: '/admin/payments', label: 'Payments', icon: Receipt },
-    { href: '/admin/payouts', label: 'Payouts', icon: Wallet },
-    { href: '/admin/lost-found', label: 'Lost & found', icon: PackageSearch },
-    { href: '/admin/complaints', label: 'Complaints', icon: Flag },
-    { href: '/admin/reviews', label: 'Reviews', icon: Star },
-  ],
+const WORKSPACE_NAME: Record<StaffWorkspace, NavText> = {
+  provider: { en: 'Provider', bn: 'প্রোভাইডার' },
+  desk: { en: 'Desk', bn: 'ডেস্ক' },
+  admin: { en: 'Admin', bn: 'অ্যাডমিন' },
 };
 
-function isActive(pathname: string, href: string, root: string): boolean {
-  return href === root ? pathname === root : pathname === href || pathname.startsWith(`${href}/`);
-}
+const INBOX_HREF = '/provider/inbox';
 
+/**
+ * Provider, desk and admin portals (design.md §5.4): a grouped sidebar on expanded screens, a
+ * compact bottom bar plus More on phones, and a header with the progress line and a persistent
+ * "View site" link. Portal motion is calmer than the visitor site: colour changes only, no tilt,
+ * no morphs and no WebGL (`.portal` in globals.css caps the slow duration).
+ */
 export function WorkspaceShell({
   workspace,
   children,
@@ -123,24 +46,24 @@ export function WorkspaceShell({
 }) {
   const pathname = usePathname();
   const { user } = useSession();
+  const { lang } = useLanguage();
   const unreadCount = useUnreadCount();
   const [moreOpen, setMoreOpen] = useState(false);
 
-  const ownedServiceTypes = new Set<ListingType>(
-    (user?.providers ?? []).flatMap((p) => p.serviceTypes ?? []),
+  const text = (value: NavText) => (lang === 'bn' ? value.bn : value.en);
+  const name = text(WORKSPACE_NAME[workspace]);
+  const groups = visibleGroups(workspace, user);
+  const compact = compactItems(workspace, user);
+  const compactHrefs = new Set(compact.map((item) => item.href));
+  const moreActive = groups.some((group) =>
+    group.items.some(
+      (item) => !compactHrefs.has(item.href) && isNavActive(pathname, item.href, workspace),
+    ),
   );
-
-  const items = WORKSPACE_NAV[workspace].filter((item) => {
-    if (workspace !== 'provider' || !item.serviceTypes || user?.role === 'ADMIN') return true;
-    if (ownedServiceTypes.size === 0) return true;
-    return item.serviceTypes.some((t) => ownedServiceTypes.has(t));
-  });
-
-  const root = `/${workspace}`;
-  const primary = items.filter((item) => item.primary).slice(0, 4);
-  const moreActive = items.some(
-    (item) => !primary.includes(item) && isActive(pathname, item.href, root),
-  );
+  const badgeFor = (item: NavItem) =>
+    workspace === 'provider' && item.href === INBOX_HREF && unreadCount > 0 ? (
+      <UnreadBadge count={unreadCount} />
+    ) : null;
 
   const verticalLabel = providerVerticalSummary(user?.providers);
   const roleBadge =
@@ -149,73 +72,69 @@ export function WorkspaceShell({
         ? `${verticalLabel} · ${user.providers[0].role}`
         : `${user.providers[0].role}`
       : workspace === 'desk' && user?.deskDestinations?.length
-        ? `${user.deskDestinations.length} dest`
-        : WORKSPACE_LABEL[workspace];
+        ? lang === 'bn'
+          ? `${localizeDigits(user.deskDestinations.length, lang)}টি গন্তব্য`
+          : `${user.deskDestinations.length} dest`
+        : name;
+
+  const viewSite = text({ en: 'View site', bn: 'সাইট দেখুন' });
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
+    <div data-workspace={workspace} className="portal min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface lg:flex">
-        <div className="flex h-[var(--topbar-h)] items-center gap-2 px-4">
-          <Logo href={root} />
-          <span className="rounded-full bg-primary-soft px-2 py-0.5 text-caption font-semibold text-primary">
+        <div className="flex h-14 shrink-0 items-center gap-2 px-4">
+          <Logo href={`/${workspace}`} />
+          <span className="truncate rounded-full bg-primary-soft px-2 py-0.5 text-caption font-semibold text-primary">
             {roleBadge}
           </span>
         </div>
         <nav
-          aria-label={`${WORKSPACE_LABEL[workspace]} navigation`}
-          className="flex-1 overflow-y-auto px-3 py-2"
+          aria-label={lang === 'bn' ? `${name} সাইডবার` : `${name} sidebar`}
+          className="flex-1 overflow-y-auto px-3 pb-4 pt-1"
         >
-          <ul className="space-y-0.5">
-            {items.map((item) => {
-              const active = isActive(pathname, item.href, root);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={active ? 'page' : undefined}
-                    className={cn(
-                      'flex h-11 items-center gap-3 rounded-sm px-3 text-label transition-colors',
-                      active
-                        ? 'bg-primary-soft text-primary'
-                        : 'text-muted hover:bg-surface-alt hover:text-fg',
-                    )}
-                  >
-                    <item.icon aria-hidden className="size-5" />
-                    <span>{item.label}</span>
-                    {workspace === 'provider' &&
-                    item.href === '/provider/inbox' &&
-                    unreadCount > 0 ? (
-                      <span
-                        aria-label={`${unreadCount} unread`}
-                        className="ml-auto rounded-full bg-action-bg px-2 py-0.5 text-caption font-semibold text-action-fg tabular"
-                      >
-                        {unreadCount > 99 ? '99+' : unreadCount}
-                      </span>
-                    ) : null}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          {groups.map((group) => (
+            <SidebarGroup
+              key={group.id}
+              group={group}
+              text={text}
+              isActive={(href) => isNavActive(pathname, href, workspace)}
+              badgeFor={badgeFor}
+            />
+          ))}
         </nav>
         <div className="flex items-center gap-2 border-t border-line p-3">
           <AccountMenuButton current={workspace} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-label text-fg">{user?.name ?? 'Account'}</p>
-            <p className="truncate text-caption text-muted">Switch role or workspace</p>
+            <p className="truncate text-caption text-muted">
+              {text({ en: 'Switch role or workspace', bn: 'ভূমিকা বা ওয়ার্কস্পেস বদলান' })}
+            </p>
           </div>
         </div>
       </aside>
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-b border-line bg-surface px-4 lg:hidden">
-          <div className="flex items-center gap-2">
-            <Logo href={root} label="Coastline" />
-            <span className="rounded-full bg-primary-soft px-2 py-0.5 text-caption text-primary">
+        <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-b border-line bg-surface px-4 lg:justify-end lg:px-8">
+          <div className="flex min-w-0 items-center gap-2 lg:hidden">
+            <Logo href={`/${workspace}`} label="Coastline" />
+            <span className="truncate rounded-full bg-primary-soft px-2 py-0.5 text-caption text-primary">
               {roleBadge}
             </span>
           </div>
-          <AccountMenuButton current={workspace} />
+          <div className="flex shrink-0 items-center gap-1">
+            <NavLink
+              href="/"
+              aria-label={viewSite}
+              className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-control px-2 text-label text-muted transition-colors duration-[var(--t-fast)] hover:bg-surface-alt hover:text-fg sm:px-3"
+            >
+              <ExternalLink aria-hidden className="size-5" />
+              <span className="max-sm:sr-only">{viewSite}</span>
+            </NavLink>
+            <div className="lg:hidden">
+              <AccountMenuButton current={workspace} />
+            </div>
+          </div>
+          <ProgressLine className="inset-x-0 rounded-none" />
         </header>
         <main
           id="main"
@@ -226,32 +145,38 @@ export function WorkspaceShell({
       </div>
 
       <nav
-        aria-label={`${WORKSPACE_LABEL[workspace]} navigation`}
+        aria-label={lang === 'bn' ? `${name} বটম বার` : `${name} bottom bar`}
         className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        <ul className="grid h-[var(--bottombar-h)] grid-cols-5">
-          {primary.map((item) => {
-            const active = isActive(pathname, item.href, root);
+        <ul
+          className="grid h-[var(--bottombar-h)]"
+          style={{ gridTemplateColumns: `repeat(${compact.length + 1}, minmax(0, 1fr))` }}
+        >
+          {compact.map((item) => {
+            const active = isNavActive(pathname, item.href, workspace);
             return (
               <li key={item.href}>
-                <Link
+                <NavLink
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex h-full flex-col items-center justify-center gap-0.5 text-caption',
+                    'relative flex h-full flex-col items-center justify-center gap-0.5 text-caption transition-colors duration-[var(--t-fast)]',
                     active ? 'text-primary' : 'text-muted',
                   )}
                 >
                   <span
                     className={cn(
-                      'grid h-8 w-14 place-items-center rounded-full',
+                      'relative grid h-8 w-14 place-items-center rounded-full',
                       active && 'bg-primary-soft',
                     )}
                   >
                     <item.icon aria-hidden className="size-6" />
+                    {badgeFor(item) ? (
+                      <span className="absolute -right-1 -top-1">{badgeFor(item)}</span>
+                    ) : null}
                   </span>
-                  {item.label}
-                </Link>
+                  {text(item.label)}
+                </NavLink>
               </li>
             );
           })}
@@ -273,35 +198,89 @@ export function WorkspaceShell({
               >
                 <Ellipsis aria-hidden className="size-6" />
               </span>
-              More
+              {text({ en: 'More', bn: 'আরও' })}
             </button>
           </li>
         </ul>
       </nav>
-      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={WORKSPACE_LABEL[workspace]}>
-        <ul className="-mx-2">
-          {items.map((item) => (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                onClick={() => setMoreOpen(false)}
-                className="flex min-h-12 items-center gap-3 rounded-sm px-2 text-label hover:bg-surface-alt"
-              >
-                <item.icon aria-hidden className="size-5 text-muted" />
-                <span>{item.label}</span>
-                {workspace === 'provider' && item.href === '/provider/inbox' && unreadCount > 0 ? (
-                  <span
-                    aria-label={`${unreadCount} unread`}
-                    className="ml-auto rounded-full bg-action-bg px-2 py-0.5 text-caption font-semibold text-action-fg tabular"
-                  >
-                    {unreadCount > 99 ? '99+' : unreadCount}
-                  </span>
-                ) : null}
-              </Link>
-            </li>
+      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={name}>
+        <div className="-mx-2">
+          {groups.map((group) => (
+            <SidebarGroup
+              key={group.id}
+              group={group}
+              text={text}
+              isActive={(href) => isNavActive(pathname, href, workspace)}
+              badgeFor={badgeFor}
+              onNavigate={() => setMoreOpen(false)}
+            />
           ))}
-        </ul>
+        </div>
       </Sheet>
     </div>
+  );
+}
+
+function SidebarGroup({
+  group,
+  text,
+  isActive,
+  badgeFor,
+  onNavigate,
+}: {
+  group: NavGroup;
+  text: (value: NavText) => string;
+  isActive: (href: string) => boolean;
+  badgeFor: (item: NavItem) => React.ReactNode;
+  onNavigate?: () => void;
+}) {
+  const headingId = useId();
+  const list = (
+    <ul className="space-y-0.5">
+      {group.items.map((item) => {
+        const active = isActive(item.href);
+        return (
+          <li key={item.href}>
+            <NavLink
+              href={item.href}
+              onClick={onNavigate}
+              aria-current={active ? 'page' : undefined}
+              className={cn(
+                'flex min-h-11 items-center gap-3 rounded-sm px-3 text-label transition-colors duration-[var(--t-fast)]',
+                active
+                  ? 'bg-primary-soft text-primary'
+                  : 'text-muted hover:bg-surface-alt hover:text-fg',
+              )}
+            >
+              <item.icon aria-hidden className="size-5 shrink-0" />
+              <span className="min-w-0 truncate">{text(item.label)}</span>
+              {badgeFor(item) ? <span className="ml-auto">{badgeFor(item)}</span> : null}
+            </NavLink>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
+  if (!group.label) return <div className="py-1">{list}</div>;
+  return (
+    <div role="group" aria-labelledby={headingId} className="pt-3">
+      <h2 id={headingId} className="px-3 pb-1 text-caption font-semibold text-muted">
+        {text(group.label)}
+      </h2>
+      {list}
+    </div>
+  );
+}
+
+function UnreadBadge({ count }: { count: number }) {
+  const { lang, m } = useLanguage();
+  return (
+    <span
+      aria-label={m('nav.unread', { count })}
+      className="grid h-5 min-w-5 place-items-center rounded-full bg-action-bg px-1.5 text-[12px] font-bold text-action-fg tabular"
+    >
+      {localizeDigits(count > 99 ? '99+' : count, lang)}
+    </span>
   );
 }

@@ -180,3 +180,30 @@ export function TableSkeleton({ label, className }: ShapeProps & { className?: s
     </Region>
   );
 }
+
+/**
+ * Section-level skeleton for a list a client component is still fetching (design.md §9): rows in
+ * a card, so the region never shows a false empty state. Not a navigation, so the progress line
+ * stays off.
+ */
+export function RowsSkeleton({
+  label,
+  rows = 4,
+  className,
+}: ShapeProps & { rows?: number; className?: string }) {
+  return (
+    <Skeleton.Region
+      label={label}
+      className={cn(
+        'divide-y divide-line rounded-lg bg-surface px-4 shadow-1 ring-1 ring-line',
+        className,
+      )}
+    >
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} data-part="row">
+          <Skeleton.Row />
+        </div>
+      ))}
+    </Skeleton.Region>
+  );
+}

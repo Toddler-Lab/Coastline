@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/display';
 import { Field, Input, Select } from '@/components/ui/field';
 import { EmptyState, Notice } from '@/components/ui/feedback-states';
+import { RowsSkeleton } from '@/components/ui/page-skeletons';
 import { useToast } from '@/components/ui/toast';
 
 export function ProviderCalendarClient({
@@ -118,7 +119,7 @@ export function ProviderCalendarClient({
       {error ? <Notice tone="danger">{error}</Notice> : null}
 
       {loading ? (
-        <Card className="p-6 text-body-sm text-muted">Loading schedule...</Card>
+        <RowsSkeleton label="Loading schedule" />
       ) : !calendar || calendar.offerings.length === 0 ? (
         <EmptyState
           title="No timed slots on this listing"

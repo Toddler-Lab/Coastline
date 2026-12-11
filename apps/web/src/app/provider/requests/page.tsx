@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Requests & Studio' };
 
 export default function Page() {
   return (
-    <ProviderServiceGate required={['PHOTOGRAPHER']} sectionTitle="Photo Studio & Requests">
+    <ProviderServiceGate required={['PHOTOGRAPHER']} sectionTitle="Photo studio & requests">
       <ProviderRequestsBoard />
     </ProviderServiceGate>
   );
