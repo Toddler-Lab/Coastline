@@ -12,6 +12,7 @@ vi.mock('next/navigation', () => ({
 
 afterEach(() => {
   setPendingMorph(null);
+  vi.unstubAllGlobals();
   pathname = '/d/sylhet';
 });
 
@@ -60,6 +61,36 @@ describe('PhotoHero', () => {
     expect(screen.getByTestId('pending').textContent).toBe('');
   });
 
+  it('plays the flyover the visitor asked for even under reduced motion', () => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute('open');
+    };
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation(() => ({
+        matches: true,
+        media: '',
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+    const { container } = render(
+      <PhotoHero
+        photo="/p.webp"
+        label="Sylhet"
+        lang="en"
+        flyover={{ src: '/media/video/sylhet.mp4', title: 'Sylhet from above' }}
+      >
+        <h1>Sylhet</h1>
+      </PhotoHero>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Watch flyover' }));
+    expect(container.querySelector('[data-cropped-video] video')).not.toBeNull();
+  });
+
   it('offers "Watch flyover" only when the destination has a clip, in a dialog', () => {
     HTMLDialogElement.prototype.showModal = function () {
       this.setAttribute('open', '');
@@ -86,8 +117,12 @@ describe('PhotoHero', () => {
     );
     expect(container.querySelector('video')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Watch flyover' }));
-    const video = container.querySelector('video')!;
+    // The clip's watermark is cropped off, so the native control bar (which would sit in the
+    // cropped strip) is replaced by the player's Pause/Play button.
+    const video = container.querySelector<HTMLVideoElement>('[data-cropped-video] video')!;
     expect(video.getAttribute('src')).toBe('/media/video/sylhet.mp4');
     expect(video.muted).toBe(true);
+    expect(video.hasAttribute('controls')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Pause video' })).toBeTruthy();
   });
 });
