@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn';
 import { Sheet } from '@/components/ui/sheet';
 import { Play } from '@/components/ui/icons';
 import { placeholderWasShown, setPendingMorph, usePendingMorph } from '@/lib/morph';
+import { CroppedVideo } from './cropped-video';
 
 /** Text over photographs sits on the Photo Shade gradient (apps/web/DESIGN.md). */
 export const PHOTO_SHADE =
@@ -49,7 +50,8 @@ export function HeroPhoto({
 /**
  * PhotoHero (design.md §7.2–7.3, WP-47): a real photo under Photo Shade with the page's title and
  * status on top. The photo morphs from the card that opened the page. On desktop, an optional
- * "Watch flyover" opens the destination's drone clip in a dialog; video is never a backdrop.
+ * "Watch flyover" opens the destination's drone clip in a dialog, cropped like the home hero's so
+ * the source watermark never shows. Hub heroes stay photos.
  */
 export function PhotoHero({
   photo,
@@ -101,13 +103,11 @@ export function PhotoHero({
             className="lg:max-w-4xl"
           >
             {watching ? (
-              <video
+              <CroppedVideo
                 src={flyover.src}
-                controls
-                autoPlay
-                muted
-                playsInline
-                preload="none"
+                poster={photo}
+                requested
+                lang={lang}
                 className="aspect-video w-full rounded-md bg-ink"
               />
             ) : null}

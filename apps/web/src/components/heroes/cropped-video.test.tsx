@@ -78,6 +78,14 @@ describe('CroppedVideo', () => {
     expect(container.querySelector('img')).not.toBeNull();
   });
 
+  it('plays a clip the visitor asked for even under reduced motion or lite', () => {
+    mockMatchMedia(true);
+    document.documentElement.classList.add('lite');
+    const { container } = render(<CroppedVideo {...CLIP} lang="en" requested />);
+    expect(container.querySelector('video')?.getAttribute('src')).toBe(CLIP.src);
+    expect(screen.getByRole('button', { name: 'Pause video' })).toBeTruthy();
+  });
+
   it('offers Play when the browser blocks autoplay', async () => {
     play.mockRejectedValue(new DOMException('blocked', 'NotAllowedError'));
     render(<CroppedVideo {...CLIP} lang="en" />);

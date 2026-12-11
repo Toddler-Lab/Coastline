@@ -21,7 +21,8 @@ const MEDIA_STYLE = { height: `${100 / (1 - WATERMARK_CROP)}%` };
 /**
  * Muted, looping drone clip with its watermark cropped off (design.md §3.1, §7.1). The poster is
  * cropped the same way. Under reduced motion or `lite` only the poster renders, so the clip is
- * never fetched. The Pause/Play button keeps moving content stoppable (WCAG 2.2.2).
+ * never fetched, unless the visitor started the clip (`requested`). The Pause/Play button keeps
+ * moving content stoppable (WCAG 2.2.2).
  */
 export function CroppedVideo({
   src,
@@ -31,6 +32,7 @@ export function CroppedVideo({
   controlClassName = 'right-3 top-3',
   posterPriority = false,
   shade,
+  requested = false,
 }: {
   src: string;
   poster: string;
@@ -42,10 +44,12 @@ export function CroppedVideo({
   posterPriority?: boolean;
   /** Background classes for a scrim over the clip, drawn under the Pause/Play button. */
   shade?: string;
+  /** The visitor started this clip (a Watch button): it plays even under reduced motion or lite. */
+  requested?: boolean;
 }) {
   const reducedMotion = useReducedMotion();
   const lite = useLite();
-  const showVideo = !reducedMotion && !lite;
+  const showVideo = requested || (!reducedMotion && !lite);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
   const [playing, setPlaying] = useState(true);
