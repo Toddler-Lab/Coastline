@@ -84,14 +84,14 @@ const ROUTE_STARTER_PROMPT: VirtualGuideStarterPrompt = {
 };
 
 export interface VirtualGuideChatProps {
-  variant?: 'page' | 'sheet' | 'panel';
+  variant?: 'sheet' | 'panel';
   onNavigate?: () => void;
   /** The route on screen in the planner, sent with every message when present. */
   route?: VirtualGuideRouteContext | null;
 }
 
 export function VirtualGuideChat({
-  variant = 'page',
+  variant = 'sheet',
   onNavigate,
   route = null,
 }: VirtualGuideChatProps) {
@@ -232,7 +232,6 @@ export function VirtualGuideChat({
     }
   };
 
-  const isSheet = variant === 'sheet';
   const isPanel = variant === 'panel';
   const visibleStarterPrompts = route
     ? [ROUTE_STARTER_PROMPT, ...starterPrompts.filter((sp) => sp.id !== ROUTE_STARTER_PROMPT.id)]
@@ -242,11 +241,7 @@ export function VirtualGuideChat({
     <div
       className={cn(
         'flex flex-col bg-surface text-fg',
-        isPanel
-          ? 'h-full min-h-0'
-          : isSheet
-            ? 'h-[calc(100dvh-11rem)] min-h-[420px]'
-            : 'min-h-[560px] rounded-3xl border border-line shadow-sm lg:h-[calc(100dvh-13rem)]',
+        isPanel ? 'h-full min-h-0' : 'h-[calc(100dvh-11rem)] min-h-[420px]',
       )}
     >
       {/* Header bar */}

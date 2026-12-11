@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test';
  */
 const CASES: Array<[string, string]> = [
   ['/planner', '/plan'],
+  ['/guide', '/plan?panel=guide'],
   ['/saved', '/trips'],
   ['/nearby', '/search?type=nearby'],
   ['/profile', '/account'],
@@ -54,4 +55,13 @@ test('/sunbeds/[beachPoint] keeps the date and sends an unknown code to sunbed s
   const unknown = await request.get('/sunbeds/no-such-point', { maxRedirects: 0 });
   expect(unknown.status()).toBe(307);
   expect(unknown.headers()['location']).toBe('/search?type=sunbeds');
+});
+
+test('/guide keeps the language and lands on the planner guide panel', async ({ request }) => {
+  const res = await request.get('/guide?lang=bn', { maxRedirects: 0 });
+  expect([301, 308]).toContain(res.status());
+  const location = new URL(res.headers()['location']!, 'http://x');
+  expect(location.pathname).toBe('/plan');
+  expect(location.searchParams.get('panel')).toBe('guide');
+  expect(location.searchParams.get('lang')).toBe('bn');
 });
