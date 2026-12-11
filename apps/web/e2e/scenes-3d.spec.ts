@@ -2,7 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * WP-46: the three WebGL scenes (design.md §3.6, §7.1, §7.2, §7.17).
+ * WP-46: the WebGL scenes (design.md §3.6, §7.2, §7.17), and the home video hero that replaced
+ * the home 3D map on 2026-12-12 (§7.1).
  *
  * The suite resolves only loopback hosts (playwright.config.ts), so every scene here renders in
  * fixture mode with no network: terrain comes from the tiles bundled under `public/terrain`.
@@ -51,36 +52,29 @@ async function expectAccessible(page: Page) {
   expect(blocking).toEqual([]);
 }
 
-test.describe('home 3D map', () => {
-  test('renders offline from bundled terrain, and a pin fills the search', async ({ page }) => {
-    const tiles = watchBundledTerrain(page);
+test.describe('home video hero', () => {
+  test('plays the cropped drone video instead of a 3D map', async ({ page }) => {
     await page.goto('/');
-
-    const hero = page.locator('#hero [data-scene-state]');
-    await expect(hero).toHaveAttribute('data-scene-state', 'shown', SCENE_DRAWN);
-    await expect(page.locator(`#hero ${SCENE}`)).toHaveCount(1);
-
-    const pin = page.locator('#hero .maplibregl-marker').getByRole('button', { name: /Sylhet/ });
-    await pin.click();
-    await expect(pin).toHaveAttribute('aria-pressed', 'true');
-    const card = page.getByRole('group', { name: 'Sylhet' });
-    await expect(card.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/d/sylhet');
-    await expect(page.getByLabel('Destination', { exact: true })).toHaveValue('sylhet');
-
-    expect(tiles.length, 'bundled terrain tiles drawn').toBeGreaterThan(0);
-    await expectAccessible(page);
-  });
-
-  test('keeps the photo poster and no WebGL in lite mode', async ({ page }) => {
-    await emulateLite(page);
-    await page.goto('/');
-    await expect(page.locator('html')).toHaveClass(/\blite\b/);
-    await expect(page.locator('#hero img').first()).toBeVisible();
+    const video = page.locator('#hero [data-cropped-video] video');
+    await expect(video).toHaveAttribute('src', '/media/video/bd_cinematic.mp4');
+    await expect(page.getByRole('button', { name: 'Pause video' })).toBeVisible();
     await expect(
       page.getByRole('list', { name: 'Destinations' }).getByRole('link'),
     ).not.toHaveCount(0);
     await page.waitForTimeout(1500);
     await expect(page.locator(SCENE)).toHaveCount(0);
+    await expectAccessible(page);
+  });
+
+  test('keeps the cropped poster and no video in lite mode', async ({ page }) => {
+    await emulateLite(page);
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveClass(/\blite\b/);
+    await expect(page.locator('#hero [data-cropped-video] img')).toBeVisible();
+    await expect(page.locator('#hero video')).toHaveCount(0);
+    await expect(
+      page.getByRole('list', { name: 'Destinations' }).getByRole('link'),
+    ).not.toHaveCount(0);
   });
 });
 

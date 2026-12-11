@@ -3,19 +3,23 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import { ArrowRight, CalendarDays, Compass, LogIn, X } from '@/components/ui/icons';
+import { ArrowRight, CalendarDays, Compass, LogIn } from '@/components/ui/icons';
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import type { SearchEntry } from '@/lib/search';
 import { cn } from '@/lib/cn';
 import { SERVICES, SERVICE_KEYS } from '@/lib/services';
 import { useNavigate } from '@/components/ui/progress-line';
-import { Button, buttonClass } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { useSession } from '@/components/patterns/session';
 import { TIDAL_EASE } from '@/components/motion/primitives';
 import { PHOTO_SHADE } from './destination-hero';
 import { placeHero } from '@/lib/place-media';
 import { UNDER_HEADER } from '@/components/patterns/visitor-main-shell';
-import { MapHero3D } from '@/components/scenes/map-hero-3d';
+import { CroppedVideo } from '@/components/heroes/cropped-video';
+
+/** The home hero's drone clip and its first frame (both cropped by CroppedVideo). */
+const HERO_VIDEO = '/media/video/bd_cinematic.mp4';
+const HERO_POSTER = '/media/places/bd_cinematic_poster.webp';
 
 const LAUNCHER_SERVICES = [
   { key: 'all', en: 'Explore all', bn: 'সবকিছু দেখুন' },
@@ -40,11 +44,10 @@ const HERO_CHIP =
   'inline-flex min-h-[52px] shrink-0 items-center gap-2.5 rounded-full bg-field-pill py-1.5 pl-1.5 pr-[18px] text-label text-ink transition-transform duration-[var(--t-fast)] hover:-translate-y-0.5 active:scale-95';
 
 /**
- * Home hero (design.md §7.1): the 3D Bangladesh map (WP-46) over a photo poster, with Photo
- * Shade, the destination and service launcher, and destination chips. The poster is the LCP
- * element and stays the backdrop in `lite` mode or until WebGL is ready. Choosing a pin flies the
- * camera there, fills the Destination field and opens a preview card; the chip list is the
- * keyboard alternative to the pins.
+ * Home hero (design.md §7.1): the drone video of Bangladesh, cropped so the source channel's
+ * watermark never shows, under Photo Shade, with the destination and service launcher and the
+ * destination chips. The cropped poster is the LCP element and the whole backdrop under reduced
+ * motion or in `lite` mode.
  */
 export function DroneStage({
   lang = 'en',
@@ -62,15 +65,8 @@ export function DroneStage({
     name: d.name,
     bn: d.nameBn,
     photo: placeHero(d),
-    spots: d.spotCount,
   }));
   const [where, setWhere] = useState(destOptions[0]?.id ?? '');
-  const [picked, setPicked] = useState<string | null>(null);
-  const pickedDest = destOptions.find((d) => d.id === picked) ?? null;
-  const choose = (slug: string) => {
-    setWhere(slug);
-    setPicked(slug);
-  };
 
   const handleLaunchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -89,62 +85,17 @@ export function DroneStage({
       )}
       aria-label="Scenic views of Bangladesh"
     >
-      {/* Shown until the 3D map paints and when WebGL is off. Not the drone-video poster: that
-          frame carries the source channel's burned-in watermark. */}
-      {/* eslint-disable-next-line @next/next/no-img-element -- local photo, sized by CSS */}
-      <img
-        src="/media/places/bd_river_delta.webp"
-        alt=""
-        className="absolute inset-0 -z-20 size-full object-cover"
-      />
-      <MapHero3D
-        className="absolute inset-0 -z-[15]"
-        destinations={destinations}
+      <CroppedVideo
+        src={HERO_VIDEO}
+        poster={HERO_POSTER}
         lang={lang}
-        selected={picked}
-        onSelect={choose}
+        posterPriority
+        className="absolute inset-0 -z-20"
+        controlClassName="right-4 top-[calc(var(--topbar-h)+28px)] sm:right-6"
+        shade={PHOTO_SHADE}
       />
-      <div aria-hidden className={cn('pointer-events-none absolute inset-0 -z-10', PHOTO_SHADE)} />
 
-      {pickedDest ? (
-        <div
-          role="group"
-          data-hero-preview
-          aria-label={lang === 'bn' && pickedDest.bn ? pickedDest.bn : pickedDest.name}
-          className="glass absolute right-3 top-[calc(var(--topbar-h)+36px)] z-10 w-[min(18rem,calc(100%-1.5rem))] overflow-hidden rounded-float text-ink sm:right-6"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element -- preview photo */}
-          <img src={pickedDest.photo} alt="" className="h-28 w-full object-cover" />
-          <button
-            type="button"
-            onClick={() => setPicked(null)}
-            aria-label={lang === 'bn' ? 'প্রিভিউ বন্ধ করুন' : 'Close preview'}
-            className="absolute right-2 top-2 grid size-11 place-items-center rounded-full bg-surface text-ink shadow-1"
-          >
-            <X aria-hidden className="size-4" />
-          </button>
-          <div className="space-y-1 p-4">
-            <p className="text-title">
-              {lang === 'bn' && pickedDest.bn ? pickedDest.bn : pickedDest.name}
-            </p>
-            {pickedDest.bn ? (
-              <p className="text-body-sm text-muted">
-                {lang === 'bn' ? pickedDest.name : pickedDest.bn}
-              </p>
-            ) : null}
-            <p className="text-body-sm text-muted">
-              {lang === 'bn'
-                ? `${pickedDest.spots}টি স্পট`
-                : `${pickedDest.spots} ${pickedDest.spots === 1 ? 'spot' : 'spots'}`}
-            </p>
-            <Link href={`/d/${pickedDest.id}`} className={cn(buttonClass(), 'mt-2 w-full')}>
-              {lang === 'bn' ? 'খুলুন' : 'Open'}
-            </Link>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Clicks pass through to the map pins except on the controls (pointer-events-auto). */}
+      {/* Only the controls take clicks (pointer-events-auto); the rest passes to the hero. */}
       <motion.div
         data-hero-content
         className="pointer-events-none w-full px-5 pb-8 text-on-media sm:px-10 sm:pb-12"
@@ -187,7 +138,7 @@ export function DroneStage({
               name="where"
               className={SELECT}
               value={where}
-              onChange={(e) => choose(e.target.value)}
+              onChange={(e) => setWhere(e.target.value)}
               disabled={!destOptions.length}
             >
               {destOptions.map((d) => (

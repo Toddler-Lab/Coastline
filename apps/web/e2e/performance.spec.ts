@@ -27,6 +27,7 @@ const LOOPBACK = /^(localhost|127\.0\.0\.1)$/;
 
 /** Visitor pages that render no map. */
 const NON_MAP_PAGES = [
+  '/',
   '/destinations',
   '/d/coxs-bazar/stay',
   '/search',
@@ -35,7 +36,7 @@ const NON_MAP_PAGES = [
 ];
 
 /** Pages with a WebGL scene (design.md §3.6): MapLibre loads lazily after first paint. */
-const SCENE_PAGES = ['/', '/d/bandarban', '/plan'];
+const SCENE_PAGES = ['/d/bandarban', '/plan'];
 
 /** The sunbed picker renders the MapLibre shoreline map. */
 const MAP_PAGE = '/d/coxs-bazar/sunbeds';

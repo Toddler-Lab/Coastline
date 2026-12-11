@@ -85,6 +85,17 @@ describe('CroppedVideo', () => {
     expect(screen.getByRole('button', { name: 'Play video' })).toBeTruthy();
   });
 
+  it('draws an optional shade over the clip but under the Pause button', () => {
+    const { container } = render(<CroppedVideo {...CLIP} lang="en" shade="test-shade" />);
+    const frame = container.querySelector('[data-cropped-video]')!;
+    const shade = frame.querySelector('.test-shade')!;
+    const video = frame.querySelector('video')!;
+    const button = screen.getByRole('button', { name: 'Pause video' });
+    expect(shade.getAttribute('aria-hidden')).toBe('true');
+    expect(video.compareDocumentPosition(shade) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(shade.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('names the button in Bangla', () => {
     render(<CroppedVideo {...CLIP} lang="bn" />);
     expect(screen.getByRole('button', { name: 'ভিডিও থামান' })).toBeTruthy();

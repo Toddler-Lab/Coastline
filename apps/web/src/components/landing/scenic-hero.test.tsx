@@ -63,7 +63,7 @@ describe('DroneLandingView', () => {
     });
   });
 
-  it('renders the light hero without video, ambient audio or a Lite/HD toggle (ADR-004)', () => {
+  it('renders the cropped drone video hero without the 3D map, ambient audio or a Lite/HD toggle', () => {
     const { container } = render(
       <LanguageProvider initial="en">
         <DroneLandingView
@@ -75,11 +75,40 @@ describe('DroneLandingView', () => {
       </LanguageProvider>,
     );
 
-    expect(container.querySelector('video')).toBeNull();
+    expect(container.querySelector('#hero [data-cropped-video]')).not.toBeNull();
+    expect(container.querySelector('#hero video')?.getAttribute('src')).toBe(
+      '/media/video/bd_cinematic.mp4',
+    );
+    expect(container.querySelector('#hero [data-scene-state], .maplibregl-canvas')).toBeNull();
+    expect(container.querySelector('[data-hero-preview]')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Pause video' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /ambient/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /Lite mode|High-Res/i })).toBeNull();
     expect(screen.getByRole('search')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Explore/ })).toBeTruthy();
+  });
+
+  it('falls back to the cropped poster under reduced motion', () => {
+    window.matchMedia = vi.fn().mockImplementation(() => ({
+      matches: true,
+      media: '',
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const { container } = render(
+      <LanguageProvider initial="en">
+        <DroneLandingView
+          destinations={SEEDED_DESTINATIONS}
+          destination={null}
+          searchIndex={[]}
+          inventory={null}
+        />
+      </LanguageProvider>,
+    );
+    expect(container.querySelector('#hero video')).toBeNull();
+    expect(
+      container.querySelector('#hero img[src="/media/places/bd_cinematic_poster.webp"]'),
+    ).not.toBeNull();
   });
 
   it('omits links to unseeded destinations', () => {
@@ -179,7 +208,7 @@ describe('DroneLandingView', () => {
     expect(alert.textContent).toMatch(/destinations/i);
     expect(screen.getByRole('link', { name: /Try again/i }).getAttribute('href')).toBe('/');
   });
-  it('choosing a destination opens a preview card, the list alternative to the 3D map pins (WP-46)', () => {
+  it('picks a place with the destination chips and the Destination select, with no map preview', () => {
     render(
       <LanguageProvider initial="en">
         <DroneLandingView
@@ -190,19 +219,11 @@ describe('DroneLandingView', () => {
         />
       </LanguageProvider>,
     );
-    // The destination chips are a labelled list that reaches every pin's place by keyboard.
     const chips = screen.getByRole('list', { name: 'Destinations' });
     expect(within(chips).getAllByRole('link')).toHaveLength(SEEDED_DESTINATIONS.length);
 
-    expect(screen.queryByRole('group', { name: 'Sylhet' })).toBeNull();
     fireEvent.change(screen.getByLabelText('Destination'), { target: { value: 'sylhet' } });
-    const card = screen.getByRole('group', { name: 'Sylhet' });
-    expect(card.textContent).toContain('সিলেট');
-    expect(card.textContent).toContain('3 spots');
-    expect(within(card).getByRole('link', { name: 'Open' }).getAttribute('href')).toBe('/d/sylhet');
-
-    fireEvent.click(within(card).getByRole('button', { name: 'Close preview' }));
-    expect(screen.queryByRole('group', { name: 'Sylhet' })).toBeNull();
     expect((screen.getByLabelText('Destination') as HTMLSelectElement).value).toBe('sylhet');
+    expect(screen.queryByRole('group', { name: 'Sylhet' })).toBeNull();
   });
 });
