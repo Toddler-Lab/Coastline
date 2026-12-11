@@ -10,8 +10,9 @@ const CHECKPOINT = 'Marine Drive Sea-View Cafe';
 test('planner: Laboni -> Inani preset -> checkpoint -> labelled stops -> share -> /routes/<code> -> ride request', async ({
   openAs,
   tourist,
-}) => {
+}, testInfo) => {
   test.slow();
+  const mobile = testInfo.project.name === 'mobile-360';
   const page = await openAs(tourist);
 
   // 1. Pick Laboni -> Inani via the map place search bar.
@@ -47,6 +48,23 @@ test('planner: Laboni -> Inani preset -> checkpoint -> labelled stops -> share -
   await expect(page.getByRole('button', { name: `Remove ${CHECKPOINT}` })).toBeVisible();
   await expect(stops.getByRole('listitem').filter({ hasText: CHECKPOINT })).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
+
+  // 3b. The Nautix guide answers from the route on screen. The suite's API runs the guide in
+  // FALLBACK mode (no model key), so the reply names the catalogue stops in route order.
+  // Desktop docks the guide beside the map; phones open it as a sheet.
+  await page.getByRole('button', { name: 'Guide', exact: true }).click();
+  await arrive(page, /\/plan\?.*panel=guide/);
+  const guide = mobile
+    ? page.getByRole('dialog', { name: 'Nautix guide' })
+    : page.getByRole('complementary', { name: 'Nautix guide' });
+  await expect(guide).toBeVisible();
+  await guide.getByRole('button', { name: 'What should I stop for along this route?' }).click();
+  const reply = guide.getByText(/Here are the catalogue stops on your route/);
+  await expect(reply).toBeVisible({ timeout: 20_000 });
+  await expect(reply).toContainText(/Laboni Beach/i);
+  if (mobile) await page.keyboard.press('Escape');
+  else await guide.getByRole('button', { name: 'Close Nautix guide' }).click();
+  await expect(guide).toBeHidden();
 
   // 4. Share the route and read its code from the link.
   // Desktop shows the full pill; phones show the compact Share button in the route panel.

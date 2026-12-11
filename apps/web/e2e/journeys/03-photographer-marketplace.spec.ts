@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/fixtures';
 import {
+  arrive,
   confirmedRef,
   dhakaDayKey,
   expectNoHorizontalOverflow,
@@ -101,9 +102,24 @@ test('photographer request -> two sealed bids -> counter -> accept -> deposit ->
   const jobRef = await confirmedRef(visitor);
   expect(jobRef).toMatch(/^PJOB-/);
 
+  // Trips -> Requests lists the request with its two bids and leads back to its bids.
+  await visitor.goto('/trips');
+  await visitor.getByRole('link', { name: /^Requests/ }).click();
+  await arrive(visitor, /\/trips\?tab=requests$/);
+  const requestCard = visitor.locator(`a[href*="request=${requestRef}"]`);
+  await expect(requestCard).toContainText('2 bids');
+  await expect(requestCard).toContainText('Accepted');
+  await requestCard.click();
+  await arrive(
+    visitor,
+    new RegExp(`/d/coxs-bazar/photographers\\?tab=bids&request=${requestRef}$`),
+  );
+
   // Accepting one bid closes the other.
-  await visitor.goto('/d/coxs-bazar/photographers');
-  await visitor.getByRole('tab', { name: 'My requests' }).click();
+  await expect(visitor.getByRole('tab', { name: 'Request bids' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await expect(visitor.getByText('Accepted · other bids closed')).toBeVisible();
   await expect(rafiOffer.getByText('Closed', { exact: true })).toBeVisible();
   await expect(nilaOffer.getByText('Accepted', { exact: true })).toBeVisible();
@@ -118,9 +134,8 @@ test('photographer request -> two sealed bids -> counter -> accept -> deposit ->
   await job.getByRole('button', { name: 'Send watermarked previews' }).click();
   await expect(job.getByText('DELIVERED', { exact: true })).toBeVisible();
 
-  // 7. The tourist selects photos and pays the balance through SANDBOX.
-  await visitor.goto('/d/coxs-bazar/photographers');
-  await visitor.getByRole('tab', { name: 'My shoots' }).click();
+  // 7. On the trip detail, the tourist selects photos and pays the balance through SANDBOX.
+  await visitor.goto(`/trips/${jobRef}`);
   await expect(visitor.getByRole('heading', { name: 'Your preview gallery' })).toBeVisible();
   await visitor.getByRole('button', { name: /Deselect photo 20$/ }).click();
   await visitor.getByRole('button', { name: /Select photo 21$/ }).click();

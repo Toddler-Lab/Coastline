@@ -432,8 +432,8 @@ export const MESSAGES = {
   },
   'trips.requestsEmpty': { en: 'No requests', bn: 'কোনো অনুরোধ নেই' },
   'trips.requestsEmptyBody': {
-    en: 'Photographer and guide requests, with the bids you receive, will appear here once hiring opens.',
-    bn: 'ফটোগ্রাফার ও গাইডের অনুরোধ এবং আপনার পাওয়া বিড, হায়ারিং চালু হলে এখানে দেখা যাবে।',
+    en: 'Photographer and ride requests you post appear here, with the bids you receive.',
+    bn: 'আপনার পোস্ট করা ফটোগ্রাফার ও রাইডের অনুরোধ, পাওয়া বিডসহ, এখানে দেখা যাবে।',
   },
   'trips.request.photo': { en: 'Photographer', bn: 'ফটোগ্রাফার' },
   'trips.request.ride': { en: 'Ride', bn: 'রাইড' },

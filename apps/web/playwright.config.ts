@@ -64,7 +64,8 @@ export default defineConfig({
         {
           command: isCI ? 'pnpm --filter @coastline/api start' : 'pnpm --filter @coastline/api dev',
           url: `${apiURL.origin}/health/ready`,
-          env: { PORT: apiPort, TOUR_PLANNER_PROVIDER_MODE: 'fixture' },
+          // No model key: the Nautix guide answers in FALLBACK mode (journey 8 asserts its reply).
+          env: { PORT: apiPort, TOUR_PLANNER_PROVIDER_MODE: 'fixture', GEMINI_API_KEY: '' },
           reuseExistingServer: !isCI,
           timeout: 120_000,
           cwd: '../..',
