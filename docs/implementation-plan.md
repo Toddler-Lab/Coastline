@@ -450,6 +450,16 @@ Status key: `☑` Done · `◐` Partial · `☐` Open
 | 33 | Tour planning and grounded guide API | ☑ |
 | 34 | Visual planner UI and end-to-end journey | ☑ |
 | 35 | Sign-in | ☑ |
+| 40 | v3 decisions and docs | ☑ |
+| 41 | Light-only foundations | ☑ |
+| 42 | Motion and feedback kit | ☑ |
+| 43 | One visitor shell | ☑ |
+| 44 | Information architecture and routes | ☑ |
+| 45 | Remove Saved | ☑ |
+| 46 | 3D map, terrain and planner map | ☑ |
+| 47 | Hubs and spatial transitions | ☐ |
+| 48 | Features regrouped | ☐ |
+| 49 | Portals on the new system | ☐ |
 
 ### Follow-ups outside the work packages
 
@@ -510,7 +520,7 @@ and the site works after each one. Order: WP-40 → 41 → 42 → 43 → 44/45 �
   - Interview record in PRODUCT.md, ADR-004, DESIGN.md and sidecar, design.md v3.
   - Overhaul plan; PRD, API, data model, security, testing and README updates; approved preview.
 
-#### WP-41 Light-only foundations (M)
+#### WP-41 Light-only foundations (M), done 2026-12-11
 Step-by-step files for WP-41 to WP-45: [build-checklist-wp41-44.md](build-checklist-wp41-44.md).
 
 - **Scope:**
@@ -527,7 +537,7 @@ Step-by-step files for WP-41 to WP-45: [build-checklist-wp41-44.md](build-checkl
   - The detector is clean on `globals.css`.
   - Contrast passes on every page shape.
 
-#### WP-42 Motion and feedback kit (M)
+#### WP-42 Motion and feedback kit (M), done 2026-12-11
 - **Scope:**
   - `Button` pending, ripple and press states; `ProgressLine` driven by `useLinkStatus` /
     `useTransition`.
@@ -539,7 +549,7 @@ Step-by-step files for WP-41 to WP-45: [build-checklist-wp41-44.md](build-checkl
 - **Done when:** Vitest covers pending and disabled states, and Playwright asserts that the progress
   line and skeletons appear on a throttled navigation.
 
-#### WP-43 One visitor shell (M)
+#### WP-43 One visitor shell (M), done 2026-12-11
 - **Scope:**
   - `AppHeader`, `BottomBar` (Explore · Plan · Trips · Inbox · Account), `PlaceBar` from the
     `/d/[destination]` layout, `PageHeader`.
@@ -549,7 +559,7 @@ Step-by-step files for WP-41 to WP-45: [build-checklist-wp41-44.md](build-checkl
 - **Done when:** the shell is identical across the six reference routes, and nothing overflows at
   320 or 390 px.
 
-#### WP-44 Information architecture and routes (M)
+#### WP-44 Information architecture and routes (M), done 2026-12-11
 - **Scope:**
   - Service vocabulary in `lib/services.ts`.
   - Five place tabs at both levels; spot services via `?spot=`.
@@ -559,7 +569,7 @@ Step-by-step files for WP-41 to WP-45: [build-checklist-wp41-44.md](build-checkl
   - `/profile` → `/account`.
 - **Done when:** Playwright redirect tests pass for every retired path.
 
-#### WP-45 Remove Saved (S)
+#### WP-45 Remove Saved (S), done 2026-12-11
 - **Scope:**
   - Delete `SaveButton`, `/saved` and the saved hooks.
   - Delete the `/saved` endpoints, `SavedModule` and the `saved` field on listing cards.
