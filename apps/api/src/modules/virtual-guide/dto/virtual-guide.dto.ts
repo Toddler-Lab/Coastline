@@ -9,6 +9,7 @@ import {
   IsArray,
   IsIn,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   Matches,
@@ -67,6 +68,7 @@ export class VirtualGuideChatDto {
   locale?: 'en' | 'bn';
 
   @IsOptional()
+  @IsObject()
   @ValidateNested()
   @Type(() => VirtualGuideRouteContextDto)
   route?: VirtualGuideRouteContextDto | null;
