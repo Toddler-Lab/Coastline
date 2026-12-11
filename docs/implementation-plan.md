@@ -567,7 +567,10 @@ Step-by-step files for WP-41 to WP-45: [build-checklist-wp41-44.md](build-checkl
   - Update contracts and tests.
 - **Done when:** no `saved` reference remains outside migration history.
 
-#### WP-46 3D map, terrain and planner map (L)
+#### WP-46 3D map, terrain and planner map (L), built 2026-12-11
+- **Status:** code, unit tests and Playwright specs are in. The Playwright run (`scenes-3d.spec.ts`,
+  the WebGL budget in `performance.spec.ts`) is pending a database. Terrain source: AWS Terrain
+  Tiles with a bundled offline set (`apps/web/public/terrain`, operations.md §5.1).
 - **Scope:**
   - `MapHero3D` (home) and `TerrainSpots3D` (destination) on MapLibre with a raster-DEM terrain
     source.

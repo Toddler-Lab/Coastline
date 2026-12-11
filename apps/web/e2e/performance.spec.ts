@@ -6,6 +6,8 @@ import { expect, test, type Page, type Response } from '@playwright/test';
  * - Maps load only on pages and views that show a map: pages without one never download the
  *   MapLibre script, its stylesheet or its worker. The sunbed picker, which draws the shoreline
  *   map, is the positive control that proves the detector sees MapLibre when it does load.
+ * - The WebGL scene pages (`/`, `/d/[d]`, `/plan`; WP-46) paint first and load MapLibre after,
+ *   and never load it in `lite` mode (Save-Data).
  * - Core visitor pages load cleanly: DOM ready, a first contentful paint (recorded against the
  *   2 s budget, asserted under a smoke ceiling) and no console error or uncaught page error.
  *
@@ -25,14 +27,15 @@ const LOOPBACK = /^(localhost|127\.0\.0\.1)$/;
 
 /** Visitor pages that render no map. */
 const NON_MAP_PAGES = [
-  '/',
   '/destinations',
-  '/d/coxs-bazar',
   '/d/coxs-bazar/stay',
   '/search',
   '/sign-in',
   '/help/emergency',
 ];
+
+/** Pages with a WebGL scene (design.md §3.6): MapLibre loads lazily after first paint. */
+const SCENE_PAGES = ['/', '/d/bandarban', '/plan'];
 
 /** The sunbed picker renders the MapLibre shoreline map. */
 const MAP_PAGE = '/d/coxs-bazar/sunbeds';
@@ -163,4 +166,51 @@ test.describe('performance budget', () => {
     expect(load.maplibreScript, 'MapLibre script on the map page').toBe(true);
     expect(load.maplibreStyles, 'MapLibre stylesheet on the map page').toBe(true);
   });
+});
+
+test.describe('WebGL scene budget (design.md §12)', () => {
+  for (const path of SCENE_PAGES) {
+    test(`${path} paints before its scene and loads MapLibre only lazily`, async ({ page }) => {
+      const { load, settled } = watch(page);
+      const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
+      expect(response?.status(), `${path} status`).toBeLessThan(400);
+
+      const fcp = await firstContentfulPaint(page);
+      expect(fcp, 'first contentful paint is recorded').not.toBeNull();
+      expect(fcp!).toBeLessThan(FCP_SMOKE_CEILING_MS);
+      // The scene starts only after first paint.
+      await page.locator('[data-scene-state]').first().scrollIntoViewIfNeeded();
+      await expect(page.locator('.maplibregl-canvas').first()).toBeAttached({ timeout: 30_000 });
+      await settled();
+
+      expect(load.maplibreScript, 'MapLibre loads for the scene').toBe(true);
+      expect(load.errors, 'console and page errors').toEqual([]);
+      test.info().annotations.push({
+        type: 'js-gzip-kb',
+        description: `${path} (with lazy map chunk): ${Math.round(load.jsBytes / 1024)}`,
+      });
+      test.info().annotations.push({
+        type: 'fcp-ms',
+        description: `${path}: ${Math.round(fcp!)} (budget ${FCP_BUDGET_MS})`,
+      });
+    });
+
+    test(`${path} never loads MapLibre in lite mode`, async ({ page }) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(Navigator.prototype, 'connection', {
+          configurable: true,
+          get: () => ({ saveData: true, effectiveType: '4g' }),
+        });
+      });
+      const { load, settled } = watch(page);
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('html')).toHaveClass(/\blite\b/);
+      await settled();
+
+      expect(load.maplibreScript, 'MapLibre script in lite mode').toBe(false);
+      expect(load.maplibreWorker, 'MapLibre worker in lite mode').toBe(false);
+      await expect(page.locator('canvas')).toHaveCount(0);
+      expect(load.errors, 'console and page errors').toEqual([]);
+    });
+  }
 });

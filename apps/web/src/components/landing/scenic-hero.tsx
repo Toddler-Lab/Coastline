@@ -1,20 +1,21 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import { ArrowRight, CalendarDays, Compass, LogIn } from '@/components/ui/icons';
+import { ArrowRight, CalendarDays, Compass, LogIn, X } from '@/components/ui/icons';
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import type { SearchEntry } from '@/lib/search';
 import { cn } from '@/lib/cn';
 import { SERVICES, SERVICE_KEYS } from '@/lib/services';
 import { useNavigate } from '@/components/ui/progress-line';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { useSession } from '@/components/patterns/session';
 import { TIDAL_EASE } from '@/components/motion/primitives';
 import { PHOTO_SHADE } from './destination-hero';
 import { placeHero } from '@/lib/place-media';
 import { UNDER_HEADER } from '@/components/patterns/visitor-main-shell';
+import { MapHero3D } from '@/components/scenes/map-hero-3d';
 
 const LAUNCHER_SERVICES = [
   { key: 'all', en: 'Explore all', bn: 'সবকিছু দেখুন' },
@@ -39,8 +40,11 @@ const HERO_CHIP =
   'inline-flex min-h-[52px] shrink-0 items-center gap-2.5 rounded-full bg-field-pill py-1.5 pl-1.5 pr-[18px] text-label text-ink transition-transform duration-[var(--t-fast)] hover:-translate-y-0.5 active:scale-95';
 
 /**
- * Home hero, interim v3 (WP-41): a real Bangladesh photo with Photo Shade, the destination and
- * service launcher, and quick destination chips. WP-44 §44.6 and WP-46 rebuild it.
+ * Home hero (design.md §7.1): the 3D Bangladesh map (WP-46) over a photo poster, with Photo
+ * Shade, the destination and service launcher, and destination chips. The poster is the LCP
+ * element and stays the backdrop in `lite` mode or until WebGL is ready. Choosing a pin flies the
+ * camera there, fills the Destination field and opens a preview card; the chip list is the
+ * keyboard alternative to the pins.
  */
 export function DroneStage({
   lang = 'en',
@@ -58,13 +62,19 @@ export function DroneStage({
     name: d.name,
     bn: d.nameBn,
     photo: placeHero(d),
+    spots: d.spotCount,
   }));
+  const [where, setWhere] = useState(destOptions[0]?.id ?? '');
+  const [picked, setPicked] = useState<string | null>(null);
+  const pickedDest = destOptions.find((d) => d.id === picked) ?? null;
+  const choose = (slug: string) => {
+    setWhere(slug);
+    setPicked(slug);
+  };
 
   const handleLaunchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
-    const where =
-      (form.elements.namedItem('where') as HTMLSelectElement)?.value || destOptions[0]?.id;
     if (!where) return;
     const service = (form.elements.namedItem('service') as HTMLSelectElement)?.value || 'all';
     navigate.push(service === 'all' ? `/d/${where}` : `/d/${where}/${service}`);
@@ -85,7 +95,51 @@ export function DroneStage({
         alt=""
         className="absolute inset-0 -z-20 size-full object-cover"
       />
-      <div aria-hidden className={cn('absolute inset-0 -z-10', PHOTO_SHADE)} />
+      <MapHero3D
+        className="absolute inset-0 -z-[15]"
+        destinations={destinations}
+        lang={lang}
+        selected={picked}
+        onSelect={choose}
+      />
+      <div aria-hidden className={cn('pointer-events-none absolute inset-0 -z-10', PHOTO_SHADE)} />
+
+      {pickedDest ? (
+        <div
+          role="group"
+          aria-label={lang === 'bn' && pickedDest.bn ? pickedDest.bn : pickedDest.name}
+          className="glass absolute right-3 top-[calc(var(--topbar-h)+36px)] z-10 w-[min(18rem,calc(100%-1.5rem))] overflow-hidden rounded-float text-ink sm:right-6"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- preview photo */}
+          <img src={pickedDest.photo} alt="" className="h-28 w-full object-cover" />
+          <button
+            type="button"
+            onClick={() => setPicked(null)}
+            aria-label={lang === 'bn' ? 'প্রিভিউ বন্ধ করুন' : 'Close preview'}
+            className="absolute right-2 top-2 grid size-11 place-items-center rounded-full bg-surface text-ink shadow-1"
+          >
+            <X aria-hidden className="size-4" />
+          </button>
+          <div className="space-y-1 p-4">
+            <p className="text-title">
+              {lang === 'bn' && pickedDest.bn ? pickedDest.bn : pickedDest.name}
+            </p>
+            {pickedDest.bn ? (
+              <p className="text-body-sm text-muted">
+                {lang === 'bn' ? pickedDest.name : pickedDest.bn}
+              </p>
+            ) : null}
+            <p className="text-body-sm text-muted">
+              {lang === 'bn'
+                ? `${pickedDest.spots}টি স্পট`
+                : `${pickedDest.spots} ${pickedDest.spots === 1 ? 'spot' : 'spots'}`}
+            </p>
+            <Link href={`/d/${pickedDest.id}`} className={cn(buttonClass(), 'mt-2 w-full')}>
+              {lang === 'bn' ? 'খুলুন' : 'Open'}
+            </Link>
+          </div>
+        </div>
+      ) : null}
 
       <motion.div
         className="w-full px-5 pb-8 text-on-media sm:px-10 sm:pb-12"
@@ -127,7 +181,8 @@ export function DroneStage({
               id="q-where"
               name="where"
               className={SELECT}
-              defaultValue={destOptions[0]?.id}
+              value={where}
+              onChange={(e) => choose(e.target.value)}
               disabled={!destOptions.length}
             >
               {destOptions.map((d) => (
@@ -161,18 +216,21 @@ export function DroneStage({
           </Button>
         </motion.form>
 
-        <motion.div
+        <motion.ul
           variants={heroItem}
+          aria-label={lang === 'bn' ? 'গন্তব্যসমূহ' : 'Destinations'}
           className="mt-4 flex max-w-[940px] gap-2.5 overflow-x-auto pb-1 scrollbar-none"
         >
           {destOptions.map((d) => (
-            <Link key={d.id} href={`/d/${d.id}`} className={HERO_CHIP}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- 40 px destination photo chip */}
-              <img src={d.photo} alt="" className="size-10 rounded-full object-cover" />
-              <span>{lang === 'bn' && d.bn ? d.bn : d.name}</span>
-            </Link>
+            <li key={d.id} className="shrink-0">
+              <Link href={`/d/${d.id}`} className={HERO_CHIP}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- 40 px destination photo chip */}
+                <img src={d.photo} alt="" className="size-10 rounded-full object-cover" />
+                <span>{lang === 'bn' && d.bn ? d.bn : d.name}</span>
+              </Link>
+            </li>
           ))}
-        </motion.div>
+        </motion.ul>
 
         <motion.div
           variants={heroItem}

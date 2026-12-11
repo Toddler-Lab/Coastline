@@ -10,6 +10,7 @@ import { DestinationSpotHub } from './destination-spot-hub';
 import { DestinationSupport } from './destination-support';
 import { ScrollReveal } from './scroll-reveal';
 import { DestinationBook } from './destination-book';
+import { TerrainSpots3D } from '@/components/scenes/terrain-spots-3d';
 
 export interface DestinationDroneViewProps {
   destination: DestinationDetailDto;
@@ -23,8 +24,9 @@ const PANEL =
   'mx-auto max-w-[1200px] overflow-hidden rounded-lg bg-surface shadow-1 ring-1 ring-line';
 
 /**
- * Destination hub, interim v3 layout (WP-41): photo hero and light panels. WP-47 rebuilds the
- * hub with PhotoHero and the card-to-hero morph; the video backdrop and Lite/HD toggle are gone.
+ * Destination hub, interim v3 layout (WP-41): photo hero and light panels, with Spots in 3D below
+ * the hero on the overview (WP-46). WP-47 rebuilds the hub with PhotoHero and the card-to-hero
+ * morph; the video backdrop and Lite/HD toggle are gone.
  */
 export function DestinationDroneView({
   destination,
@@ -47,6 +49,12 @@ export function DestinationDroneView({
       <DestinationHero destination={destination} lang={lang} isCoxsBazar={isCoxsBazar} />
 
       <div className="mt-5 space-y-5 px-4 sm:px-6 lg:px-8">
+        {!section && (
+          <div className={PANEL}>
+            <TerrainSpots3D destination={destination} lang={lang} />
+          </div>
+        )}
+
         {section === 'spots' && (
           <ScrollReveal>
             <div className={PANEL}>

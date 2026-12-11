@@ -98,6 +98,11 @@ gaps separately from failures.
     request.
 - **3D:** each WebGL scene has a list alternative reachable by keyboard. Fixture mode renders
   without network access. The card-to-hero morph is reviewed in a motion capture.
+  - `e2e/scenes-3d.spec.ts` drives the home map, destination Spots in 3D and the planner map on
+    loopback only (bundled terrain), in `lite` mode, and with axe including the map pins.
+  - `e2e/performance.spec.ts` checks that `/`, `/d/[d]` and `/plan` paint before MapLibre loads
+    and never load it in `lite` mode.
+  - Unit tests cover the tile resolver, the zoom cap, the load gate and the list fallbacks.
 - **Accessibility:** axe on every page shape. Contrast of text over hero photos is checked on
   every rotating hero image.
 - **Performance:** Lighthouse mobile on `/`, `/d/[d]` and `/plan` against design.md §12.
