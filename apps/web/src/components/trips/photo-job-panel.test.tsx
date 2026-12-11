@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/photographers', () => api);
 
+import { LanguageProvider } from '@/components/patterns/language';
 import { PhotoJobPanel } from './photo-job-panel';
 
 function job(over: Partial<PhotoJobDto> = {}): PhotoJobDto {
@@ -136,5 +137,17 @@ describe('PhotoJobPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save review' }));
     await waitFor(() => expect(api.reviewJob).toHaveBeenCalledWith('PJ-100', { rating: 4 }));
     await waitFor(() => expect(screen.getByText(/review saved/i)).toBeTruthy());
+  });
+
+  it('renders the panel strings in Bangla', () => {
+    render(
+      <LanguageProvider initial="bn">
+        <PhotoJobPanel job={job()} />
+      </LanguageProvider>,
+    );
+    expect(screen.getByRole('heading', { name: 'আপনার প্রিভিউ গ্যালারি' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'বার্তা পাঠান' })).toBeTruthy();
+    expect(screen.getByLabelText('আপনার ফটোগ্রাফারকে বার্তা পাঠান')).toBeTruthy();
+    expect(screen.queryByText('Send message')).toBeNull();
   });
 });
