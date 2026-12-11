@@ -80,6 +80,7 @@ export { Mountain } from './icon-set/mountain';
 export { Navigation } from './icon-set/navigation';
 export { PackageOpen } from './icon-set/package-open';
 export { PackageSearch } from './icon-set/package-search';
+export { Pause } from './icon-set/pause';
 export { Pencil } from './icon-set/pencil';
 export { Phone } from './icon-set/phone';
 export { Plane } from './icon-set/plane';
