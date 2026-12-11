@@ -10,11 +10,25 @@ export interface VirtualGuideHistoryTurn {
   content: string;
 }
 
+export const VIRTUAL_GUIDE_ROUTE_GEOMETRY = ['ROAD', 'PREVIEW', 'NONE'] as const;
+export type VirtualGuideRouteGeometry = (typeof VIRTUAL_GUIDE_ROUTE_GEOMETRY)[number];
+
+/** Catalogue spot IDs are `spot:<uuid>`; slugs and other kinds are not accepted. */
+export const SPOT_PLACE_ID_PATTERN = /^spot:[0-9a-f-]{36}$/i;
+
+/** The planner route the visitor is looking at, sent as catalogue IDs only. */
+export interface VirtualGuideRouteContext {
+  placeIds: string[];
+  unlistedPointCount: number;
+  geometry: VirtualGuideRouteGeometry;
+}
+
 export interface VirtualGuideChatRequest {
   message: string;
   history?: VirtualGuideHistoryTurn[];
   destinationSlug?: string | null;
   locale?: 'en' | 'bn';
+  route?: VirtualGuideRouteContext | null;
 }
 
 export type VirtualGuideLinkKind = 'DESTINATION' | 'SPOT' | 'LISTING' | 'PLANNER' | 'EMERGENCY';
