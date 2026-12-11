@@ -39,6 +39,7 @@ import { ErrorState } from '@/components/ui/feedback-states';
 import { DetailLayout, FactChips, Gallery } from '@/components/patterns/listing-detail-sections';
 import { ListingReviewsSection } from '@/components/reviews/listing-reviews-section';
 import { reviewListingKey } from '@/lib/reviews';
+import { PLACE_PLACEHOLDER } from '@/lib/place-media';
 
 type Params = { listing: string };
 
@@ -69,7 +70,7 @@ async function load(id: string): Promise<Loaded> {
       description: liveListing.description || liveListing.summary,
       gallery: liveListing.galleryImages.length
         ? liveListing.galleryImages
-        : [liveListing.featuredImage ?? '/media/places/bd_cinematic_poster.webp'],
+        : [liveListing.featuredImage ?? PLACE_PLACEHOLDER],
     };
     return { kind: 'activity', activity, liveListing };
   }

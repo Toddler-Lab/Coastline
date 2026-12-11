@@ -41,6 +41,10 @@ export const BOOKING_COPY: Record<string, string> = {
   total: 'মোট',
   'Continue to checkout': 'চেকআউটে যান',
   'Switch to a visitor account to book': 'বুক করতে পর্যটক অ্যাকাউন্টে যান',
+  'Sign in to book': 'বুক করতে সাইন ইন করুন',
+  'You can look around first. Sign in or create a visitor account to book.':
+    'আগে ঘুরে দেখতে পারেন। বুক করতে সাইন ইন করুন বা পর্যটক অ্যাকাউন্ট খুলুন।',
+  'Sign in': 'সাইন ইন',
   'You are using a staff account. Open the account menu to switch.':
     'আপনি কর্মী অ্যাকাউন্ট ব্যবহার করছেন। বদলাতে অ্যাকাউন্ট মেনু খুলুন।',
   'Check-in': 'চেক-ইন',

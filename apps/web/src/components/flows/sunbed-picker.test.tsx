@@ -27,6 +27,7 @@ vi.mock('@/components/map/map-canvas', () => ({
 
 vi.mock('@/components/patterns/session', () => ({
   useSession: () => ({ user: { id: 'u1', role: 'TOURIST', name: 'Rafiq' } }),
+  useAuthPrompt: () => ({ requireAuth: () => true }),
 }));
 
 vi.mock('@/components/patterns/language', () => ({

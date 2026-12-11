@@ -6,12 +6,17 @@ import { LngLatBounds, Marker, NavigationControl, type Map as MapLibreMap } from
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { createSceneMap } from './create-scene-map';
 import { ScenePin } from './scene-pin';
-import { layoutPinSides, pinSides, PIN_DOT_INSET, type PinSide } from './pin-sides';
+import { layoutPinLabels, pinSides, PIN_DOT_INSET, type PinPlacement } from './pin-sides';
 import type { PinSceneProps, SceneSafeArea } from './pin-scene';
 
 interface PinHost {
   id: string;
   el: HTMLElement;
+}
+
+/** A label's width before it has been measured: dot, gap, padding and roughly 8 px a character. */
+function estimateLabelWidth(label: string, detail?: string): number {
+  return 44 + (label.length + (detail ? detail.length + 1 : 0)) * 8;
 }
 
 /** Camera angle for every pin scene: tilted so the terrain reads as 3D. */
@@ -43,7 +48,10 @@ export default function PinSceneInner({
   const [hosts, setHosts] = useState<PinHost[]>([]);
   const hostsRef = useRef<PinHost[]>([]);
   hostsRef.current = hosts;
-  const [sides, setSides] = useState<Map<string, PinSide>>(new Map());
+  const [sides, setSides] = useState<Map<string, PinPlacement>>(new Map());
+  const relayoutRef = useRef<() => void>(() => {});
+  const selectedRef = useRef(selectedId);
+  selectedRef.current = selectedId;
   const [compact, setCompact] = useState(false);
 
   const callbacks = useRef({ onReady, onFail });
@@ -111,15 +119,20 @@ export default function PinSceneInner({
     setHosts(markers.map(({ id, el }) => ({ id, el })));
     setSides(pinSides(pinsRef.current));
 
-    // After every camera move, put each label on the side where it covers its neighbours least.
+    // Full label widths, kept while a pin is folded into its dot (a dot measures 44 px).
+    const labelWidths = new Map<string, number>();
+    // After every camera move, put each label on the side where it covers its neighbours least,
+    // and fold the ones that would still cover a neighbour into dots.
     const relayout = () => {
       const screen = markers.map(({ id, el }) => {
         const p = pinsRef.current.find((pin) => pin.id === id)!;
         const point = map.project([p.longitude, p.latitude]);
-        const width = el.querySelector('button')?.offsetWidth ?? 140;
+        const label = el.querySelector<HTMLElement>('button[data-pin="label"]');
+        if (label) labelWidths.set(id, label.offsetWidth);
+        const width = labelWidths.get(id) ?? estimateLabelWidth(p.label, p.detail);
         return { id, x: point.x, y: point.y, width };
       });
-      const next = layoutPinSides(screen);
+      const next = layoutPinLabels(screen, selectedRef.current);
       setSides((prev) => ([...next].every(([id, side]) => prev.get(id) === side) ? prev : next));
     };
     // Narrow scenes show dot pins (see ScenePin `compact`).
@@ -131,12 +144,14 @@ export default function PinSceneInner({
       callbacks.current.onReady();
     });
     map.on('moveend', relayout);
+    relayoutRef.current = relayout;
     mapRef.current = map;
 
     return () => {
       markers.forEach((m) => m.marker.remove());
       map.remove();
       mapRef.current = null;
+      relayoutRef.current = () => {};
       setHosts([]);
     };
     // `interactive` and `label` are fixed per scene; pins rebuild on `pinKey`.
@@ -174,9 +189,10 @@ export default function PinSceneInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, focusZoom, reducedMotion]);
 
-  // The chosen pin draws above its neighbours.
+  // The chosen pin draws above its neighbours and always shows its label.
   useEffect(() => {
     for (const host of hosts) host.el.style.zIndex = host.id === selectedId ? '2' : '';
+    relayoutRef.current();
   }, [hosts, selectedId]);
 
   return (
@@ -185,13 +201,14 @@ export default function PinSceneInner({
       {hosts.map((host) => {
         const pin = pins.find((p) => p.id === host.id);
         if (!pin) return null;
+        const placement = sides.get(host.id);
         return createPortal(
           <ScenePin
             label={pin.label}
             detail={pin.detail}
             accent={pin.accent}
-            side={sides.get(host.id) ?? 'right'}
-            compact={compact}
+            side={placement === 'left' ? 'left' : 'right'}
+            compact={compact || placement === 'dot'}
             selected={pin.id === selectedId}
             onSelect={() => onSelect(pin.id)}
           />,

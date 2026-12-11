@@ -90,7 +90,7 @@ export function DestinationSpotHub({
             </div>
             <div className="bg-surface shadow-1 ring-1 ring-line overflow-hidden rounded-3xl md:grid md:grid-cols-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={placeHero(spot)} alt="" className="h-72 w-full object-cover" />
+              <img src={placeHero(spot)} alt={name(spot)} className="h-72 w-full object-cover" />
               <div className="space-y-4 p-6">
                 <p className="text-sm text-muted">{spotKindLabel(spot.kind, lang)}</p>
                 <h3 className="text-3xl font-bold">{name(spot)}</h3>

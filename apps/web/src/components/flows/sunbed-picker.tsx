@@ -53,6 +53,7 @@ import { ErrorState, Notice, Skeleton } from '@/components/ui/feedback-states';
 import { useToast } from '@/components/ui/toast';
 import { useLanguage } from '@/components/patterns/language';
 import { useSession } from '@/components/patterns/session';
+import { BookingAccessNotice } from './booking-access-notice';
 import { ShellActionBar } from '@/components/shell/shell-context';
 import { DateStrip } from '@/components/patterns/booking-flow-shell';
 
@@ -560,21 +561,10 @@ export function SunbedPicker({
           {notice}
         </Notice>
       ) : null}
-      {!canBook ? (
-        <Notice
-          tone="warn"
-          icon={Info}
-          title={
-            bn
-              ? 'বুক করতে ভিজিটর অ্যাকাউন্টে সুইচ করুন'
-              : bookingCopy('Switch to a visitor account to book')
-          }
-        >
-          {bn
-            ? 'আপনি প্রাপ্যতা দেখতে পারবেন। বুক করতে অ্যাকাউন্ট মেনু থেকে ভিজিটর অ্যাকাউন্ট নির্বাচন করুন।'
-            : bookingCopy('You can browse availability. Open the account menu to switch accounts.')}
-        </Notice>
-      ) : null}
+      <BookingAccessNotice
+        staffTitle="Switch to a visitor account to book"
+        staffBody="You can browse availability. Open the account menu to switch accounts."
+      />
       {detail && startOptions.every((option) => option.disabled) ? (
         <Notice
           tone="warn"

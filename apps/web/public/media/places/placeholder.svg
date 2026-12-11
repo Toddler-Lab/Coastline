@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <!-- Neutral stand-in for a place with no photo yet. It stands where a photograph would, so hero
+       text over it keeps photo-level contrast: Mangrove Ink #14201B lightened to #3A4A43, with a
+       surface-sunk #F0F3F1 image glyph (DESIGN.md). -->
+  <rect width="1600" height="900" fill="#3A4A43"/>
+  <g fill="none" stroke="#F0F3F1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.4" transform="translate(728 378)">
+    <rect x="0" y="0" width="144" height="144" rx="28"/>
+    <path d="M18 116l38-44 26 28 18-20 26 36"/>
+    <circle cx="100" cy="44" r="12"/>
+  </g>
+</svg>

@@ -12,7 +12,7 @@ import type { Language } from '@/lib/i18n';
 import { VENUE_KIND_LABELS } from '@/lib/dining/admin';
 import { hotelListingId, spotKindLabel, listingHref, spotHref, venueListingId } from '@/lib/places';
 import { SERVICES } from '@/lib/services';
-import { placeHero } from '@/lib/place-media';
+import { placePhoto } from '@/lib/place-media';
 import { venueFallbackImage } from '@/lib/imagery';
 import { Badge } from '@/components/ui/badge';
 import { PriceUnit } from '@/components/ui/display';
@@ -190,7 +190,7 @@ export function SpotCard({
 }) {
   const bn = lang === 'bn';
   const name = bn ? spot.nameBn?.trim() || spot.name : spot.name;
-  const heroImageSrc = placeHero(spot);
+  const heroImageSrc = placePhoto(spot);
 
   const facts = [
     spotKindLabel(spot.kind, lang),
