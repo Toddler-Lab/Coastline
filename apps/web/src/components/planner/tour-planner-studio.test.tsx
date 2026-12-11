@@ -1,10 +1,41 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlannerCatalogResponse } from '@coastline/api-contracts';
 import { LanguageProvider } from '@/components/patterns/language';
 import { computeTourRoute } from '@/lib/tour-planner-api';
 import type { RealMapPlace, TourPlannerMapProps } from './tour-planner-map-inner';
 import { TourPlannerStudio } from './tour-planner-studio';
+
+const navState = vi.hoisted(() => ({
+  params: new URLSearchParams(),
+  replace: vi.fn(),
+}));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: navState.replace, push: vi.fn() }),
+  usePathname: () => '/plan',
+  useSearchParams: () => navState.params,
+}));
+
+const guideApi = vi.hoisted(() => ({
+  status: vi.fn(),
+  send: vi.fn(),
+}));
+
+vi.mock('@/lib/virtual-guide-api', () => ({
+  getVirtualGuideStatus: (...a: unknown[]) => guideApi.status(...a),
+  sendVirtualGuideMessage: (...a: unknown[]) => guideApi.send(...a),
+}));
+
+function setDesktop(matches: boolean) {
+  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+    matches: query.includes('min-width') ? matches : false,
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+}
 
 const MOCK_PLACE_A: RealMapPlace = {
   id: 'map:laboni:21.4285,91.9705',
@@ -106,6 +137,27 @@ const MOCK_CATALOG: PlannerCatalogResponse = {
 };
 
 describe('TourPlannerStudio', () => {
+  beforeEach(() => {
+    navState.params = new URLSearchParams();
+    navState.replace.mockReset();
+    guideApi.status.mockReset().mockResolvedValue({
+      available: true,
+      mode: 'FALLBACK',
+      model: null,
+      starterPrompts: [],
+    });
+    guideApi.send.mockReset();
+    window.sessionStorage.clear();
+    Element.prototype.scrollIntoView = vi.fn();
+    setDesktop(true);
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+      this.removeAttribute('open');
+    };
+  });
+
   it('opens action card when clicking real map place names, computes route, and adds along-route food stop', async () => {
     render(
       <LanguageProvider initial="en">
@@ -139,6 +191,62 @@ describe('TourPlannerStudio', () => {
           ]),
         }),
       );
+    });
+  });
+
+  describe('Nautix guide panel', () => {
+    function renderStudio() {
+      return render(
+        <LanguageProvider initial="en">
+          <TourPlannerStudio initialCatalog={MOCK_CATALOG} />
+        </LanguageProvider>,
+      );
+    }
+
+    it('docks the guide as a complementary region at desktop width when panel=guide', () => {
+      navState.params = new URLSearchParams('panel=guide');
+      renderStudio();
+      expect(screen.getByRole('complementary', { name: 'Nautix guide' })).toBeTruthy();
+    });
+
+    it('does not show the guide when the panel param is absent', () => {
+      renderStudio();
+      expect(screen.queryByRole('complementary', { name: 'Nautix guide' })).toBeNull();
+    });
+
+    it('uses a sheet dialog on compact screens', () => {
+      setDesktop(false);
+      navState.params = new URLSearchParams('panel=guide');
+      renderStudio();
+      expect(screen.queryByRole('complementary', { name: 'Nautix guide' })).toBeNull();
+      expect(screen.getByRole('dialog', { name: 'Nautix guide' })).toBeTruthy();
+    });
+
+    it('opens the guide with router.replace and keeps the scroll position', () => {
+      navState.params = new URLSearchParams('foo=bar');
+      renderStudio();
+      fireEvent.click(screen.getByRole('button', { name: 'Guide' }));
+      expect(navState.replace).toHaveBeenCalledWith('/plan?foo=bar&panel=guide', {
+        scroll: false,
+      });
+    });
+
+    it('closing removes panel and keeps other params', () => {
+      navState.params = new URLSearchParams('foo=bar&panel=guide');
+      renderStudio();
+      fireEvent.click(screen.getByRole('button', { name: 'Close Nautix guide' }));
+      expect(navState.replace).toHaveBeenCalledWith('/plan?foo=bar', { scroll: false });
+    });
+
+    it('keeps the route panel and map working when the guide API rejects', () => {
+      navState.params = new URLSearchParams('panel=guide');
+      guideApi.status.mockRejectedValue(new Error('down'));
+      guideApi.send.mockRejectedValue(new Error('down'));
+      renderStudio();
+      fireEvent.click(screen.getByRole('button', { name: 'Click Map Laboni' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Start (A)' }));
+      expect(screen.getAllByText('Laboni Beach').length).toBeGreaterThan(0);
+      expect(screen.getByTestId('mock-tour-planner-map')).toBeTruthy();
     });
   });
 });

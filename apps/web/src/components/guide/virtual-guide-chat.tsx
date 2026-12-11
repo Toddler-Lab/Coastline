@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type {
   VirtualGuideHistoryTurn,
   VirtualGuideMode,
+  VirtualGuideRouteContext,
   VirtualGuideStarterPrompt,
   VirtualGuideSuggestedLink,
 } from '@coastline/api-contracts';
@@ -73,12 +74,27 @@ const DEFAULT_STARTER_PROMPTS: VirtualGuideStarterPrompt[] = [
   },
 ];
 
+/** Offered first while a route is on screen in the planner. */
+const ROUTE_STARTER_PROMPT: VirtualGuideStarterPrompt = {
+  id: 'route-stops',
+  labelEn: 'What should I stop for along this route?',
+  labelBn: 'এই রুটে কোথায় কোথায় থামা উচিত?',
+  promptEn: 'What should I stop for along this route?',
+  promptBn: 'এই রুটে কোথায় কোথায় থামা উচিত?',
+};
+
 export interface VirtualGuideChatProps {
-  variant?: 'page' | 'sheet';
+  variant?: 'page' | 'sheet' | 'panel';
   onNavigate?: () => void;
+  /** The route on screen in the planner, sent with every message when present. */
+  route?: VirtualGuideRouteContext | null;
 }
 
-export function VirtualGuideChat({ variant = 'page', onNavigate }: VirtualGuideChatProps) {
+export function VirtualGuideChat({
+  variant = 'page',
+  onNavigate,
+  route = null,
+}: VirtualGuideChatProps) {
   const { lang } = useLanguage();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [destinationSlug, setDestinationSlug] = useState<string | null>(null);
@@ -177,6 +193,7 @@ export function VirtualGuideChat({ variant = 'page', onNavigate }: VirtualGuideC
         history,
         destinationSlug,
         locale: lang,
+        ...(route ? { route } : {}),
       });
       setStatusMode(res.mode);
       setDisclaimer(res.disclaimer);
@@ -216,14 +233,20 @@ export function VirtualGuideChat({ variant = 'page', onNavigate }: VirtualGuideC
   };
 
   const isSheet = variant === 'sheet';
+  const isPanel = variant === 'panel';
+  const visibleStarterPrompts = route
+    ? [ROUTE_STARTER_PROMPT, ...starterPrompts.filter((sp) => sp.id !== ROUTE_STARTER_PROMPT.id)]
+    : starterPrompts;
 
   return (
     <div
       className={cn(
         'flex flex-col bg-surface text-fg',
-        isSheet
-          ? 'h-[calc(100dvh-11rem)] min-h-[420px]'
-          : 'min-h-[560px] rounded-3xl border border-line shadow-sm lg:h-[calc(100dvh-13rem)]',
+        isPanel
+          ? 'h-full min-h-0'
+          : isSheet
+            ? 'h-[calc(100dvh-11rem)] min-h-[420px]'
+            : 'min-h-[560px] rounded-3xl border border-line shadow-sm lg:h-[calc(100dvh-13rem)]',
       )}
     >
       {/* Header bar */}
@@ -323,7 +346,7 @@ export function VirtualGuideChat({ variant = 'page', onNavigate }: VirtualGuideC
             </div>
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {starterPrompts.map((sp) => (
+              {visibleStarterPrompts.map((sp) => (
                 <button
                   key={sp.id}
                   type="button"
