@@ -67,8 +67,7 @@ export const VISITOR_AREAS: readonly VisitorArea[] = [
       path === '/plan' ||
       path.startsWith('/plan/') ||
       path.startsWith('/planner') ||
-      path.startsWith('/routes') ||
-      path.startsWith('/guide'),
+      path.startsWith('/routes'),
   },
   {
     id: 'trips',

@@ -4,6 +4,7 @@ import { V3_REDIRECTS, matchRedirect } from './redirects';
 /** design.md §6.2 (v2 → v3), one row per rule. */
 const TABLE: Array<[string, string]> = [
   ['/planner', '/plan'],
+  ['/guide', '/plan?panel=guide'],
   ['/saved', '/trips'],
   ['/nearby', '/search?type=nearby'],
   ['/profile', '/account'],

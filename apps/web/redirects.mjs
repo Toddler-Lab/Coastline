@@ -3,8 +3,6 @@
  * v2 → v3 redirects (design.md §6.2, build checklist 44.3). All permanent; Next.js passes the
  * original query string through. Plain JavaScript so `next.config.ts` can load it at runtime
  * (`next start` does not transpile TypeScript imports). `src/lib/redirects.ts` re-exports it.
- *
- * `/guide` → `/plan?panel=guide` lands with the guide panel in WP-48.
  */
 
 /** @typedef {{ source: string; destination: string; permanent: true }} RedirectRule */
@@ -15,6 +13,7 @@ const LEGACY_THINGS = 'activities|boats|tours|tickets';
 /** @type {RedirectRule[]} */
 export const V3_REDIRECTS = [
   { source: '/planner', destination: '/plan', permanent: true },
+  { source: '/guide', destination: '/plan?panel=guide', permanent: true },
   { source: '/saved', destination: '/trips', permanent: true },
   { source: '/nearby', destination: '/search?type=nearby', permanent: true },
   { source: '/profile', destination: '/account', permanent: true },
