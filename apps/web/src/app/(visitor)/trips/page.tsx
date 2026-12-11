@@ -9,10 +9,12 @@ import { cn } from '@/lib/cn';
 import { dhakaDateKey, localizeDigits, relativeDateLabel } from '@/lib/format';
 import { getI18n } from '@/lib/i18n-server';
 import { translate, type MessageKey } from '@/lib/i18n';
-import { EmptyState, Notice } from '@/components/ui/feedback-states';
+import { EmptyState, ErrorState, Notice } from '@/components/ui/feedback-states';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 import { SignInPrompt } from '@/components/auth/sign-in-prompt';
 import { TripCard } from '@/components/patterns/trip-card';
+import { TripRequestCard } from '@/components/trips/trip-request-card';
+import { loadTripRequests, openRequestCount } from '@/lib/trip-requests';
 import { TabLinks } from '@/components/ui/tabs';
 import { TripsReports } from '@/components/lost-found/trips-reports';
 
@@ -67,7 +69,10 @@ export default async function TripsPage({
       </div>
     );
   }
-  const { trips, tickets, failed } = await loadTrips(viewer.userId, lang);
+  const [{ trips, tickets, failed }, { requests, failed: failedRequests }] = await Promise.all([
+    loadTrips(viewer.userId, lang),
+    loadTripRequests(viewer.userId),
+  ]);
   const today = dhakaDateKey();
 
   const upcoming = trips
@@ -77,7 +82,11 @@ export default async function TripsPage({
   const past = trips
     .filter((trip) => !isUpcoming(trip))
     .sort((a, b) => b.startAt.localeCompare(a.startAt));
-  const counts: Partial<Record<TabId, number>> = { upcoming: upcoming.length, past: past.length };
+  const counts: Partial<Record<TabId, number>> = {
+    upcoming: upcoming.length,
+    past: past.length,
+    requests: openRequestCount(requests),
+  };
 
   // Live items always group under Today.
   const upcomingGroups = groupByDay(
@@ -154,11 +163,36 @@ export default async function TripsPage({
               </ul>
             )
           ) : tab === 'requests' ? (
-            <EmptyState
-              icon={Camera}
-              title={m('trips.requestsEmpty')}
-              body={m('trips.requestsEmptyBody')}
-            />
+            <div className="space-y-4">
+              {failedRequests.map((kind) => (
+                <ErrorState
+                  key={kind}
+                  title={m(
+                    kind === 'PHOTO' ? 'trips.request.failedPhoto' : 'trips.request.failedRide',
+                  )}
+                  message={m('trips.failedBody')}
+                  retryHref="/trips?tab=requests"
+                  retryLabel={lang === 'bn' ? 'আবার চেষ্টা করুন' : 'Try again'}
+                />
+              ))}
+              {requests.length === 0 ? (
+                failedRequests.length === 0 ? (
+                  <EmptyState
+                    icon={Camera}
+                    title={m('trips.requestsEmpty')}
+                    body={m('trips.requestsEmptyBody')}
+                  />
+                ) : null
+              ) : (
+                <ul className="space-y-3">
+                  {requests.map((request) => (
+                    <li key={`${request.kind}-${request.ref}`}>
+                      <TripRequestCard request={request} lang={lang} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           ) : (
             <TripsReports userId={viewer.userId} />
           )}
