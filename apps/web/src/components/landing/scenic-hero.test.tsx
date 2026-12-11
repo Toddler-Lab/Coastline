@@ -106,9 +106,17 @@ describe('DroneLandingView', () => {
       </LanguageProvider>,
     );
     expect(container.querySelector('#hero video')).toBeNull();
-    expect(
-      container.querySelector('#hero img[src="/media/places/bd_cinematic_poster.webp"]'),
-    ).not.toBeNull();
+    const poster = container.querySelector(
+      '#hero img[src="/media/places/bd_cinematic_poster.webp"]',
+    );
+    expect(poster).not.toBeNull();
+    // Phones get a 1280 px rendition of the 4K frame (design.md §12 srcset).
+    expect(poster!.getAttribute('srcset')).toContain(
+      '/media/places/bd_cinematic_poster-1280.webp 1280w',
+    );
+    expect(poster!.getAttribute('srcset')).toContain(
+      '/media/places/bd_cinematic_poster-1920.webp 1920w',
+    );
   });
 
   it('omits links to unseeded destinations', () => {

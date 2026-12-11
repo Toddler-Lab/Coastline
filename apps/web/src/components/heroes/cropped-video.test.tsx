@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { CroppedVideo, WATERMARK_CROP } from './cropped-video';
 
 function mockMatchMedia(matches: boolean) {
@@ -23,6 +24,7 @@ beforeEach(() => {
   pause.mockReset();
   Object.defineProperty(HTMLMediaElement.prototype, 'play', { configurable: true, value: play });
   Object.defineProperty(HTMLMediaElement.prototype, 'pause', { configurable: true, value: pause });
+  Object.defineProperty(HTMLMediaElement.prototype, 'load', { configurable: true, value: vi.fn() });
 });
 
 afterEach(() => {
@@ -102,6 +104,41 @@ describe('CroppedVideo', () => {
     expect(shade.getAttribute('aria-hidden')).toBe('true');
     expect(video.compareDocumentPosition(shade) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(shade.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('sends only the poster in server HTML, so Save-Data and reduced-motion visitors never fetch the clip', () => {
+    const html = renderToString(<CroppedVideo {...CLIP} lang="en" />);
+    expect(html).toContain(CLIP.poster);
+    expect(html).not.toContain('<video');
+    expect(html).not.toContain(CLIP.src);
+    expect(html).not.toContain('Pause video');
+  });
+
+  it('shows a clip whose first frame was already decoded when it mounted', () => {
+    const readyState = vi
+      .spyOn(HTMLMediaElement.prototype, 'readyState', 'get')
+      .mockReturnValue(HTMLMediaElement.HAVE_ENOUGH_DATA);
+    const { container } = render(<CroppedVideo {...CLIP} lang="en" />);
+    expect(container.querySelector('video')!.className).toContain('opacity-100');
+    readyState.mockRestore();
+  });
+
+  it('keeps the button in step when the browser pauses or resumes the clip', () => {
+    const { container } = render(<CroppedVideo {...CLIP} lang="en" />);
+    const video = container.querySelector('video')!;
+    fireEvent.pause(video);
+    expect(screen.getByRole('button', { name: 'Play video' })).toBeTruthy();
+    fireEvent.play(video);
+    expect(screen.getByRole('button', { name: 'Pause video' })).toBeTruthy();
+  });
+
+  it('passes poster renditions through as srcset and sizes', () => {
+    const { container } = render(
+      <CroppedVideo {...CLIP} lang="en" posterSrcSet="/a-1280.webp 1280w" posterSizes="100vw" />,
+    );
+    const img = container.querySelector('img')!;
+    expect(img.getAttribute('srcset')).toBe('/a-1280.webp 1280w');
+    expect(img.getAttribute('sizes')).toBe('100vw');
   });
 
   it('names the button in Bangla', () => {

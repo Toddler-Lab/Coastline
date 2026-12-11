@@ -85,9 +85,13 @@ test.describe('home video hero', () => {
         other.y < box.y + box.height;
       expect(overlaps, `Pause button overlaps ${target}`).toBe(false);
     }
+    // Nothing above the frame may swallow the tap (the link row once did, invisibly).
+    await button.click();
+    await expect(page.getByRole('button', { name: 'Play video' })).toBeVisible();
   });
 
-  test('keeps the cropped poster and no video in lite mode', async ({ page }) => {
+  test('keeps the cropped poster and never fetches the clip in lite mode', async ({ page }) => {
+    const clips = watchClipRequests(page);
     await emulateLite(page);
     await page.goto('/');
     await expect(page.locator('html')).toHaveClass(/\blite\b/);
@@ -96,8 +100,29 @@ test.describe('home video hero', () => {
     await expect(
       page.getByRole('list', { name: 'Destinations' }).getByRole('link'),
     ).not.toHaveCount(0);
+    await page.waitForTimeout(1500);
+    expect(clips).toEqual([]);
+  });
+
+  test('never fetches the clip under reduced motion', async ({ page }) => {
+    const clips = watchClipRequests(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expect(page.locator('#hero [data-cropped-video] img')).toBeVisible();
+    await expect(page.locator('#hero video')).toHaveCount(0);
+    await page.waitForTimeout(1500);
+    expect(clips).toEqual([]);
   });
 });
+
+/** Records every request for a video file, from the HTML parse onward. */
+function watchClipRequests(page: Page) {
+  const clips: string[] = [];
+  page.on('request', (request) => {
+    if (/\.mp4(\?|$)/.test(request.url())) clips.push(request.url());
+  });
+  return clips;
+}
 
 test.describe('destination spots in 3D', () => {
   test('loads near the viewport, pins open a spot, and the list toggle works', async ({ page }) => {

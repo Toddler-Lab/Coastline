@@ -20,6 +20,16 @@ import { CroppedVideo } from '@/components/heroes/cropped-video';
 /** The home hero's drone clip and its first frame (both cropped by CroppedVideo). */
 const HERO_VIDEO = '/media/video/bd_cinematic.mp4';
 const HERO_POSTER = '/media/places/bd_cinematic_poster.webp';
+const HERO_POSTER_SRCSET = [
+  '/media/places/bd_cinematic_poster-1280.webp 1280w',
+  '/media/places/bd_cinematic_poster-1920.webp 1920w',
+  `${HERO_POSTER} 3840w`,
+].join(', ');
+/**
+ * The poster is drawn `object-cover` in a box ~86dvh tall and 1/0.86 taller still, so on tall
+ * screens its drawn width is about 178vh, wider than the viewport.
+ */
+const HERO_POSTER_SIZES = 'max(100vw, 178vh)';
 
 const LAUNCHER_SERVICES = [
   { key: 'all', en: 'Explore all', bn: 'সবকিছু দেখুন' },
@@ -90,6 +100,8 @@ export function DroneStage({
         poster={HERO_POSTER}
         lang={lang}
         posterPriority
+        posterSrcSet={HERO_POSTER_SRCSET}
+        posterSizes={HERO_POSTER_SIZES}
         className="absolute inset-0 -z-20"
         // Phones: bottom-right, clear of the headline that fills the top. Wider: top-right.
         controlClassName="bottom-4 right-4 sm:bottom-auto sm:right-6 sm:top-[calc(var(--topbar-h)+28px)]"
@@ -191,12 +203,14 @@ export function DroneStage({
 
         <motion.div
           variants={heroItem}
-          className="pointer-events-auto mt-4 flex w-fit flex-wrap items-center gap-x-4 gap-y-2 text-body-sm"
+          // The row is a wrapped fit-content box as wide as the hero on phones: only its links take
+          // clicks, so its empty area never covers the Pause button.
+          className="pointer-events-none mt-4 flex w-fit flex-wrap items-center gap-x-4 gap-y-2 text-body-sm"
         >
           {user ? (
             <Link
               href="/trips"
-              className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
+              className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
             >
               <CalendarDays aria-hidden className="size-4" />
               <span>{lang === 'bn' ? 'আমার ট্রিপসমূহ' : 'My Trips'}</span>
@@ -204,7 +218,7 @@ export function DroneStage({
           ) : (
             <Link
               href="/sign-in"
-              className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
+              className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
             >
               <LogIn aria-hidden className="size-4" />
               <span>
@@ -217,7 +231,7 @@ export function DroneStage({
           <span aria-hidden>·</span>
           <Link
             href="/plan"
-            className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
+            className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
           >
             <Compass aria-hidden className="size-4" />
             <span>
