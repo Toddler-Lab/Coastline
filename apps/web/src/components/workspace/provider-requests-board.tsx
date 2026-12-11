@@ -12,6 +12,7 @@ import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, DetailRows, Money } from '@/components/ui/display';
 import { EmptyState, Notice } from '@/components/ui/feedback-states';
+import { RowsSkeleton } from '@/components/ui/page-skeletons';
 import { Field, Input, Select, TextArea } from '@/components/ui/field';
 import { StaffPage } from '@/components/workspace/staff-page-shell';
 import {
@@ -229,7 +230,7 @@ export function ProviderRequestsBoard() {
       )}
 
       {loading ? (
-        <Card className="p-6 text-body-sm text-muted">Loading photographer workspace…</Card>
+        <RowsSkeleton label="Loading photographer workspace" />
       ) : !profile && requests.length === 0 && jobs.length === 0 ? (
         <EmptyState
           icon={Camera}

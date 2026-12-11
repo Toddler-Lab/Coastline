@@ -11,7 +11,7 @@ export const SERVICE_TYPE_LABEL: Record<ListingType, string> = {
   STAY: 'Stays',
   SUNBED: 'Sunbeds',
   RIDE: 'Rides',
-  PHOTOGRAPHER: 'Photo Studio',
+  PHOTOGRAPHER: 'Photo studio',
   ACTIVITY: 'Activities',
   TOUR: 'Tours',
   BOAT: 'Boats',

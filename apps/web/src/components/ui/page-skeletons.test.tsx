@@ -6,6 +6,7 @@ import {
   InboxSkeleton,
   ListGridSkeleton,
   PageSkeleton,
+  RowsSkeleton,
   TableSkeleton,
   TripsSkeleton,
 } from './page-skeletons';
@@ -53,5 +54,14 @@ describe('page-shape skeletons (design.md §9)', () => {
   it('list grid draws listing cards', () => {
     const { container } = render(<ListGridSkeleton label="Loading" />);
     expect(container.querySelectorAll('[data-part="photo"]').length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('rows: a section-level busy region that does not run the progress line', () => {
+    const { container } = render(<RowsSkeleton label="Loading requests" rows={3} />);
+    const region = screen.getByRole('status');
+    expect(region.getAttribute('aria-busy')).toBe('true');
+    expect(region.textContent).toContain('Loading requests');
+    expect(container.querySelectorAll('[data-part="row"]')).toHaveLength(3);
+    expect(navigationProgress.pending()).toBe(0);
   });
 });

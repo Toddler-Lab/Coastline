@@ -7,7 +7,7 @@ import { ErrorState } from '@/components/ui/feedback-states';
 import { AdminUsersClient } from '@/components/workspace/admin-platform-clients';
 import { StaffPage } from '@/components/workspace/staff-page-shell';
 
-export const metadata: Metadata = { title: 'Users & Roles' };
+export const metadata: Metadata = { title: 'Users & roles' };
 
 export default async function AdminUsersPage() {
   const viewer = await getViewer();
@@ -20,7 +20,7 @@ export default async function AdminUsersPage() {
     ]);
   } catch (error) {
     return (
-      <StaffPage title="Users & Roles">
+      <StaffPage title="Users & roles">
         <ErrorState message={apiErrorMessage(error)} retryHref="/admin/users" />
       </StaffPage>
     );

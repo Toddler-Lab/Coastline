@@ -109,6 +109,14 @@ html.lite {
   --t-slow: 260ms;
 }
 
+/*
+ * Portals (design.md §5.4): calmer motion. Nothing moves farther or longer than a fade, so sheets
+ * settle in the base duration; reduced-motion and lite rules still apply on top.
+ */
+.portal {
+  --t-slow: var(--t);
+}
+
 /* Destination accent, set by the operator per destination. */
 [data-accent='SEA'] {
   --accent: var(--accent-sea);

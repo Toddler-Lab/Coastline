@@ -647,7 +647,24 @@ Step-by-step files for WP-41 to WP-45: [build-checklist-wp41-44.md](build-checkl
   - Photographers and Get around tabs; sunbed picker at `/d/[d]/sunbeds`.
 - **Done when:** the visitor journeys in testing.md pass on the new routes.
 
-#### WP-49 Portals on the new system (M)
+#### WP-49 Portals on the new system (M), done 2026-12-12
+- **Status:** built and verified on the `coastline_e2e` database (43 migrations), with
+  `next build` + `next start` and the API in planner fixture mode. Design:
+  [WP-49 design](superpowers/specs/2026-12-12-wp49-portals-design.md).
+  - `pnpm format:check`, `pnpm typecheck` and `pnpm db:validate` pass; `pnpm test`: API 535 of
+    535 (57 files, the database specs ran), web 343 of 343 (63 files).
+  - Playwright (`PLAYWRIGHT_SKIP_WEBSERVER=1 npx playwright test`): 145 of 145 passed in one full
+    run, including the new `portals.spec.ts` (provider, desk and admin at 1366 and 390 px, every
+    page in each persona's navigation) and axe on the portal pages.
+  - Shipped: navigation data in `components/workspace/workspace-nav.ts` with the §5.4 groups and
+    compact bars (admin: Overview · Approvals · Help desk), Bangla labels, a header with the
+    progress line and a persistent "View site" link, `NavLink`s on every portal link, and calmer
+    motion (`.portal` caps `--t-slow`; colour-only active states).
+  - Fixed: a portal had one `loading.tsx` at its root, so moving between sibling pages kept the
+    old page on screen (an already-mounted boundary never falls back during a transition). Every
+    portal page folder now has its own, guarded by `app/portal-loading.test.ts`. The rides board
+    shows `pending` on the pressed action, and the rides, photo-studio and calendar views show
+    row skeletons instead of loading text or a false empty state.
 - **Scope:**
   - `WorkspaceShell` on the new tokens, with grouped admin and provider sidebars (design.md §5.4).
   - "View site" link; skeletons and pending states; calmer motion.

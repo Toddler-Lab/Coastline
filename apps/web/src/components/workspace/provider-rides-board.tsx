@@ -22,6 +22,7 @@ import { formatMoney } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/display';
 import { Field, Input, Select } from '@/components/ui/field';
+import { RowsSkeleton } from '@/components/ui/page-skeletons';
 import { StaffPage } from './staff-page-shell';
 export function ProviderRidesBoard() {
   const { user } = useSession();
@@ -33,7 +34,11 @@ function ProviderRidesBoardContent() {
     [offers, setOffers] = useState<RideVehicleOfferDto[]>([]),
     [jobs, setJobs] = useState<RideJobDto[]>([]),
     [error, setError] = useState(''),
-    [busy, setBusy] = useState(false);
+    [running, setRunning] = useState<string | null>(null);
+  /** One action at a time: the pressed button shows pending, the others wait disabled. */
+  const busy = running !== null;
+  /** False until the first load settles, so lists show skeletons, not a false empty state. */
+  const [loaded, setLoaded] = useState(false);
   const [requestRef, setRequestRef] = useState(''),
     [vehicle, setVehicle] = useState(''),
     [unit, setUnit] = useState<RidePriceUnit>('FULL_DAY'),
@@ -56,12 +61,15 @@ function ProviderRidesBoardContent() {
       setError('');
     } catch {
       setError('Could not load ride operations. Please retry.');
+    } finally {
+      setLoaded(true);
     }
   }, []);
   useEffect(() => {
     setRequests([]);
     setOffers([]);
     setJobs([]);
+    setLoaded(false);
     void load();
   }, [load, user?.id]);
   const canPrice = (id?: string) =>
@@ -69,8 +77,8 @@ function ProviderRidesBoardContent() {
     !!user?.providers?.some(
       (p) => (!id || p.providerId === id) && p.role === 'OWNER' && p.serviceTypes?.includes('RIDE'),
     );
-  const act = async (action: () => Promise<unknown>) => {
-    setBusy(true);
+  const act = async (key: string, action: () => Promise<unknown>) => {
+    setRunning(key);
     setError('');
     try {
       await action();
@@ -78,7 +86,7 @@ function ProviderRidesBoardContent() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The operation failed. Please retry.');
     } finally {
-      setBusy(false);
+      setRunning(null);
     }
   };
   return (
@@ -99,7 +107,8 @@ function ProviderRidesBoardContent() {
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="space-y-3">
           <h2 className="text-title-sm">Open requests</h2>
-          {!requests.length && <p className="text-muted">No open requests.</p>}
+          {!loaded ? <RowsSkeleton label="Loading open requests" rows={3} /> : null}
+          {loaded && !requests.length && <p className="text-muted">No open requests.</p>}
           {requests.map((r) => (
             <Card key={r.id} className="space-y-3 p-4">
               <p className="font-semibold">
@@ -122,8 +131,11 @@ function ProviderRidesBoardContent() {
                     <Button
                       size="sm"
                       variant="secondary"
-                      disabled={busy}
-                      onClick={() => void act(() => withdrawProviderRideBid(b.id))}
+                      pending={running === `withdraw-${b.id}`}
+                      disabled={busy && running !== `withdraw-${b.id}`}
+                      onClick={() =>
+                        void act(`withdraw-${b.id}`, () => withdrawProviderRideBid(b.id))
+                      }
                     >
                       Withdraw bid
                     </Button>
@@ -133,9 +145,12 @@ function ProviderRidesBoardContent() {
                       <p>Counter: {formatMoney(b.counter.proposedUnitPriceMinor, b.currency)}</p>
                       <Button
                         size="sm"
-                        disabled={busy}
+                        pending={running === `counter-accept-${b.id}`}
+                        disabled={busy && running !== `counter-accept-${b.id}`}
                         onClick={() =>
-                          void act(() => respondProviderRideCounter(b.counter!.id, 'ACCEPTED'))
+                          void act(`counter-accept-${b.id}`, () =>
+                            respondProviderRideCounter(b.counter!.id, 'ACCEPTED'),
+                          )
                         }
                       >
                         Accept counter
@@ -143,9 +158,12 @@ function ProviderRidesBoardContent() {
                       <Button
                         size="sm"
                         variant="secondary"
-                        disabled={busy}
+                        pending={running === `counter-decline-${b.id}`}
+                        disabled={busy && running !== `counter-decline-${b.id}`}
                         onClick={() =>
-                          void act(() => respondProviderRideCounter(b.counter!.id, 'DECLINED'))
+                          void act(`counter-decline-${b.id}`, () =>
+                            respondProviderRideCounter(b.counter!.id, 'DECLINED'),
+                          )
                         }
                       >
                         Decline counter
@@ -162,7 +180,7 @@ function ProviderRidesBoardContent() {
                 className="space-y-3"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  void act(async () => {
+                  void act('bid', async () => {
                     await submitProviderRideBid(requestRef, {
                       vehicleLabel: vehicle,
                       priceUnit: unit,
@@ -233,7 +251,11 @@ function ProviderRidesBoardContent() {
                     onChange={(e) => setMessage(e.target.value)}
                   />
                 </Field>
-                <Button loading={busy} type="submit">
+                <Button
+                  pending={running === 'bid'}
+                  disabled={busy && running !== 'bid'}
+                  type="submit"
+                >
                   Submit sealed bid
                 </Button>
               </form>
@@ -242,7 +264,8 @@ function ProviderRidesBoardContent() {
         </section>
         <section className="space-y-3">
           <h2 className="text-title-sm">Vehicle fare offers</h2>
-          {!offers.length && <p className="text-muted">No fare offers.</p>}
+          {!loaded ? <RowsSkeleton label="Loading fare offers" rows={2} /> : null}
+          {loaded && !offers.length && <p className="text-muted">No fare offers.</p>}
           {offers.map((o) => (
             <Card key={o.id} className="space-y-3 p-4">
               <p className="font-semibold">
@@ -256,9 +279,12 @@ function ProviderRidesBoardContent() {
                   <div className="flex gap-2">
                     <Button
                       size="sm"
-                      disabled={busy}
+                      pending={running === `offer-accept-${o.id}`}
+                      disabled={busy && running !== `offer-accept-${o.id}`}
                       onClick={() =>
-                        void act(() => respondProviderVehicleOffer(o.publicRef, 'ACCEPTED'))
+                        void act(`offer-accept-${o.id}`, () =>
+                          respondProviderVehicleOffer(o.publicRef, 'ACCEPTED'),
+                        )
                       }
                     >
                       Accept fare
@@ -266,9 +292,12 @@ function ProviderRidesBoardContent() {
                     <Button
                       size="sm"
                       variant="secondary"
-                      disabled={busy}
+                      pending={running === `offer-decline-${o.id}`}
+                      disabled={busy && running !== `offer-decline-${o.id}`}
                       onClick={() =>
-                        void act(() => respondProviderVehicleOffer(o.publicRef, 'DECLINED'))
+                        void act(`offer-decline-${o.id}`, () =>
+                          respondProviderVehicleOffer(o.publicRef, 'DECLINED'),
+                        )
                       }
                     >
                       Decline
@@ -287,9 +316,12 @@ function ProviderRidesBoardContent() {
                   <Button
                     size="sm"
                     variant="secondary"
-                    disabled={busy || !Number(counters[o.id])}
+                    pending={running === `offer-counter-${o.id}`}
+                    disabled={
+                      (busy && running !== `offer-counter-${o.id}`) || !Number(counters[o.id])
+                    }
                     onClick={() =>
-                      void act(() =>
+                      void act(`offer-counter-${o.id}`, () =>
                         respondProviderVehicleOffer(
                           o.publicRef,
                           'COUNTERED',
@@ -313,7 +345,8 @@ function ProviderRidesBoardContent() {
       </div>
       <section className="mt-6 space-y-3">
         <h2 className="text-title-sm">Ride jobs</h2>
-        {!jobs.length && <p className="text-muted">No ride jobs.</p>}
+        {!loaded ? <RowsSkeleton label="Loading ride jobs" rows={2} /> : null}
+        {loaded && !jobs.length && <p className="text-muted">No ride jobs.</p>}
         <div className="grid gap-3 md:grid-cols-2">
           {jobs.map((j) => (
             <Card key={j.id} className="space-y-3 p-4">
@@ -329,8 +362,9 @@ function ProviderRidesBoardContent() {
               {j.status === 'CONFIRMED' && (
                 <Button
                   size="sm"
-                  disabled={busy}
-                  onClick={() => void act(() => startProviderRideJob(j.publicRef))}
+                  pending={running === `start-${j.id}`}
+                  disabled={busy && running !== `start-${j.id}`}
+                  onClick={() => void act(`start-${j.id}`, () => startProviderRideJob(j.publicRef))}
                 >
                   Start ride
                 </Button>
@@ -350,9 +384,10 @@ function ProviderRidesBoardContent() {
                   <Button
                     size="sm"
                     variant="secondary"
-                    disabled={busy}
+                    pending={running === `complete-${j.id}`}
+                    disabled={busy && running !== `complete-${j.id}`}
                     onClick={() =>
-                      void act(() =>
+                      void act(`complete-${j.id}`, () =>
                         completeProviderRideJob(j.publicRef, actual[j.id] ?? j.includedHours),
                       )
                     }
