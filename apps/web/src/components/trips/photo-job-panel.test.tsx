@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { PhotoJobDto } from '@coastline/api-contracts';
 
 const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+const refresh = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh }) }));
 const api = vi.hoisted(() => ({
   selectJobPhotos: vi.fn(),
   disputeJob: vi.fn(),
@@ -149,5 +150,44 @@ describe('PhotoJobPanel', () => {
     expect(screen.getByRole('button', { name: 'বার্তা পাঠান' })).toBeTruthy();
     expect(screen.getByLabelText('আপনার ফটোগ্রাফারকে বার্তা পাঠান')).toBeTruthy();
     expect(screen.queryByText('Send message')).toBeNull();
+  });
+
+  it('refreshes the server-rendered trip once after a successful dispute', async () => {
+    api.disputeJob.mockResolvedValue(job({ status: 'DISPUTED', disputeReason: 'Blurry' }));
+    render(<PhotoJobPanel job={job()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Report a delivery problem' }));
+    fireEvent.change(screen.getByLabelText('What went wrong?'), { target: { value: 'Blurry' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+  });
+
+  it('refreshes once after a successful message and a successful review', async () => {
+    api.sendJobMessage.mockResolvedValue(job({ status: 'SCHEDULED' }));
+    const { unmount } = render(<PhotoJobPanel job={job({ status: 'SCHEDULED' })} />);
+    fireEvent.change(screen.getByLabelText('Message your photographer'), {
+      target: { value: 'Hi' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    unmount();
+    refresh.mockClear();
+    api.reviewJob.mockResolvedValue(job({ status: 'SETTLED', reviewedAt: '2027-12-21' }));
+    render(
+      <PhotoJobPanel
+        job={job({ status: 'SETTLED', selectedCount: 20, finalTotalMinor: 240_000 })}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save review' }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+  });
+
+  it('does not refresh after a failed call', async () => {
+    api.disputeJob.mockRejectedValue(new Error('conflict'));
+    render(<PhotoJobPanel job={job()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Report a delivery problem' }));
+    fireEvent.change(screen.getByLabelText('What went wrong?'), { target: { value: 'Blurry' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }));
+    await waitFor(() => expect(screen.getByText(/could not be sent/)).toBeTruthy());
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

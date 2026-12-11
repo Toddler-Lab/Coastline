@@ -78,6 +78,8 @@ export function PhotoJobPanel({
   function update(next: PhotoJobDto) {
     setJob(next);
     onChange?.(next);
+    // Re-render the server parts of the trip (checkout button, payments, rows); client state is kept.
+    router.refresh();
   }
 
   const settled = job.status === 'SETTLED';
