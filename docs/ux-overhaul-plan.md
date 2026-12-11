@@ -201,8 +201,9 @@ Each phase ships on its own, and the site works after every phase. Work-package 
 
 ## 5. Open items
 
-1. **Terrain tiles.** Pick a free, attributed raster-DEM tile source that works in fixture mode,
-   or bundle low-resolution DEM tiles for the three seeded destinations (WP-46).
+1. **Terrain tiles.** Resolved in WP-46: AWS Open Data Terrain Tiles (Terrarium), with
+   low-resolution tiles for Bangladesh and the seeded destinations bundled for fixture and offline
+   mode (operations.md §5.1).
 2. **Real QR rendering** in the ticket component (the preview uses a placeholder; the app already
    has `react-qr-code`).
 3. **Photo licensing before public launch.** The Wikimedia photos are placeholders; see

@@ -16,6 +16,11 @@ import type {
   TourStopCategory,
 } from '@coastline/api-contracts';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { addTerrainToStyle, offlineTerrainStyle } from '@/components/scenes/create-scene-map';
+import { terrainTransformRequest } from '@/components/scenes/terrain';
+
+/** The planner's 3D tilt (design.md §7.17): the route is drawn on the terrain below. */
+const PLANNER_PITCH = 50;
 
 export interface RealMapPlace {
   id: string;
@@ -451,12 +456,22 @@ export default function TourPlannerMapInner({
       style: SATELLITE_STYLE, // Replaced immediately once Liberty style loads
       center: initialCenter,
       zoom: flyToTarget?.zoom ?? 13.2,
+      pitch: PLANNER_PITCH,
+      maxPitch: 75,
       attributionControl: { compact: true },
+      transformRequest: terrainTransformRequest,
     });
 
-    map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
+    map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
     map.on('style.load', () => {
-      if (!disposed) setStyleLoaded(true);
+      if (disposed) return;
+      // Terrain is added on top of whichever basemap loaded; the route then drapes over it.
+      try {
+        addTerrainToStyle(map);
+      } catch {
+        // The style may already be switching again; the next style.load retries.
+      }
+      setStyleLoaded(true);
     });
 
     const getExistingClickableLayers = () =>
@@ -551,7 +566,8 @@ export default function TourPlannerMapInner({
         map.setStyle(liberty);
       })
       .catch(() => {
-        if (!cancelled) map.setStyle(SATELLITE_STYLE);
+        // No vector basemap (offline or fixture mode): draw relief from the bundled terrain tiles.
+        if (!cancelled) map.setStyle(offlineTerrainStyle());
       });
 
     return () => {
@@ -566,6 +582,7 @@ export default function TourPlannerMapInner({
     map.flyTo({
       center: [flyToTarget.longitude, flyToTarget.latitude],
       zoom: flyToTarget.zoom,
+      pitch: PLANNER_PITCH,
       duration: 650,
     });
   }, [flyToTarget]);
@@ -591,6 +608,7 @@ export default function TourPlannerMapInner({
       map.fitBounds(bounds, {
         padding: isDesktop ? { top: 120, bottom: 96, left: 404, right: 80 } : 72,
         maxZoom: 15,
+        pitch: PLANNER_PITCH,
         duration: 550,
       });
     }

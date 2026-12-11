@@ -179,4 +179,30 @@ describe('DroneLandingView', () => {
     expect(alert.textContent).toMatch(/destinations/i);
     expect(screen.getByRole('link', { name: /Try again/i }).getAttribute('href')).toBe('/');
   });
+  it('choosing a destination opens a preview card, the list alternative to the 3D map pins (WP-46)', () => {
+    render(
+      <LanguageProvider initial="en">
+        <DroneLandingView
+          destinations={SEEDED_DESTINATIONS}
+          destination={null}
+          searchIndex={[]}
+          inventory={null}
+        />
+      </LanguageProvider>,
+    );
+    // The destination chips are a labelled list that reaches every pin's place by keyboard.
+    const chips = screen.getByRole('list', { name: 'Destinations' });
+    expect(within(chips).getAllByRole('link')).toHaveLength(SEEDED_DESTINATIONS.length);
+
+    expect(screen.queryByRole('group', { name: 'Sylhet' })).toBeNull();
+    fireEvent.change(screen.getByLabelText('Destination'), { target: { value: 'sylhet' } });
+    const card = screen.getByRole('group', { name: 'Sylhet' });
+    expect(card.textContent).toContain('সিলেট');
+    expect(card.textContent).toContain('3 spots');
+    expect(within(card).getByRole('link', { name: 'Open' }).getAttribute('href')).toBe('/d/sylhet');
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Close preview' }));
+    expect(screen.queryByRole('group', { name: 'Sylhet' })).toBeNull();
+    expect((screen.getByLabelText('Destination') as HTMLSelectElement).value).toBe('sylhet');
+  });
 });

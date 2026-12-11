@@ -56,3 +56,11 @@ audio removed, 0.6 s fade in/out for looping. Posters are single frames of those
 | `places/sylhet_bichanakandi.webp` | [Bichanakandi, Sylhet](https://commons.wikimedia.org/wiki/Category:Bichnakandi) | Wikimedia Commons Contributors | CC BY-SA 4.0 | Spot: Bichanakandi |
 | `places/rangamati_kaptai_lake.webp` | [Kaptai Lake, Rangamati](https://commons.wikimedia.org/wiki/Category:Kaptai_Lake) | Wikimedia Commons Contributors | CC BY-SA 4.0 | Spot: Kaptai Lake |
 
+
+## Terrain data (WP-46)
+
+`apps/web/public/terrain/` holds 56 elevation tiles from the
+[AWS Open Data Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen, Terrarium
+encoding; built from SRTM, GMTED and ETOPO1, among others), unchanged. They are free to use with
+attribution, which every 3D scene shows in its map attribution control. They are not listed in
+`credits.json` because the attribution sits on the map itself.

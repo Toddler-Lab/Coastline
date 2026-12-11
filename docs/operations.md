@@ -75,10 +75,14 @@ approval.
 
 - **Fonts:** Figtree, Baloo Da 2 and Noto Sans Bengali are self-hosted from `apps/web/public/fonts`
   (WOFF2, subset by script). There are no runtime calls to Google Fonts.
-- **3D terrain:** `TerrainSpots3D` and the planner map need a raster-DEM tile source, configured by
-  an environment variable (name fixed in WP-46).
-  - Fixture mode bundles low-resolution DEM tiles for the seeded destinations, so the scenes work
-    offline and in CI.
+- **3D terrain:** `MapHero3D`, `TerrainSpots3D` and the planner map use a raster-DEM (Terrarium)
+  tile source set by `NEXT_PUBLIC_TERRAIN_TILES_URL` at web build time (`{base}/{z}/{x}/{y}.png`).
+  Unset, it is the AWS Open Data Terrain Tiles.
+  - 56 low-resolution tiles (3.7 MB) are bundled in `apps/web/public/terrain`: Bangladesh at zoom
+    4-7 and each seeded destination's spot area at zoom 8-10. A bundled tile is always served
+    locally, so the scenes work offline and in CI. `node apps/web/scripts/fetch-terrain-tiles.mjs`
+    refreshes them; add an area there when a destination is added.
+  - The DEM source is capped at zoom 10, which caps tile requests.
   - Any hosted source must be free-tier and attributed, with no production SLA promise (same rule
     as the planner's OSM services, security.md §10.2).
 - **Media:**

@@ -833,7 +833,7 @@ Every component ships these states:
 
 - MapLibre and terrain load only on `/`, `/d/[d]` and `/plan`.
 - They load after first paint and when the scene is near the viewport, and never in `lite` mode.
-- The terrain tile requests are capped.
+- The terrain tile requests are capped: the DEM source stops at zoom 10 and overzooms beyond it.
 
 **Assets:**
 
