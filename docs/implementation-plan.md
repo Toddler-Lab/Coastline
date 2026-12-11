@@ -458,7 +458,7 @@ Status key: `☑` Done · `◐` Partial · `☐` Open
 | 45 | Remove Saved | ☑ |
 | 46 | 3D map, terrain and planner map | ☑ |
 | 47 | Hubs and spatial transitions | ☐ |
-| 48 | Features regrouped | ☐ |
+| 48 | Features regrouped | ☑ |
 | 49 | Portals on the new system | ☐ |
 
 ### Follow-ups outside the work packages
@@ -474,6 +474,8 @@ reviewed change.
 | Bangla fields for operator content (alert titles, spot rules and tips, listing descriptions) | Needs a data-model change; shown as entered today |
 | Ride cancellation tiers, disputes UI and ride-specific messaging | Separate target features in [rides.md](rides.md) |
 | Photographer quote and job timeouts on a scheduler | Today they run only from `POST /admin/photographers/sweep-timeouts` |
+| Flaky first-contentful-paint check in `performance.spec.ts` (WebGL scene pages) | Under two local workers FCP on `/plan` or `/d/bandarban` is sometimes not recorded within 5 s or exceeds the 5 s ceiling; seen before WP-48 too. Needs a sturdier measurement (or serial scene tests) |
+| Photographer package create/edit API and portal UI | No API exists; WP-48 removed the visitor-side studio preview, and packages come from seeds. `/provider/requests` has Requests, Jobs and Profile but no package editor |
 | Unused request types in `packages/api-contracts` (the API re-declares them as DTOs) | Optional tidying |
 | External planner providers and multi-instance deployment | Operational requirements in [security.md](security.md) section 10.2 |
 | Live payment gateway | Separate, reviewed change; `SANDBOX` is the only adapter |
@@ -618,7 +620,25 @@ Step-by-step files for WP-41 to WP-45: [build-checklist-wp41-44.md](build-checkl
 - **Done when:** the morph is verified in a motion capture, and it degrades to a cross-fade in
   `lite` mode and to a fade under reduced motion.
 
-#### WP-48 Features regrouped (M)
+#### WP-48 Features regrouped (M), done 2026-12-11
+- **Status:** built and verified on a fresh `coastline_e2e` database (migrated and seeded), with
+  `next build` + `next start`, the API in planner fixture mode and the guide in `FALLBACK` mode.
+  - `pnpm typecheck` and `pnpm format:check` pass; `pnpm test`: API 526 of 526 (57 files, the
+    database specs ran), web 322 of 322 (60 files).
+  - Playwright (`PLAYWRIGHT_SKIP_WEBSERVER=1 npx playwright test`, 137 tests: 7 setup, 122 at
+    `desktop-1280`, 8 journeys at `mobile-360`): first full run 136 passed, 1 failed; second
+    full run 135 passed, 2 failed. Every journey passed at both widths in the first full run.
+    Journey 02 failed once at `desktop-1280` in the second run (no free room within 20 s) and
+    passed when rerun alone (9 of 9). The other failures are the flake below.
+  - Open: `performance.spec.ts` "paints before its scene" is flaky under two workers (first
+    contentful paint not recorded within 5 s, or over the 5 s ceiling, on `/plan` or
+    `/d/bandarban`). The pre-WP-48 build (`0c2bdb3`) shows the same `/plan` failure, so it
+    predates WP-48. It passes with one worker.
+  - Shipped: the Nautix guide as a `/plan?panel=guide` panel grounded in the route by catalogue
+    IDs (`/guide` redirects there); Trips → Requests lists photographer and ride requests with
+    bid counts; photo-job actions on `/trips/<jobRef>`; Photographers tabs Discover / Request
+    bids; Get around tabs Fixed fares / Request a ride; the studio preview removed (package editing
+    is a follow-up below).
 - **Scope:**
   - `/plan` with the guide panel; remove `/guide` and the Guide button.
   - Trips Requests tab with bid counts.

@@ -720,8 +720,12 @@ workspace switcher, become a provider, help centre, about, terms, privacy. **No 
   and freshness. Only Coastline listings link to `/l/[listing]`.
 - **Fallback straight-line geometry** is labelled as a preview, and its distance and time are
   omitted.
-- **The Nautix guide** opens as a side panel (a bottom sheet on phones). It is grounded in the
-  route's data and never required for the planner to work.
+- **The Nautix guide** opens as a side panel (a bottom sheet on phones) from the planner's
+  **Guide** button or `/plan?panel=guide` (`/guide` redirects there). It is grounded in the route
+  by catalogue IDs: the planner sends the route's `spot:<id>` places in order, plus a count of
+  searched places and pins it cannot name, and the API resolves the names itself. With a route on
+  screen the first starter prompt is "What should I stop for along this route?". The guide is never
+  required for the planner to work.
 - **"Share with hired ride"** saves the route, shows its share code and link, and lets the visitor
   attach it to a ride request.
 - **Layout:**

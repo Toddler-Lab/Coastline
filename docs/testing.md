@@ -23,21 +23,25 @@ service.
   ride jobs (`rides.tour-route.spec.ts`) and the planner UI (`tour-planner-studio.test.tsx`).
   `NODE_ENV=test` forces `TOUR_PLANNER_PROVIDER_MODE=fixture`, so tests never call public OSRM,
   Overpass or Nominatim; the Playwright planner journey (journey 8 below) runs the API it starts with
-  `TOUR_PLANNER_PROVIDER_MODE=fixture`. `planner-ranking.spec.ts` covers interest/time ranking and
+  `TOUR_PLANNER_PROVIDER_MODE=fixture` and an empty `GEMINI_API_KEY`, so the Nautix guide answers in
+  `FALLBACK` mode. `planner-ranking.spec.ts` covers interest/time ranking and
   the schedule; `planner-security.spec.ts` covers server-recomputed shared geometry, creator/admin
   deletion, expiry and purge, rate limits, boundary validation and no external calls by default.
   Still to add: provider timeout/throttle fallbacks and share-code collision retry.
 - **End to end (Playwright):** at 360 and 1280 px:
   1. Explore -> destination -> spot -> book a sunbed -> pay -> ticket offline.
   2. Book a stay and a boat departure through the shared checkout.
-  3. Post a photographer request -> two providers bid -> counter -> accept -> pay deposit ->
-     deliver -> select photos -> pay balance -> commission visible to admin.
+  3. Post a photographer request (Photographers -> Request bids) -> two providers bid -> counter
+     -> accept -> pay deposit -> Trips -> Requests shows the request with its bid count and opens
+     its bids -> deliver -> select photos and pay the balance on `/trips/<jobRef>` -> commission
+     visible to admin.
   4. Report lost -> desk logs found -> match -> claim -> handover.
   5. Complaint -> desk acknowledges -> resolves.
   6. Provider applies -> admin approves -> listing submitted -> approved -> visible on Explore.
   7. Admin creates a destination and spot -> visible on Explore -> hidden again.
   8. Planner loads the Laboni -> Inani preset in fixture mode -> adds a checkpoint -> sees
-     Coastline and general stops with source labels -> shares the route -> opens
+     Coastline and general stops with source labels -> opens the Guide panel and asks the route
+     starter prompt in `FALLBACK` mode, which names the route's stops -> shares the route -> opens
      `/routes/<code>` -> attaches it to a ride request.
 
   Implemented as one spec per journey in `apps/web/e2e/journeys/`, run by the `desktop-1280` and
