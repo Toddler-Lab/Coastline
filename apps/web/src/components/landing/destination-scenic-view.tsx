@@ -24,35 +24,39 @@ const PANEL =
   'mx-auto max-w-[1200px] overflow-hidden rounded-lg bg-surface shadow-1 ring-1 ring-line';
 
 /**
- * Destination hub, interim v3 layout (WP-41): photo hero and light panels, with Spots in 3D below
- * the hero on the overview (WP-46). WP-47 rebuilds the hub with PhotoHero and the card-to-hero
- * morph; the video backdrop and Lite/HD toggle are gone.
+ * Destination hub (design.md §7.2): the PhotoHero (morphed from the card that opened it, WP-47),
+ * then the overview sections, or one place-bar section (spots, book, know, help) on its own.
  */
 export function DestinationDroneView({
   destination,
   inventory,
-  slug,
   section,
 }: DestinationDroneViewProps) {
   const { lang } = useLanguage();
   const navigate = useNavigate();
   const [selectedSpotIdx, setSelectedSpotIdx] = useState(0);
 
-  const isCoxsBazar =
-    destination.slug === 'coxs-bazar' ||
-    destination.slug === 'coxs' ||
-    slug === 'coxs-bazar' ||
-    slug === 'coxs';
-
   return (
     <div className="relative w-full pb-8 text-fg" data-accent={destination.accent}>
-      <DestinationHero destination={destination} lang={lang} isCoxsBazar={isCoxsBazar} />
+      <DestinationHero destination={destination} lang={lang} />
 
       <div className="mt-5 space-y-5 px-4 sm:px-6 lg:px-8">
+        {/* Overview (design.md §7.2): spots in 3D, book, about and help, in that order. */}
         {!section && (
-          <div className={PANEL}>
-            <TerrainSpots3D destination={destination} lang={lang} />
-          </div>
+          <>
+            <div className={PANEL}>
+              <TerrainSpots3D destination={destination} lang={lang} />
+            </div>
+            <div className={PANEL}>
+              <DestinationBook destination={destination} inventory={inventory} lang={lang} />
+            </div>
+            <div className={PANEL}>
+              <DestinationSupport destination={destination} lang={lang} section="know" />
+            </div>
+            <div className={PANEL}>
+              <DestinationSupport destination={destination} lang={lang} section="help" />
+            </div>
+          </>
         )}
 
         {section === 'spots' && (

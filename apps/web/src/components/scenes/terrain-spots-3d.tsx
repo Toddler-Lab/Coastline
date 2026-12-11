@@ -10,6 +10,7 @@ import { buttonClass } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/feedback-states';
 import { X } from '@/components/ui/icons';
 import { PinScene } from './pin-scene';
+import { PlaceCard } from '@/components/cards/place-card';
 import type { SceneState } from './use-scene-gate';
 
 type View = '3d' | 'list';
@@ -160,29 +161,21 @@ export function TerrainSpots3D({
 
           {showList ? (
             <ul
-              className="grid gap-3 sm:grid-cols-2"
+              className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
               aria-label={lang === 'bn' ? 'স্পটসমূহ' : 'Spots'}
             >
               {spots.map((s) => (
                 <li key={s.slug}>
-                  <Link
+                  {/* The spot's photo morphs into its hub hero (WP-47). */}
+                  <PlaceCard
+                    kind="spot"
+                    slug={s.slug}
                     href={`/d/${destination.slug}/s/${s.slug}`}
-                    className="flex min-h-16 items-center gap-3 rounded-lg bg-surface p-2 pr-4 shadow-1 ring-1 ring-line transition-transform duration-[var(--t-fast)] hover:-translate-y-0.5 active:scale-[0.97]"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- spot thumbnail */}
-                    <img
-                      src={placeHero(s)}
-                      alt=""
-                      loading="lazy"
-                      className="size-14 shrink-0 rounded-md object-cover"
-                    />
-                    <span className="min-w-0">
-                      <span className="block text-label text-ink">{name(s)}</span>
-                      <span className="block text-caption text-muted">
-                        {spotKindLabel(s.kind, lang)}
-                      </span>
-                    </span>
-                  </Link>
+                    photo={placeHero(s)}
+                    title={name(s)}
+                    detail={spotKindLabel(s.kind, lang)}
+                    size="compact"
+                  />
                 </li>
               ))}
             </ul>

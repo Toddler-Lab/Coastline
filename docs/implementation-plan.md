@@ -596,7 +596,20 @@ Step-by-step files for WP-41 to WP-45: [build-checklist-wp41-44.md](build-checkl
 - **Done when:** fixture mode works offline, the performance budget (design.md §12) holds, and
   axe passes.
 
-#### WP-47 Hubs and spatial transitions (M)
+#### WP-47 Hubs and spatial transitions (M), built 2026-12-11
+- **Status:** built and verified; open items below.
+  - Built: `PhotoHero` with the desktop flyover dialog, `DestinationCard`/`PlaceCard` with tilt,
+    press and the loading veil, the card-to-hero morph for destinations and spots, and the
+    destination and spot hubs per design.md §7.2–7.3. The drone HUD remnants (coordinates and
+    altitude) are gone, and the home "Where to next" rail replaces the 2D district map.
+  - Verified: the morph in a slowed motion capture (`hubs-morph.spec.ts`): a 520 ms flight in full
+    motion, a 260 ms cross-fade in place in `lite`, and a 200 ms fade under reduced motion.
+  - Open: browser back does not reverse the morph. React renders `popstate` updates
+    synchronously (for scroll restoration), so no view transition starts; back is an instant swap.
+  - Open: when Next skips the loading state and commits the finished page in a later commit, the
+    card has no partner in the animated commit and swaps instantly (about one press in four to one
+    in ten under test load). A deterministic fix is for the card to commit a hero-sized copy of its
+    photo itself on press.
 - **Scope:**
   - `PhotoHero` and `DestinationCard` with tilt and press.
   - Card-to-hero morph with React `<ViewTransition>`, reversed on back.

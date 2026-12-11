@@ -177,6 +177,21 @@ export const MESSAGES = {
     bn: 'এই স্পটে হারানো জিনিসের রিপোর্ট করুন',
   },
   'spot.nextSpot': { en: 'Next spot', bn: 'পরের স্পট' },
+  'spot.moreHere': { en: 'More about this spot', bn: 'এই স্পট সম্পর্কে আরও' },
+  'spot.moreNearby': { en: 'Nearby', bn: 'আশেপাশে' },
+  'spot.moreNearbyHint': {
+    en: 'ATMs, pharmacies and facilities by distance',
+    bn: 'দূরত্ব অনুযায়ী এটিএম, ফার্মেসি ও সুবিধা',
+  },
+  'spot.moreKnowHint': {
+    en: 'Rules, safety, best time and getting there',
+    bn: 'নিয়ম, নিরাপত্তা, সেরা সময় ও যাতায়াত',
+  },
+  'spot.moreHelp': { en: 'Need help?', bn: 'সহায়তা দরকার?' },
+  'spot.moreHelpHint': {
+    en: 'Desk, emergency numbers and lost and found',
+    bn: 'ডেস্ক, জরুরি নম্বর ও হারানো-প্রাপ্তি',
+  },
 
   /* Know before you go */
   'know.title': { en: 'Know before you go', bn: 'যাওয়ার আগে জেনে নিন' },

@@ -14,11 +14,20 @@ export function DestinationSupport({
   lang: 'en' | 'bn';
   section?: 'know' | 'help';
 }) {
+  const name = lang === 'bn' ? destination.nameBn || destination.name : destination.name;
+  const title =
+    section === 'help'
+      ? lang === 'bn'
+        ? `${name}-এ সহায়তা`
+        : `Help in ${name}`
+      : lang === 'bn'
+        ? `${name} সম্পর্কে`
+        : `About ${name}`;
   return (
     <section className="px-5 py-8 sm:px-8 sm:py-10">
       <div className="space-y-6">
         <h2 className="text-[clamp(26px,3vw,36px)] font-extrabold leading-[1.1] tracking-[-0.025em]">
-          {lang === 'bn' ? destination.nameBn || destination.name : destination.name}
+          {title}
         </h2>
         {section !== 'help' && (
           <div className="grid gap-4 md:grid-cols-3">
@@ -47,14 +56,16 @@ export function DestinationSupport({
             lang={lang}
             place={{
               destination: destination.slug,
-              name: lang === 'bn' ? destination.nameBn || destination.name : destination.name,
+              name,
             }}
             contacts={destination.emergencyContacts}
           />
         )}
-        <Link href="/destinations" className={buttonClass('secondary')}>
-          {lang === 'bn' ? 'সব গন্তব্য' : 'All destinations'}
-        </Link>
+        {section !== 'help' ? (
+          <Link href="/destinations" className={buttonClass('secondary')}>
+            {lang === 'bn' ? 'সব গন্তব্য' : 'All destinations'}
+          </Link>
+        ) : null}
       </div>
     </section>
   );

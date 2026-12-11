@@ -25,8 +25,8 @@ export interface DroneLandingViewProps {
 const PANEL = 'mx-auto max-w-[1200px] rounded-lg bg-surface shadow-1 ring-1 ring-line';
 
 /**
- * Home, interim v3 layout (WP-41). The photo hero, destinations and services stay until
- * WP-44 §44.6 rebuilds the home; the video, drone transitions and Lite/HD toggle are gone.
+ * Home (design.md §7.1): the 3D map hero (WP-46), Continue, the Where to next card rail with the
+ * card-to-hero morph (WP-47), service chips and the plan band.
  */
 export function DroneLandingView({
   destinations,
