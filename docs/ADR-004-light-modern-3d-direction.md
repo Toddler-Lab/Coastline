@@ -125,3 +125,20 @@ only as subtle touches.
    rejected by the owner as too artsy.
 3. **Plain category standard without glass or 3D:** rejected because it fails the "modern, 3D,
    animated" brief.
+
+## Amendment 2026-12-12: home video hero
+
+- **Change:** the product owner preferred the drone-video scene of the old landing to the home 3D
+  map. The home hero now plays the `bd_cinematic` drone clip, muted and looping, inside the v3
+  hero card. Everything else in this ADR stands: light only, no glass behind body text, no
+  full-page video backdrop, no drone HUD, ambient audio or Lite/HD toggle.
+- **Watermark:** the clips carry the source channel's burned-in watermark near the bottom. The
+  video and its poster are cropped by `WATERMARK_CROP` (14% of the clip's height) at every
+  aspect ratio, in the home hero and in the destination "Watch flyover" dialog (design.md §7.1,
+  §7.2).
+- **Accessibility and performance:** a Pause/Play button on every playing clip (WCAG 2.2.2). The
+  cropped poster is the LCP element; under reduced motion or in `lite` mode only the poster
+  renders and the clip is not fetched. WebGL drops to two places (destination terrain and the
+  planner map); `MapHero3D` is removed and `/` loads no MapLibre.
+- **Rights:** cropping hides the watermark; it does not license the footage. Confirming Coastline's
+  right to use the clips is the product owner's responsibility.

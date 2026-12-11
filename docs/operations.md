@@ -75,7 +75,7 @@ approval.
 
 - **Fonts:** Figtree, Baloo Da 2 and Noto Sans Bengali are self-hosted from `apps/web/public/fonts`
   (WOFF2, subset by script). There are no runtime calls to Google Fonts.
-- **3D terrain:** `MapHero3D`, `TerrainSpots3D` and the planner map use a raster-DEM (Terrarium)
+- **3D terrain:** `TerrainSpots3D` and the planner map use a raster-DEM (Terrarium)
   tile source set by `NEXT_PUBLIC_TERRAIN_TILES_URL` at web build time (`{base}/{z}/{x}/{y}.png`).
   Unset, it is the AWS Open Data Terrain Tiles.
   - 56 low-resolution tiles (3.7 MB) are bundled in `apps/web/public/terrain`: Bangladesh at zoom
