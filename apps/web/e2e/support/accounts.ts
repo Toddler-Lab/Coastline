@@ -10,8 +10,8 @@ export const ACCOUNTS = {
   admin: { username: 'admin', id: '00000000-0000-4000-8000-000000000001' },
   nusrat: { username: 'nusrat', id: '00000000-0000-4000-8000-000000000003' },
   tanvir: { username: 'tanvir', id: '00000000-0000-4000-8000-000000000004' },
-  /** Desk staff assigned to Cox's Bazar. */
-  rana: { username: 'rana', id: '00000000-0000-4000-8000-000000000007' },
+  /** Desk staff assigned to Cox's Bazar (username from packages/db/data/users-roles.json). */
+  rana: { username: 'rana.desk', id: '00000000-0000-4000-8000-000000000007' },
   /** Cox's Bazar photographers; each owns one photographer provider. */
   rafi: { username: 'rafi', id: '00000000-0000-4000-8000-000000000008' },
   nila: { username: 'nila', id: '00000000-0000-4000-8000-000000000009' },

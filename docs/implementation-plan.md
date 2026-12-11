@@ -567,10 +567,16 @@ Step-by-step files for WP-41 to WP-45: [build-checklist-wp41-44.md](build-checkl
   - Update contracts and tests.
 - **Done when:** no `saved` reference remains outside migration history.
 
-#### WP-46 3D map, terrain and planner map (L), built 2026-12-11
-- **Status:** code, unit tests and Playwright specs are in. The Playwright run (`scenes-3d.spec.ts`,
-  the WebGL budget in `performance.spec.ts`) is pending a database. Terrain source: AWS Terrain
-  Tiles with a bundled offline set (`apps/web/public/terrain`, operations.md §5.1).
+#### WP-46 3D map, terrain and planner map (L), done 2026-12-11
+- **Status:** verified on a fresh database with all 43 migrations: API 506 tests, web 252 unit
+  tests, and Playwright 117 of 117 (desktop 1280 and mobile 360, loopback only), including
+  `scenes-3d.spec.ts`, the WebGL budget in `performance.spec.ts` and axe on every page shape.
+  - Terrain source: AWS Terrain Tiles with a bundled offline set (`apps/web/public/terrain`,
+    operations.md §5.1).
+  - Home fallback is the photo poster, not the §7.1 carousel, so `lite` keeps one hero image.
+  - Hidden and missing visitor pages stream behind `loading.tsx` (WP-42), so they answer `200` with
+    the not-found UI and `noindex`; journeys assert that. `/sunbeds/[beachPoint]` is a route
+    handler so old links get a real `308`.
 - **Scope:**
   - `MapHero3D` (home) and `TerrainSpots3D` (destination) on MapLibre with a raster-DEM terrain
     source.

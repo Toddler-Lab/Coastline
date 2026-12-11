@@ -1,6 +1,11 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/fixtures';
-import { arrive, dhakaDayKey, expectNoHorizontalOverflow } from '../support/helpers';
+import {
+  arrive,
+  dhakaDayKey,
+  expectNoHorizontalOverflow,
+  expectNotFound,
+} from '../support/helpers';
 
 /** Fills the shared place, category and time-window fields of a lost-and-found form. */
 async function fillWhereAndWhen(page: Page, windowLegend: string) {
@@ -95,5 +100,5 @@ test('lost and found: report lost -> desk logs found -> match -> claim -> handov
   await visitor.goto(`/help/lost-found/${lostRef}`);
   await expect(visitor.getByText('Returned', { exact: true }).first()).toBeVisible();
   const board = await openAs(null);
-  expect((await board.goto(`/help/lost-found/${foundRef}`))?.status()).toBe(404);
+  await expectNotFound(board, `/help/lost-found/${foundRef}`);
 });

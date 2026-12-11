@@ -49,7 +49,11 @@ test('planner: Laboni -> Inani preset -> checkpoint -> labelled stops -> share -
   await expectNoHorizontalOverflow(page);
 
   // 4. Share the route and read its code from the link.
-  await page.getByRole('button', { name: 'Share with Hired Ride' }).click();
+  // Desktop shows the full pill; phones show the compact Share button in the route panel.
+  await page
+    .getByRole('button', { name: /^Share( with Hired Ride)?$/ })
+    .first()
+    .click();
   // Nothing is published until the tourist approves the public link.
   await expect(page.getByText(/Anyone with the link can view your route/)).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Shareable route link' })).toHaveCount(0);

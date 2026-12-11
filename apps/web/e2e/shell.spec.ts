@@ -16,14 +16,18 @@ async function listingPath(page: Page): Promise<string> {
 
 /** The accessible names of the top bar's controls, in order. */
 async function headerControls(page: Page): Promise<string[]> {
-  return page
-    .getByRole('banner')
-    .locator('a, button')
-    .evaluateAll((els) =>
-      els
-        .filter((el) => (el as HTMLElement).offsetParent !== null)
-        .map((el) => el.getAttribute('aria-label') ?? el.textContent?.trim() ?? ''),
-    );
+  return (
+    page
+      .getByRole('banner')
+      .locator('a, button')
+      .evaluateAll((els) =>
+        els
+          .filter((el) => (el as HTMLElement).offsetParent !== null)
+          .map((el) => el.getAttribute('aria-label') ?? el.textContent?.trim() ?? ''),
+      )
+      // The Inbox unread badge is live data shared with parallel specs; compare the controls only.
+      .then((names) => names.map((name) => name.replace(/\d+$/, '')))
+  );
 }
 
 test('one visitor shell on the six reference routes', async ({ openAs, tourist }) => {

@@ -123,7 +123,9 @@ export function Tabs<T extends string>({
               <span
                 className={cn(
                   'relative min-w-5 rounded-full px-1.5 text-center text-caption tabular',
-                  active && tone === 'pill' ? 'bg-on-primary/20' : 'bg-primary-soft text-primary',
+                  active && tone === 'pill'
+                    ? 'bg-primary-press text-on-primary'
+                    : 'bg-primary-soft text-primary',
                 )}
               >
                 {localizeDigits(item.count, lang)}
@@ -188,7 +190,7 @@ export function TabLinks<T extends string>({
               <span
                 className={cn(
                   'relative min-w-5 rounded-full px-1.5 text-center text-caption tabular',
-                  active ? 'bg-on-primary/20' : 'bg-primary-soft text-primary',
+                  active ? 'bg-primary-press text-on-primary' : 'bg-primary-soft text-primary',
                 )}
               >
                 {localizeDigits(item.count, lang)}

@@ -65,3 +65,16 @@ export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
     `no horizontal overflow at ${page.viewportSize()?.width}px on ${page.url()}`,
   ).toBe(true);
 }
+
+/**
+ * Asserts `path` shows the not-found page. Visitor routes stream behind a `loading.tsx` boundary
+ * (WP-42), so `notFound()` keeps the `200` status Next.js has already sent and marks the page
+ * `noindex` instead (next/dist/docs: loading "Status codes"). What matters is that nothing of the
+ * hidden record renders and crawlers skip it.
+ */
+export async function expectNotFound(page: Page, path: string) {
+  const response = await page.goto(path);
+  expect([200, 404], `${path} status`).toContain(response?.status());
+  await expect(page.getByRole('heading', { name: 'We could not find that page' })).toBeVisible();
+  await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+}

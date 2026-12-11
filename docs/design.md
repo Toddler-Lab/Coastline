@@ -437,6 +437,11 @@ These are unchanged from v2. Only the sidebar grouping (§5.4) and the visuals c
 - **Hero map.** Destination pins carry bilingual names.
   - Tapping a pin flies the camera to it, shows a glass preview card (photo, spots, "Open"), and
     fills the search pill's Where field.
+  - The camera frames the country in the space the hero content leaves free: right of the
+    headline on wide screens, above it on phones. The chosen pin lands clear of the card.
+  - Pin labels take the side that covers their neighbours least, recomputed after each camera
+    move. Below 640 px, pins are 44 px dots with accessible names. The destination chips are the
+    equivalent control (WCAG 2.5.8), since close places overlap at country zoom.
   - In `lite` mode or before WebGL is ready, a crossfading photo carousel shows (7 s, pause on
     hover or focus, none under reduced motion).
 - **Search pill:** Where (destination), Spot (optional), When (dates), Search.

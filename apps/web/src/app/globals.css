@@ -625,6 +625,12 @@ html.lite {
   font-size: 11px;
 }
 
+/* Attribution links must stand out from the text around them without relying on colour. */
+:root .maplibregl-ctrl-attrib a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .maplibregl-ctrl-group {
   border-radius: 12px !important;
   overflow: hidden;

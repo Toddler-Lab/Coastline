@@ -59,7 +59,7 @@ test.describe('home 3D map', () => {
     await expect(pin).toHaveAttribute('aria-pressed', 'true');
     const card = page.getByRole('group', { name: 'Sylhet' });
     await expect(card.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/d/sylhet');
-    await expect(page.getByLabel('Destination')).toHaveValue('sylhet');
+    await expect(page.getByLabel('Destination', { exact: true })).toHaveValue('sylhet');
 
     expect(tiles.length, 'bundled terrain tiles drawn').toBeGreaterThan(0);
     await expectAccessible(page);
