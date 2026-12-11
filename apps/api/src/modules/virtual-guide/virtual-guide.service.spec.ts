@@ -219,6 +219,14 @@ describe('VirtualGuideService & Controller', () => {
       expect(await check(null)).toHaveLength(0);
     });
 
+    it.each([
+      ['an empty array', []],
+      ['an array containing a valid route', [ok]],
+    ])('rejects %s as the route', async (_label, route) => {
+      const errors = await check(route);
+      expect(errors.map((error) => error.property)).toContain('route');
+    });
+
     it('rejects more than 12 place ids', async () => {
       const errors = await check({ ...ok, placeIds: Array(13).fill(spotId) });
       expect(errors.map((e) => e.property)).toContain('route');

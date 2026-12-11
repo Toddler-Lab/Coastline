@@ -253,12 +253,12 @@ export function PhotographerMarketplace({
     ? (livePackagesByPublicId[profile.id] ?? (profile.id === 'sami' ? [packages[2]] : packages))
     : [];
 
-  /** Mirrors the tab (and the open request) in the URL; `null` drops `?request=`. */
+  /** Mirrors the tab in the URL. Only Request bids can carry a request reference. */
   function syncUrl(tab: PhotographerTab, requestRef?: string | null) {
     const params = new URLSearchParams(window.location.search);
     params.set('tab', tab);
-    if (requestRef) params.set('request', requestRef);
-    else if (requestRef === null) params.delete('request');
+    if (tab === 'discover' || requestRef === null) params.delete('request');
+    else if (requestRef) params.set('request', requestRef);
     router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false });
   }
   function selectView(next: PhotographerTab, requestRef?: string | null) {

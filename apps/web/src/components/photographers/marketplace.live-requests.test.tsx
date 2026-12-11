@@ -151,6 +151,30 @@ describe('Photographer requests with live sealed bids', () => {
     expect(screen.queryAllByRole('article')).toHaveLength(0);
   });
 
+  it('writes a reloadable Discover URL when leaving a linked request', async () => {
+    const originalUrl = window.location.href;
+    const path = '/d/coxs-bazar/photographers';
+    window.history.replaceState(null, '', `${path}?tab=bids&request=REQ-OPEN&lang=bn`);
+    api.getQuoteRequest.mockResolvedValue(quoteRequest('REQ-OPEN'));
+    try {
+      render(
+        <PhotographerMarketplace
+          destination={DESTINATION}
+          initialTab="bids"
+          initialRequestRef="REQ-OPEN"
+        />,
+      );
+      await screen.findByText('Request · REQ-OPEN');
+      fireEvent.click(screen.getByRole('tab', { name: 'Discover' }));
+
+      expect(router.replace).toHaveBeenLastCalledWith(`${path}?tab=discover&lang=bn`, {
+        scroll: false,
+      });
+    } finally {
+      window.history.replaceState(null, '', originalUrl);
+    }
+  });
+
   it('keeps the form filled and shows no offers when posting fails', async () => {
     api.createQuoteRequest.mockRejectedValue(
       new ApiError(400, { code: 'VALIDATION_FAILED', message: 'Shoot date is too far ahead.' }),
