@@ -74,4 +74,31 @@ describe('PlannerGuidePanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close Nautix guide' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('does not load the guide until it is first opened, then keeps it mounted', async () => {
+    const { rerender } = render(
+      <LanguageProvider initial="en">
+        <PlannerGuidePanel open={false} onClose={vi.fn()} route={null} />
+      </LanguageProvider>,
+    );
+    expect(api.status).not.toHaveBeenCalled();
+    rerender(
+      <LanguageProvider initial="en">
+        <PlannerGuidePanel open onClose={vi.fn()} route={null} />
+      </LanguageProvider>,
+    );
+    await waitFor(() => expect(api.status).toHaveBeenCalledTimes(1));
+    rerender(
+      <LanguageProvider initial="en">
+        <PlannerGuidePanel open={false} onClose={vi.fn()} route={null} />
+      </LanguageProvider>,
+    );
+    expect(screen.queryByRole('complementary', { name: 'Nautix guide' })).toBeNull();
+    rerender(
+      <LanguageProvider initial="en">
+        <PlannerGuidePanel open onClose={vi.fn()} route={null} />
+      </LanguageProvider>,
+    );
+    expect(api.status).toHaveBeenCalledTimes(1);
+  });
 });

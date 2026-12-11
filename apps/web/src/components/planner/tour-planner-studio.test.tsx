@@ -238,15 +238,66 @@ describe('TourPlannerStudio', () => {
       expect(navState.replace).toHaveBeenCalledWith('/plan?foo=bar', { scroll: false });
     });
 
-    it('keeps the route panel and map working when the guide API rejects', () => {
+    it('keeps the route panel and map working when the guide API rejects', async () => {
       navState.params = new URLSearchParams('panel=guide');
       guideApi.status.mockRejectedValue(new Error('down'));
-      guideApi.send.mockRejectedValue(new Error('down'));
+      guideApi.send.mockRejectedValue(new Error('Guide is down'));
       renderStudio();
+      await waitFor(() => expect(guideApi.status).toHaveBeenCalled());
+      fireEvent.change(screen.getByLabelText('Ask Virtual Guide'), { target: { value: 'hello' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+      const alert = await screen.findByRole('alert');
+      expect(alert.textContent).toContain('Guide is down');
       fireEvent.click(screen.getByRole('button', { name: 'Click Map Laboni' }));
       fireEvent.click(screen.getByRole('button', { name: 'Start (A)' }));
       expect(screen.getAllByText('Laboni Beach').length).toBeGreaterThan(0);
       expect(screen.getByTestId('mock-tour-planner-map')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Guide' })).toBeTruthy();
+    });
+
+    it('offsets the active-place card and map so the docked guide does not cover them', () => {
+      navState.params = new URLSearchParams('panel=guide');
+      const { container } = renderStudio();
+      fireEvent.click(screen.getByRole('button', { name: 'Click Map Laboni' }));
+      const card = screen.getByRole('button', { name: 'Start (A)' }).closest('.absolute');
+      expect(card?.className).toContain('lg:right-[412px]');
+      expect(screen.getByTestId('mock-tour-planner-map').parentElement?.className).toContain(
+        'lg:right-[396px]',
+      );
+      expect(container.querySelector('[aria-controls]')?.getAttribute('aria-controls')).toBe(
+        'planner-guide-panel',
+      );
+    });
+
+    it('sends the route current at send time from the planner state', async () => {
+      navState.params = new URLSearchParams('panel=guide');
+      guideApi.send.mockResolvedValue({
+        reply: 'ok',
+        mode: 'FALLBACK',
+        model: null,
+        suggestedLinks: [],
+        disclaimer: 'd',
+        notice: null,
+      });
+      renderStudio();
+      const send = async (text: string) => {
+        fireEvent.change(screen.getByLabelText('Ask Virtual Guide'), { target: { value: text } });
+        fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+        await waitFor(() => expect(screen.getByText(text)).toBeTruthy());
+      };
+      fireEvent.click(screen.getByRole('button', { name: 'Click Map Laboni' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Start (A)' }));
+      await send('first');
+      await waitFor(() => expect(guideApi.send).toHaveBeenCalledTimes(1));
+      fireEvent.click(screen.getByRole('button', { name: 'Click Map Inani' }));
+      fireEvent.click(screen.getByRole('button', { name: 'End (B)' }));
+      await send('second');
+      await waitFor(() => expect(guideApi.send).toHaveBeenCalledTimes(2));
+      expect(guideApi.send.mock.calls[0]?.[0].route).toMatchObject({ unlistedPointCount: 1 });
+      expect(guideApi.send.mock.calls[1]?.[0].route).toMatchObject({
+        placeIds: [],
+        unlistedPointCount: 2,
+      });
     });
   });
 });

@@ -1,12 +1,14 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 import type { VirtualGuideRouteContext } from '@coastline/api-contracts';
 import { VirtualGuideChat } from '@/components/guide/virtual-guide-chat';
 import { useLanguage } from '@/components/patterns/language';
 import { IconButton } from '@/components/ui/button';
 import { X } from '@/components/ui/icons';
 import { Sheet } from '@/components/ui/sheet';
+
+export const PLANNER_GUIDE_PANEL_ID = 'planner-guide-panel';
 
 /** Tailwind `lg`: the planner docks the guide beside the map from here up. */
 const DESKTOP_QUERY = '(min-width: 1024px)';
@@ -43,21 +45,28 @@ export function PlannerGuidePanel({
 }) {
   const { t } = useLanguage();
   const desktop = useIsDesktop();
+  // Mounted on first open, then kept so the conversation survives closing.
+  const everOpened = useRef(false);
+  if (open) everOpened.current = true;
   const title = t('Nautix guide', 'নটিক্স গাইড');
 
   if (!desktop) {
     return (
       <Sheet open={open} onClose={onClose} title={title}>
-        <VirtualGuideChat variant="sheet" route={route} onNavigate={onClose} />
+        <div id={PLANNER_GUIDE_PANEL_ID}>
+          <VirtualGuideChat variant="sheet" route={route} onNavigate={onClose} />
+        </div>
       </Sheet>
     );
   }
 
   return (
     <aside
+      id={PLANNER_GUIDE_PANEL_ID}
       aria-label={title}
-      hidden={!open}
-      className="absolute bottom-4 right-4 top-4 z-30 flex w-[380px] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+      aria-hidden={!open}
+      inert={!open || undefined}
+      className={`absolute bottom-4 right-4 top-4 z-30 w-[380px] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl ${open ? 'flex' : 'hidden'}`}
     >
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-2">
         <h2 className="text-label">{title}</h2>
@@ -66,7 +75,7 @@ export function PlannerGuidePanel({
         </IconButton>
       </div>
       <div className="min-h-0 flex-1">
-        <VirtualGuideChat variant="panel" route={route} />
+        {everOpened.current ? <VirtualGuideChat variant="panel" route={route} /> : null}
       </div>
     </aside>
   );
