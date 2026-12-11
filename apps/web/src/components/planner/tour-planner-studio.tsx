@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type {
   ComputeTourRouteResponse,
   PlannerCatalogResponse,
@@ -33,6 +34,8 @@ import {
 import { useLanguage } from '@/components/patterns/language';
 import { Button } from '@/components/ui/button';
 import { computeTourRoute, geocodeTourPlaces } from '@/lib/tour-planner-api';
+import { buildGuideRouteContext } from './guide-route-context';
+import { PlannerGuidePanel } from './planner-guide-panel';
 import { ShareRouteSheet } from './share-route-sheet';
 import { TourPlannerMap } from './tour-planner-map';
 import type { RealMapPlace } from './tour-planner-map-inner';
@@ -146,6 +149,21 @@ function CategoryIcon({ category }: { category: TourStopCategory }) {
 
 export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerCatalogResponse }) {
   const { lang } = useLanguage();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const guideOpen = searchParams.get('panel') === 'guide';
+
+  const setGuideOpen = useCallback(
+    (next: boolean) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (next) params.set('panel', 'guide');
+      else params.delete('panel');
+      const query = params.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
 
   const regions = useMemo(
     () => (initialCatalog.destinations.length > 0 ? initialCatalog.destinations : REGION_FALLBACKS),
@@ -200,6 +218,18 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
     [destination],
   );
   const shareCheckpoints = useMemo(() => checkpoints.map(toCheckpointDto), [checkpoints]);
+
+  const guideRoute = useMemo(
+    () =>
+      buildGuideRouteContext({
+        origin,
+        checkpoints,
+        destination,
+        catalog: initialCatalog.places,
+        routeData,
+      }),
+    [origin, checkpoints, destination, initialCatalog.places, routeData],
+  );
 
   // Match a clicked real map place to an active Coastline spot/listing if names match
   const enrichWithCoastlineMatch = useCallback(
@@ -444,7 +474,9 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
       </div>
 
       {/* Top Floating Region & Action Pills (single row, offset right of the left floating stack on desktop) */}
-      <div className="pointer-events-none absolute left-4 right-14 top-4 z-20 hidden items-center justify-between gap-2 lg:left-[392px] lg:flex">
+      <div
+        className={`pointer-events-none absolute left-4 right-14 top-4 z-20 hidden items-center justify-between gap-2 lg:left-[392px] lg:flex ${guideOpen ? 'lg:right-[412px]' : ''}`}
+      >
         <div
           role="tablist"
           aria-label="Jump map to region"
@@ -496,19 +528,30 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
                 {lang === 'bn' ? 'কোস্টলাইন ট্যুর প্ল্যানার' : 'Coastline Tour Planner'}
               </h1>
             </div>
-            <button
-              type="button"
-              onClick={() => setPanelCollapsed((prev) => !prev)}
-              aria-label={panelCollapsed ? 'Expand route panel' : 'Collapse route panel'}
-              aria-expanded={!panelCollapsed}
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-alt/80 text-muted transition hover:text-fg"
-            >
-              {panelCollapsed ? (
-                <ChevronDown className="size-4" aria-hidden />
-              ) : (
-                <ChevronUp className="size-4" aria-hidden />
-              )}
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setGuideOpen(!guideOpen)}
+                aria-expanded={guideOpen}
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface-alt/80 px-2.5 text-xs font-semibold text-fg transition hover:border-primary/50"
+              >
+                <Sparkles className="size-3.5 text-primary" aria-hidden />
+                {lang === 'bn' ? 'গাইড' : 'Guide'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPanelCollapsed((prev) => !prev)}
+                aria-label={panelCollapsed ? 'Expand route panel' : 'Collapse route panel'}
+                aria-expanded={!panelCollapsed}
+                className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-alt/80 text-muted transition hover:text-fg"
+              >
+                {panelCollapsed ? (
+                  <ChevronDown className="size-4" aria-hidden />
+                ) : (
+                  <ChevronUp className="size-4" aria-hidden />
+                )}
+              </button>
+            </div>
           </div>
 
           <div className="relative">
@@ -946,6 +989,8 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
           ) : null}
         </div>
       ) : null}
+
+      <PlannerGuidePanel open={guideOpen} onClose={() => setGuideOpen(false)} route={guideRoute} />
 
       {shareOrigin && shareDestination ? (
         <ShareRouteSheet

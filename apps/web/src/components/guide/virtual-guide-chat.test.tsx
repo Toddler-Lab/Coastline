@@ -87,4 +87,64 @@ describe('VirtualGuideChat', () => {
       expect(screen.getByRole('button', { name: 'আবার চেষ্টা করুন' })).toBeTruthy();
     });
   });
+
+  describe('route context', () => {
+    const route = { placeIds: [], unlistedPointCount: 2, geometry: 'ROAD' as const };
+    const reply = {
+      reply: 'Stop at the cafe.',
+      mode: 'FALLBACK',
+      model: null,
+      suggestedLinks: [],
+      disclaimer: 'Informational only.',
+      notice: null,
+    };
+
+    it('sends the route with the message when one is on screen', async () => {
+      mockSendMessage.mockResolvedValueOnce(reply);
+      render(
+        <LanguageProvider initial="en">
+          <VirtualGuideChat variant="panel" route={route} />
+        </LanguageProvider>,
+      );
+      fireEvent.change(screen.getByLabelText('Ask Virtual Guide'), { target: { value: 'Hi' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+      await waitFor(() => expect(mockSendMessage).toHaveBeenCalledTimes(1));
+      expect(mockSendMessage.mock.calls[0]?.[0]).toMatchObject({ message: 'Hi', route });
+    });
+
+    it('omits the route key when there is no route', async () => {
+      mockSendMessage.mockResolvedValueOnce(reply);
+      render(
+        <LanguageProvider initial="en">
+          <VirtualGuideChat route={null} />
+        </LanguageProvider>,
+      );
+      fireEvent.change(screen.getByLabelText('Ask Virtual Guide'), { target: { value: 'Hi' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+      await waitFor(() => expect(mockSendMessage).toHaveBeenCalledTimes(1));
+      expect('route' in (mockSendMessage.mock.calls[0]?.[0] as object)).toBe(false);
+    });
+
+    it('offers the route starter prompt only with a route', async () => {
+      const { unmount } = render(
+        <LanguageProvider initial="en">
+          <VirtualGuideChat route={route} />
+        </LanguageProvider>,
+      );
+      expect(
+        await screen.findByRole('button', { name: 'What should I stop for along this route?' }),
+      ).toBeTruthy();
+      expect(screen.getByRole('button', { name: "1-day Cox's Bazar plan" })).toBeTruthy();
+      unmount();
+      render(
+        <LanguageProvider initial="en">
+          <VirtualGuideChat />
+        </LanguageProvider>,
+      );
+      await screen.findByRole('button', { name: "1-day Cox's Bazar plan" });
+      expect(
+        screen.queryByRole('button', { name: 'What should I stop for along this route?' }),
+      ).toBeNull();
+    });
+  });
 });
