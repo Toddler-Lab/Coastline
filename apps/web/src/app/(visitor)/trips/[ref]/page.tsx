@@ -1,4 +1,5 @@
 import { OfflineTickets } from '@/components/trips/offline-tickets';
+import { PhotoJobPanel } from '@/components/trips/photo-job-panel';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -278,13 +279,11 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
     }
   } else if (data.kind === 'photo') {
     const { job } = data;
-    if (
+    const checkout =
       job.status === 'PENDING_PAYMENT' ||
       (job.status === 'DELIVERED' &&
         job.selectedCount !== null &&
-        (job.finalTotalMinor ?? 0) > job.depositMinor)
-    ) {
-      extra = (
+        (job.finalTotalMinor ?? 0) > job.depositMinor) ? (
         <JobCheckoutButton
           kind="photo"
           jobRef={job.publicRef}
@@ -296,8 +295,13 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
           }
           when={`${job.shootDate} · ${job.timeSlot}`}
         />
-      );
-    }
+      ) : null;
+    extra = (
+      <>
+        {checkout}
+        <PhotoJobPanel job={job} />
+      </>
+    );
     ticket = job.ticket ?? null;
     payments = job.payments as unknown as PaymentDto[];
     rows = [

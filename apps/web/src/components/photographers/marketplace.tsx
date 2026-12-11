@@ -3,6 +3,7 @@ import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useRouter } from 'next/navigation';
 import { saveJobDraft } from '@/lib/checkout';
+import { PhotoJobPanel } from '@/components/trips/photo-job-panel';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { BidDto, PhotoJobDto, QuoteRequestDto } from '@coastline/api-contracts';
 import {
@@ -10,15 +11,11 @@ import {
   counterBid as apiCounterBid,
   createQuoteRequest as apiCreateQuoteRequest,
   directBookPhotographer as apiDirectBook,
-  disputeJob as apiDisputeJob,
   getPhotographer as apiGetPhotographer,
   getQuoteRequest as apiGetQuoteRequest,
   listMyPhotoJobs as apiListMyJobs,
   listMyQuoteRequests as apiListMyRequests,
   listPhotographers as apiListPhotographers,
-  reviewJob as apiReviewJob,
-  selectJobPhotos as apiSelectJobPhotos,
-  sendJobMessage as apiSendJobMessage,
 } from '@/lib/photographers';
 import {
   Camera,
@@ -1289,287 +1286,243 @@ export function PhotographerMarketplace({
                     {settled ? bookingCopy('Applied to final total') : bookingCopy('Held (demo)')}{' '}
                     {bookingCopy('· Provider: SANDBOX')}
                   </p>
-                  <div className="mt-4 flex flex-wrap gap-3">
-                    {!previewReady && (
-                      <Button onClick={() => setPreviewReady(true)}>Preview completed shoot</Button>
-                    )}
-                    <Button
-                      variant="secondary"
-                      onClick={() => document.getElementById('shoot-message')?.focus()}
-                    >
-                      Booking messages
-                    </Button>
-                  </div>
-                  <form
-                    className="mt-4 flex items-end gap-2"
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      const text = message;
-                      setMessage('');
-                      if (activeJob) {
-                        try {
-                          const updated = await apiSendJobMessage(activeJob.publicRef, {
-                            body: text,
-                          });
-                          setActiveJob(updated);
-                          setNotice(`Message sent on ${activeJob.publicRef}.`);
-                          return;
-                        } catch {
-                          // fallback below
-                        }
-                      }
-                      setNotice(`Demo message saved: “${text}”. No message was sent.`);
-                    }}
-                  >
-                    <Field
-                      label="Message your photographer (preview)"
-                      htmlFor="shoot-message"
-                      className="min-w-0 flex-1"
-                    >
-                      <Input
-                        id="shoot-message"
-                        required
-                        maxLength={500}
-                        value={message}
-                        onChange={(e) => setMessage(e.target.value)}
-                        placeholder="Let’s meet by the beach entrance…"
-                      />
-                    </Field>
-                    <Button type="submit" variant="secondary">
-                      Preview send
-                    </Button>
-                  </form>
-                </Card>
-                {previewReady && (
-                  <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
-                    <div>
-                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-title">Your preview gallery</h3>
-                        <span className="text-body-sm text-muted">
-                          {selectedCount} selected · 24 sample previews
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        {Array.from(
-                          { length: 24 },
-                          (_, i) => galleryImages[i % galleryImages.length],
-                        ).map((image, i) => (
-                          <button
-                            key={`${image}-${i}`}
-                            disabled={settled}
-                            aria-label={`${selectedPhotos.includes(i) ? bookingCopy('Deselect') : bookingCopy('Select')} photo ${i + 1}`}
-                            aria-pressed={selectedPhotos.includes(i)}
-                            className={cn(
-                              'relative aspect-[4/5] overflow-hidden rounded-md border-2 text-fg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',
-                              selectedPhotos.includes(i) ? 'border-primary' : 'border-transparent',
-                            )}
-                            onClick={() =>
-                              setSelectedPhotos(
-                                selectedPhotos.includes(i)
-                                  ? selectedPhotos.filter((n) => n !== i)
-                                  : [...selectedPhotos, i],
-                              )
-                            }
-                          >
-                            <SamplePhoto name={image} alt={`Destination gallery sample ${i + 1}`} />
-                            {!settled && (
-                              <span className="absolute inset-0 grid place-items-center bg-scrim/30 text-label text-on-primary">
-                                <span className="-rotate-12 rounded-md bg-fg/70 px-2 py-1 text-center text-caption text-bg">
-                                  COASTLINE · PREVIEW
-                                </span>
-                              </span>
-                            )}
-                            <span
-                              className={cn(
-                                'absolute right-2 top-2 grid size-7 place-items-center rounded-full',
-                                selectedPhotos.includes(i)
-                                  ? 'bg-action-bg text-action-fg'
-                                  : 'border border-line bg-surface',
-                              )}
-                            >
-                              {selectedPhotos.includes(i) && (
-                                <Check aria-hidden className="size-4" />
-                              )}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                      <p className="mt-3 text-body-sm text-muted">
-                        Destination photos stand in for a private gallery. Watermark removal and
-                        file delivery here are visual previews only.
-                      </p>
-                    </div>
-                    <Card className="p-5 lg:sticky lg:top-28">
-                      <h3 className="text-title">
-                        {settled ? 'Your demo receipt' : bookingCopy('Your selection')}
-                      </h3>
-                      <p className="mt-1 text-body-sm text-muted">
-                        {jobPack.unit === 'photo'
-                          ? bookingCopy('Per-photo pricing')
-                          : jobPack.unit === 'hour'
-                            ? bookingCopy('One hour of coverage')
-                            : `${jobPack.count} photos included`}
-                      </p>
-                      <DetailRows
-                        className="mt-4"
-                        rows={[
-                          { label: bookingCopy('Selected photos'), value: selectedCount },
-                          {
-                            label: bookingCopy('Final total'),
-                            value: <Money lang={bookingCopy.lang} minor={finalTotal} />,
-                          },
-                          {
-                            label: bookingCopy('Deposit paid'),
-                            value: <Money lang={bookingCopy.lang} minor={booking.deposit} />,
-                          },
-                          {
-                            label:
-                              balance < 0 ? bookingCopy('Demo refund') : bookingCopy('Balance'),
-                            value: <Money lang={bookingCopy.lang} minor={Math.abs(balance)} />,
-                            strong: true,
-                          },
-                        ]}
-                      />
-                      <p className="mt-3 text-body-sm text-muted">
-                        Provider: SANDBOX · No money moves.
-                      </p>
-                      {settled ? (
-                        <>
-                          <StatusBadge
-                            className="mt-4"
-                            tone="success"
-                            label="Demo files unlocked"
-                          />
-                          <Button
-                            variant="secondary"
-                            className="mt-4 w-full"
-                            onClick={() => {
-                              const a = document.createElement('a');
-                              a.href = photo(
-                                galleryImages[(selectedPhotos[0] ?? 0) % galleryImages.length],
-                              );
-                              a.download = 'coastline-destination-sample.webp';
-                              a.click();
-                            }}
-                          >
-                            {bookingCopy('Download a sample photo')}
+                  {!activeJob && (
+                    <>
+                      <div className="mt-4 flex flex-wrap gap-3">
+                        {!previewReady && (
+                          <Button onClick={() => setPreviewReady(true)}>
+                            Preview completed shoot
                           </Button>
-                          {!reviewed ? (
-                            <form
-                              className="mt-5 space-y-3"
-                              onSubmit={async (e) => {
-                                e.preventDefault();
-                                const ratingEl = e.currentTarget.elements.namedItem(
-                                  'shoot-rating',
-                                ) as HTMLSelectElement | null;
-                                const ratingVal = Number(ratingEl?.value ?? 5);
-                                if (activeJob) {
-                                  try {
-                                    const updated = await apiReviewJob(activeJob.publicRef, {
-                                      rating: ratingVal,
-                                    });
-                                    setActiveJob(updated);
-                                    if (updated.status !== 'SETTLED') {
-                                      checkoutRouter.push(
-                                        `/checkout/${saveJobDraft('photo', updated.publicRef, 'Photography balance', Math.max(0, (updated.finalTotalMinor ?? updated.estimatedTotalMinor) - updated.depositMinor), updated.shootDate)}`,
-                                      );
-                                      return;
-                                    }
-                                  } catch {
-                                    setNotice(
-                                      'Your selection could not be saved. Nothing was charged. Try again.',
-                                    );
-                                    return;
-                                  }
-                                }
-                                setReviewed(true);
-                                setNotice('Demo review saved for this completed shoot.');
+                        )}
+                        <Button
+                          variant="secondary"
+                          onClick={() => document.getElementById('shoot-message')?.focus()}
+                        >
+                          Booking messages
+                        </Button>
+                      </div>
+                      <form
+                        className="mt-4 flex items-end gap-2"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const text = message;
+                          setMessage('');
+                          setNotice(`Demo message saved: “${text}”. No message was sent.`);
+                        }}
+                      >
+                        <Field
+                          label="Message your photographer (preview)"
+                          htmlFor="shoot-message"
+                          className="min-w-0 flex-1"
+                        >
+                          <Input
+                            id="shoot-message"
+                            required
+                            maxLength={500}
+                            value={message}
+                            onChange={(e) => setMessage(e.target.value)}
+                            placeholder="Let’s meet by the beach entrance…"
+                          />
+                        </Field>
+                        <Button type="submit" variant="secondary">
+                          Preview send
+                        </Button>
+                      </form>
+                    </>
+                  )}
+                </Card>
+                {activeJob ? (
+                  <PhotoJobPanel
+                    job={activeJob}
+                    onChange={(next) => {
+                      setActiveJob(next);
+                      setSettled(next.status === 'SETTLED');
+                      setReviewed(Boolean(next.reviewedAt));
+                    }}
+                  />
+                ) : (
+                  previewReady && (
+                    <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
+                      <div>
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="text-title">Your preview gallery</h3>
+                          <span className="text-body-sm text-muted">
+                            {selectedCount} selected · 24 sample previews
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                          {Array.from(
+                            { length: 24 },
+                            (_, i) => galleryImages[i % galleryImages.length],
+                          ).map((image, i) => (
+                            <button
+                              key={`${image}-${i}`}
+                              disabled={settled}
+                              aria-label={`${selectedPhotos.includes(i) ? bookingCopy('Deselect') : bookingCopy('Select')} photo ${i + 1}`}
+                              aria-pressed={selectedPhotos.includes(i)}
+                              className={cn(
+                                'relative aspect-[4/5] overflow-hidden rounded-md border-2 text-fg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',
+                                selectedPhotos.includes(i)
+                                  ? 'border-primary'
+                                  : 'border-transparent',
+                              )}
+                              onClick={() =>
+                                setSelectedPhotos(
+                                  selectedPhotos.includes(i)
+                                    ? selectedPhotos.filter((n) => n !== i)
+                                    : [...selectedPhotos, i],
+                                )
+                              }
+                            >
+                              <SamplePhoto
+                                name={image}
+                                alt={`Destination gallery sample ${i + 1}`}
+                              />
+                              {!settled && (
+                                <span className="absolute inset-0 grid place-items-center bg-scrim/30 text-label text-on-primary">
+                                  <span className="-rotate-12 rounded-md bg-fg/70 px-2 py-1 text-center text-caption text-bg">
+                                    COASTLINE · PREVIEW
+                                  </span>
+                                </span>
+                              )}
+                              <span
+                                className={cn(
+                                  'absolute right-2 top-2 grid size-7 place-items-center rounded-full',
+                                  selectedPhotos.includes(i)
+                                    ? 'bg-action-bg text-action-fg'
+                                    : 'border border-line bg-surface',
+                                )}
+                              >
+                                {selectedPhotos.includes(i) && (
+                                  <Check aria-hidden className="size-4" />
+                                )}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                        <p className="mt-3 text-body-sm text-muted">
+                          Destination photos stand in for a private gallery. Watermark removal and
+                          file delivery here are visual previews only.
+                        </p>
+                      </div>
+                      <Card className="p-5 lg:sticky lg:top-28">
+                        <h3 className="text-title">
+                          {settled ? 'Your demo receipt' : bookingCopy('Your selection')}
+                        </h3>
+                        <p className="mt-1 text-body-sm text-muted">
+                          {jobPack.unit === 'photo'
+                            ? bookingCopy('Per-photo pricing')
+                            : jobPack.unit === 'hour'
+                              ? bookingCopy('One hour of coverage')
+                              : `${jobPack.count} photos included`}
+                        </p>
+                        <DetailRows
+                          className="mt-4"
+                          rows={[
+                            { label: bookingCopy('Selected photos'), value: selectedCount },
+                            {
+                              label: bookingCopy('Final total'),
+                              value: <Money lang={bookingCopy.lang} minor={finalTotal} />,
+                            },
+                            {
+                              label: bookingCopy('Deposit paid'),
+                              value: <Money lang={bookingCopy.lang} minor={booking.deposit} />,
+                            },
+                            {
+                              label:
+                                balance < 0 ? bookingCopy('Demo refund') : bookingCopy('Balance'),
+                              value: <Money lang={bookingCopy.lang} minor={Math.abs(balance)} />,
+                              strong: true,
+                            },
+                          ]}
+                        />
+                        <p className="mt-3 text-body-sm text-muted">
+                          Provider: SANDBOX · No money moves.
+                        </p>
+                        {settled ? (
+                          <>
+                            <StatusBadge
+                              className="mt-4"
+                              tone="success"
+                              label="Demo files unlocked"
+                            />
+                            <Button
+                              variant="secondary"
+                              className="mt-4 w-full"
+                              onClick={() => {
+                                const a = document.createElement('a');
+                                a.href = photo(
+                                  galleryImages[(selectedPhotos[0] ?? 0) % galleryImages.length],
+                                );
+                                a.download = 'coastline-destination-sample.webp';
+                                a.click();
                               }}
                             >
-                              <Field label={bookingCopy('Rate your shoot')} htmlFor="shoot-rating">
-                                <Select id="shoot-rating" defaultValue="5">
-                                  {[5, 4, 3, 2, 1].map((n) => (
-                                    <option key={n} value={n}>
-                                      {n} {bookingCopy('stars')}
-                                    </option>
-                                  ))}
-                                </Select>
-                              </Field>
-                              <Button type="submit" block>
-                                Save demo review
-                              </Button>
-                            </form>
-                          ) : (
-                            <p className="mt-4 text-body-sm text-success">
-                              Thanks — demo review saved.
-                            </p>
-                          )}
-                        </>
-                      ) : (
-                        <>
-                          <Button
-                            className="mt-4 w-full"
-                            disabled={!selectedCount}
-                            onClick={async () => {
-                              if (activeJob?.status === 'PENDING_PAYMENT') {
-                                checkoutRouter.push(
-                                  `/checkout/${saveJobDraft('photo', activeJob.publicRef, 'Photography deposit', activeJob.depositMinor, activeJob.shootDate)}`,
-                                );
-                                return;
-                              }
-                              if (
-                                activeJob &&
-                                !['DELIVERED', 'SETTLED'].includes(activeJob.status)
-                              ) {
+                              {bookingCopy('Download a sample photo')}
+                            </Button>
+                            {!reviewed ? (
+                              <form
+                                className="mt-5 space-y-3"
+                                onSubmit={(e) => {
+                                  e.preventDefault();
+                                  setReviewed(true);
+                                  setNotice('Demo review saved for this completed shoot.');
+                                }}
+                              >
+                                <Field
+                                  label={bookingCopy('Rate your shoot')}
+                                  htmlFor="shoot-rating"
+                                >
+                                  <Select id="shoot-rating" defaultValue="5">
+                                    {[5, 4, 3, 2, 1].map((n) => (
+                                      <option key={n} value={n}>
+                                        {n} {bookingCopy('stars')}
+                                      </option>
+                                    ))}
+                                  </Select>
+                                </Field>
+                                <Button type="submit" block>
+                                  Save demo review
+                                </Button>
+                              </form>
+                            ) : (
+                              <p className="mt-4 text-body-sm text-success">
+                                Thanks — demo review saved.
+                              </p>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <Button
+                              className="mt-4 w-full"
+                              disabled={!selectedCount}
+                              onClick={() => {
+                                setSettled(true);
                                 setNotice(
-                                  'Your shoot must be delivered before selection and balance payment.',
+                                  'Selection settled in the preview. No payment or refund was processed.',
                                 );
-                                return;
+                              }}
+                            >
+                              {balance < 0
+                                ? 'Preview refund & unlock'
+                                : 'Settle demo balance & unlock'}
+                            </Button>
+                            <Button
+                              variant="text"
+                              className="mt-2 w-full"
+                              onClick={() =>
+                                setNotice(
+                                  'Dispute preview: in the full service, you can attach evidence and request an admin review before settlement. No dispute was submitted.',
+                                )
                               }
-                              if (activeJob && activeJob.status === 'DELIVERED') {
-                                try {
-                                  const updated = await apiSelectJobPhotos(activeJob.publicRef, {
-                                    selectedCount,
-                                  });
-                                  setActiveJob(updated);
-                                  if (updated.status !== 'SETTLED') {
-                                    checkoutRouter.push(
-                                      `/checkout/${saveJobDraft('photo', updated.publicRef, 'Photography balance', Math.max(0, (updated.finalTotalMinor ?? updated.estimatedTotalMinor) - updated.depositMinor), updated.shootDate)}`,
-                                    );
-                                    return;
-                                  }
-                                } catch {
-                                  setNotice(
-                                    'Your selection could not be saved. Nothing was charged. Try again.',
-                                  );
-                                  return;
-                                }
-                              }
-                              setSettled(true);
-                              setNotice(
-                                'Selection settled in the preview. No payment or refund was processed.',
-                              );
-                            }}
-                          >
-                            {balance < 0
-                              ? 'Preview refund & unlock'
-                              : 'Settle demo balance & unlock'}
-                          </Button>
-                          <Button
-                            variant="text"
-                            className="mt-2 w-full"
-                            onClick={() =>
-                              setNotice(
-                                'Dispute preview: in the full service, you can attach evidence and request an admin review before settlement. No dispute was submitted.',
-                              )
-                            }
-                          >
-                            {bookingCopy('Report a delivery problem')}
-                          </Button>
-                        </>
-                      )}
-                    </Card>
-                  </div>
+                            >
+                              {bookingCopy('Report a delivery problem')}
+                            </Button>
+                          </>
+                        )}
+                      </Card>
+                    </div>
+                  )
                 )}
               </>
             )}
