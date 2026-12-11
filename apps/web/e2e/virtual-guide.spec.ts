@@ -8,7 +8,8 @@ async function chat(scope: Locator) {
 
   await scope.getByLabel('Ask Virtual Guide').fill('How do I plan a route in Sylhet?');
   await scope.getByRole('button', { name: 'Send' }).click();
-  await expect(scope.locator('a[href="/plan"]').first()).toBeVisible({ timeout: 15_000 });
+  // The answer links the destination it names (the five link slots fill with Sylhet and its spots).
+  await expect(scope.locator('a[href="/d/sylhet"]').first()).toBeVisible({ timeout: 15_000 });
 }
 
 async function noHorizontalOverflow(page: Page) {
