@@ -16,6 +16,7 @@ export { PHOTO_SHADE } from '@/components/heroes/photo-hero';
 export interface DestinationHeroProps {
   destination: DestinationDetailDto;
   lang: 'en' | 'bn';
+  compact?: boolean;
 }
 
 /**
@@ -23,12 +24,12 @@ export interface DestinationHeroProps {
  * opened it, with the name, Bangla name, tagline and status chips (current alert, best time, spot
  * count), the optional desktop flyover, and the alert banner below.
  */
-export function DestinationHero({ destination, lang }: DestinationHeroProps) {
+export function DestinationHero({ destination, lang, compact = false }: DestinationHeroProps) {
   const topAlert = destination.topAlert ?? destination.alerts?.[0] ?? null;
   // The chip shows the first clause; the full text is in About (design.md §7.2).
   const bestTime = destination.content?.bestTime?.split(/[.;]/)[0]?.trim() || null;
   const spotCount = destination.spots.length;
-  const flyover = placeFlyover(destination.slug);
+  const flyover = compact ? null : placeFlyover(destination.slug);
 
   return (
     <>
@@ -37,6 +38,7 @@ export function DestinationHero({ destination, lang }: DestinationHeroProps) {
         morph={morphName('destination', destination.slug)}
         label={destination.name}
         lang={lang}
+        className={compact ? 'min-h-[260px] sm:min-h-[280px]' : undefined}
         flyover={
           flyover
             ? {
@@ -60,7 +62,12 @@ export function DestinationHero({ destination, lang }: DestinationHeroProps) {
           <span>{lang === 'bn' && destination.nameBn ? destination.nameBn : destination.name}</span>
         </nav>
 
-        <h1 className="max-w-[16ch] text-[clamp(40px,5.4vw,76px)] font-extrabold leading-[0.98] tracking-[-0.035em]">
+        <h1
+          className={cn(
+            'max-w-[16ch] font-extrabold leading-[0.98] tracking-[-0.035em]',
+            compact ? 'text-[clamp(30px,4vw,48px)]' : 'text-[clamp(40px,5.4vw,76px)]',
+          )}
+        >
           {destination.name}
         </h1>
         {destination.nameBn ? (
@@ -70,44 +77,46 @@ export function DestinationHero({ destination, lang }: DestinationHeroProps) {
         ) : null}
         <p className="mt-3 max-w-[46ch] text-body">{destination.tagline}</p>
 
-        <ul
-          className="mt-5 flex flex-wrap items-center gap-2.5"
-          aria-label={lang === 'bn' ? 'অবস্থা' : 'Status'}
-        >
-          {topAlert ? (
+        {!compact ? (
+          <ul
+            className="mt-5 flex flex-wrap items-center gap-2.5"
+            aria-label={lang === 'bn' ? 'অবস্থা' : 'Status'}
+          >
+            {topAlert ? (
+              <li>
+                <span
+                  className={cn(
+                    HERO_STATUS_CHIP,
+                    topAlert.severity === 'DANGER' ? 'text-danger' : 'text-warn',
+                  )}
+                >
+                  <AlertTriangle aria-hidden className="size-4" />
+                  {topAlert.title}
+                </span>
+              </li>
+            ) : null}
+            {bestTime ? (
+              <li>
+                <span className={cn(HERO_STATUS_CHIP, 'max-w-full')} title={bestTime}>
+                  <Calendar aria-hidden className="size-4 shrink-0" />
+                  <span className="max-w-[44ch] truncate">{bestTime}</span>
+                </span>
+              </li>
+            ) : null}
             <li>
-              <span
+              <NavLink
+                href={`/d/${destination.slug}/spots`}
                 className={cn(
                   HERO_STATUS_CHIP,
-                  topAlert.severity === 'DANGER' ? 'text-danger' : 'text-warn',
+                  'bg-action-bg text-action-fg shadow-action transition-transform duration-[var(--t-fast)] active:scale-95',
                 )}
               >
-                <AlertTriangle aria-hidden className="size-4" />
-                {topAlert.title}
-              </span>
+                <MapPin aria-hidden className="size-4" />
+                {lang === 'bn' ? `${spotCount}টি স্পট দেখুন` : `Explore ${spotCount} spots`}
+              </NavLink>
             </li>
-          ) : null}
-          {bestTime ? (
-            <li>
-              <span className={cn(HERO_STATUS_CHIP, 'max-w-full')} title={bestTime}>
-                <Calendar aria-hidden className="size-4 shrink-0" />
-                <span className="max-w-[44ch] truncate">{bestTime}</span>
-              </span>
-            </li>
-          ) : null}
-          <li>
-            <NavLink
-              href={`/d/${destination.slug}/spots`}
-              className={cn(
-                HERO_STATUS_CHIP,
-                'bg-action-bg text-action-fg shadow-action transition-transform duration-[var(--t-fast)] active:scale-95',
-              )}
-            >
-              <MapPin aria-hidden className="size-4" />
-              {lang === 'bn' ? `${spotCount}টি স্পট দেখুন` : `Explore ${spotCount} spots`}
-            </NavLink>
-          </li>
-        </ul>
+          </ul>
+        ) : null}
       </PhotoHero>
 
       {topAlert ? (

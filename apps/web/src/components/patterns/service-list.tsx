@@ -30,6 +30,8 @@ import { HotelCard, VenueCard } from './listing-cards';
 import type { Language } from '@/lib/i18n';
 import { AerialImage, PageHeader } from './spot-hub-sections';
 import { DestinationServiceShell } from './destination-service-shell';
+import { PlaceBar } from '@/components/shell/place-bar';
+import { ServiceNavBar } from '@/components/shell/service-nav-bar';
 
 export type ListParams = Record<string, string | string[] | undefined>;
 
@@ -549,6 +551,21 @@ export function ServiceListView({
         backHref={backHref}
         backLabel={lang === 'bn' ? `${placeName}-এ ফিরে যান` : `Back to ${placeName}`}
         className="lg:pt-4"
+      />
+      <PlaceBar
+        destination={{
+          slug: destination.slug,
+          name: destination.name,
+          nameBn: destination.nameBn,
+          spots: [spot],
+        }}
+        className="mb-4"
+      />
+      <ServiceNavBar
+        destinationSlug={destination.slug}
+        spotSlug={spot.slug}
+        activeService={service}
+        className="mb-6"
       />
       {content}
     </div>

@@ -2,6 +2,8 @@
 
 import React from 'react';
 import { PageHeader } from '@/components/shell/page-header';
+import { PlaceBar } from '@/components/shell/place-bar';
+import { ServiceNavBar } from '@/components/shell/service-nav-bar';
 import { SERVICES, type ServiceKey } from '@/lib/services';
 import { useLanguage } from '@/components/patterns/language';
 
@@ -11,6 +13,7 @@ export interface DestinationServiceShellProps {
     name: string;
     nameBn?: string | null;
     accent?: string | null;
+    spots?: { slug: string; name: string; nameBn?: string | null }[];
   };
   service: ServiceKey;
   title?: string;
@@ -54,6 +57,20 @@ export function DestinationServiceShell({
           </>
         }
         actions={headerRight}
+      />
+      <PlaceBar
+        destination={{
+          slug: destination.slug,
+          name: destination.name,
+          nameBn: destination.nameBn,
+          spots: destination.spots ?? [],
+        }}
+        className="mb-4"
+      />
+      <ServiceNavBar
+        destinationSlug={destination.slug}
+        activeService={service}
+        className="mb-6"
       />
       <div className="space-y-6">{children}</div>
     </div>

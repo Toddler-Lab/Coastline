@@ -5,6 +5,8 @@ import type { DestinationDetailDto } from '@coastline/api-contracts';
 import type { InventoryResult } from '@/lib/places-server';
 import { useLanguage } from '@/components/patterns/language';
 import { useNavigate } from '@/components/ui/progress-line';
+import { PlaceBar } from '@/components/shell/place-bar';
+import { ServiceNavBar } from '@/components/shell/service-nav-bar';
 import { DestinationHero } from './destination-hero';
 import { DestinationSpotHub } from './destination-spot-hub';
 import { DestinationSupport } from './destination-support';
@@ -38,9 +40,13 @@ export function DestinationDroneView({
 
   return (
     <div className="relative w-full pb-8 text-fg" data-accent={destination.accent}>
-      <DestinationHero destination={destination} lang={lang} />
+      <DestinationHero destination={destination} lang={lang} compact={Boolean(section)} />
 
       <div className="mt-5 space-y-5 px-4 sm:px-6 lg:px-8">
+        <PlaceBar destination={destination} />
+        {section === 'book' && (
+          <ServiceNavBar destinationSlug={destination.slug} activeService="all" />
+        )}
         {/* Overview (design.md §7.2): spots in 3D, book, about and help, in that order. */}
         {!section && (
           <>
