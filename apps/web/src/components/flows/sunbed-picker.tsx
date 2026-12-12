@@ -41,10 +41,9 @@ import {
   formatTimeRange,
   hoursRange,
 } from '@/lib/format';
-import { layoutBeds } from '@/lib/map-layout';
 import { findDroneSpot } from '@/lib/scenic-places-data';
-import MapCanvas from '@/components/map/map-canvas';
-import type { MapBedData, MapPointData } from '@/components/map/coast-map';
+import Sunbed3DCanvas from '@/components/sunbeds/sunbed-3d-canvas';
+import type { Sunbed3DItem } from '@/components/sunbeds/sunbed-3d-layout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ChoiceGroup } from '@/components/ui/display';
@@ -270,34 +269,28 @@ export function SunbedPicker({
     router.push(`/checkout/${id}`);
   }
 
-  const mapPoints = useMemo<MapPointData[]>(
-    () =>
-      points.map((item) => ({
-        code: item.code,
-        name: item.name,
-        latitude: item.latitude,
-        longitude: item.longitude,
-        freeBeds: item.freeBeds,
-        totalBeds: item.totalBeds,
-      })),
-    [points],
-  );
-  const mapBeds = useMemo<MapBedData[]>(() => {
+  const sceneBeds = useMemo<Sunbed3DItem[]>(() => {
     if (!detail) return [];
-    return layoutBeds(detail).map((bed) => ({
+    return detail.sunbeds.map((bed) => ({
       id: bed.id,
       code: bed.code,
-      latitude: bed.latitude,
-      longitude: bed.longitude,
+      seq: bed.seq,
+      hourlyPriceMinor: bed.hourlyPriceMinor,
+      currency: bed.currency,
       state: selectedIds.includes(bed.id)
         ? 'selected'
         : windowReady
-          ? bedWindowState(bed.sunbed, windowStarts)
-          : bed.sunbed.status === 'AVAILABLE'
+          ? bedWindowState(bed, windowStarts)
+          : bed.status === 'AVAILABLE'
             ? 'free'
             : 'off',
     }));
   }, [detail, selectedIds, windowReady, windowStarts]);
+
+  const selectedHour = useMemo(() => {
+    if (!detail || !startIso) return 16;
+    return detail.slots.find((slot) => slot.startsAt === startIso)?.hour ?? 16;
+  }, [detail, startIso]);
 
   const startOptions = (detail?.slots ?? []).map((slot) => {
     const past = nowMs > 0 && Date.parse(slot.startsAt) <= nowMs;
@@ -542,24 +535,24 @@ export function SunbedPicker({
         ) : null}
       </header>
 
-      {/* 2-Column Desktop Booking Workspace: Sticky Map Left + Controls & Grid Right */}
+      {/* 2-Column Desktop Booking Workspace: Sticky 3D Beach Left + Controls & Grid Right */}
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-        {/* Interactive 2D MapLibre Shoreline Map */}
+        {/* Interactive 3D Beach Viewport */}
         <section
-          aria-label={bn ? 'বিচ ম্যাপ' : bookingCopy('Shoreline map')}
+          aria-label={bn ? 'থ্রিডি সৈকত দৃশ্য' : bookingCopy('3D Beach View')}
           className="bg-surface shadow-1 ring-1 ring-line overflow-hidden rounded-3xl lg:sticky lg:top-[calc(var(--topbar-h)+24px)] lg:col-span-7"
         >
           <div className="h-[54dvh] min-h-[340px] lg:h-[620px]">
-            <MapCanvas
-              points={mapPoints}
-              beds={mapBeds}
-              selectedPointCode={activeCode}
-              onSelectPoint={(next) => selectBeachPoint(next)}
+            <Sunbed3DCanvas
+              pointName={point.name}
+              beds={sceneBeds}
+              hour={selectedHour}
+              lang={lang}
               onToggleBed={toggleBed}
             />
           </div>
           <ul
-            aria-label={bookingCopy('Map key')}
+            aria-label={bookingCopy('3D beach key')}
             className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line bg-surface/85 px-5 py-3 text-xs backdrop-blur-md"
           >
             <li className="flex items-center gap-2">
