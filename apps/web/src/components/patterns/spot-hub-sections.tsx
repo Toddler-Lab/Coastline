@@ -193,7 +193,9 @@ export function ServiceTile({
 }
 
 export function ServiceTileGrid({ children }: { children: React.ReactNode }) {
-  return <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">{children}</div>;
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">{children}</div>
+  );
 }
 
 /** Horizontal card row on phones; a 3-4 column grid on expanded screens. */
@@ -211,7 +213,7 @@ export function CardRow({
       aria-label={label}
       className={cn(
         'bleed-row scrollbar-none flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 lg:mx-0 lg:grid lg:overflow-visible lg:px-0 lg:pb-0',
-        columns === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3',
+        columns === 4 ? 'lg:grid-cols-3 xl:grid-cols-4' : 'lg:grid-cols-3',
       )}
     >
       {children}

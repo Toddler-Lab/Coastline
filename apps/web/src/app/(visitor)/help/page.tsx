@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HelpPage() {
   const { lang, m } = await getI18n();
   return (
-    <Container className="max-w-3xl pb-24">
+    <Container className="pb-24">
       <PageHeader title={m('help.title')} subtitle={m('help.subtitle')} />
       <HelpHub lang={lang} />
     </Container>

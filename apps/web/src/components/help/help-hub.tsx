@@ -21,51 +21,59 @@ export function HelpHub({
   lang,
   place,
   contacts,
+  hideHeading = false,
 }: {
   lang: Language;
   place?: { destination: string; spot?: string; name: string };
   contacts?: EmergencyContactDto[];
+  hideHeading?: boolean;
 }) {
   const m = (key: MessageKey, vars?: Record<string, string | number>) => translate(lang, key, vars);
   return (
     <div className="space-y-8">
-      {place ? (
+      {place && !hideHeading ? (
         <h2 className="text-[clamp(26px,3vw,36px)] font-extrabold leading-[1.1] tracking-[-0.025em]">
           {lang === 'bn' ? `${place.name}-এ সহায়তা` : `Help at ${place.name}`}
         </h2>
       ) : null}
 
-      <section aria-label={m('help.hotlines')} className="space-y-3">
-        <EmergencyContacts contacts={contacts} lang={lang} />
-        <NoDispatchNote lang={lang} />
-      </section>
+      <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+        <div className="space-y-6 lg:col-span-5">
+          <section aria-label={m('help.hotlines')} className="space-y-3">
+            <EmergencyContacts contacts={contacts} lang={lang} />
+            <NoDispatchNote lang={lang} />
+          </section>
 
-      <HelpMenu scope={place ? { destination: place.destination, spot: place.spot } : undefined} />
-
-      <section aria-labelledby="faq-title">
-        <h2 id="faq-title" className="mb-4 text-title text-ink">
-          {m('help.faq')}
-        </h2>
-        <div className="space-y-3">
-          {FAQ.map((item) => (
-            <details
-              key={item.q}
-              className="group rounded-md bg-surface p-4 shadow-1 ring-1 ring-line"
-            >
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-label text-ink">
-                {m(item.q)}
-                <ChevronDown
-                  aria-hidden
-                  className="size-4 flex-none text-muted transition-transform group-open:rotate-180"
-                />
-              </summary>
-              <p className="mt-2.5 text-body-sm text-muted">
-                {m(item.a, { minutes: CANCEL_CUTOFF_MINUTES })}
-              </p>
-            </details>
-          ))}
+          <HelpMenu
+            scope={place ? { destination: place.destination, spot: place.spot } : undefined}
+          />
         </div>
-      </section>
+
+        <section aria-labelledby="faq-title" className="lg:col-span-7">
+          <h2 id="faq-title" className="mb-4 text-title text-ink">
+            {m('help.faq')}
+          </h2>
+          <div className="space-y-3">
+            {FAQ.map((item) => (
+              <details
+                key={item.q}
+                className="group rounded-md bg-surface p-4 shadow-1 ring-1 ring-line"
+              >
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-label text-ink">
+                  {m(item.q)}
+                  <ChevronDown
+                    aria-hidden
+                    className="size-4 flex-none text-muted transition-transform group-open:rotate-180"
+                  />
+                </summary>
+                <p className="mt-2.5 text-body-sm text-muted">
+                  {m(item.a, { minutes: CANCEL_CUTOFF_MINUTES })}
+                </p>
+              </details>
+            ))}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

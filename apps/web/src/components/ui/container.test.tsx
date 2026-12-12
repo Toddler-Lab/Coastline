@@ -5,14 +5,15 @@ import { Container } from './container';
 afterEach(cleanup);
 
 describe('Container', () => {
-  it('caps content at 1200 px with 16 / 24 / 32 px side padding', () => {
+  it('caps content at 1440 px with 16 / 24 / 32 / 40 px side padding', () => {
     render(<Container data-testid="c">content</Container>);
     const el = screen.getByTestId('c');
-    expect(el.className).toContain('max-w-[1200px]');
+    expect(el.className).toContain('max-w-[1440px]');
     expect(el.className).toContain('mx-auto');
     expect(el.className).toContain('px-4');
     expect(el.className).toContain('sm:px-6');
     expect(el.className).toContain('lg:px-8');
+    expect(el.className).toContain('xl:px-10');
   });
 
   it('renders the requested element and merges classes', () => {

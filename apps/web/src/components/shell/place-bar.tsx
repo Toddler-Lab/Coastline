@@ -100,7 +100,7 @@ export function PlaceBar({
   const placeName = lang === 'bn' && destination.nameBn ? destination.nameBn : destination.name;
 
   return (
-    <div className={cn('no-print mx-auto max-w-[1200px]', className)}>
+    <div className={cn('no-print mx-auto max-w-[1440px]', className)}>
       <nav
         aria-label={placeName}
         data-testid="place-bar"

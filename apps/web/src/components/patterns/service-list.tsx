@@ -230,7 +230,7 @@ export function ServiceListView({
       href: `/l/hotel-${h.slug}`,
     }));
     body = (
-      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {hotels.map((hotel) => (
           <li key={hotel.id}>
             <HotelCard
@@ -281,7 +281,7 @@ export function ServiceListView({
       pinForSpot(v.id, v.name, v.spotSlug, `/l/dining-${v.code.toLowerCase()}`),
     );
     body = (
-      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {venues.map((venue) => (
           <li key={venue.id}>
             <VenueCard venue={venue} lang={lang} />
@@ -336,7 +336,7 @@ export function ServiceListView({
     );
     count = items.length;
     body = (
-      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {items.map((item, idx) => (
           <li key={item.slug}>
             <ActivityCard activity={item} index={idx} />

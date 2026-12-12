@@ -405,7 +405,7 @@ export function RidesDirectory({
               }
             />
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {filtered.map((pkg) => {
                 const vMeta = VEHICLE_META_MAP[pkg.vehicleType];
                 return (

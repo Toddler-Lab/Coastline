@@ -5,7 +5,10 @@ import { DestinationsSection } from './destinations-section';
 import { DestinationSpotHub } from './destination-spot-hub';
 import { ServiceListView } from '@/components/patterns/service-list';
 import { listingSummaryToActivityItem } from '@/lib/activities-data';
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/d/new-region/things-to-do',
+}));
 vi.mock('@/components/map/discovery-map', () => ({
   DiscoveryMap: ({ items }: { items: { title: string }[] }) => (
     <div data-testid="pins">{items.map((i) => i.title).join(', ')}</div>

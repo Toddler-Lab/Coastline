@@ -37,7 +37,7 @@ export async function NearbyDirectory({
   const { items } = await loadNearby(lat, lng, viewer.userId);
 
   return (
-    <div className="page max-w-4xl">
+    <div className="page">
       <PageHeader
         title={m('nearby.title')}
         subtitle={t(
