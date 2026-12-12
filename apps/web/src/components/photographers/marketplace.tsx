@@ -170,6 +170,7 @@ export function PhotographerMarketplace({
   const [pack, setPack] = useState(packages[0]);
   const [bookingDate, setBookingDate] = useState('');
   const [bookingTime, setBookingTime] = useState('16:30');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [checkout, setCheckout] = useState(false);
   const [bookingBusy, setBookingBusy] = useState(false);
   const [bookingError, setBookingError] = useState('');
@@ -441,6 +442,40 @@ export function PhotographerMarketplace({
     }
   }
 
+  const activeFilterCount = (search.trim() ? 1 : 0) + (budget !== 'all' ? 1 : 0) + (bookingDate ? 1 : 0);
+
+  const howItWorks = (
+    <div className="bg-surface shadow-1 ring-1 ring-line grid gap-5 rounded-2xl p-5 md:grid-cols-3 md:gap-8">
+      {[
+        {
+          icon: Search,
+          title: bookingCopy('Find your fit'),
+          text: 'Explore portfolios or get offers for your idea.',
+        },
+        {
+          icon: Camera,
+          title: bookingCopy('Make the memories'),
+          text: 'Choose a time, meet your photographer, relax.',
+        },
+        {
+          icon: Images,
+          title: bookingCopy('Keep what you love'),
+          text: 'Pick your favourites, settle up, get the originals.',
+        },
+      ].map((item) => (
+        <div key={item.title} className="flex gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary-soft text-primary">
+            <item.icon aria-hidden className="size-5" />
+          </span>
+          <div>
+            <h2 className="text-title-sm">{item.title}</h2>
+            <p className="mt-1 text-body-sm text-muted">{item.text}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <div className={embeddedInShell ? 'space-y-6 text-fg' : 'page space-y-8 pb-12 text-fg'}>
       {!embeddedInShell ? (
@@ -528,57 +563,13 @@ export function PhotographerMarketplace({
               </div>
             </div>
           </section>
+          {howItWorks}
         </>
-      ) : (
-        <div className="bg-surface-alt flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line px-4 py-3">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-body-sm text-muted">
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck aria-hidden className="size-4 text-primary" /> Verified portfolios
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Heart aria-hidden className="size-4 text-primary" /> Sealed bids &amp; choose your
-              keepers
-            </span>
-          </div>
-          <Button size="sm" variant="secondary" onClick={startNewRequest}>
-            {bookingCopy('Post a shoot request')}
-          </Button>
-        </div>
-      )}
-
-      <div className="bg-surface shadow-1 ring-1 ring-line grid gap-5 rounded-2xl p-5 md:grid-cols-3 md:gap-8">
-        {[
-          {
-            icon: Search,
-            title: bookingCopy('Find your fit'),
-            text: 'Explore portfolios or get offers for your idea.',
-          },
-          {
-            icon: Camera,
-            title: bookingCopy('Make the memories'),
-            text: 'Choose a time, meet your photographer, relax.',
-          },
-          {
-            icon: Images,
-            title: bookingCopy('Keep what you love'),
-            text: 'Pick your favourites, settle up, get the originals.',
-          },
-        ].map((item) => (
-          <div key={item.title} className="flex gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary-soft text-primary">
-              <item.icon aria-hidden className="size-5" />
-            </span>
-            <div>
-              <h2 className="text-title-sm">{item.title}</h2>
-              <p className="mt-1 text-body-sm text-muted">{item.text}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+      ) : null}
 
       <div id="marketplace" className="scroll-mt-28">
         <div
-          className="flex flex-wrap gap-2 border-b border-line pb-4"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4"
           role="group"
           aria-label="Photography workspace"
         >
@@ -602,6 +593,11 @@ export function PhotographerMarketplace({
             value={view}
             onChange={(next) => selectView(next)}
           />
+          {embeddedInShell ? (
+            <Button size="sm" variant="secondary" onClick={startNewRequest}>
+              {bookingCopy('Post a shoot request')}
+            </Button>
+          ) : null}
         </div>
         {view === 'discover' && !profilesLive ? (
           <p className="mt-4 text-body-sm text-muted">
@@ -619,91 +615,177 @@ export function PhotographerMarketplace({
 
         {view === 'discover' && (
           <div className="mt-6 space-y-6">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="text-title-lg">Your people. Your perspective.</h2>
-                <p className="mt-1 text-body-sm text-muted">
-                  Local eyes for the places you’ll remember.
-                </p>
-              </div>
-              <Field label={bookingCopy('Sort by')} htmlFor="photographer-sort">
-                <Select
-                  id="photographer-sort"
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value)}
-                >
-                  <option value="recommended">{bookingCopy('Recommended')}</option>
-                  <option value="rating">{bookingCopy('Highest rated')}</option>
-                  <option value="response">{bookingCopy('Fastest response')}</option>
-                </Select>
-              </Field>
-            </div>
-            <div className="bg-surface shadow-1 ring-1 ring-line grid gap-4 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Field label={bookingCopy('Destination')} htmlFor="photo-destination">
-                <Select
-                  id="photo-destination"
-                  value={location}
-                  disabled={Boolean(destination)}
-                  onChange={(e) => setLocation(e.target.value)}
-                >
-                  {(destination
-                    ? [destination.name]
-                    : ['All destinations', 'Cox’s Bazar', 'Sylhet', 'Rangamati']
-                  ).map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </Select>
-              </Field>
-              <Field
-                label={bookingCopy('Preferred date')}
-                htmlFor="photo-date"
-                hint="Carried into booking; not live availability."
-              >
-                <Input
-                  id="photo-date"
-                  type="date"
-                  min={localDate()}
-                  value={bookingDate}
-                  onChange={(e) => setBookingDate(e.target.value)}
-                  aria-describedby="photo-date-hint"
-                />
-              </Field>
-              <Field label={bookingCopy('Name or spot')} htmlFor="photo-search">
-                <Input
-                  id="photo-search"
-                  placeholder={bookingCopy('Try Laboni Beach…')}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </Field>
-              <Field label={bookingCopy('Starting budget')} htmlFor="photo-budget">
-                <Select
-                  id="photo-budget"
-                  value={budget}
-                  onChange={(e) => setBudget(e.target.value)}
-                >
-                  <option value="all">{bookingCopy('Any budget')}</option>
-                  <option value="under100">{bookingCopy('Up to Tk 100 / package')}</option>
-                </Select>
-              </Field>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div
-                className="flex flex-wrap gap-2"
-                role="group"
-                aria-label={bookingCopy('Shooting style')}
-              >
-                {styles.map((s) => (
-                  <Chip key={s} selected={style === s} onClick={() => setStyle(s)}>
-                    {s}
-                  </Chip>
-                ))}
-              </div>
-              <span aria-live="polite" className="text-body-sm text-muted">
-                {visible.length}{' '}
-                {profilesLive ? bookingCopy('photographers') : bookingCopy('demo photographers')}
-              </span>
-            </div>
+            {embeddedInShell ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div
+                    className="flex flex-wrap gap-2"
+                    role="group"
+                    aria-label={bookingCopy('Shooting style')}
+                  >
+                    {styles.map((s) => (
+                      <Chip key={s} selected={style === s} onClick={() => setStyle(s)}>
+                        {s}
+                      </Chip>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={filtersOpen || activeFilterCount > 0 ? 'primary' : 'secondary'}
+                      aria-expanded={filtersOpen}
+                      onClick={() => setFiltersOpen((open) => !open)}
+                    >
+                      <SlidersHorizontal aria-hidden className="size-4" />
+                      {bookingCopy('Filters')}
+                      {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+                    </Button>
+                    <Select
+                      id="photographer-sort"
+                      aria-label={bookingCopy('Sort by')}
+                      value={sort}
+                      onChange={(e) => setSort(e.target.value)}
+                      className="h-10 w-auto"
+                    >
+                      <option value="recommended">{bookingCopy('Recommended')}</option>
+                      <option value="rating">{bookingCopy('Highest rated')}</option>
+                      <option value="response">{bookingCopy('Fastest response')}</option>
+                    </Select>
+                    <span aria-live="polite" className="text-body-sm text-muted">
+                      {visible.length}{' '}
+                      {profilesLive
+                        ? bookingCopy('photographers')
+                        : bookingCopy('demo photographers')}
+                    </span>
+                  </div>
+                </div>
+                {filtersOpen ? (
+                  <div className="bg-surface shadow-1 ring-1 ring-line grid gap-4 rounded-2xl p-4 sm:grid-cols-3">
+                    <Field
+                      label={bookingCopy('Preferred date')}
+                      htmlFor="photo-date"
+                      hint="Carried into booking; not live availability."
+                    >
+                      <Input
+                        id="photo-date"
+                        type="date"
+                        min={localDate()}
+                        value={bookingDate}
+                        onChange={(e) => setBookingDate(e.target.value)}
+                        aria-describedby="photo-date-hint"
+                      />
+                    </Field>
+                    <Field label={bookingCopy('Name or spot')} htmlFor="photo-search">
+                      <Input
+                        id="photo-search"
+                        placeholder={bookingCopy('Try Laboni Beach…')}
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                      />
+                    </Field>
+                    <Field label={bookingCopy('Starting budget')} htmlFor="photo-budget">
+                      <Select
+                        id="photo-budget"
+                        value={budget}
+                        onChange={(e) => setBudget(e.target.value)}
+                      >
+                        <option value="all">{bookingCopy('Any budget')}</option>
+                        <option value="under100">{bookingCopy('Up to Tk 100 / package')}</option>
+                      </Select>
+                    </Field>
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <h2 className="text-title-lg">Your people. Your perspective.</h2>
+                    <p className="mt-1 text-body-sm text-muted">
+                      Local eyes for the places you’ll remember.
+                    </p>
+                  </div>
+                  <Field label={bookingCopy('Sort by')} htmlFor="photographer-sort">
+                    <Select
+                      id="photographer-sort"
+                      value={sort}
+                      onChange={(e) => setSort(e.target.value)}
+                    >
+                      <option value="recommended">{bookingCopy('Recommended')}</option>
+                      <option value="rating">{bookingCopy('Highest rated')}</option>
+                      <option value="response">{bookingCopy('Fastest response')}</option>
+                    </Select>
+                  </Field>
+                </div>
+                <div className="bg-surface shadow-1 ring-1 ring-line grid gap-4 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <Field label={bookingCopy('Destination')} htmlFor="photo-destination">
+                    <Select
+                      id="photo-destination"
+                      value={location}
+                      disabled={Boolean(destination)}
+                      onChange={(e) => setLocation(e.target.value)}
+                    >
+                      {(destination
+                        ? [destination.name]
+                        : ['All destinations', 'Cox’s Bazar', 'Sylhet', 'Rangamati']
+                      ).map((v) => (
+                        <option key={v}>{v}</option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field
+                    label={bookingCopy('Preferred date')}
+                    htmlFor="photo-date"
+                    hint="Carried into booking; not live availability."
+                  >
+                    <Input
+                      id="photo-date"
+                      type="date"
+                      min={localDate()}
+                      value={bookingDate}
+                      onChange={(e) => setBookingDate(e.target.value)}
+                      aria-describedby="photo-date-hint"
+                    />
+                  </Field>
+                  <Field label={bookingCopy('Name or spot')} htmlFor="photo-search">
+                    <Input
+                      id="photo-search"
+                      placeholder={bookingCopy('Try Laboni Beach…')}
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                  </Field>
+                  <Field label={bookingCopy('Starting budget')} htmlFor="photo-budget">
+                    <Select
+                      id="photo-budget"
+                      value={budget}
+                      onChange={(e) => setBudget(e.target.value)}
+                    >
+                      <option value="all">{bookingCopy('Any budget')}</option>
+                      <option value="under100">{bookingCopy('Up to Tk 100 / package')}</option>
+                    </Select>
+                  </Field>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div
+                    className="flex flex-wrap gap-2"
+                    role="group"
+                    aria-label={bookingCopy('Shooting style')}
+                  >
+                    {styles.map((s) => (
+                      <Chip key={s} selected={style === s} onClick={() => setStyle(s)}>
+                        {s}
+                      </Chip>
+                    ))}
+                  </div>
+                  <span aria-live="polite" className="text-body-sm text-muted">
+                    {visible.length}{' '}
+                    {profilesLive ? bookingCopy('photographers') : bookingCopy('demo photographers')}
+                  </span>
+                </div>
+              </>
+            )}
             <div className="grid gap-6 md:grid-cols-2">
               {visible.map((p) => (
                 <article
@@ -1149,6 +1231,8 @@ export function PhotographerMarketplace({
           </section>
         )}
       </div>
+
+      {embeddedInShell ? howItWorks : null}
 
       <section
         className="grid gap-6 border-t border-line pt-8 md:grid-cols-3"

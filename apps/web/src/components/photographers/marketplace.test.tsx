@@ -90,4 +90,39 @@ describe('Photographers marketplace', () => {
       scroll: false,
     });
   });
+
+  it('declutters embeddedInShell mode with expandable filters and listings before how-it-works', () => {
+    render(
+      <PhotographerMarketplace
+        destination={{ slug: 'coxs-bazar', name: "Cox's Bazar" }}
+        embeddedInShell
+      />,
+    );
+
+    expect(screen.queryByText('Your people. Your perspective.')).toBeNull();
+    expect(screen.queryByLabelText('Destination')).toBeNull();
+
+    const filtersBtn = screen.getByRole('button', { name: /Filters/ });
+    expect(filtersBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByLabelText('Preferred date')).toBeNull();
+
+    fireEvent.click(filtersBtn);
+    expect(filtersBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByLabelText('Preferred date')).toBeTruthy();
+    expect(screen.getByLabelText('Name or spot')).toBeTruthy();
+    expect(screen.getByLabelText('Starting budget')).toBeTruthy();
+    expect(screen.queryByLabelText('Destination')).toBeNull();
+
+    const firstCardHeading = screen.getByRole('heading', { name: 'Rafi Hasan' });
+    const howItWorksHeading = screen.getByRole('heading', { name: 'Find your fit' });
+    expect(
+      firstCardHeading.compareDocumentPosition(howItWorksHeading) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Post a shoot request' }));
+    expect(screen.getByRole('tab', { name: 'Request bids' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+  });
 });
