@@ -40,7 +40,7 @@ export function DestinationsSection({
       ? 'সব গন্তব্য'
       : 'All destinations';
   return (
-    <section className="px-5 py-8 sm:px-8 sm:py-10" id="destinations" aria-label={title}>
+    <section className="py-2" id="destinations" aria-label={title}>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-caption font-semibold text-primary">

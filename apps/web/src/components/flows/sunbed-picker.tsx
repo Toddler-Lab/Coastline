@@ -430,7 +430,7 @@ export function SunbedPicker({
             <div className="bg-surface-alt inline-flex items-center gap-2 rounded-2xl px-3.5 py-2.5">
               <Clock className="size-4 text-primary" aria-hidden />
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-muted">
+                <p className="text-xs uppercase tracking-wider text-muted">
                   {bn ? 'সময়' : bookingCopy('Hours')}
                 </p>
                 <p className="font-semibold text-fg">
@@ -441,7 +441,7 @@ export function SunbedPicker({
             <div className="bg-surface-alt inline-flex items-center gap-2 rounded-2xl px-3.5 py-2.5">
               <Sparkles className="size-4 text-primary" aria-hidden />
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-muted">
+                <p className="text-xs uppercase tracking-wider text-muted">
                   {bn ? 'রেট' : bookingCopy('Rate')}
                 </p>
                 <p className="font-semibold text-fg tabular">
@@ -455,7 +455,7 @@ export function SunbedPicker({
             <div className="bg-surface-alt inline-flex items-center gap-2 rounded-2xl px-3.5 py-2.5">
               <ShieldCheck className="size-4 text-primary" aria-hidden />
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-muted">
+                <p className="text-xs uppercase tracking-wider text-muted">
                   {bn ? 'ডিজিটাল পাস' : bookingCopy('Digital Pass')}
                 </p>
                 <p className="font-semibold text-fg">
@@ -516,7 +516,7 @@ export function SunbedPicker({
                         </div>
                       )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
-                      <span className="absolute right-2 top-2 rounded-full bg-photo-shade/80 px-2 py-0.5 text-[10px] font-bold text-emerald-300 backdrop-blur-sm tabular">
+                      <span className="absolute right-2 top-2 rounded-full bg-photo-shade/80 px-2 py-0.5 text-xs font-bold text-emerald-300 backdrop-blur-sm tabular">
                         {item.freeBeds} {bn ? 'খালি' : bookingCopy('free')}
                       </span>
                     </div>
@@ -529,7 +529,7 @@ export function SunbedPicker({
                       >
                         {shortPointName(item.name)}
                       </p>
-                      <p className="mt-0.5 text-[11px] font-semibold text-muted tabular">
+                      <p className="mt-0.5 text-xs font-semibold text-muted tabular">
                         {formatMoney(item.defaultHourlyPriceMinor, item.currency, bookingCopy.lang)}
                         /{bn ? 'ঘণ্টা' : bookingCopy('hr')}
                       </p>
@@ -732,7 +732,7 @@ export function SunbedPicker({
                             onChange={() => toggleBed(bed.id)}
                           />
                           <span className="tabular text-sm font-bold">{bed.code}</span>
-                          <span className="text-[10px] uppercase tracking-wider">
+                          <span className="text-xs uppercase tracking-wider">
                             {stateLabel[state]}
                           </span>
                         </label>

@@ -28,7 +28,7 @@ export function DestinationSpotHub({
   const name = (p: { name: string; nameBn?: string | null }) =>
     lang === 'bn' ? p.nameBn || p.name : p.name;
   return (
-    <section className="px-5 py-8 sm:px-8 sm:py-10" id="spots">
+    <section className="py-6 sm:py-8" id="spots">
       <div>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-[clamp(26px,3vw,36px)] font-extrabold leading-[1.1] tracking-[-0.025em]">

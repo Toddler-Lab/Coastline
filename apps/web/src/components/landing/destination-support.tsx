@@ -24,7 +24,7 @@ export function DestinationSupport({
         ? `${name} সম্পর্কে`
         : `About ${name}`;
   return (
-    <section className="px-5 py-8 sm:px-8 sm:py-10">
+    <section className="py-6 sm:py-8">
       <div className="space-y-6">
         <h2 className="text-[clamp(26px,3vw,36px)] font-extrabold leading-[1.1] tracking-[-0.025em]">
           {title}

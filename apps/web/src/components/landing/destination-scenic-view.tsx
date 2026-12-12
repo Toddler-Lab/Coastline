@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import type { DestinationDetailDto } from '@coastline/api-contracts';
 import type { InventoryResult } from '@/lib/places-server';
+import { cn } from '@/lib/cn';
 import { useLanguage } from '@/components/patterns/language';
 import { useNavigate } from '@/components/ui/progress-line';
 import { PlaceBar } from '@/components/shell/place-bar';
@@ -21,9 +22,10 @@ export interface DestinationDroneViewProps {
   section?: 'spots' | 'book' | 'know' | 'help';
 }
 
-/** Content panel on the v3 light tokens (never glass on content). */
+/** Content panel for standalone visual scenes; section wrapper for card-bearing hubs. */
 const PANEL =
   'mx-auto max-w-[1440px] overflow-hidden rounded-lg bg-surface shadow-1 ring-1 ring-line';
+const SECTION = 'mx-auto max-w-[1440px]';
 
 /**
  * Destination hub (design.md §7.2): the PhotoHero (morphed from the card that opened it, WP-47),
@@ -53,20 +55,20 @@ export function DestinationDroneView({
             <div className={PANEL}>
               <TerrainSpots3D destination={destination} lang={lang} />
             </div>
-            <div className={PANEL}>
+            <div className={SECTION}>
               <DestinationBook destination={destination} inventory={inventory} lang={lang} />
             </div>
-            <div className={PANEL}>
+            <div className={cn(SECTION, 'border-t border-line pt-4')}>
               <DestinationSupport destination={destination} lang={lang} section="know" />
             </div>
-            <div className={PANEL}>
+            <div className={cn(SECTION, 'border-t border-line pt-4')}>
               <DestinationSupport destination={destination} lang={lang} section="help" />
             </div>
           </>
         )}
 
         {section === 'spots' && (
-          <div className={PANEL}>
+          <div className={SECTION}>
             <DestinationSpotHub
               destination={destination}
               selectedSpotIdx={selectedSpotIdx}
@@ -82,13 +84,13 @@ export function DestinationDroneView({
         )}
 
         {section === 'book' && (
-          <div className={PANEL}>
+          <div className={SECTION}>
             <DestinationBook destination={destination} inventory={inventory} lang={lang} />
           </div>
         )}
 
         {(section === 'know' || section === 'help') && (
-          <div className={PANEL}>
+          <div className={SECTION}>
             <DestinationSupport destination={destination} lang={lang} section={section} />
           </div>
         )}

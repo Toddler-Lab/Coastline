@@ -189,7 +189,7 @@ export default async function SpotPageContent({
                     <Umbrella className="size-4 sm:size-5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[11px] sm:text-xs font-medium text-muted">
+                    <p className="text-xs font-medium text-muted">
                       {m('service.sunbeds')}
                     </p>
                     <p className="text-xs sm:text-sm font-semibold leading-snug text-fg">
@@ -205,7 +205,7 @@ export default async function SpotPageContent({
                     <Clock className="size-4 sm:size-5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[11px] sm:text-xs font-medium">{m('spot.openingHours')}</p>
+                    <p className="text-xs font-medium">{m('spot.openingHours')}</p>
                     <p className="text-xs sm:text-sm font-semibold leading-snug">
                       {hours ?? m('common.openDaily')}
                     </p>
@@ -218,7 +218,7 @@ export default async function SpotPageContent({
                   <Ticket className="size-4 sm:size-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[11px] sm:text-xs font-medium text-muted">
+                  <p className="text-xs font-medium text-muted">
                     {m('spot.entryFee')}
                   </p>
                   <p className="text-xs sm:text-sm font-semibold leading-snug text-fg">
@@ -237,7 +237,7 @@ export default async function SpotPageContent({
                   <Navigation className="size-4 sm:size-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[11px] sm:text-xs font-medium text-muted">
+                  <p className="text-xs font-medium text-muted">
                     {m('common.directions')}
                   </p>
                   <p className="text-xs sm:text-sm font-semibold leading-snug text-fg group-hover:text-primary flex items-center gap-1">
@@ -254,7 +254,7 @@ export default async function SpotPageContent({
                   <Phone className="size-4 sm:size-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[11px] sm:text-xs font-medium text-danger">
+                  <p className="text-xs font-medium text-danger">
                     {m('spot.emergencyHotline')}
                   </p>
                   <p className="text-xs sm:text-sm font-semibold leading-snug text-danger">

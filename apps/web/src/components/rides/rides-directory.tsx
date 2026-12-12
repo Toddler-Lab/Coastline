@@ -247,7 +247,7 @@ export function RidesDirectory({
             )}
           >
             <span className="text-xs font-bold text-fg">{bookingCopy('All Vehicles')}</span>
-            <span className="mt-2 text-[11px] text-muted">
+            <span className="mt-2 text-xs text-muted">
               {destPackages.length} {bookingCopy('fixed-fare options')}
             </span>
           </button>
@@ -283,11 +283,11 @@ export function RidesDirectory({
                     type={vc.type}
                     className={cn('size-4', active ? 'text-primary' : 'text-muted')}
                   />
-                  <span className="text-[11px] font-medium text-muted">{vc.seatsLabel}</span>
+                  <span className="text-xs font-medium text-muted">{vc.seatsLabel}</span>
                 </div>
                 <div className="mt-2">
                   <p className="text-xs font-bold text-fg">{bookingCopy(vc.label)}</p>
-                  <p className="text-[11px] text-primary font-semibold tabular">
+                  <p className="text-xs text-primary font-semibold tabular">
                     {bookingCopy('From')}{' '}
                     {displayMinor === null ? '—' : formatBdtMinor(displayMinor, bookingCopy.lang)}{' '}
                     {displayUnit}
@@ -423,7 +423,7 @@ export function RidesDirectory({
                         <VehicleIcon type={pkg.vehicleType} className="size-3.5 text-primary" />
                         {bookingCopy(vMeta.label)}
                       </span>
-                      <span className="absolute right-3 top-3 inline-flex h-7 items-center rounded-full bg-glass-strong px-2.5 text-[11px] font-semibold text-ink backdrop-blur-md">
+                      <span className="absolute right-3 top-3 inline-flex h-7 items-center rounded-full bg-glass-strong px-2.5 text-xs font-semibold text-ink backdrop-blur-md">
                         {bookingCopy(PRICE_UNIT_LABELS[pkg.priceUnit])}
                       </span>
                     </div>
@@ -431,7 +431,7 @@ export function RidesDirectory({
                     <div className="flex flex-1 flex-col gap-3 p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-[11px] font-semibold text-primary">
+                          <p className="text-xs font-semibold text-primary">
                             {pkg.destinationName} · {pkg.vehicleModel}
                           </p>
                           <h2 className="mt-0.5 text-base font-bold leading-snug text-fg">
@@ -478,7 +478,7 @@ export function RidesDirectory({
                         {pkg.acIncluded && <Badge tone="success">{bookingCopy('AC')}</Badge>}
                       </div>
 
-                      <ul className="space-y-1 text-[11px] text-muted">
+                      <ul className="space-y-1 text-xs text-muted">
                         {pkg.highlights.slice(0, 2).map((h) => (
                           <li key={h} className="flex items-start gap-1.5">
                             <Check className="mt-0.5 size-3 shrink-0 text-ok" aria-hidden />
@@ -492,7 +492,7 @@ export function RidesDirectory({
                           <p className="text-lg font-extrabold text-fg tabular">
                             {formatBdtMinor(pkg.fareMinor, bookingCopy.lang)}
                           </p>
-                          <p className="text-[11px] text-muted">
+                          <p className="text-xs text-muted">
                             {bookingCopy(PRICE_UNIT_LABELS[pkg.priceUnit])} · +
                             {formatBdtMinor(pkg.extraHourRateMinor, bookingCopy.lang)}
                             {bookingCopy('/hr')}

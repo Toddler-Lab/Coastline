@@ -183,12 +183,15 @@ export function PlanBand({ lang }: { lang: Lang }) {
 
       <ol
         aria-label={lang === 'bn' ? 'রুটের ধাপ' : 'Route preview'}
-        className="grid gap-2.5 rounded-md bg-surface p-4 shadow-1 ring-1 ring-line sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3"
+        className="grid gap-2.5 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3"
       >
         {stops.map((stop) => {
           const Icon = stop.icon;
           return (
-            <li key={stop.tag} className="flex items-start gap-3 rounded-sm bg-surface-alt p-3">
+            <li
+              key={stop.tag}
+              className="flex items-start gap-3 rounded-md bg-surface p-3.5 shadow-1 ring-1 ring-line"
+            >
               <span className="grid size-8 shrink-0 place-items-center rounded-sm bg-primary-soft text-primary">
                 <Icon aria-hidden className="size-4" />
               </span>

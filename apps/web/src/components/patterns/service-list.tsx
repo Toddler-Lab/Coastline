@@ -95,7 +95,7 @@ function SunbedPointCard({ point, lang }: { point: BeachPointSummary; lang: Lang
 
         <div className="mt-3 flex items-center justify-between border-t border-line/60 pt-3">
           <div>
-            <span className="text-[10px] uppercase tracking-wider text-muted">
+            <span className="text-xs uppercase tracking-wider text-muted">
               {bookingCopy('Hourly Rate')}
             </span>
             <p className="text-sm font-bold text-fg">

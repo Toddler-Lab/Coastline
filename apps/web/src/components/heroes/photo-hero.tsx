@@ -9,7 +9,7 @@ import { CroppedVideo } from './cropped-video';
 
 /** Text over photographs sits on the Photo Shade gradient (apps/web/DESIGN.md). */
 export const PHOTO_SHADE =
-  'bg-[linear-gradient(180deg,rgb(8_20_16/0.30)_0%,rgb(8_20_16/0)_26%,rgb(8_20_16/0.10)_42%,rgb(8_20_16/0.72)_100%)]';
+  'bg-[linear-gradient(180deg,rgb(8_20_16/0.55)_0%,rgb(8_20_16/0.42)_34%,rgb(8_20_16/0.68)_64%,rgb(8_20_16/0.88)_100%)]';
 
 /** The hero box, shared with the hub skeleton so a morph lands where the real hero renders. */
 export const PHOTO_HERO_BOX =

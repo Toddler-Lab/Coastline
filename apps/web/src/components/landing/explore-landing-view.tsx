@@ -21,8 +21,8 @@ export interface DroneLandingViewProps {
   nextTrip?: NextTrip | null;
 }
 
-/** Content panel on the v3 light tokens (design.md v3; never glass on content). */
-const PANEL = 'mx-auto max-w-[1440px] rounded-lg bg-surface shadow-1 ring-1 ring-line';
+/** Section wrapper on the v3 light tokens (no outer card around inner cards). */
+const SECTION = 'mx-auto max-w-[1440px]';
 
 /**
  * Home (design.md §7.1): the 3D map hero (WP-46), Continue, the Where to next card rail with the
@@ -56,7 +56,7 @@ export function DroneLandingView({
         ) : (
           <div className="space-y-12 pt-8">
             {nextTrip ? <ContinueRow trip={nextTrip} lang={lang} /> : null}
-            <div className={PANEL}>
+            <div className={SECTION}>
               <DestinationsSection lang={lang} destinations={destinations} />
             </div>
             <ServiceChips destinations={destinations} lang={lang} />

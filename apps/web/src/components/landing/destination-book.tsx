@@ -48,7 +48,7 @@ export function DestinationBook({
   const name = lang === 'bn' && destination.nameBn ? destination.nameBn : destination.name;
 
   return (
-    <section id="book" className="space-y-8 px-5 py-8 sm:px-8 sm:py-10">
+    <section id="book" className="space-y-8 py-6 sm:py-8">
       <h2 className="text-[clamp(26px,3vw,36px)] font-extrabold leading-[1.1] tracking-[-0.025em]">
         {lang === 'bn' ? `${name}-এ বুক করুন` : `Book in ${name}`}
       </h2>
