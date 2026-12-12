@@ -515,10 +515,12 @@ export class PortalBookingsService {
           status: f.status,
           destinationSlug: f.venue.destination.slug,
           destinationName: f.venue.destination.name,
-          spotName: f.venue.spot?.name ?? f.beachPointName,
+          spotName: f.venue.spot?.name ?? f.beachPointName ?? f.venueName,
           providerId: f.venue.provider?.id ?? null,
           providerName: f.venue.provider?.name ?? f.venueName,
-          title: `${f.venueName} · Sunbed ${f.sunbedCode}`,
+          title: f.tableCode
+            ? `${f.venueName} · Table ${f.tableCode}`
+            : `${f.venueName} · Sunbed ${f.sunbedCode}`,
           subtitle: f.items.map((i) => `${i.quantity}× ${i.itemName}`).join(', '),
           tourist: f.tourist,
           dateKey: toDhakaDateKey(f.placedAt),

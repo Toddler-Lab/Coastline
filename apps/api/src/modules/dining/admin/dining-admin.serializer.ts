@@ -30,7 +30,12 @@ export const ADMIN_VENUE_INCLUDE = {
   spot: { select: { slug: true } },
   categories: {
     orderBy: [{ sortOrder: 'asc' as const }, { name: 'asc' as const }],
-    include: { items: { orderBy: [{ sortOrder: 'asc' as const }, { name: 'asc' as const }] } },
+    include: {
+      items: {
+        where: { isArchived: false },
+        orderBy: [{ sortOrder: 'asc' as const }, { name: 'asc' as const }],
+      },
+    },
   },
 } satisfies Prisma.DiningVenueInclude;
 

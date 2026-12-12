@@ -1,5 +1,10 @@
-import { IsBoolean, IsNumber, IsOptional, IsString, Matches, ValidateIf } from 'class-validator';
-import type { UpdateDiningVenueRequest, UpdateMenuItemRequest } from '@coastline/api-contracts';
+import { IsBoolean, IsNumber, IsOptional, IsString, IsUUID, Matches, ValidateIf } from 'class-validator';
+import type {
+  CreateMenuCategoryRequest,
+  CreateMenuItemRequest,
+  UpdateDiningVenueRequest,
+  UpdateMenuItemRequest,
+} from '@coastline/api-contracts';
 import { DATE_KEY_PATTERN } from '../../../../common/time/dhaka';
 
 /**
@@ -46,6 +51,46 @@ export class UpdateDiningVenueDto implements UpdateDiningVenueRequest {
   @ValidateIf(present)
   @IsBoolean()
   isActive?: boolean;
+}
+
+export class CreateMenuCategoryDto implements CreateMenuCategoryRequest {
+  @IsString()
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  nameBn?: string | null;
+
+  @ValidateIf(present)
+  @IsNumber(FINITE)
+  sortOrder?: number;
+}
+
+export class CreateMenuItemDto implements CreateMenuItemRequest {
+  @IsUUID()
+  categoryId!: string;
+
+  @IsString()
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  nameBn?: string | null;
+
+  @IsOptional()
+  @IsString()
+  description?: string | null;
+
+  @IsNumber(FINITE)
+  priceMinor!: number;
+
+  @ValidateIf(present)
+  @IsBoolean()
+  isAvailable?: boolean;
+
+  @ValidateIf(present)
+  @IsNumber(FINITE)
+  sortOrder?: number;
 }
 
 export class UpdateMenuItemDto implements UpdateMenuItemRequest {

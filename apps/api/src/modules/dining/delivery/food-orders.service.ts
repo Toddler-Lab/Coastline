@@ -4,6 +4,7 @@ import { randomBytes } from 'crypto';
 import type {
   AdminFoodOrderDto,
   DeliverableBedDto,
+  DeliverableTableDto,
   FoodOrderDto,
   FoodOrderListDto,
   FoodOrderStatus,
@@ -29,6 +30,7 @@ import {
   FOOD_ORDER_INCLUDE,
   serializeAdminFoodOrder,
   serializeDeliverableBed,
+  serializeDeliverableTable,
   serializeFoodOrder,
   type FoodOrderWithRelations,
 } from './food-orders.serializer';
@@ -114,6 +116,22 @@ export class FoodOrdersService {
     return items.map(serializeDeliverableBed);
   }
 
+  async listDeliverableTables(
+    actor: Actor,
+    now: Date = new Date(),
+  ): Promise<DeliverableTableDto[]> {
+    this.assertTourist(actor);
+    const reservations = await this.prisma.tableReservation.findMany({
+      where: {
+        touristId: actor.id,
+        status: { in: ['CONFIRMED', 'CHECKED_IN'] },
+        ...(this.ignoreTimeRules ? {} : { endAt: { gt: now } }),
+      },
+      orderBy: [{ startAt: 'asc' }, { tableCode: 'asc' }],
+    });
+    return reservations.map(serializeDeliverableTable);
+  }
+
   /**
    * Holds a food order for checkout: PENDING_PAYMENT until `hold.expiresAt`,
    * unseen by the kitchen. Checkout charges it and places it.
@@ -127,34 +145,16 @@ export class FoodOrdersService {
     this.assertTourist(actor);
     this.validateLines(dto.lines);
 
+    const hasBed = Boolean(dto.orderItemId);
+    const hasTable = Boolean(dto.reservationId);
+    if (hasBed === hasTable) {
+      throw unprocessable('Choose either a sunbed booking or a table reservation.');
+    }
+
     const note = dto.note?.trim() || null;
 
     const created = await this.prisma.$transaction(async (tx) => {
       const now = new Date();
-
-      // Holds the bed line against a concurrent sunbed cancellation until commit.
-      await tx.$queryRaw`SELECT id FROM order_items WHERE id = ${dto.orderItemId}::uuid FOR SHARE`;
-
-      const bed = await tx.orderItem.findFirst({
-        where: { id: dto.orderItemId, order: { touristId: actor.id } },
-        include: { order: true, sunbed: true },
-      });
-      if (!bed) {
-        throw notFound('That sunbed booking was not found.');
-      }
-      if (
-        bed.order.status !== 'CONFIRMED' ||
-        !(DELIVERABLE_ITEM_STATUSES as readonly string[]).includes(bed.status)
-      ) {
-        throw unprocessable(`Sunbed booking for ${bed.sunbedCode} is cancelled.`);
-      }
-      const withinWindow =
-        bed.status === 'CHECKED_IN' ? now < bed.endAt : now >= bed.startAt && now < bed.endAt;
-      if (!this.ignoreTimeRules && !withinWindow) {
-        throw unprocessable(
-          `Food can only be delivered to ${bed.sunbedCode} during its booked hours.`,
-        );
-      }
 
       const venue = await tx.diningVenue.findUnique({
         where: { id: dto.venueId },
@@ -163,14 +163,90 @@ export class FoodOrdersService {
       if (!venue || !venue.isActive) {
         throw notFound('That dining venue was not found.');
       }
-      if (!venue.deliveryEnabled) {
-        throw unprocessable(`${venue.name} does not deliver to sunbeds.`);
+
+      let targetFields: {
+        orderItemId: string | null;
+        reservationId: string | null;
+        sunbedCode: string | null;
+        beachPointCode: string | null;
+        beachPointName: string | null;
+        tableCode: string | null;
+      };
+
+      if (dto.orderItemId) {
+        // Holds the bed line against a concurrent sunbed cancellation until commit.
+        await tx.$queryRaw`SELECT id FROM order_items WHERE id = ${dto.orderItemId}::uuid FOR SHARE`;
+
+        const bed = await tx.orderItem.findFirst({
+          where: { id: dto.orderItemId, order: { touristId: actor.id } },
+          include: { order: true, sunbed: true },
+        });
+        if (!bed) {
+          throw notFound('That sunbed booking was not found.');
+        }
+        if (
+          bed.order.status !== 'CONFIRMED' ||
+          !(DELIVERABLE_ITEM_STATUSES as readonly string[]).includes(bed.status)
+        ) {
+          throw unprocessable(`Sunbed booking for ${bed.sunbedCode} is cancelled.`);
+        }
+        const withinWindow =
+          bed.status === 'CHECKED_IN' ? now < bed.endAt : now >= bed.startAt && now < bed.endAt;
+        if (!this.ignoreTimeRules && !withinWindow) {
+          throw unprocessable(
+            `Food can only be delivered to ${bed.sunbedCode} during its booked hours.`,
+          );
+        }
+        if (!venue.deliveryEnabled) {
+          throw unprocessable(`${venue.name} does not deliver to sunbeds.`);
+        }
+        if (!venue.beachPointId || venue.beachPointId !== bed.sunbed.beachPointId) {
+          throw unprocessable(
+            `${venue.name} only delivers to sunbeds at ${venue.beachPoint?.name ?? 'its own beach'}; ${bed.sunbedCode} is at ${bed.beachPointName}.`,
+          );
+        }
+        targetFields = {
+          orderItemId: bed.id,
+          reservationId: null,
+          sunbedCode: bed.sunbedCode,
+          beachPointCode: bed.beachPointCode,
+          beachPointName: bed.beachPointName,
+          tableCode: null,
+        };
+      } else {
+        const reservationId = dto.reservationId!;
+        await tx.$queryRaw`SELECT id FROM table_reservations WHERE id = ${reservationId}::uuid FOR SHARE`;
+
+        const reservation = await tx.tableReservation.findFirst({
+          where: { id: reservationId, touristId: actor.id },
+        });
+        if (!reservation) {
+          throw notFound('That table reservation was not found.');
+        }
+        if (reservation.status !== 'CONFIRMED' && reservation.status !== 'CHECKED_IN') {
+          throw unprocessable(`Table reservation ${reservation.publicRef} is no longer active.`);
+        }
+        if (!this.ignoreTimeRules && now >= reservation.endAt) {
+          throw unprocessable(`Table reservation ${reservation.publicRef} has already ended.`);
+        }
+        if (!venue.reservationsEnabled) {
+          throw unprocessable(`${venue.name} does not take table food orders.`);
+        }
+        if (reservation.venueId !== venue.id) {
+          throw unprocessable(
+            `Table ${reservation.tableCode} is at ${reservation.venueName}, not ${venue.name}.`,
+          );
+        }
+        targetFields = {
+          orderItemId: null,
+          reservationId: reservation.id,
+          sunbedCode: null,
+          beachPointCode: null,
+          beachPointName: null,
+          tableCode: reservation.tableCode,
+        };
       }
-      if (!venue.beachPointId || venue.beachPointId !== bed.sunbed.beachPointId) {
-        throw unprocessable(
-          `${venue.name} only delivers to sunbeds at ${venue.beachPoint?.name ?? 'its own beach'}; ${bed.sunbedCode} is at ${bed.beachPointName}.`,
-        );
-      }
+
       if (!this.ignoreTimeRules && !isVenueOpen(venue, now)) {
         throw unprocessable(
           `${venue.name} is closed now. Kitchen hours are ${venue.openHour}:00–${venue.closeHour}:00 (Asia/Dhaka).`,
@@ -179,7 +255,7 @@ export class FoodOrdersService {
 
       const ids = dto.lines.map((line) => line.menuItemId);
       const menuItems = await tx.menuItem.findMany({
-        where: { id: { in: ids }, venueId: venue.id },
+        where: { id: { in: ids }, venueId: venue.id, isArchived: false },
       });
       const byId = new Map(menuItems.map((item) => [item.id, item]));
       const currency = venue.currency.trim();
@@ -223,12 +299,14 @@ export class FoodOrdersService {
           publicRef,
           touristId: actor.id,
           venueId: venue.id,
-          orderItemId: bed.id,
+          orderItemId: targetFields.orderItemId,
+          reservationId: targetFields.reservationId,
           venueCode: venue.code,
           venueName: venue.name,
-          sunbedCode: bed.sunbedCode,
-          beachPointCode: bed.beachPointCode,
-          beachPointName: bed.beachPointName,
+          sunbedCode: targetFields.sunbedCode,
+          beachPointCode: targetFields.beachPointCode,
+          beachPointName: targetFields.beachPointName,
+          tableCode: targetFields.tableCode,
           status: 'PENDING_PAYMENT',
           holdExpiresAt: hold.expiresAt,
           subtotalMinor,
@@ -250,8 +328,10 @@ export class FoodOrdersService {
           details: {
             publicRef,
             venueCode: venue.code,
-            sunbedCode: bed.sunbedCode,
-            orderItemId: bed.id,
+            sunbedCode: targetFields.sunbedCode,
+            orderItemId: targetFields.orderItemId,
+            tableCode: targetFields.tableCode,
+            reservationId: targetFields.reservationId,
             totalMinor,
             lines: lines.map((line) => ({ menuItemId: line.menuItemId, quantity: line.quantity })),
           },

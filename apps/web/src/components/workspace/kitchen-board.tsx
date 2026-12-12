@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, RefreshCw, Umbrella } from '@/components/ui/icons';
+import { ArrowRight, RefreshCw, Umbrella, UtensilsCrossed } from '@/components/ui/icons';
 import type {
   AdminFoodOrderDto,
   FoodOrderStatus,
@@ -172,16 +172,29 @@ export function KitchenBoard({
                       <Card className="p-3">
                         <div className="flex items-start justify-between gap-2">
                           <p className="flex items-center gap-1.5 text-title-sm">
-                            <Umbrella aria-hidden className="size-4 text-primary" /> Sunbed{' '}
-                            {order.delivery.sunbedCode}
+                            {order.delivery.target === 'TABLE' ? (
+                              <>
+                                <UtensilsCrossed aria-hidden className="size-4 text-primary" /> Table{' '}
+                                {order.delivery.tableCode}
+                              </>
+                            ) : (
+                              <>
+                                <Umbrella aria-hidden className="size-4 text-primary" /> Sunbed{' '}
+                                {order.delivery.sunbedCode}
+                              </>
+                            )}
                           </p>
                           <span className="tabular text-body-sm text-muted">
                             {formatIsoTime(order.placedAt)}
                           </span>
                         </div>
                         <p className="text-caption text-muted">
-                          {order.delivery.beachPointName} ·{' '}
-                          <span className="font-mono">{order.publicRef}</span>
+                          {order.delivery.target === 'TABLE'
+                            ? order.delivery.reservationRef
+                              ? `Table order · ${order.delivery.reservationRef}`
+                              : 'Table order'
+                            : order.delivery.beachPointName}{' '}
+                          · <span className="font-mono">{order.publicRef}</span>
                         </p>
                         <ul className="mt-2 text-body-sm">
                           {order.lines.map((line) => (

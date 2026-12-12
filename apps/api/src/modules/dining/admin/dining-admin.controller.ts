@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Headers, Param, Patch, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type {
+  AdminMenuCategoryDto,
   AdminMenuItemDto,
   DiningAdminOverviewDto,
   DiningAdminVenueDto,
@@ -10,6 +11,8 @@ import { Roles } from '../../../common/auth/auth.decorators';
 import { CurrentActor } from '../../../common/auth/current-actor.decorator';
 import { DiningAdminService } from './dining-admin.service';
 import {
+  CreateMenuCategoryDto,
+  CreateMenuItemDto,
   DiningOverviewQueryDto,
   UpdateDiningVenueDto,
   UpdateMenuItemDto,
@@ -44,6 +47,26 @@ export class DiningAdminController {
     return { data: await this.service.updateVenue(actor, code, dto, requestId) };
   }
 
+  @Post('venues/:code/menu-categories')
+  async createMenuCategory(
+    @CurrentActor() actor: Actor,
+    @Param('code') code: string,
+    @Body() dto: CreateMenuCategoryDto,
+    @Headers('x-request-id') requestId?: string,
+  ): Promise<{ data: AdminMenuCategoryDto }> {
+    return { data: await this.service.createMenuCategory(actor, code, dto, requestId) };
+  }
+
+  @Post('venues/:code/menu-items')
+  async createMenuItem(
+    @CurrentActor() actor: Actor,
+    @Param('code') code: string,
+    @Body() dto: CreateMenuItemDto,
+    @Headers('x-request-id') requestId?: string,
+  ): Promise<{ data: AdminMenuItemDto }> {
+    return { data: await this.service.createMenuItem(actor, code, dto, requestId) };
+  }
+
   @Patch('menu-items/:id')
   async updateMenuItem(
     @CurrentActor() actor: Actor,
@@ -52,5 +75,14 @@ export class DiningAdminController {
     @Headers('x-request-id') requestId?: string,
   ): Promise<{ data: AdminMenuItemDto }> {
     return { data: await this.service.updateMenuItem(actor, id, dto, requestId) };
+  }
+
+  @Delete('menu-items/:id')
+  async archiveMenuItem(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Headers('x-request-id') requestId?: string,
+  ): Promise<{ data: { id: string; archived: true } }> {
+    return { data: await this.service.archiveMenuItem(actor, id, requestId) };
   }
 }

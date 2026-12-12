@@ -59,7 +59,11 @@ export class DiningCatalogueService {
 
     const minima = await this.prisma.menuItem.groupBy({
       by: ['venueId'],
-      where: { venueId: { in: venues.map((venue) => venue.id) }, isAvailable: true },
+      where: {
+        venueId: { in: venues.map((venue) => venue.id) },
+        isAvailable: true,
+        isArchived: false,
+      },
       _min: { priceMinor: true },
     });
     const priceFrom = new Map(minima.map((row) => [row.venueId, row._min.priceMinor ?? null]));

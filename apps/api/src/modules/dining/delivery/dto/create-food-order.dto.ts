@@ -28,8 +28,13 @@ export class CreateFoodOrderLineDto implements CreateFoodOrderLine {
 }
 
 export class CreateFoodOrderDto implements CreateFoodOrderRequest {
+  @IsOptional()
   @IsUUID()
-  orderItemId!: string;
+  orderItemId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  reservationId?: string;
 
   @IsUUID()
   venueId!: string;

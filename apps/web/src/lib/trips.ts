@@ -179,15 +179,24 @@ export function foodOrderToTrip(order: FoodOrderDto, lang: Language = 'en'): Tri
     order.status === 'PLACED' || order.status === 'PREPARING' || order.status === 'READY';
   const phase: OrderPhase = order.status === 'CANCELLED' ? 'CANCELLED' : open ? 'ACTIVE' : 'PAST';
   const items = order.lines.reduce((sum, line) => sum + line.quantity, 0);
+  const isTable = order.delivery.target === 'TABLE';
   return {
     ref: order.publicRef,
     service: 'food',
-    title: bn
-      ? `${order.venue.name} থেকে সানবেড ${order.delivery.sunbedCode}`
-      : `${order.venue.name} to sunbed ${order.delivery.sunbedCode}`,
-    subtitle: bn
-      ? `${localizeDigits(items, lang)}টি আইটেম · ${order.delivery.beachPointName}`
-      : `${items} ${items === 1 ? 'item' : 'items'} · ${order.delivery.beachPointName}`,
+    title: isTable
+      ? bn
+        ? `${order.venue.name} · টেবিল ${order.delivery.tableCode ?? ''}`
+        : `${order.venue.name} · Table ${order.delivery.tableCode ?? ''}`
+      : bn
+        ? `${order.venue.name} থেকে সানবেড ${order.delivery.sunbedCode ?? ''}`
+        : `${order.venue.name} to sunbed ${order.delivery.sunbedCode ?? ''}`,
+    subtitle: isTable
+      ? bn
+        ? `${localizeDigits(items, lang)}টি আইটেম · ডাইন-ইন`
+        : `${items} ${items === 1 ? 'item' : 'items'} · Dine-in`
+      : bn
+        ? `${localizeDigits(items, lang)}টি আইটেম · ${order.delivery.beachPointName ?? ''}`
+        : `${items} ${items === 1 ? 'item' : 'items'} · ${order.delivery.beachPointName ?? ''}`,
     dateKey: dhakaDateKey(new Date(order.placedAt)),
     startAt: order.placedAt,
     timeLabel: bn

@@ -70,14 +70,19 @@ export default async function BookPage({
     );
   }
   const { venue } = listing;
-  if (query.mode === 'order' && venue.deliveryEnabled) {
-    return <FoodOrderFlow venue={venue} backHref={backHref} />;
-  }
-  if (venue.reservationsEnabled) {
+  if (query.mode === 'table' && venue.reservationsEnabled) {
     return <TableFlow venue={venue} today={today} backHref={backHref} />;
   }
-  if (venue.deliveryEnabled) {
-    return <FoodOrderFlow venue={venue} backHref={backHref} />;
+  const initialReservationId =
+    typeof query.reservation === 'string' ? query.reservation : undefined;
+  if (venue.deliveryEnabled || venue.reservationsEnabled) {
+    return (
+      <FoodOrderFlow
+        venue={venue}
+        backHref={backHref}
+        initialReservationId={initialReservationId}
+      />
+    );
   }
   notFound();
 }
