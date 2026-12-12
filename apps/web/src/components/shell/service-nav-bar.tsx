@@ -14,7 +14,7 @@ export interface ServiceNavBarProps {
 }
 
 const TAB_BASE =
-  'inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-2.5 pt-2 text-label transition-colors duration-[var(--t-fast)]';
+  'inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-1 pb-2 pt-1.5 text-sm font-semibold transition-colors duration-[var(--t-fast)] sm:min-h-11 sm:gap-2 sm:pb-2.5 sm:pt-2 sm:text-label';
 const TAB_ACTIVE = 'border-action-bg font-bold text-action-bg';
 const TAB_INACTIVE = 'border-transparent text-muted hover:border-line hover:text-ink';
 
@@ -40,7 +40,7 @@ export function ServiceNavBar({
       data-testid="service-nav-bar"
       className={cn('no-print mx-auto max-w-[1440px] border-b border-line', className)}
     >
-      <div className="-mb-px flex items-center gap-5 overflow-x-auto scrollbar-none lg:justify-between lg:gap-2">
+      <div className="-mb-px flex items-center gap-3.5 overflow-x-auto scrollbar-none sm:gap-5 lg:justify-between lg:gap-2">
         <NavLink
           href={allHref}
           aria-current={allActive ? 'page' : undefined}

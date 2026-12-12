@@ -235,6 +235,7 @@ Rules:
 - The Sun Dot Rule. Red Sun is a dot, a marker or the logo's sun, never a fill, a button, a badge background or text.
 - The One Green Rule. Flag Green means "act" or "you are here in the UI".
 - The Shade-Not-Overlay Rule. Text on photographs sits on a Photo Shade gradient (bottom-weighted, up to 72%, with a radial pool behind a headline), never on a coloured overlay or a blurred card.
+- The Mobile Density & Badge Rule. On `< 640px` viewports, chips (`h-9`), service tiles (`min-h-20`), cards (`rounded-2xl`, `h-40` edge-to-edge photo), and section gaps tighten without shrinking desktop (`sm+`). Service-type chips on listing cards are shown only in mixed feeds (`showTypeBadge`), never on single-category lists.
 - (+5 more)
 Elevation:
 - Level 1, resting: 0 1px 2px rgb(20 32 27 / .06), 0 2px 6px rgb(20 32 27 / .05)

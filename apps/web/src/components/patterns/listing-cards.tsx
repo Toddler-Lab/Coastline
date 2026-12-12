@@ -45,8 +45,8 @@ function TypeBadge({
   const meta = SERVICES[service];
   const Icon = meta.icon;
   return (
-    <span className="absolute left-3 top-3 inline-flex h-7 items-center gap-1.5 rounded-full bg-glass-strong px-3 text-caption font-semibold text-ink backdrop-blur-md shadow-sm">
-      <Icon aria-hidden className="size-3.5 text-primary" />
+    <span className="absolute left-2.5 top-2.5 z-[2] inline-flex h-6 items-center gap-1 rounded-full bg-glass-strong px-2.5 text-[11px] font-semibold text-ink shadow-sm backdrop-blur-md sm:left-3 sm:top-3 sm:h-7 sm:gap-1.5 sm:px-3 sm:text-caption">
+      <Icon aria-hidden className="size-3 text-primary sm:size-3.5" />
       {lang === 'bn' ? meta.labelBn : meta.label}
     </span>
   );
@@ -56,59 +56,60 @@ export function HotelCard({
   hotel,
   spotName,
   lang = 'en',
+  showTypeBadge = false,
 }: {
   hotel: HotelSummaryDto;
   spotName?: string;
   lang?: Language;
+  showTypeBadge?: boolean;
 }) {
   const bn = lang === 'bn';
+  const distanceLabel = bn
+    ? `${spotName ?? 'সৈকত'} থেকে ${formatDistance(hotel.distanceMeters, lang)}`
+    : `${formatDistance(hotel.distanceMeters)} to ${spotName ?? 'the beach'}`;
+  const availabilityLabel =
+    hotel.availableRoomsCount > 0
+      ? bn
+        ? `আজ রাতে ${localizeDigits(hotel.availableRoomsCount, lang)}টি রুম খালি`
+        : `${hotel.availableRoomsCount} rooms free tonight`
+      : bn
+        ? 'রুমের জন্য তারিখ দেখুন'
+        : 'Check dates for rooms';
+
   return (
     <CardShell href={listingHref(hotelListingId(hotel))}>
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-alt">
+      <div className="relative h-40 w-full overflow-hidden bg-surface-alt sm:h-44">
         <Photo
           src={hotel.featuredImage}
           alt={hotel.name}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
-        <TypeBadge service="stay" lang={lang} />
+        {showTypeBadge ? <TypeBadge service="stay" lang={lang} /> : null}
+        {hotel.starRating > 0 ? (
+          <span
+            className="absolute right-2.5 top-2.5 z-[2] inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-bold text-warn shadow-sm backdrop-blur-sm"
+            aria-label={
+              bn
+                ? `${localizeDigits(hotel.starRating, lang)} তারকা হোটেল`
+                : `${hotel.starRating}-star hotel`
+            }
+          >
+            <Star aria-hidden className="size-3 fill-current text-warn" />
+            <span className="tabular">{localizeDigits(hotel.starRating, lang)}</span>
+          </span>
+        ) : null}
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-4">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="text-base font-bold text-fg transition-colors group-hover:text-primary">
-            {hotel.name}
-          </h3>
-          {hotel.starRating > 0 ? (
-            <span
-              className="inline-flex flex-none items-center gap-1 rounded-full bg-warn/15 px-2 py-0.5 text-xs font-semibold text-warn"
-              aria-label={
-                bn
-                  ? `${localizeDigits(hotel.starRating, lang)} তারকা হোটেল`
-                  : `${hotel.starRating}-star hotel`
-              }
-            >
-              <Star aria-hidden className="size-3.5 fill-current text-warn" />
-              <span className="tabular">{localizeDigits(hotel.starRating, lang)}</span>
-            </span>
-          ) : null}
-        </div>
+      <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-2.5 sm:gap-1.5 sm:px-4 sm:pb-4 sm:pt-3">
+        <h3 className="text-[15px] font-bold leading-snug text-fg transition-colors group-hover:text-primary sm:text-base">
+          {hotel.name}
+        </h3>
         <p className="flex items-center gap-1 text-xs text-muted">
           <MapPin aria-hidden className="size-3.5 flex-none" />
           <span className="truncate">
-            {bn
-              ? `${spotName ?? 'সৈকত'} থেকে ${formatDistance(hotel.distanceMeters, lang)}`
-              : `${formatDistance(hotel.distanceMeters)} to ${spotName ?? 'the beach'}`}
+            {distanceLabel} · {availabilityLabel}
           </span>
         </p>
-        <p className="text-xs text-muted">
-          {hotel.availableRoomsCount > 0
-            ? bn
-              ? `আজ রাতে ${localizeDigits(hotel.availableRoomsCount, lang)}টি রুম খালি`
-              : `${hotel.availableRoomsCount} rooms free tonight`
-            : bn
-              ? 'রুমের জন্য তারিখ দেখুন'
-              : 'Check dates for rooms'}
-        </p>
-        <div className="mt-auto border-t border-line/60 pt-3">
+        <div className="mt-auto pt-1.5 sm:pt-2">
           <PriceUnit from minor={hotel.minPriceMinor} unit="night" lang={lang} />
         </div>
       </div>
@@ -116,7 +117,15 @@ export function HotelCard({
   );
 }
 
-export function VenueCard({ venue, lang = 'en' }: { venue: DiningVenueSummary; lang?: Language }) {
+export function VenueCard({
+  venue,
+  lang = 'en',
+  showTypeBadge = false,
+}: {
+  venue: DiningVenueSummary;
+  lang?: Language;
+  showTypeBadge?: boolean;
+}) {
   const bn = lang === 'bn';
   const fact = venue.deliveryEnabled
     ? bn
@@ -130,16 +139,16 @@ export function VenueCard({ venue, lang = 'en' }: { venue: DiningVenueSummary; l
   const imageSrc = venue.imageUrl || venueFallbackImage(venue);
   return (
     <CardShell href={listingHref(venueListingId(venue))}>
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-alt">
+      <div className="relative h-40 w-full overflow-hidden bg-surface-alt sm:h-44">
         <Photo
           src={imageSrc}
           alt={venue.name}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
-        <TypeBadge service="food" lang={lang} />
+        {showTypeBadge ? <TypeBadge service="food" lang={lang} /> : null}
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-4">
-        <h3 className="text-base font-bold text-fg transition-colors group-hover:text-primary">
+      <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-2.5 sm:gap-1.5 sm:px-4 sm:pb-4 sm:pt-3">
+        <h3 className="text-[15px] font-bold leading-snug text-fg transition-colors group-hover:text-primary sm:text-base">
           {venue.name}
         </h3>
         <p className="flex items-center gap-1.5 text-xs text-muted">
@@ -149,20 +158,20 @@ export function VenueCard({ venue, lang = 'en' }: { venue: DiningVenueSummary; l
           <Clock aria-hidden className="size-3.5 flex-none" />
           <span className="truncate">{hoursRange(venue.openHour, venue.closeHour, lang)}</span>
         </p>
-        <div className="flex flex-wrap gap-1.5 pt-1">
-          <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+        <div className="flex flex-wrap gap-1 pt-0.5 sm:gap-1.5 sm:pt-1">
+          <span className="inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary sm:px-2.5 sm:text-xs">
             {fact}
           </span>
           {venue.cuisineTags.slice(0, 1).map((tag) => (
             <span
               key={tag}
-              className="inline-flex rounded-full bg-surface-alt px-2.5 py-0.5 text-xs text-muted"
+              className="inline-flex rounded-full bg-surface-alt px-2 py-0.5 text-[11px] text-muted sm:px-2.5 sm:text-xs"
             >
               {tag}
             </span>
           ))}
         </div>
-        <div className="mt-auto border-t border-line/60 pt-3">
+        <div className="mt-auto pt-1.5 sm:pt-2">
           {venue.priceFromMinor !== null ? (
             <PriceUnit from minor={venue.priceFromMinor} unit="item" lang={lang} />
           ) : (
@@ -182,11 +191,13 @@ export function SpotCard({
   destination,
   beds,
   lang = 'en',
+  showTypeBadge = false,
 }: {
   spot: SpotSummaryDto;
   destination: { slug: string; name: string };
   beds?: BeachPointSummary;
   lang?: Language;
+  showTypeBadge?: boolean;
 }) {
   const bn = lang === 'bn';
   const name = bn ? spot.nameBn?.trim() || spot.name : spot.name;
@@ -200,7 +211,7 @@ export function SpotCard({
 
   return (
     <CardShell href={spotHref(destination.slug, spot.slug)}>
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-alt">
+      <div className="relative h-40 w-full overflow-hidden bg-surface-alt sm:h-44">
         {heroImageSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -219,19 +230,24 @@ export function SpotCard({
             className="h-full w-full"
           />
         )}
-        <span className="absolute left-3 top-3 rounded-full bg-glass-strong px-2.5 py-0.5 text-xs font-semibold text-ink backdrop-blur-md shadow-sm">
-          {spotKindLabel(spot.kind, lang)}
-        </span>
+        {showTypeBadge ? (
+          <span
+            data-testid="spot-type-badge"
+            className="absolute left-2.5 top-2.5 z-[2] rounded-full bg-glass-strong px-2.5 py-0.5 text-[11px] font-semibold text-ink shadow-sm backdrop-blur-md sm:left-3 sm:top-3 sm:text-xs"
+          >
+            {spotKindLabel(spot.kind, lang)}
+          </span>
+        ) : null}
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-4">
-        <h3 className="text-base font-bold text-fg transition-colors group-hover:text-primary">
+      <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-2.5 sm:gap-1.5 sm:px-4 sm:pb-4 sm:pt-3">
+        <h3 className="text-[15px] font-bold leading-snug text-fg transition-colors group-hover:text-primary sm:text-base">
           {name}
         </h3>
         <p className="text-xs text-muted">
           {destination.name} · {facts.join(' · ')}
         </p>
         {beds && beds.totalBeds > 0 ? (
-          <div className="mt-auto flex items-center justify-between border-t border-line/60 pt-3">
+          <div className="mt-auto flex items-center justify-between pt-1.5 sm:pt-2">
             <span className="flex items-center gap-1.5 text-xs">
               <Umbrella aria-hidden className="size-4 text-primary" />
               {bn ? (
@@ -254,13 +270,13 @@ export function SpotCard({
             </span>
           </div>
         ) : bookable > 0 ? (
-          <p className="mt-auto border-t border-line/60 pt-3 text-xs text-muted">
+          <p className="mt-auto pt-1.5 text-xs text-muted sm:pt-2">
             {bn
               ? `বুক করার ${localizeDigits(bookable, lang)}টি জায়গা`
               : `${bookable} ${bookable === 1 ? 'place' : 'places'} to book`}
           </p>
         ) : spot.description ? (
-          <p className="mt-auto line-clamp-2 border-t border-line/60 pt-3 text-xs text-muted">
+          <p className="mt-auto line-clamp-2 pt-1.5 text-xs text-muted sm:pt-2">
             {spot.description}
           </p>
         ) : null}

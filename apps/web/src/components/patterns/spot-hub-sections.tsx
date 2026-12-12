@@ -179,10 +179,10 @@ export function ServiceTile({
   return (
     <Link
       href={href}
-      className="bg-surface shadow-1 ring-1 ring-line group flex min-h-24 flex-col justify-between gap-3 rounded-2xl p-3 transition-all hover:-translate-y-0.5 hover:border-primary/50 md:p-4"
+      className="bg-surface shadow-1 ring-1 ring-line group flex min-h-20 flex-col justify-between gap-2 rounded-xl p-2.5 transition-all hover:-translate-y-0.5 hover:border-primary/50 sm:min-h-24 sm:gap-3 sm:rounded-2xl sm:p-3 md:p-4"
     >
-      <span className="grid size-11 place-items-center rounded-full bg-primary-soft text-primary transition-colors group-hover:bg-action-bg group-hover:text-action-fg">
-        <Icon aria-hidden className="size-6" />
+      <span className="grid size-9 place-items-center rounded-full bg-primary-soft text-primary transition-colors group-hover:bg-action-bg group-hover:text-action-fg sm:size-11">
+        <Icon aria-hidden className="size-5 sm:size-6" />
       </span>
       <span>
         <span className="block text-title-sm">{bn ? meta.labelBn : meta.label}</span>
@@ -194,7 +194,7 @@ export function ServiceTile({
 
 export function ServiceTileGrid({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">{children}</div>
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-6">{children}</div>
   );
 }
 
@@ -212,7 +212,7 @@ export function CardRow({
     <ul
       aria-label={label}
       className={cn(
-        'bleed-row scrollbar-none flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 lg:mx-0 lg:grid lg:overflow-visible lg:px-0 lg:pb-0',
+        'bleed-row scrollbar-none flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-2 sm:gap-3 lg:mx-0 lg:grid lg:overflow-visible lg:px-0 lg:pb-0',
         columns === 4 ? 'lg:grid-cols-3 xl:grid-cols-4' : 'lg:grid-cols-3',
       )}
     >
@@ -222,7 +222,7 @@ export function CardRow({
 }
 
 export function CardRowItem({ children }: { children: React.ReactNode }) {
-  return <li className="w-[78%] flex-none snap-start md:w-[44%] lg:w-auto">{children}</li>;
+  return <li className="w-[74%] flex-none snap-start sm:w-[78%] md:w-[44%] lg:w-auto">{children}</li>;
 }
 
 /** Bold row link used for help shortcuts and "Know before you go". */
@@ -245,11 +245,11 @@ export function RowLink({
     <>
       <span
         className={cn(
-          'grid size-11 flex-none place-items-center rounded-full',
+          'grid size-9 flex-none place-items-center rounded-full sm:size-11',
           tone === 'danger' ? 'bg-danger/12 text-danger' : 'bg-primary-soft text-primary',
         )}
       >
-        <Icon aria-hidden className="size-6" />
+        <Icon aria-hidden className="size-5 sm:size-6" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-title-sm">{title}</span>
@@ -259,7 +259,7 @@ export function RowLink({
     </>
   );
   const className =
-    'bg-surface shadow-1 ring-1 ring-line flex min-h-16 items-center gap-3 rounded-2xl px-3 py-2 transition-colors hover:border-primary/40';
+    'bg-surface shadow-1 ring-1 ring-line flex min-h-14 items-center gap-2.5 rounded-xl px-2.5 py-2 transition-colors hover:border-primary/40 sm:min-h-16 sm:gap-3 sm:rounded-2xl sm:px-3';
   return external ? (
     <a href={href} className={className}>
       {content}

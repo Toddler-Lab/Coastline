@@ -31,12 +31,12 @@ export function PageHeader({
   srOnlyOnDesktop?: boolean;
 }) {
   return (
-    <header className={cn('mb-6 flex flex-wrap items-end justify-between gap-4', className)}>
+    <header className={cn('mb-4 flex flex-wrap items-end justify-between gap-2.5 sm:mb-6 sm:gap-4', className)}>
       <div className="min-w-0 flex-1">
         {back ? (
           <Link
             href={back.href}
-            className="-ml-1.5 mb-1 inline-flex min-h-11 items-center gap-1 rounded-control pr-2 text-label text-muted transition-colors hover:text-ink"
+            className="-ml-1.5 mb-1 inline-flex min-h-9 items-center gap-1 rounded-control pr-2 text-label text-muted transition-colors hover:text-ink sm:min-h-11"
           >
             <ChevronLeft aria-hidden className="size-5" />
             {back.label}
@@ -72,10 +72,10 @@ export function PageHeader({
           </nav>
         ) : null}
         <div className={cn(srOnlyOnDesktop && 'lg:sr-only')}>
-          <h1 className="text-[clamp(26px,3vw,36px)] font-extrabold leading-[1.1] tracking-[-0.025em] text-ink">
+          <h1 className="text-[clamp(22px,5.5vw,36px)] font-extrabold leading-[1.1] tracking-[-0.025em] text-ink sm:text-[clamp(26px,3vw,36px)]">
             {title}
           </h1>
-          {subtitle ? <p className="mt-1.5 max-w-2xl text-body text-muted">{subtitle}</p> : null}
+          {subtitle ? <p className="mt-1 max-w-2xl text-sm text-muted sm:mt-1.5 sm:text-body">{subtitle}</p> : null}
         </div>
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}

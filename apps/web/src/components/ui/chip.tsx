@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/cn';
 
 const CHIP =
-  'inline-flex h-11 flex-none items-center gap-2 whitespace-nowrap rounded-full border px-4 text-label transition-colors';
+  'inline-flex h-9 flex-none items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold transition-colors sm:h-11 sm:gap-2 sm:px-4 sm:text-label';
 
 export function chipClass(selected = false, className?: string): string {
   return cn(

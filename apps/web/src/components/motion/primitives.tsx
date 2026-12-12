@@ -90,7 +90,7 @@ export function SpotlightLinkCard({
         veil
         onPointerMove={onPointerMove}
         className={cn(
-          'group relative flex h-full flex-col overflow-hidden rounded-lg bg-surface shadow-1 ring-1 ring-line transition-shadow duration-[var(--t)] hover:shadow-2',
+          'group relative flex h-full flex-col overflow-hidden rounded-2xl bg-surface shadow-1 ring-1 ring-line transition-shadow duration-[var(--t)] hover:shadow-2 sm:rounded-lg',
           className,
         )}
       >

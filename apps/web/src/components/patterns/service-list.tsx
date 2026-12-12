@@ -57,7 +57,7 @@ function SunbedPointCard({ point, lang }: { point: BeachPointSummary; lang: Lang
       })}
       className="bg-surface shadow-1 ring-1 ring-line group flex h-full overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
     >
-      <div className="relative aspect-square w-32 flex-none overflow-hidden bg-surface-alt md:w-44">
+      <div className="relative aspect-square w-24 flex-none overflow-hidden bg-surface-alt sm:w-32 md:w-44">
         <AerialImage
           latitude={point.latitude}
           longitude={point.longitude}
@@ -70,32 +70,32 @@ function SunbedPointCard({ point, lang }: { point: BeachPointSummary; lang: Lang
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent md:hidden" />
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col justify-between p-4">
+      <div className="flex min-w-0 flex-1 flex-col justify-between p-2.5 sm:p-4">
         <div>
           <div className="flex items-start justify-between gap-2">
-            <h2 className="text-base font-bold text-fg transition-colors group-hover:text-primary">
+            <h2 className="text-[15px] font-bold text-fg transition-colors group-hover:text-primary sm:text-base">
               {point.name}
             </h2>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-0.5 text-xs font-semibold text-success">
+            <span className="inline-flex flex-none items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-semibold text-success sm:gap-1.5 sm:px-2.5 sm:text-xs">
               <span className="size-1.5 rounded-full bg-success animate-pulse" />
               {point.freeBeds} {bookingCopy('free')}
             </span>
           </div>
 
-          <p className="mt-1 text-xs text-muted">
+          <p className="mt-0.5 text-xs text-muted sm:mt-1">
             {hoursRange(point.openHour, point.closeHour, lang)} · {point.totalBeds}{' '}
             {bookingCopy('total sunbeds')}
           </p>
 
-          <p className="mt-1 text-xs text-muted">
+          <p className="mt-0.5 hidden text-xs text-muted sm:mt-1 sm:block">
             {bookingCopy('Reference slot:')}
             <span className="font-medium text-fg">{slotLabel(point.referenceSlotLabel, lang)}</span>
           </p>
         </div>
 
-        <div className="mt-3 flex items-center justify-between border-t border-line/60 pt-3">
+        <div className="mt-2 flex items-center justify-between pt-2 sm:mt-3 sm:border-t sm:border-line/60 sm:pt-3">
           <div>
-            <span className="text-xs uppercase tracking-wider text-muted">
+            <span className="hidden text-xs uppercase tracking-wider text-muted sm:inline">
               {bookingCopy('Hourly Rate')}
             </span>
             <p className="text-sm font-bold text-fg">
@@ -103,7 +103,7 @@ function SunbedPointCard({ point, lang }: { point: BeachPointSummary; lang: Lang
               <span className="text-xs font-normal text-muted"> {bookingCopy('/ hr')}</span>
             </p>
           </div>
-          <span className="inline-flex items-center rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors group-hover:bg-action-bg group-hover:text-action-fg">
+          <span className="inline-flex items-center rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary transition-colors group-hover:bg-action-bg group-hover:text-action-fg sm:px-3 sm:py-1.5">
             {bookingCopy('Select Beds →')}
           </span>
         </div>
@@ -230,7 +230,7 @@ export function ServiceListView({
       href: `/l/hotel-${h.slug}`,
     }));
     body = (
-      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <ul className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {hotels.map((hotel) => (
           <li key={hotel.id}>
             <HotelCard
@@ -281,7 +281,7 @@ export function ServiceListView({
       pinForSpot(v.id, v.name, v.spotSlug, `/l/dining-${v.code.toLowerCase()}`),
     );
     body = (
-      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <ul className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {venues.map((venue) => (
           <li key={venue.id}>
             <VenueCard venue={venue} lang={lang} />
@@ -302,7 +302,7 @@ export function ServiceListView({
       href: sunbedPickerHref(p),
     }));
     body = (
-      <ul className="grid gap-4 md:grid-cols-2">
+      <ul className="grid gap-3 sm:gap-4 md:grid-cols-2">
         {points.map((item) => (
           <li key={item.code}>
             <SunbedPointCard point={item} lang={lang} />
@@ -336,7 +336,7 @@ export function ServiceListView({
     );
     count = items.length;
     body = (
-      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <ul className="grid gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
         {items.map((item, idx) => (
           <li key={item.slug}>
             <ActivityCard activity={item} index={idx} />
