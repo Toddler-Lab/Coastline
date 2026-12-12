@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import { ArrowRight, CalendarDays, Compass, LogIn } from '@/components/ui/icons';
+import { ArrowRight, CalendarDays, Compass, LogIn, MapPin } from '@/components/ui/icons';
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import type { SearchEntry } from '@/lib/search';
 import { cn } from '@/lib/cn';
@@ -238,6 +238,21 @@ export function DroneStage({
               {lang === 'bn' ? 'ইন্টারেক্টিভ ট্যুর প্ল্যানার' : 'Interactive Tour Planner'}
             </span>
           </Link>
+          <span aria-hidden>·</span>
+          <button
+            type="button"
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent('coastline:open-destination-map'));
+              const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+              document
+                .getElementById('destinations')
+                ?.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth' });
+            }}
+            className="pointer-events-auto inline-flex min-h-11 cursor-pointer items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
+          >
+            <MapPin aria-hidden className="size-4" />
+            <span>{lang === 'bn' ? 'ম্যাপ থেকে বাছুন' : 'Pick on map'}</span>
+          </button>
         </motion.div>
       </motion.div>
     </section>

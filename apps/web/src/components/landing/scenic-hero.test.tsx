@@ -234,4 +234,30 @@ describe('DroneLandingView', () => {
     expect((screen.getByLabelText('Destination') as HTMLSelectElement).value).toBe('sylhet');
     expect(screen.queryByRole('group', { name: 'Sylhet' })).toBeNull();
   });
+
+  it('defaults DestinationsSection to Map view, toggles to List cards, and Pick on map restores Map view', () => {
+    const { container } = render(
+      <LanguageProvider initial="en">
+        <DroneLandingView
+          destinations={SEEDED_DESTINATIONS}
+          destination={null}
+          searchIndex={[]}
+          inventory={null}
+        />
+      </LanguageProvider>,
+    );
+
+    const mapBtn = screen.getByRole('button', { name: 'Map' });
+    const listBtn = screen.getByRole('button', { name: 'List' });
+    expect(mapBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('group', { name: 'Tourist destinations map of Bangladesh' })).toBeTruthy();
+
+    fireEvent.click(listBtn);
+    expect(listBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelector('[data-place-card="destination"]')).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Pick on map/i }));
+    expect(mapBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('group', { name: 'Tourist destinations map of Bangladesh' })).toBeTruthy();
+  });
 });

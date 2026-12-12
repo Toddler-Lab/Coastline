@@ -67,6 +67,7 @@ const listing: ListingSummaryDto = {
 describe('API-driven discovery', () => {
   it('gives any API destination a photo card with its tagline (WP-47 card rail)', () => {
     render(<DestinationsSection destinations={[destination]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
     const card = screen.getByRole('link', { name: /New region/ });
     expect(card.getAttribute('href')).toBe('/d/new-region');
     expect(card.textContent).toContain('An API destination');
