@@ -361,6 +361,11 @@ html.lite {
     color: var(--primary-press);
   }
 
+  /* Hide Chromium's native ::picker-icon when a <select> uses appearance-none + a custom chevron. */
+  select.appearance-none::picker-icon {
+    display: none;
+  }
+
   :focus-visible {
     outline: 3px solid color-mix(in srgb, var(--primary) 55%, white);
     outline-offset: 3px;

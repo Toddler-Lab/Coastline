@@ -63,7 +63,7 @@ export const Select = forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<H
           ref={ref}
           className={cn(
             CONTROL,
-            'h-11 appearance-none [-webkit-appearance:none] [-moz-appearance:none] bg-none pr-10',
+            'h-11 py-[9px] leading-6 appearance-none [-webkit-appearance:none] [-moz-appearance:none] bg-none pr-10',
             className,
           )}
           {...rest}
