@@ -481,7 +481,7 @@ export function TableFlow({
                                     className={cn(
                                       'grid size-8 shrink-0 place-items-center rounded-xl',
                                       selected
-                                        ? 'bg-primary text-on-brand'
+                                        ? 'bg-primary text-action-fg'
                                         : 'bg-surface-alt text-muted',
                                     )}
                                   >
@@ -501,7 +501,7 @@ export function TableFlow({
                                 <span
                                   className={cn(
                                     'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold',
-                                    selected && 'bg-primary text-on-brand',
+                                    selected && 'bg-primary text-action-fg',
                                     table.state === 'free' && 'bg-emerald-500/12 text-emerald-700',
                                     table.state === 'booked' && 'bg-rose-500/12 text-rose-700',
                                     table.state === 'too-small' && 'bg-surface-alt text-muted',

@@ -196,7 +196,7 @@ export default function Dining3DViewport({
               className={cn(
                 'rounded-full px-3 py-1 text-xs font-semibold transition-colors',
                 active
-                  ? 'bg-primary text-on-brand shadow-sm'
+                  ? 'bg-primary text-action-fg shadow-sm'
                   : 'text-muted hover:bg-surface-alt hover:text-fg',
               )}
             >
