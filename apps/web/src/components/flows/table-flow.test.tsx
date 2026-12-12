@@ -158,12 +158,16 @@ describe('TableFlow 3D workspace', () => {
     expect(screen.getByRole('button', { name: /3D T2 \(4\) \[selected\]/i })).toBeTruthy();
   });
 
-  it('allows switching tables from the accessible Table Grid List', async () => {
+  it('allows switching tables from the accessible Table Grid List and groups by seats', async () => {
     render(<TableFlow venue={VENUE} today="2099-01-01" backHref="/l/dining-sug-seafood" />);
 
     await waitFor(() => {
       expect(screen.getByRole('radio', { name: /T2/i })).toBeTruthy();
     });
+
+    expect(screen.getByText('2 seats')).toBeTruthy();
+    expect(screen.getByText('4 seats')).toBeTruthy();
+    expect(screen.getByText('6 seats')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('radio', { name: /T2/i }));
     expect(screen.getByRole('button', { name: /3D T2 \(4\) \[selected\]/i })).toBeTruthy();

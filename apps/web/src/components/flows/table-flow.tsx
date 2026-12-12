@@ -37,6 +37,12 @@ type Load =
   | { state: 'error'; message: string }
   | { state: 'ready'; data: TableAvailabilityDto };
 
+function shortTableCode(code: string): string {
+  const parts = code.split('-');
+  const last = parts[parts.length - 1];
+  return parts.length > 1 && last ? last : code;
+}
+
 /** Smallest table that seats the party and is free for the whole window. */
 function bestTable(
   tables: TableAvailability[],
@@ -180,6 +186,16 @@ export function TableFlow({
   const fittingFreeCount = sceneTables.filter(
     (t) => t.state === 'free' || t.state === 'selected',
   ).length;
+
+  const groupedTables = useMemo(() => {
+    const groups = new Map<number, DiningTable3DItem[]>();
+    for (const table of sceneTables) {
+      const list = groups.get(table.seats) ?? [];
+      list.push(table);
+      groups.set(table.seats, list);
+    }
+    return Array.from(groups.entries()).sort(([a], [b]) => a - b);
+  }, [sceneTables]);
 
   const selectedHour = useMemo(() => {
     if (!startsAt) return 18;
@@ -395,68 +411,110 @@ export function TableFlow({
             )}
           </section>
 
-          {/* Accessible Table Grid List */}
+          {/* Accessible Seat-Grouped Table List */}
           {data && data.tables.length > 0 ? (
             <details className="bg-surface shadow-1 ring-1 ring-line group rounded-3xl" open>
-              <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-5 text-sm font-semibold text-fg">
-                <List aria-hidden className="size-5 text-primary" />
-                {bn ? 'টেবিল তালিকা' : 'Table List'}
-                <span className="text-xs font-normal text-muted">
-                  · {bn ? 'পছন্দমতো টেবিল বদলান' : 'click any fitting table to switch'}
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-5 text-sm font-semibold text-fg">
+                <span className="flex items-center gap-2">
+                  <List aria-hidden className="size-5 text-primary" />
+                  {bn ? 'টেবিল তালিকা' : 'Table List'}
+                </span>
+                <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary tabular">
+                  {fittingFreeCount} {bn ? 'টি খালি' : 'free'}
                 </span>
               </summary>
               <div className="border-t border-line p-4 sm:p-5">
                 <fieldset>
                   <legend className="sr-only">{bn ? 'টেবিল সমূহ' : 'Tables'}</legend>
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                    {sceneTables.map((table) => {
-                      const selected = table.state === 'selected';
-                      const interactive = table.state === 'free' || table.state === 'selected';
-                      return (
-                        <label
-                          key={table.id}
-                          className={cn(
-                            'relative flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition-all has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary',
-                            selected && 'border-primary bg-action-bg text-action-fg shadow-md',
-                            table.state === 'free' &&
-                              'border-emerald-500/30 bg-surface hover:border-emerald-500 hover:bg-emerald-500/5',
-                            (table.state === 'booked' || table.state === 'too-small') &&
-                              'cursor-not-allowed border-line/60 bg-surface-alt/60 text-muted opacity-55',
-                          )}
-                        >
-                          <input
-                            type="radio"
-                            name="table-choice"
-                            className="sr-only"
-                            checked={selected}
-                            disabled={!interactive}
-                            onChange={() => handleSelectTable(table.id)}
-                          />
-                          <span className="tabular text-sm font-bold flex items-center gap-1">
-                            <UtensilsCrossed className="size-3.5" aria-hidden />
-                            {table.code}
-                          </span>
-                          <span className="text-xs">
-                            {table.seats} {bn ? 'আসন' : 'seats'} ·{' '}
-                            {table.state === 'selected'
-                              ? bn
-                                ? 'নির্বাচিত'
-                                : 'Selected'
-                              : table.state === 'free'
+                  <div className="space-y-4">
+                    {groupedTables.map(([seats, groupTables]) => (
+                      <div key={seats} className="space-y-2">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                          {seats} {bn ? 'আসন' : seats === 1 ? 'seat' : 'seats'}
+                        </p>
+                        <div className="space-y-2">
+                          {groupTables.map((table) => {
+                            const selected = table.state === 'selected';
+                            const interactive =
+                              table.state === 'free' || table.state === 'selected';
+                            const shortCode = shortTableCode(table.code);
+                            const statusText =
+                              table.state === 'selected'
                                 ? bn
-                                  ? 'খালি'
-                                  : 'Free'
-                                : table.state === 'booked'
+                                  ? 'নির্বাচিত'
+                                  : 'Selected'
+                                : table.state === 'free'
                                   ? bn
-                                    ? 'বুকড'
-                                    : 'Booked'
-                                  : bn
-                                    ? 'ছোট'
-                                    : 'Too small'}
-                          </span>
-                        </label>
-                      );
-                    })}
+                                    ? 'খালি'
+                                    : 'Free'
+                                  : table.state === 'booked'
+                                    ? bn
+                                      ? 'বুকড'
+                                      : 'Booked'
+                                    : bn
+                                      ? 'ছোট'
+                                      : 'Too small';
+
+                            return (
+                              <label
+                                key={table.id}
+                                className={cn(
+                                  'flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary',
+                                  interactive ? 'cursor-pointer' : 'cursor-not-allowed opacity-60',
+                                  selected
+                                    ? 'border-primary bg-primary-soft/60 ring-1 ring-primary/25'
+                                    : table.state === 'free'
+                                      ? 'border-line bg-surface hover:border-primary/40 hover:bg-surface-alt/50'
+                                      : 'border-line/60 bg-surface-alt/50',
+                                )}
+                              >
+                                <input
+                                  type="radio"
+                                  name="table-choice"
+                                  className="sr-only"
+                                  checked={selected}
+                                  disabled={!interactive}
+                                  onChange={() => handleSelectTable(table.id)}
+                                />
+                                <span className="flex min-w-0 items-center gap-3">
+                                  <span
+                                    className={cn(
+                                      'grid size-8 shrink-0 place-items-center rounded-xl',
+                                      selected
+                                        ? 'bg-primary text-on-brand'
+                                        : 'bg-surface-alt text-muted',
+                                    )}
+                                  >
+                                    <UtensilsCrossed className="size-4" aria-hidden />
+                                  </span>
+                                  <span className="min-w-0">
+                                    <span className="block truncate text-sm font-bold text-fg tabular">
+                                      {bn ? `টেবিল ${shortCode}` : `Table ${shortCode}`}
+                                    </span>
+                                    {shortCode !== table.code ? (
+                                      <span className="block truncate text-xs text-muted tabular">
+                                        {table.code}
+                                      </span>
+                                    ) : null}
+                                  </span>
+                                </span>
+                                <span
+                                  className={cn(
+                                    'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                                    selected && 'bg-primary text-on-brand',
+                                    table.state === 'free' && 'bg-emerald-500/12 text-emerald-700',
+                                    table.state === 'booked' && 'bg-rose-500/12 text-rose-700',
+                                    table.state === 'too-small' && 'bg-surface-alt text-muted',
+                                  )}
+                                >
+                                  {statusText}
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </fieldset>
               </div>
