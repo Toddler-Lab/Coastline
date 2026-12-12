@@ -30,7 +30,7 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
   const durationText = formatDuration(route.durationSeconds);
 
   return (
-    <Container className="max-w-5xl py-8">
+    <Container className="py-8">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/plan"

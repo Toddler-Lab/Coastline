@@ -123,7 +123,7 @@ export function DestinationHero({ destination, lang, compact = false }: Destinat
         <div className="px-3 sm:px-4">
           <div
             className={cn(
-              'mx-auto mt-5 flex max-w-[1200px] gap-3 rounded-md px-4 py-3',
+              'mx-auto mt-5 flex max-w-[1440px] gap-3 rounded-md px-4 py-3',
               topAlert.severity === 'DANGER'
                 ? 'bg-danger-soft text-danger'
                 : 'bg-warn-soft text-warn',

@@ -19,7 +19,9 @@ import { getI18n } from '@/lib/i18n-server';
 import { localizedName, translate } from '@/lib/i18n';
 import { spotKindLabel } from '@/lib/places';
 import type { SpotKind } from '@coastline/api-contracts';
-import { EmptyState, ErrorState } from '@/components/ui/feedback-states';
+import { SERVICE_KEYS, SERVICES, serviceHref } from '@/lib/services';
+import { placeHero } from '@/lib/place-media';
+import { ErrorState, EmptyState } from '@/components/ui/feedback-states';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 import { SearchField } from '@/components/patterns/search-field';
 
@@ -63,7 +65,7 @@ export default async function SearchPage({
     : 0;
 
   return (
-    <div className="page max-w-3xl">
+    <div className="page pb-16">
       <PageHeader
         title={m('search.title')}
         backHref="/"
@@ -80,37 +82,103 @@ export default async function SearchPage({
             retryHref={`/search?q=${encodeURIComponent(q)}`}
           />
         ) : !q ? (
-          <div className="space-y-6">
-            <EmptyState
-              icon={Search}
-              title={m('search.discover')}
-              body={m('search.discoverBody')}
-            />
-            <div className="bg-surface shadow-1 ring-1 ring-line rounded-2xl p-5">
-              <p className="text-xs font-bold uppercase tracking-wider text-muted">
-                {m('search.popular')}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {[
-                  "Cox's Bazar",
-                  'Bandarban',
-                  'Sundarbans',
-                  'Laboni Beach',
-                  'Ratargul Swamp Forest',
-                  'Kaptai Lake',
-                  'Seafood',
-                  'Kayak',
-                ].map((term) => (
-                  <Link
-                    key={term}
-                    href={`/search?q=${encodeURIComponent(term)}`}
-                    className="bg-surface-alt rounded-full px-3.5 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
-                  >
-                    {term}
-                  </Link>
-                ))}
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+            <div className="space-y-5 lg:col-span-4">
+              <div className="bg-surface shadow-1 ring-1 ring-line rounded-2xl p-5">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted">
+                  {m('search.popular')}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {[
+                    "Cox's Bazar",
+                    'Bandarban',
+                    'Sundarbans',
+                    'Laboni Beach',
+                    'Ratargul Swamp Forest',
+                    'Kaptai Lake',
+                    'Seafood',
+                    'Kayak',
+                  ].map((term) => (
+                    <Link
+                      key={term}
+                      href={`/search?q=${encodeURIComponent(term)}`}
+                      className="bg-surface-alt rounded-full px-3.5 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
+                    >
+                      {term}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-surface shadow-1 ring-1 ring-line rounded-2xl p-5">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted">
+                  {lang === 'bn' ? 'সেবা অনুযায়ী খুঁজুন' : 'Browse by service'}
+                </p>
+                <ul className="mt-3 grid grid-cols-2 gap-2">
+                  {SERVICE_KEYS.map((key) => {
+                    const Icon = SERVICES[key].icon;
+                    return (
+                      <li key={key}>
+                        <Link
+                          href={serviceHref(key)}
+                          className="flex min-h-11 items-center gap-2 rounded-xl bg-surface-alt px-3 py-2 text-xs font-semibold text-fg transition-colors hover:bg-primary-soft hover:text-primary"
+                        >
+                          <Icon aria-hidden className="size-4 shrink-0 text-primary" />
+                          <span className="truncate">
+                            {lang === 'bn' ? SERVICES[key].labelBn : SERVICES[key].label}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             </div>
+
+            <section
+              aria-labelledby="search-destinations-title"
+              className="space-y-3 lg:col-span-8"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 id="search-destinations-title" className="text-title text-ink">
+                    {m('search.discover')}
+                  </h2>
+                  <p className="text-body-sm text-muted">{m('search.discoverBody')}</p>
+                </div>
+                <Link
+                  href="/destinations"
+                  className="shrink-0 text-label text-primary hover:underline"
+                >
+                  {lang === 'bn' ? 'সব গন্তব্য' : 'All destinations'}
+                </Link>
+              </div>
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {destinations.slice(0, 6).map((dest) => (
+                  <li key={dest.slug}>
+                    <Link
+                      href={`/d/${dest.slug}`}
+                      className="group block overflow-hidden rounded-2xl bg-surface shadow-1 ring-1 ring-line transition-all hover:-translate-y-0.5 hover:shadow-2"
+                    >
+                      <div className="relative aspect-[4/3] overflow-hidden bg-surface-alt">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={placeHero(dest)}
+                          alt={localizedName(dest, lang)}
+                          className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </div>
+                      <div className="p-4">
+                        <p className="text-title-sm text-ink group-hover:text-primary">
+                          {localizedName(dest, lang)}
+                        </p>
+                        <p className="mt-1 line-clamp-2 text-body-sm text-muted">{dest.tagline}</p>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           </div>
         ) : totalMatches === 0 || !data ? (
           <EmptyState
@@ -135,7 +203,7 @@ export default async function SearchPage({
                 >
                   {m('search.destinations')}
                 </h2>
-                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {data.destinations.map((dest) => (
                     <li key={dest.slug}>
                       <Link
@@ -167,7 +235,7 @@ export default async function SearchPage({
                 >
                   {m('search.spots')}
                 </h2>
-                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {data.spots.map((spot) => (
                     <li key={`${spot.destinationSlug}-${spot.slug}`}>
                       <Link
@@ -202,7 +270,7 @@ export default async function SearchPage({
                 >
                   {m('search.listings')}
                 </h2>
-                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {data.listings.map((item) => (
                     <li key={item.id}>
                       <Link
@@ -239,7 +307,7 @@ export default async function SearchPage({
                 >
                   {m('search.providers')}
                 </h2>
-                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {data.providers.map((prv) => (
                     <li key={prv.publicId}>
                       <Link

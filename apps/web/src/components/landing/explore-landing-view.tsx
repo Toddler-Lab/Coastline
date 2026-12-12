@@ -22,7 +22,7 @@ export interface DroneLandingViewProps {
 }
 
 /** Content panel on the v3 light tokens (design.md v3; never glass on content). */
-const PANEL = 'mx-auto max-w-[1200px] rounded-lg bg-surface shadow-1 ring-1 ring-line';
+const PANEL = 'mx-auto max-w-[1440px] rounded-lg bg-surface shadow-1 ring-1 ring-line';
 
 /**
  * Home (design.md §7.1): the 3D map hero (WP-46), Continue, the Where to next card rail with the
@@ -44,7 +44,7 @@ export function DroneLandingView({
       <div className="px-4 pb-12 sm:px-6 lg:px-8">
         {loadFailed ? (
           <ErrorState
-            className="mx-auto my-6 max-w-[1200px]"
+            className="mx-auto my-6 max-w-[1440px]"
             title={t('Destinations did not load', 'গন্তব্যগুলো লোড হয়নি')}
             message={t(
               'We could not reach Coastline just now. Check your connection and try again.',

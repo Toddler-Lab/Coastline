@@ -1,7 +1,7 @@
 import { OfflineTickets } from '@/components/trips/offline-tickets';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CalendarDays, Camera } from '@/components/ui/icons';
+import { CalendarDays, Camera, ShieldCheck, Ticket } from '@/components/ui/icons';
 import { getViewer } from '@/lib/session';
 import { loadTrips } from '@/lib/trips-server';
 import { isUpcoming, type TripItem } from '@/lib/trips';
@@ -52,20 +52,70 @@ export default async function TripsPage({
   const viewer = await getViewer();
   const { lang, m } = await getI18n();
   if (!viewer.user) {
+    const highlights = [
+      {
+        icon: Ticket,
+        title: lang === 'bn' ? 'অফলাইন কিউআর টিকিট' : 'Offline QR tickets',
+        body:
+          lang === 'bn'
+            ? 'সৈকতে বা পাহাড়ে ইন্টারনেট না থাকলেও আপনার বুকিং পাস সঙ্গে থাকবে।'
+            : 'Keep your sunbed, ferry, and entry passes ready even with weak coastal signal.',
+      },
+      {
+        icon: Camera,
+        title: lang === 'bn' ? 'ছবি ও রাইড অফার' : 'Sealed photo & ride bids',
+        body:
+          lang === 'bn'
+            ? 'স্থানীয় ফটোগ্রাফার ও গাড়ির অফার এক জায়গায় তুলনা করে বেছে নিন।'
+            : 'Compare sealed offers from verified photographers and drivers side by side.',
+      },
+      {
+        icon: ShieldCheck,
+        title: lang === 'bn' ? 'রিপোর্ট ও সহায়তা' : 'Support & lost-found',
+        body:
+          lang === 'bn'
+            ? 'হারানো জিনিস বা অভিযোগের আপডেট সরাসরি আপনার ট্রিপ তালিকা থেকে দেখুন।'
+            : 'Track lost-and-found reports and desk updates alongside your active bookings.',
+      },
+    ];
+
     return (
-      <div className="page max-w-4xl pb-16">
+      <div className="page pb-16">
         <PageHeader title={m('trips.title')} className="lg:pt-6" />
-        <SignInPrompt
-          title={lang === 'bn' ? 'আপনার ট্রিপ দেখতে সাইন ইন করুন' : 'Sign in to view your trips'}
-          body={
-            lang === 'bn'
-              ? 'আপনার বুকিং, কিউআর টিকিট, ছবি বা রাইড রিকোয়েস্ট এবং রিপোর্ট দেখতে সাইন ইন করুন।'
-              : 'View your bookings, offline QR tickets, photo and ride requests, and support reports.'
-          }
-          nextPath="/trips"
-          signInLabel={lang === 'bn' ? 'সাইন ইন' : 'Sign in'}
-          signUpLabel={lang === 'bn' ? 'নতুন অ্যাকাউন্ট' : 'Create account'}
-        />
+        <div className="mt-4 grid gap-8 lg:grid-cols-12 lg:items-center">
+          <div className="grid gap-4 sm:grid-cols-3 lg:col-span-7">
+            {highlights.map((item) => {
+              const Icon = item.icon;
+              return (
+                <article
+                  key={item.title}
+                  className="rounded-2xl bg-surface p-5 shadow-1 ring-1 ring-line"
+                >
+                  <span className="grid size-10 place-items-center rounded-xl bg-primary-soft text-primary">
+                    <Icon aria-hidden className="size-5" />
+                  </span>
+                  <h2 className="mt-4 text-title-sm text-ink">{item.title}</h2>
+                  <p className="mt-1.5 text-body-sm text-muted">{item.body}</p>
+                </article>
+              );
+            })}
+          </div>
+          <div className="lg:col-span-5">
+            <SignInPrompt
+              title={
+                lang === 'bn' ? 'আপনার ট্রিপ দেখতে সাইন ইন করুন' : 'Sign in to view your trips'
+              }
+              body={
+                lang === 'bn'
+                  ? 'আপনার বুকিং, কিউআর টিকিট, ছবি বা রাইড রিকোয়েস্ট এবং রিপোর্ট দেখতে সাইন ইন করুন।'
+                  : 'View your bookings, offline QR tickets, photo and ride requests, and support reports.'
+              }
+              nextPath="/trips"
+              signInLabel={lang === 'bn' ? 'সাইন ইন' : 'Sign in'}
+              signUpLabel={lang === 'bn' ? 'নতুন অ্যাকাউন্ট' : 'Create account'}
+            />
+          </div>
+        </div>
       </div>
     );
   }
@@ -94,7 +144,7 @@ export default async function TripsPage({
   ).sort((a, b) => a.dateKey.localeCompare(b.dateKey));
 
   return (
-    <div className="page max-w-3xl pb-24">
+    <div className="page max-w-[1200px] pb-24">
       <PageHeader
         title={m('trips.pageTitle')}
         subtitle={m('trips.pageSubtitle')}
@@ -135,7 +185,7 @@ export default async function TripsPage({
                     <h2 id={`day-${group.dateKey}`} className="mb-3 text-title-sm">
                       {relativeDateLabel(group.dateKey, today, lang)}
                     </h2>
-                    <ul className="space-y-3">
+                    <ul className="grid gap-3 md:grid-cols-2">
                       {group.trips.map((trip) => (
                         <li key={trip.ref}>
                           <TripCard trip={trip} lang={lang} />
@@ -154,7 +204,7 @@ export default async function TripsPage({
                 body={m('trips.pastEmptyBody')}
               />
             ) : (
-              <ul className="space-y-3">
+              <ul className="grid gap-3 md:grid-cols-2">
                 {past.map((trip) => (
                   <li key={trip.ref}>
                     <TripCard trip={trip} lang={lang} />

@@ -152,7 +152,7 @@ DESIGN.md.
   near-solid white surface (white at 94 %) with the glass edge highlight and `sh-2`, so placeholders
   and labels stay readable. It is not glass.
 - **Spacing:** the scale is 4, 8, 12, 16, 24, 32, 48, 72. Page margins are 16 (phone), 24
-  (tablet) and 32 (desktop). Content max width is 1200, and heroes run edge to edge with a 12 px
+  (tablet) and 32–40 (desktop). Content max width is 1440, and heroes run edge to edge with a 12 px
   inset.
 
 ### 3.5 Imagery and icons
@@ -234,7 +234,7 @@ Exponential ease-out (`--ease`) for fades and colour.
 |---|---|---|---|
 | Compact | under 600 | 4 | Glass bottom bar plus compact top bar |
 | Medium | 600–899 | 8 | Bottom bar, wider content |
-| Expanded | 900 and up | 12, max 1200 | Glass top bar with nav links |
+| Expanded | 900 and up | 12, max 1440 | Glass top bar with nav links |
 
 - Designed at 360 px first. Nothing scrolls sideways at 320 px except deliberate card rails.
 - Touch targets are at least 44 × 44, with 8 px between them.
@@ -300,7 +300,7 @@ Compact:
 
 ### 5.2 Place bar (inside a destination or spot)
 
-An in-page, shrink-wrapped non-glass `surface-sunk` tab strip sits directly below the hero (or `PageHeader` on service lists) inside the 1200 px content column on every `/d/…` page and every screen size, scrolling naturally with the page. It is always visible and is never a dropdown. It scrolls sideways on phones with the next tab partly visible. Destination and spot sub-tabs use a compact hero so the tab strip and page content appear above the fold.
+An in-page, shrink-wrapped non-glass `surface-sunk` tab strip sits directly below the hero (or `PageHeader` on service lists) inside the 1440 px content column on every `/d/…` page and every screen size, scrolling naturally with the page. It is always visible and is never a dropdown. It scrolls sideways on phones with the next tab partly visible. Destination and spot sub-tabs use a compact hero so the tab strip and page content appear above the fold.
 
 ```text
 [‹ Bangladesh]  Overview · Spots · Book · Know · Help                (destination)

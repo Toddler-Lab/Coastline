@@ -43,7 +43,7 @@ export function DestinationBook({
   const popular = offerings
     .slice()
     .sort((a, b) => b.ratingAvg - a.ratingAvg)
-    .slice(0, 6)
+    .slice(0, 8)
     .map(listingSummaryToActivityItem);
   const name = lang === 'bn' && destination.nameBn ? destination.nameBn : destination.name;
 
@@ -77,7 +77,7 @@ export function DestinationBook({
       {popular.length > 0 ? (
         <div>
           <h3 className="mb-3 text-title">{lang === 'bn' ? 'জনপ্রিয়' : 'Popular'}</h3>
-          <CardRow label={lang === 'bn' ? 'জনপ্রিয়' : 'Popular'}>
+          <CardRow label={lang === 'bn' ? 'জনপ্রিয়' : 'Popular'} columns={4}>
             {popular.map((item, index) => (
               <CardRowItem key={item.slug}>
                 <ActivityCard activity={item} index={index} />

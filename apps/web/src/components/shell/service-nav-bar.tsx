@@ -38,7 +38,7 @@ export function ServiceNavBar({
     <nav
       aria-label={lang === 'bn' ? 'সেবাসমূহ' : 'Services'}
       data-testid="service-nav-bar"
-      className={cn('no-print mx-auto max-w-[1200px] border-b border-line', className)}
+      className={cn('no-print mx-auto max-w-[1440px] border-b border-line', className)}
     >
       <div className="-mb-px flex items-center gap-5 overflow-x-auto scrollbar-none lg:justify-between lg:gap-2">
         <NavLink

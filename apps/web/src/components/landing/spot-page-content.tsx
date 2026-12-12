@@ -177,7 +177,7 @@ export default async function SpotPageContent({
               activeService="all"
             />
           )}
-          <div className="bg-surface shadow-1 ring-1 ring-line mx-auto max-w-[1200px] overflow-hidden rounded-lg">
+          <div className="bg-surface shadow-1 ring-1 ring-line mx-auto max-w-[1440px] overflow-hidden rounded-lg">
             {/* Quick actions: sunbeds or hours, entry, directions, emergency (design.md §7.3). */}
             <div className="grid grid-cols-2 divide-x divide-y divide-line md:grid-cols-4 md:divide-y-0">
               {point && point.totalBeds > 0 ? (

@@ -23,7 +23,7 @@ export interface DestinationDroneViewProps {
 
 /** Content panel on the v3 light tokens (never glass on content). */
 const PANEL =
-  'mx-auto max-w-[1200px] overflow-hidden rounded-lg bg-surface shadow-1 ring-1 ring-line';
+  'mx-auto max-w-[1440px] overflow-hidden rounded-lg bg-surface shadow-1 ring-1 ring-line';
 
 /**
  * Destination hub (design.md §7.2): the PhotoHero (morphed from the card that opened it, WP-47),
@@ -66,37 +66,31 @@ export function DestinationDroneView({
         )}
 
         {section === 'spots' && (
-          <ScrollReveal>
-            <div className={PANEL}>
-              <DestinationSpotHub
-                destination={destination}
-                selectedSpotIdx={selectedSpotIdx}
-                onSelectSpot={(idx) => {
-                  setSelectedSpotIdx(idx);
-                }}
-                onJumpToListings={(spotSlug) => {
-                  navigate.push(`/d/${destination.slug}/stay?spot=${encodeURIComponent(spotSlug)}`);
-                }}
-                lang={lang}
-              />
-            </div>
-          </ScrollReveal>
+          <div className={PANEL}>
+            <DestinationSpotHub
+              destination={destination}
+              selectedSpotIdx={selectedSpotIdx}
+              onSelectSpot={(idx) => {
+                setSelectedSpotIdx(idx);
+              }}
+              onJumpToListings={(spotSlug) => {
+                navigate.push(`/d/${destination.slug}/stay?spot=${encodeURIComponent(spotSlug)}`);
+              }}
+              lang={lang}
+            />
+          </div>
         )}
 
         {section === 'book' && (
-          <ScrollReveal>
-            <div className={PANEL}>
-              <DestinationBook destination={destination} inventory={inventory} lang={lang} />
-            </div>
-          </ScrollReveal>
+          <div className={PANEL}>
+            <DestinationBook destination={destination} inventory={inventory} lang={lang} />
+          </div>
         )}
 
         {(section === 'know' || section === 'help') && (
-          <ScrollReveal>
-            <div className={PANEL}>
-              <DestinationSupport destination={destination} lang={lang} section={section} />
-            </div>
-          </ScrollReveal>
+          <div className={PANEL}>
+            <DestinationSupport destination={destination} lang={lang} section={section} />
+          </div>
         )}
       </div>
     </div>

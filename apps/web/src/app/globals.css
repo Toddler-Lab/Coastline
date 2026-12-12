@@ -279,10 +279,10 @@ html.lite {
   }
 }
 
-/* Page side margins 16 / 24 / 32 and the 1200 content width (design.md 3.4). */
+/* Page side margins 16 / 24 / 32 / 40 and the 1440 content width (design.md 3.4). */
 @utility page {
   width: 100%;
-  max-width: 1200px;
+  max-width: 1440px;
   margin-inline: auto;
   padding-inline: 16px;
 
@@ -292,6 +292,10 @@ html.lite {
 
   @media (width >=1024px) {
     padding-inline: 32px;
+  }
+
+  @media (width >=1280px) {
+    padding-inline: 40px;
   }
 }
 

@@ -54,6 +54,7 @@ export function DestinationSupport({
         {section === 'help' && (
           <HelpHub
             lang={lang}
+            hideHeading
             place={{
               destination: destination.slug,
               name,

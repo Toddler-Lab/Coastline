@@ -90,7 +90,7 @@ spacing:
   xl: "28px"
   gutter: "24px"
   section: "72px"
-  container: "1200px"
+  container: "1440px"
 components:
   button-primary:
     backgroundColor: "{colors.flag-green}"
@@ -228,7 +228,7 @@ components:
 Name: Coastline
 Colors: primary: flag-green #006A4E; secondary: sun-red #E8303F; tertiary: danger #B8152E; neutral: ground #F7F8F6; primary: flag-green-press #00523C; primary: flag-green-soft #E2F1EB (+15 more in the sidecar)
 Fonts: Figtree (display, headline, title, body, label, caption); Baloo Da 2 (display-bn, headline-bn); Noto Sans Bengali (body-bn)
-Spacing: xs 4px, sm 8px, md 16px, lg 22px, xl 28px, gutter 24px, section 72px, container 1200px
+Spacing: xs 4px, sm 8px, md 16px, lg 22px, xl 28px, gutter 24px, section 72px, container 1440px
 Radius: sm 12px, control 14px, button 16px, md 18px, float 24px, lg 28px, xl 36px, pill 99px
 North Star: "Glass Over Real Places"
 Rules:

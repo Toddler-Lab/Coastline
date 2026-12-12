@@ -321,9 +321,51 @@ export function SunbedPicker({
       ? detail.sunbeds.filter((bed) => bedWindowState(bed, windowStarts) === 'free').length
       : null;
 
+  const reserveSummary = (
+    <div className="min-w-0 flex-1" aria-live="polite">
+      {selectedBeds.length > 0 && startIso ? (
+        <>
+          <p className="tabular text-base font-extrabold text-fg">
+            {selectedBeds.length}{' '}
+            {bn
+              ? 'টি বেড'
+              : selectedBeds.length === 1
+                ? bookingCopy('bed')
+                : bookingCopy('beds')}{' '}
+            · {hours} {bn ? 'ঘণ্টা' : hours === 1 ? bookingCopy('hr') : bookingCopy('hrs')} ·{' '}
+            <span className="text-primary">
+              {formatMoney(totalMinor, undefined, bookingCopy.lang)}
+            </span>
+          </p>
+          <p className="truncate text-xs text-muted">
+            {formatDateKey(date, bookingCopy.lang)}, {formatIsoTime(startIso, bookingCopy.lang)} ·{' '}
+            {selectedBeds.map((bed) => bed.code).join(', ')}
+          </p>
+        </>
+      ) : (
+        <p className="text-xs text-muted">
+          {bn
+            ? 'বুক করতে ম্যাপ বা গ্রিড থেকে খালি সানবেড বেছে নিন।'
+            : bookingCopy('Select open sunbeds on the map or grid to reserve.')}
+        </p>
+      )}
+    </div>
+  );
+
+  const reserveButton = (
+    <Button
+      size="lg"
+      className="shrink-0 rounded-xl px-6 font-bold shadow-lg shadow-primary/20 transition-all hover:scale-105"
+      disabled={!canBook || selectedBeds.length === 0 || !windowReady}
+      onClick={continueToCheckout}
+    >
+      {bn ? 'নিশ্চিত ও বুক করুন →' : bookingCopy('Confirm & Reserve →')}
+    </Button>
+  );
+
   return (
     <div
-      className={embeddedInShell ? 'pb-28 space-y-6' : 'page py-8 pb-36 space-y-6'}
+      className={embeddedInShell ? 'pb-28 lg:pb-12 space-y-6' : 'page py-8 pb-36 lg:pb-12 space-y-6'}
       data-accent={embeddedInShell ? undefined : destination?.accent}
     >
       {/* Scoped Context Bar (hidden when inside DestinationServiceShell) */}
@@ -500,252 +542,217 @@ export function SunbedPicker({
         ) : null}
       </header>
 
-      {/* Date, Start Time & Duration Controls */}
-      <section
-        aria-label={bn ? 'তারিখ ও সময় নির্বাচন' : bookingCopy('Date and time selection')}
-        className="bg-surface shadow-2 ring-1 ring-line rounded-3xl p-4 sm:p-5"
-      >
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-end">
-          <DateStrip
-            today={today}
-            days={MAX_ADVANCE_DAYS + 1}
-            value={date}
-            onChange={changeDate}
-            label={bn ? 'তারিখ' : bookingCopy('Date')}
-          />
-          <Field
-            label={bn ? 'শুরুর সময়' : bookingCopy('Start Time')}
-            htmlFor="start"
-            className="lg:w-44"
-          >
-            <Select
-              id="start"
-              value={startIso ?? ''}
-              disabled={!detail}
-              onChange={(event) => {
-                setStartIso(event.target.value || null);
-                setNotice(null);
-              }}
-            >
-              {startIso ? null : (
-                <option value="">{bn ? 'কোনো সময় নেই' : bookingCopy('No start time')}</option>
-              )}
-              {startOptions.map(({ slot, disabled, why }) => (
-                <option key={slot.startsAt} value={slot.startsAt} disabled={disabled}>
-                  {formatIsoTime(slot.startsAt, bookingCopy.lang)}
-                  {why ? ` (${why})` : ''}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <ChoiceGroup
-            name="hours"
-            legend={bn ? 'সময়কাল' : bookingCopy('Duration')}
-            value={hours}
-            onChange={setHours}
-            columns={4}
-            className="lg:w-64"
-            options={Array.from({ length: MAX_HOURS_PER_ITEM }, (_, index) => ({
-              value: index + 1,
-              label: bn ? `${index + 1} ঘঃ` : `${index + 1} h`,
-              disabled: Boolean(
-                detail && startIso && !windowIsComplete(detail.slots, startIso, index + 1),
-              ),
-            }))}
-          />
-        </div>
-      </section>
-
-      {notice ? (
-        <Notice tone="info" icon={Info}>
-          {notice}
-        </Notice>
-      ) : null}
-      <BookingAccessNotice
-        staffTitle="Switch to a visitor account to book"
-        staffBody="You can browse availability. Open the account menu to switch accounts."
-      />
-      {detail && startOptions.every((option) => option.disabled) ? (
-        <Notice
-          tone="warn"
-          icon={TriangleAlert}
-          title={
-            bn
-              ? 'এই তারিখে আর কোনো স্লট বাকি নেই'
-              : bookingCopy('No bookable hours left on this date')
-          }
+      {/* 2-Column Desktop Booking Workspace: Sticky Map Left + Controls & Grid Right */}
+      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+        {/* Interactive 2D MapLibre Shoreline Map */}
+        <section
+          aria-label={bn ? 'বিচ ম্যাপ' : bookingCopy('Shoreline map')}
+          className="bg-surface shadow-1 ring-1 ring-line overflow-hidden rounded-3xl lg:sticky lg:top-[calc(var(--topbar-h)+24px)] lg:col-span-7"
         >
-          {bn ? 'উপর থেকে অন্য একটি দিন নির্বাচন করুন।' : bookingCopy('Pick another day above.')}
-        </Notice>
-      ) : null}
-
-      {/* Interactive 2D MapLibre Shoreline Map */}
-      <section
-        aria-label={bn ? 'বিচ ম্যাপ' : bookingCopy('Shoreline map')}
-        className="bg-surface shadow-1 ring-1 ring-line overflow-hidden rounded-3xl"
-      >
-        <div className="h-[54dvh] min-h-[340px] lg:h-[520px]">
-          <MapCanvas
-            points={mapPoints}
-            beds={mapBeds}
-            selectedPointCode={activeCode}
-            onSelectPoint={(next) => selectBeachPoint(next)}
-            onToggleBed={toggleBed}
-          />
-        </div>
-        <ul
-          aria-label={bookingCopy('Map key')}
-          className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line bg-surface/85 px-5 py-3 text-xs backdrop-blur-md"
-        >
-          <li className="flex items-center gap-2">
-            <span aria-hidden="true" className="size-2.5 rounded-full bg-emerald-500 shadow-sm" />{' '}
-            <span className="font-medium text-fg">{stateLabel.free}</span>
-          </li>
-          <li className="flex items-center gap-2">
-            <span aria-hidden="true" className="size-2.5 rounded-full bg-primary shadow-sm" />{' '}
-            <span className="font-medium text-fg">{stateLabel.selected}</span>
-          </li>
-          <li className="flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="size-2.5 rounded-full border border-primary bg-primary/30"
-            />{' '}
-            <span className="font-medium text-fg">{stateLabel.mine}</span>
-          </li>
-          <li className="flex items-center gap-2">
-            <span aria-hidden="true" className="size-2.5 rounded-full bg-rose-500/80" />{' '}
-            <span className="font-medium text-fg">{stateLabel.booked}</span>
-          </li>
-          {freeCount !== null ? (
-            <li className="ml-auto font-medium text-muted">
-              <span className="tabular font-bold text-primary">{freeCount}</span>{' '}
-              {bn ? 'টি সানবেড এই সময়ে খালি আছে' : bookingCopy('beds available for this time')}
-            </li>
-          ) : null}
-        </ul>
-      </section>
-
-      {/* Accessible Bed Grid List */}
-      <details className="bg-surface shadow-1 ring-1 ring-line group rounded-3xl" open>
-        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-5 text-sm font-semibold text-fg">
-          <List aria-hidden className="size-5 text-primary" />
-          {bn ? 'সানবেড গ্রিড তালিকা' : bookingCopy('Sunbed Grid List')}
-          <span className="text-xs font-normal text-muted">
-            ·{' '}
-            {bn
-              ? 'ম্যাপ ছাড়াই সরাসরি সানবেড বেছে নিন'
-              : bookingCopy('choose beds directly without map')}
-          </span>
-        </summary>
-        <div className="border-t border-line p-5">
-          {isLoading && !detail ? (
-            <div className="grid grid-cols-3 gap-2.5 md:grid-cols-6" aria-busy>
-              {Array.from({ length: 12 }, (_, index) => (
-                <Skeleton key={index} className="h-14 rounded-xl" />
-              ))}
-            </div>
-          ) : error ? (
-            <ErrorState
-              message={
-                error instanceof ApiError
-                  ? error.message
-                  : bn
-                    ? 'প্রাপ্যতা লোড করা যায়নি।'
-                    : bookingCopy('Availability could not be loaded.')
-              }
-              onRetry={() => void mutate()}
+          <div className="h-[54dvh] min-h-[340px] lg:h-[620px]">
+            <MapCanvas
+              points={mapPoints}
+              beds={mapBeds}
+              selectedPointCode={activeCode}
+              onSelectPoint={(next) => selectBeachPoint(next)}
+              onToggleBed={toggleBed}
             />
-          ) : detail ? (
-            <fieldset>
-              <legend className="sr-only">{bookingCopy('Sunbeds')}</legend>
-              <div className="grid grid-cols-3 gap-2.5 md:grid-cols-6 lg:grid-cols-8">
-                {detail.sunbeds.map((bed) => {
-                  const selected = selectedIds.includes(bed.id);
-                  const state: BedWindowState | 'selected' = selected
-                    ? 'selected'
-                    : windowReady
-                      ? bedWindowState(bed, windowStarts)
-                      : bed.status === 'AVAILABLE'
-                        ? 'free'
-                        : 'off';
-                  const disabled = !selected && !isBedSelectable(bed, windowStarts, windowReady);
-                  return (
-                    <label
-                      key={bed.id}
-                      className={cn(
-                        'relative flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-xl border text-center transition-all duration-200 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary',
-                        state === 'selected' &&
-                          'border-primary bg-action-bg text-action-fg shadow-md scale-105',
-                        state === 'free' &&
-                          'border-emerald-500/30 bg-surface hover:bg-emerald-500/5 hover:border-emerald-500',
-                        state === 'mine' && 'border-dashed border-primary bg-primary/10',
-                        (state === 'booked' || state === 'off') &&
-                          'border-line/60 bg-surface-alt/60 text-muted opacity-60',
-                        disabled && 'cursor-not-allowed opacity-40',
-                      )}
-                    >
-                      <input
-                        type="checkbox"
-                        className="sr-only"
-                        checked={selected}
-                        disabled={disabled}
-                        onChange={() => toggleBed(bed.id)}
-                      />
-                      <span className="tabular text-sm font-bold">{bed.code}</span>
-                      <span className="text-[10px] uppercase tracking-wider">
-                        {stateLabel[state]}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-          ) : null}
-        </div>
-      </details>
-
-      {/* Floating Glass Checkout Dock */}
-      <ShellActionBar className="bg-glass-strong px-0 pb-[max(14px,env(safe-area-inset-bottom))] pt-3.5 backdrop-blur-xl">
-        <div className="page flex items-center gap-4">
-          <div className="min-w-0 flex-1" aria-live="polite">
-            {selectedBeds.length > 0 && startIso ? (
-              <>
-                <p className="tabular text-base font-extrabold text-fg">
-                  {selectedBeds.length}{' '}
-                  {bn
-                    ? 'টি বেড'
-                    : selectedBeds.length === 1
-                      ? bookingCopy('bed')
-                      : bookingCopy('beds')}{' '}
-                  · {hours} {bn ? 'ঘণ্টা' : hours === 1 ? bookingCopy('hr') : bookingCopy('hrs')} ·{' '}
-                  <span className="text-primary">
-                    {formatMoney(totalMinor, undefined, bookingCopy.lang)}
-                  </span>
-                </p>
-                <p className="truncate text-xs text-muted">
-                  {formatDateKey(date, bookingCopy.lang)},{' '}
-                  {formatIsoTime(startIso, bookingCopy.lang)} ·{' '}
-                  {selectedBeds.map((bed) => bed.code).join(', ')}
-                </p>
-              </>
-            ) : (
-              <p className="text-xs text-muted">
-                {bn
-                  ? 'বুক করতে উপরের ম্যাপ বা গ্রিড থেকে খালি সানবেড বেছে নিন।'
-                  : bookingCopy('Select open sunbeds on the map or grid above to reserve.')}
-              </p>
-            )}
           </div>
-          <Button
-            size="lg"
-            className="rounded-xl px-6 font-bold shadow-lg shadow-primary/20 transition-all hover:scale-105"
-            disabled={!canBook || selectedBeds.length === 0 || !windowReady}
-            onClick={continueToCheckout}
+          <ul
+            aria-label={bookingCopy('Map key')}
+            className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line bg-surface/85 px-5 py-3 text-xs backdrop-blur-md"
           >
-            {bn ? 'নিশ্চিত ও বুক করুন →' : bookingCopy('Confirm & Reserve →')}
-          </Button>
+            <li className="flex items-center gap-2">
+              <span aria-hidden="true" className="size-2.5 rounded-full bg-emerald-500 shadow-sm" />{' '}
+              <span className="font-medium text-fg">{stateLabel.free}</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <span aria-hidden="true" className="size-2.5 rounded-full bg-primary shadow-sm" />{' '}
+              <span className="font-medium text-fg">{stateLabel.selected}</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="size-2.5 rounded-full border border-primary bg-primary/30"
+              />{' '}
+              <span className="font-medium text-fg">{stateLabel.mine}</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <span aria-hidden="true" className="size-2.5 rounded-full bg-rose-500/80" />{' '}
+              <span className="font-medium text-fg">{stateLabel.booked}</span>
+            </li>
+            {freeCount !== null ? (
+              <li className="ml-auto font-medium text-muted">
+                <span className="tabular font-bold text-primary">{freeCount}</span>{' '}
+                {bn ? 'টি সানবেড এই সময়ে খালি আছে' : bookingCopy('beds available for this time')}
+              </li>
+            ) : null}
+          </ul>
+        </section>
+
+        <div className="space-y-5 lg:col-span-5">
+          {/* Date, Start Time & Duration Controls */}
+          <section
+            aria-label={bn ? 'তারিখ ও সময় নির্বাচন' : bookingCopy('Date and time selection')}
+            className="bg-surface shadow-2 ring-1 ring-line rounded-3xl p-4 sm:p-5 space-y-4"
+          >
+            <DateStrip
+              today={today}
+              days={MAX_ADVANCE_DAYS + 1}
+              value={date}
+              onChange={changeDate}
+              label={bn ? 'তারিখ' : bookingCopy('Date')}
+            />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:items-end">
+              <Field label={bn ? 'শুরুর সময়' : bookingCopy('Start Time')} htmlFor="start">
+                <Select
+                  id="start"
+                  value={startIso ?? ''}
+                  disabled={!detail}
+                  onChange={(event) => {
+                    setStartIso(event.target.value || null);
+                    setNotice(null);
+                  }}
+                >
+                  {startIso ? null : (
+                    <option value="">{bn ? 'কোনো সময় নেই' : bookingCopy('No start time')}</option>
+                  )}
+                  {startOptions.map(({ slot, disabled, why }) => (
+                    <option key={slot.startsAt} value={slot.startsAt} disabled={disabled}>
+                      {formatIsoTime(slot.startsAt, bookingCopy.lang)}
+                      {why ? ` (${why})` : ''}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <ChoiceGroup
+                name="hours"
+                legend={bn ? 'সময়কাল' : bookingCopy('Duration')}
+                value={hours}
+                onChange={setHours}
+                columns={4}
+                options={Array.from({ length: MAX_HOURS_PER_ITEM }, (_, index) => ({
+                  value: index + 1,
+                  label: bn ? `${index + 1} ঘঃ` : `${index + 1} h`,
+                  disabled: Boolean(
+                    detail && startIso && !windowIsComplete(detail.slots, startIso, index + 1),
+                  ),
+                }))}
+              />
+            </div>
+          </section>
+
+          {notice ? (
+            <Notice tone="info" icon={Info}>
+              {notice}
+            </Notice>
+          ) : null}
+          <BookingAccessNotice
+            staffTitle="Switch to a visitor account to book"
+            staffBody="You can browse availability. Open the account menu to switch accounts."
+          />
+          {detail && startOptions.every((option) => option.disabled) ? (
+            <Notice
+              tone="warn"
+              icon={TriangleAlert}
+              title={
+                bn
+                  ? 'এই তারিখে আর কোনো স্লট বাকি নেই'
+                  : bookingCopy('No bookable hours left on this date')
+              }
+            >
+              {bn ? 'উপর থেকে অন্য একটি দিন নির্বাচন করুন।' : bookingCopy('Pick another day above.')}
+            </Notice>
+          ) : null}
+
+          {/* Accessible Bed Grid List */}
+          <details className="bg-surface shadow-1 ring-1 ring-line group rounded-3xl" open>
+            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-5 text-sm font-semibold text-fg">
+              <List aria-hidden className="size-5 text-primary" />
+              {bn ? 'সানবেড গ্রিড তালিকা' : bookingCopy('Sunbed Grid List')}
+              <span className="text-xs font-normal text-muted">
+                ·{' '}
+                {bn
+                  ? 'ম্যাপ ছাড়াই সরাসরি সানবেড বেছে নিন'
+                  : bookingCopy('choose beds directly without map')}
+              </span>
+            </summary>
+            <div className="border-t border-line p-5">
+              {isLoading && !detail ? (
+                <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4" aria-busy>
+                  {Array.from({ length: 12 }, (_, index) => (
+                    <Skeleton key={index} className="h-14 rounded-xl" />
+                  ))}
+                </div>
+              ) : error ? (
+                <ErrorState
+                  message={
+                    error instanceof ApiError
+                      ? error.message
+                      : bn
+                        ? 'প্রাপ্যতা লোড করা যায়নি।'
+                        : bookingCopy('Availability could not be loaded.')
+                  }
+                  onRetry={() => void mutate()}
+                />
+              ) : detail ? (
+                <fieldset>
+                  <legend className="sr-only">{bookingCopy('Sunbeds')}</legend>
+                  <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+                    {detail.sunbeds.map((bed) => {
+                      const selected = selectedIds.includes(bed.id);
+                      const state: BedWindowState | 'selected' = selected
+                        ? 'selected'
+                        : windowReady
+                          ? bedWindowState(bed, windowStarts)
+                          : bed.status === 'AVAILABLE'
+                            ? 'free'
+                            : 'off';
+                      const disabled = !selected && !isBedSelectable(bed, windowStarts, windowReady);
+                      return (
+                        <label
+                          key={bed.id}
+                          className={cn(
+                            'relative flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-xl border text-center transition-all duration-200 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary',
+                            state === 'selected' &&
+                              'border-primary bg-action-bg text-action-fg shadow-md scale-105',
+                            state === 'free' &&
+                              'border-emerald-500/30 bg-surface hover:bg-emerald-500/5 hover:border-emerald-500',
+                            state === 'mine' && 'border-dashed border-primary bg-primary/10',
+                            (state === 'booked' || state === 'off') &&
+                              'border-line/60 bg-surface-alt/60 text-muted opacity-60',
+                            disabled && 'cursor-not-allowed opacity-40',
+                          )}
+                        >
+                          <input
+                            type="checkbox"
+                            className="sr-only"
+                            checked={selected}
+                            disabled={disabled}
+                            onChange={() => toggleBed(bed.id)}
+                          />
+                          <span className="tabular text-sm font-bold">{bed.code}</span>
+                          <span className="text-[10px] uppercase tracking-wider">
+                            {stateLabel[state]}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              ) : null}
+            </div>
+          </details>
+
+          {/* Mobile Floating Dock / Desktop Inline Reserve Summary */}
+          <ShellActionBar className="bg-glass-strong px-0 pb-[max(14px,env(safe-area-inset-bottom))] pt-3.5 backdrop-blur-xl lg:static lg:z-auto lg:rounded-3xl lg:border-t-0 lg:bg-surface lg:p-5 lg:backdrop-blur-none lg:ring-1 lg:ring-line">
+            <div className="page flex items-center gap-4 lg:max-w-none lg:px-0">
+              {reserveSummary}
+              {reserveButton}
+            </div>
+          </ShellActionBar>
         </div>
-      </ShellActionBar>
+      </div>
     </div>
   );
 }
