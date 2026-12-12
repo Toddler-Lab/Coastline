@@ -38,11 +38,17 @@ export function TripCard({ trip, lang = 'en' }: { trip: TripItem; lang?: Languag
           <StatusBadge tone={trip.status.tone} label={trip.status.label} />
         </span>
       </span>
-      <span className="hidden flex-none text-right md:block">
+      <span className="flex-none text-right">
         <span className="tabular block text-sm font-bold text-fg">
-          {trip.amountMinor > 0 ? formatMoney(trip.amountMinor, trip.currency, lang) : '—'}
+          {trip.amountMinor > 0 ? (
+            formatMoney(trip.amountMinor, trip.currency, lang)
+          ) : (
+            <span className="font-medium text-muted">
+              {lang === 'bn' ? 'কোনো জমা নেই' : 'No deposit'}
+            </span>
+          )}
         </span>
-        <span className="block font-mono text-xs text-muted">{trip.ref}</span>
+        <span className="hidden font-mono text-xs text-muted md:block">{trip.ref}</span>
       </span>
       <ChevronRight
         aria-hidden

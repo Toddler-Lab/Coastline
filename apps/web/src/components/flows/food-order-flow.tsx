@@ -4,9 +4,10 @@ import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Clock, Umbrella } from '@/components/ui/icons';
+import { ArrowRight, Clock, Umbrella, UtensilsCrossed } from '@/components/ui/icons';
 import type {
   DeliverableBedDto,
+  DeliverableTableDto,
   DiningVenueDetail,
   OrderDto,
   OrderItemDto,
@@ -28,41 +29,77 @@ import { OrderSummary } from '@/components/patterns/order-summary';
 
 const STEPS = ['Deliver to', 'Choose food'];
 
-type Beds =
+type DeliveryTarget =
+  | { key: string; kind: 'sunbed'; bed: DeliverableBedDto }
+  | { key: string; kind: 'table'; table: DeliverableTableDto };
+
+type TargetsState =
   | { state: 'loading' }
   | { state: 'error'; message: string }
   | {
       state: 'ready';
-      beds: DeliverableBedDto[];
+      targets: DeliveryTarget[];
       upcomingHere: OrderItemDto[];
       otherBeachBeds: DeliverableBedDto[];
     };
 
-export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; backHref: string }) {
+export function FoodOrderFlow({
+  venue,
+  backHref,
+  initialReservationId,
+}: {
+  venue: DiningVenueDetail;
+  backHref: string;
+  initialReservationId?: string;
+}) {
   const bookingCopy = useBookingCopy();
   const router = useRouter();
   const { user } = useSession();
   const canBook = user?.role === 'TOURIST';
   const [step, setStep] = useState(0);
-  const [beds, setBeds] = useState<Beds>({ state: 'loading' });
-  const [bedId, setBedId] = useState<string | null>(null);
+  const [targetsState, setTargetsState] = useState<TargetsState>({ state: 'loading' });
+  const [targetKey, setTargetKey] = useState<string | null>(null);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [note, setNote] = useState('');
   const [openNow, setOpenNow] = useState(true);
 
-  const loadBeds = useCallback(async () => {
+  const loadTargets = useCallback(async () => {
     if (!canBook) {
-      setBeds({ state: 'ready', beds: [], upcomingHere: [], otherBeachBeds: [] });
+      setTargetsState({ state: 'ready', targets: [], upcomingHere: [], otherBeachBeds: [] });
       return;
     }
-    setBeds({ state: 'loading' });
+    setTargetsState({ state: 'loading' });
     try {
-      const all = await clientApi<DeliverableBedDto[]>('/dining/delivery/beds');
-      const here = all.filter((bed) => bed.beachPointCode === venue.beachPointCode);
-      const otherBeachBeds = all.filter((bed) => bed.beachPointCode !== venue.beachPointCode);
+      const [allBeds, allTables] = await Promise.all([
+        venue.deliveryEnabled
+          ? clientApi<DeliverableBedDto[]>('/dining/delivery/beds')
+          : Promise.resolve<DeliverableBedDto[]>([]),
+        venue.reservationsEnabled
+          ? clientApi<DeliverableTableDto[]>('/dining/delivery/tables')
+          : Promise.resolve<DeliverableTableDto[]>([]),
+      ]);
+
+      const bedsHere = allBeds.filter((bed) => bed.beachPointCode === venue.beachPointCode);
+      const otherBeachBeds = allBeds.filter((bed) => bed.beachPointCode !== venue.beachPointCode);
+      const tablesHere = allTables.filter(
+        (table) => table.venueId === venue.id || table.venueCode === venue.code,
+      );
+
+      const targets: DeliveryTarget[] = [
+        ...tablesHere.map((table) => ({
+          key: `table:${table.reservationId}`,
+          kind: 'table' as const,
+          table,
+        })),
+        ...bedsHere.map((bed) => ({
+          key: `sunbed:${bed.orderItemId}`,
+          kind: 'sunbed' as const,
+          bed,
+        })),
+      ];
 
       let upcomingHere: OrderItemDto[] = [];
-      if (here.length === 0 && venue.beachPointCode) {
+      if (targets.length === 0 && venue.deliveryEnabled && venue.beachPointCode) {
         try {
           const ordersPayload = await clientApi<OrderDto[] | { orders: OrderDto[] }>('/orders/me');
           const orders = Array.isArray(ordersPayload)
@@ -84,12 +121,15 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
         }
       }
 
-      setBeds({ state: 'ready', beds: here, upcomingHere, otherBeachBeds });
-      setBedId((current) =>
-        here.some((bed) => bed.orderItemId === current) ? current : (here[0]?.orderItemId ?? null),
-      );
+      setTargetsState({ state: 'ready', targets, upcomingHere, otherBeachBeds });
+      const preferredKey = initialReservationId ? `table:${initialReservationId}` : null;
+      setTargetKey((current) => {
+        if (preferredKey && targets.some((t) => t.key === preferredKey)) return preferredKey;
+        if (current && targets.some((t) => t.key === current)) return current;
+        return targets[0]?.key ?? null;
+      });
     } catch (error) {
-      setBeds({
+      setTargetsState({
         state: 'error',
         message:
           error instanceof ApiError
@@ -97,22 +137,38 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
             : bookingCopy('Your sunbed bookings could not be checked.'),
       });
     }
-  }, [venue.beachPointCode, canBook]);
+  }, [
+    venue.id,
+    venue.code,
+    venue.beachPointCode,
+    venue.deliveryEnabled,
+    venue.reservationsEnabled,
+    canBook,
+    initialReservationId,
+  ]);
 
   useEffect(() => {
-    void loadBeds();
+    void loadTargets();
     const hour = toDhaka(new Date()).getUTCHours();
     setOpenNow(venue.openHour <= hour && hour < venue.closeHour);
-  }, [loadBeds, venue.openHour, venue.closeHour]);
+  }, [loadTargets, venue.openHour, venue.closeHour]);
 
   const items = useMemo(() => orderableItems(venue), [venue]);
   const lines = items.filter((item) => (quantities[item.id] ?? 0) > 0);
   const totalMinor = cartTotalMinor(items, quantities);
-  const bed =
-    beds.state === 'ready' ? (beds.beds.find((item) => item.orderItemId === bedId) ?? null) : null;
-  const when = bed
-    ? `To sunbed ${bed.sunbedCode} · ${bed.beachPointName}`
-    : bookingCopy('To your booked sunbed');
+  const selected =
+    targetsState.state === 'ready'
+      ? (targetsState.targets.find((item) => item.key === targetKey) ?? null)
+      : null;
+
+  const when = selected
+    ? selected.kind === 'table'
+      ? `To table ${selected.table.tableCode} · ${venue.name}`
+      : `To sunbed ${selected.bed.sunbedCode} · ${selected.bed.beachPointName}`
+    : venue.reservationsEnabled && !venue.deliveryEnabled
+      ? 'To your booked table'
+      : bookingCopy('To your booked sunbed');
+
   const cancellation =
     bookingCopy.lang === 'bn'
       ? 'রান্না শুরু হওয়ার আগে বিনামূল্যে বাতিল করুন।'
@@ -131,25 +187,38 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
   }
 
   function goToCheckout() {
-    if (!bed || lines.length === 0) return;
+    if (!selected || lines.length === 0) return;
+    const body =
+      selected.kind === 'table'
+        ? {
+            reservationId: selected.table.reservationId,
+            venueId: venue.id,
+            lines: lines.map((item) => ({ menuItemId: item.id, quantity: quantities[item.id] ?? 0 })),
+            note: note.trim() || undefined,
+          }
+        : {
+            orderItemId: selected.bed.orderItemId,
+            venueId: venue.id,
+            lines: lines.map((item) => ({ menuItemId: item.id, quantity: quantities[item.id] ?? 0 })),
+            note: note.trim() || undefined,
+          };
+
     const id = saveDraft({
       service: 'food',
       title: venue.name,
-      subtitle: 'Food delivered to your sunbed',
+      subtitle:
+        selected.kind === 'table'
+          ? 'Food served to your table'
+          : 'Food delivered to your sunbed',
       when,
       lines: draftLines,
       totalMinor,
       currency: venue.currency,
       cancellation,
-      backHref: `${backHref}/book?mode=order`,
+      backHref: `${backHref}/book?mode=order${selected.kind === 'table' ? `&reservation=${encodeURIComponent(selected.table.reservationId)}` : ''}`,
       request: {
         kind: 'food',
-        body: {
-          orderItemId: bed.orderItemId,
-          venueId: venue.id,
-          lines: lines.map((item) => ({ menuItemId: item.id, quantity: quantities[item.id] ?? 0 })),
-          note: note.trim() || undefined,
-        },
+        body,
       },
     });
     router.push(`/checkout/${id}`);
@@ -160,7 +229,13 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
       lang={bookingCopy.lang}
       service="food"
       title={venue.name}
-      subtitle={bookingCopy('Delivery to your sunbed')}
+      subtitle={
+        selected?.kind === 'table'
+          ? bookingCopy.lang === 'bn'
+            ? 'আপনার টেবিলে খাবার পরিবেশন'
+            : 'Served to your table'
+          : bookingCopy('Delivery to your sunbed')
+      }
       when={when}
       lines={draftLines}
       totalMinor={totalMinor}
@@ -169,7 +244,7 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
     />
   );
 
-  const noBeds = beds.state === 'ready' && beds.beds.length === 0;
+  const noTargets = targetsState.state === 'ready' && targetsState.targets.length === 0;
 
   return (
     <FlowShell
@@ -181,14 +256,14 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
       summary={summary}
       footer={
         step === 0 ? (
-          <Button size="lg" block disabled={!bed} onClick={() => setStep(1)}>
+          <Button size="lg" block disabled={!selected} onClick={() => setStep(1)}>
             {bookingCopy('Choose food')}
           </Button>
         ) : (
           <Button
             size="lg"
             block
-            disabled={!canBook || !bed || lines.length === 0}
+            disabled={!canBook || !selected || lines.length === 0}
             onClick={goToCheckout}
           >
             {lines.length === 0
@@ -201,7 +276,7 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
       <BookingAccessNotice
         className="mb-5"
         staffTitle="Switch to a visitor account to order"
-        staffBody="Food goes to a visitor's booked sunbed. Open the account menu to switch."
+        staffBody="Food goes to a visitor's booked sunbed or table. Open the account menu to switch."
       />
       {!openNow ? (
         <Notice
@@ -216,12 +291,12 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
       ) : null}
 
       {step === 0 ? (
-        beds.state === 'loading' ? (
+        targetsState.state === 'loading' ? (
           <Skeleton className="h-24" />
-        ) : beds.state === 'error' ? (
-          <ErrorState message={beds.message} onRetry={() => void loadBeds()} />
-        ) : noBeds ? (
-          beds.upcomingHere.length > 0 ? (
+        ) : targetsState.state === 'error' ? (
+          <ErrorState message={targetsState.message} onRetry={() => void loadTargets()} />
+        ) : noTargets ? (
+          targetsState.upcomingHere.length > 0 ? (
             <EmptyState
               icon={Clock}
               title={
@@ -231,8 +306,8 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
               }
               body={
                 bookingCopy.lang === 'bn'
-                  ? `আপনার সানবেড ${beds.upcomingHere[0]!.sunbedCode} (${venue.beachPointName ?? beds.upcomingHere[0]!.beachPointName}) বুক করা আছে ${formatIsoTime(beds.upcomingHere[0]!.startAt, 'bn')} থেকে। স্লট শুরু হলে বা বিচ ডেস্কে চেক-ইন করার পর এখান থেকে খাবার অর্ডার করতে পারবেন।`
-                  : `Your sunbed ${beds.upcomingHere[0]!.sunbedCode} at ${venue.beachPointName ?? beds.upcomingHere[0]!.beachPointName} starts at ${formatIsoTime(beds.upcomingHere[0]!.startAt, 'en')}. Food ordering opens when your slot begins or once you check in at the beach desk.`
+                  ? `আপনার সানবেড ${targetsState.upcomingHere[0]!.sunbedCode} (${venue.beachPointName ?? targetsState.upcomingHere[0]!.beachPointName}) বুক করা আছে ${formatIsoTime(targetsState.upcomingHere[0]!.startAt, 'bn')} থেকে। স্লট শুরু হলে বা বিচ ডেস্কে চেক-ইন করার পর এখান থেকে খাবার অর্ডার করতে পারবেন।`
+                  : `Your sunbed ${targetsState.upcomingHere[0]!.sunbedCode} at ${venue.beachPointName ?? targetsState.upcomingHere[0]!.beachPointName} starts at ${formatIsoTime(targetsState.upcomingHere[0]!.startAt, 'en')}. Food ordering opens when your slot begins or once you check in at the beach desk.`
               }
               action={
                 <div className="flex flex-wrap justify-center gap-2">
@@ -250,7 +325,7 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
                 </div>
               }
             />
-          ) : beds.otherBeachBeds.length > 0 ? (
+          ) : targetsState.otherBeachBeds.length > 0 && !venue.reservationsEnabled ? (
             <EmptyState
               icon={Umbrella}
               title={
@@ -260,8 +335,8 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
               }
               body={
                 bookingCopy.lang === 'bn'
-                  ? `আপনার সানবেড ${beds.otherBeachBeds[0]!.sunbedCode} (${beds.otherBeachBeds[0]!.beachPointName}) সক্রিয় আছে, কিন্তু ${venue.name} শুধু ${venue.beachPointName ?? 'নিজস্ব সৈকতে'} ডেলিভারি দেয়।`
-                  : `Your active sunbed ${beds.otherBeachBeds[0]!.sunbedCode} is at ${beds.otherBeachBeds[0]!.beachPointName}, while ${venue.name} only delivers to ${venue.beachPointName ?? 'its own beach'}.`
+                  ? `আপনার সানবেড ${targetsState.otherBeachBeds[0]!.sunbedCode} (${targetsState.otherBeachBeds[0]!.beachPointName}) সক্রিয় আছে, কিন্তু ${venue.name} শুধু ${venue.beachPointName ?? 'নিজস্ব সৈকতে'} ডেলিভারি দেয়।`
+                  : `Your active sunbed ${targetsState.otherBeachBeds[0]!.sunbedCode} is at ${targetsState.otherBeachBeds[0]!.beachPointName}, while ${venue.name} only delivers to ${venue.beachPointName ?? 'its own beach'}.`
               }
               action={
                 venue.beachPointCode ? (
@@ -272,6 +347,54 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
                     {bookingCopy('Book a sunbed')}
                   </Link>
                 ) : null
+              }
+            />
+          ) : venue.reservationsEnabled && !venue.deliveryEnabled ? (
+            <EmptyState
+              icon={UtensilsCrossed}
+              title={
+                bookingCopy.lang === 'bn'
+                  ? 'এখানে একটি টেবিল বুক করা দরকার'
+                  : 'You need a table reservation here'
+              }
+              body={
+                bookingCopy.lang === 'bn'
+                  ? `আপনার সক্রিয় বা আসন্ন টেবিল বুকিংয়ে খাবার অর্ডার করতে প্রথমে ${venue.name}-এ একটি টেবিল রিজার্ভ করুন।`
+                  : `Reserve a table at ${venue.name} first, then order your meal straight to your table.`
+              }
+              action={
+                <Link href={`${backHref}/book?mode=table`} className={buttonClass('primary')}>
+                  {bookingCopy.lang === 'bn' ? 'টেবিল রিজার্ভ করুন' : 'Reserve a table'}
+                </Link>
+              }
+            />
+          ) : venue.reservationsEnabled && venue.deliveryEnabled ? (
+            <EmptyState
+              icon={UtensilsCrossed}
+              title={
+                bookingCopy.lang === 'bn'
+                  ? 'কিভাবে অর্ডার করতে চান?'
+                  : 'How would you like to dine?'
+              }
+              body={
+                bookingCopy.lang === 'bn'
+                  ? `${venue.name}-এ খাবার অর্ডার করতে একটি টেবিল রিজার্ভ করুন অথবা ${venue.beachPointName ?? 'সৈকতে'} সানবেড বুক করুন।`
+                  : `Reserve a table at ${venue.name} to dine in, or book a sunbed${venue.beachPointName ? ` at ${venue.beachPointName}` : ''} for beach delivery.`
+              }
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Link href={`${backHref}/book?mode=table`} className={buttonClass('primary')}>
+                    {bookingCopy.lang === 'bn' ? 'টেবিল রিজার্ভ করুন' : 'Reserve a table'}
+                  </Link>
+                  {venue.beachPointCode ? (
+                    <Link
+                      href={sunbedPickerHref({ code: venue.beachPointCode })}
+                      className={buttonClass('secondary')}
+                    >
+                      {bookingCopy('Book a sunbed')}
+                    </Link>
+                  ) : null}
+                </div>
               }
             />
           ) : (
@@ -292,18 +415,63 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
             />
           )
         ) : (
-          <ChoiceGroup
-            name="bed"
-            legend="Your sunbed"
-            value={bedId}
-            onChange={setBedId}
-            columns={2}
-            options={beds.beds.map((item) => ({
-              value: item.orderItemId,
-              label: `Sunbed ${item.sunbedCode}`,
-              hint: `${item.beachPointName} · until ${formatIsoTime(item.endAt, bookingCopy.lang)}${item.status === 'CHECKED_IN' ? bookingCopy(' · checked in') : ''}`,
-            }))}
-          />
+          <div className="space-y-4">
+            <ChoiceGroup
+              name="deliveryTarget"
+              legend={
+                venue.reservationsEnabled && venue.deliveryEnabled
+                  ? bookingCopy.lang === 'bn'
+                    ? 'আপনার টেবিল বা সানবেড'
+                    : 'Your table or sunbed'
+                  : venue.reservationsEnabled
+                    ? bookingCopy.lang === 'bn'
+                      ? 'আপনার টেবিল'
+                      : 'Your table'
+                    : 'Your sunbed'
+              }
+              value={targetKey}
+              onChange={setTargetKey}
+              columns={2}
+              options={targetsState.targets.map((item) =>
+                item.kind === 'table'
+                  ? {
+                      value: item.key,
+                      label: `Table ${item.table.tableCode}`,
+                      hint: `${item.table.partySize} ${item.table.partySize === 1 ? 'guest' : 'guests'} · ${formatIsoTime(item.table.startAt, bookingCopy.lang)}–${formatIsoTime(item.table.endAt, bookingCopy.lang)}${item.table.status === 'CHECKED_IN' ? bookingCopy(' · checked in') : ''}`,
+                    }
+                  : {
+                      value: item.key,
+                      label: `Sunbed ${item.bed.sunbedCode}`,
+                      hint: `${item.bed.beachPointName} · until ${formatIsoTime(item.bed.endAt, bookingCopy.lang)}${item.bed.status === 'CHECKED_IN' ? bookingCopy(' · checked in') : ''}`,
+                    },
+              )}
+            />
+            {venue.reservationsEnabled ? (
+              <Link
+                href={`${backHref}/book?mode=table`}
+                className="flex items-center justify-between gap-3 rounded-md bg-surface px-4 py-3 text-body-sm ring-1 ring-line transition-colors hover:bg-surface-alt"
+              >
+                <span className="flex items-center gap-3">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-sm bg-primary-soft text-primary">
+                    <UtensilsCrossed aria-hidden className="size-4" />
+                  </span>
+                  <span>
+                    <span className="block font-semibold text-ink">
+                      {bookingCopy.lang === 'bn'
+                        ? 'নতুন টেবিল রিজার্ভ করুন'
+                        : 'Reserve a new table'}
+                    </span>
+                    <span className="block text-caption text-muted">
+                      {bookingCopy.lang === 'bn'
+                        ? 'আগে টেবিল নিশ্চিত করতে চান?'
+                        : 'Need a table first? Pick a time and party size.'}
+                    </span>
+                  </span>
+                </span>
+                <ArrowRight aria-hidden className="size-4 shrink-0 text-muted" />
+              </Link>
+            ) : null}
+          </div>
         )
       ) : items.length === 0 ? (
         <EmptyState

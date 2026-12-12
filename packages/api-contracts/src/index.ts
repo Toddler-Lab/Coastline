@@ -669,9 +669,26 @@ export interface CreateFoodOrderLine {
   quantity: number;
 }
 
+export type FoodDeliveryTarget = 'SUNBED' | 'TABLE';
+
+export interface DeliverableTableDto {
+  reservationId: string;
+  publicRef: string;
+  venueId: string;
+  venueCode: string;
+  venueName: string;
+  tableCode: string;
+  partySize: number;
+  startAt: string;
+  endAt: string;
+  status: ReservationStatus;
+}
+
 export interface CreateFoodOrderRequest {
-  /** The tourist's own sunbed booking line (`OrderItemDto.id`). */
-  orderItemId: string;
+  /** The tourist's own sunbed booking line (`OrderItemDto.id`), when ordering to a sunbed. */
+  orderItemId?: string;
+  /** The tourist's own table reservation (`ReservationDto.id`), when ordering to a table. */
+  reservationId?: string;
   venueId: string;
   lines: CreateFoodOrderLine[];
   note?: string;
@@ -695,7 +712,15 @@ export interface FoodOrderDto extends DiningPaymentRefs {
   publicRef: string;
   status: FoodOrderStatus;
   venue: { code: string; name: string };
-  delivery: { sunbedCode: string; beachPointCode: string; beachPointName: string };
+  delivery: {
+    target: FoodDeliveryTarget;
+    sunbedCode: string | null;
+    beachPointCode: string | null;
+    beachPointName: string | null;
+    tableCode: string | null;
+    reservationId: string | null;
+    reservationRef: string | null;
+  };
   lines: FoodOrderLineDto[];
   subtotalMinor: number;
   totalMinor: number;
@@ -727,6 +752,22 @@ export interface AdminFoodOrderQuery {
 }
 
 // ---- Stream D: dining administration ---------------------------------------
+
+export interface CreateMenuCategoryRequest {
+  name: string;
+  nameBn?: string | null;
+  sortOrder?: number;
+}
+
+export interface CreateMenuItemRequest {
+  categoryId: string;
+  name: string;
+  nameBn?: string | null;
+  description?: string | null;
+  priceMinor: number;
+  isAvailable?: boolean;
+  sortOrder?: number;
+}
 
 export interface UpdateMenuItemRequest {
   name?: string;
@@ -764,6 +805,7 @@ export interface DiningAdminOverviewDto {
 /** Menu item as the admin editor sees it: adds the sort key the public menu only implies. */
 export interface AdminMenuItemDto extends MenuItemDto {
   sortOrder: number;
+  isArchived?: boolean;
 }
 
 export interface AdminMenuCategoryDto extends MenuCategoryDto {

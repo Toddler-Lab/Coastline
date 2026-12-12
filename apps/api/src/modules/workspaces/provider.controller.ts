@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Headers, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type {
   AdminFoodOrderDto,
+  AdminMenuCategoryDto,
   AdminMenuItemDto,
   AdminProviderDetailDto,
   AdminReservationDto,
@@ -26,6 +27,8 @@ import { OrdersService } from '../bookings/orders.service';
 import { TicketService } from '../bookings/ticket.service';
 import { DiningAdminService } from '../dining/admin/dining-admin.service';
 import {
+  CreateMenuCategoryDto,
+  CreateMenuItemDto,
   DiningOverviewQueryDto,
   UpdateDiningVenueDto,
   UpdateMenuItemDto,
@@ -419,6 +422,32 @@ export class ProviderController {
     return { data: await this.dining.updateVenue(actor, code.toUpperCase(), dto, requestId) };
   }
 
+  @Post('venues/:code/menu-categories')
+  async createMenuCategory(
+    @CurrentActor() actor: Actor,
+    @Param('code') code: string,
+    @Body() dto: CreateMenuCategoryDto,
+    @Headers('x-request-id') requestId?: string,
+  ): Promise<{ data: AdminMenuCategoryDto }> {
+    await this.scope.assertServiceType(actor, 'DINING');
+    const venueId = await this.scope.venueIdByCode(code);
+    await this.scope.assertVenue(actor, venueId, { ownerOnly: OWNER_ONLY_MENU });
+    return { data: await this.dining.createMenuCategory(actor, code, dto, requestId) };
+  }
+
+  @Post('venues/:code/menu-items')
+  async createMenuItem(
+    @CurrentActor() actor: Actor,
+    @Param('code') code: string,
+    @Body() dto: CreateMenuItemDto,
+    @Headers('x-request-id') requestId?: string,
+  ): Promise<{ data: AdminMenuItemDto }> {
+    await this.scope.assertServiceType(actor, 'DINING');
+    const venueId = await this.scope.venueIdByCode(code);
+    await this.scope.assertVenue(actor, venueId, { ownerOnly: OWNER_ONLY_MENU });
+    return { data: await this.dining.createMenuItem(actor, code, dto, requestId) };
+  }
+
   @Patch('menu-items/:id')
   async updateMenuItem(
     @CurrentActor() actor: Actor,
@@ -435,6 +464,18 @@ export class ProviderController {
       throw forbidden(OWNER_ONLY_MENU);
     }
     return { data: await this.dining.updateMenuItem(actor, id, dto, requestId) };
+  }
+
+  @Delete('menu-items/:id')
+  async archiveMenuItem(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Headers('x-request-id') requestId?: string,
+  ): Promise<{ data: { id: string; archived: true } }> {
+    await this.scope.assertServiceType(actor, 'DINING');
+    const venueId = await this.scope.menuItemVenueId(id);
+    await this.scope.assertVenue(actor, venueId, { ownerOnly: OWNER_ONLY_MENU });
+    return { data: await this.dining.archiveMenuItem(actor, id, requestId) };
   }
 
   @Get('reservations')

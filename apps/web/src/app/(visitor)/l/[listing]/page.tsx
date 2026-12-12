@@ -511,16 +511,9 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
   }
 
   const { venue } = data;
-  const tableHref = `${bookHref}?mode=table`;
-  const orderHref = `${bookHref}?mode=order`;
-  const primary = venue.reservationsEnabled
-    ? { href: tableHref, label: t('Reserve a table', 'টেবিল রিজার্ভ করুন') }
-    : venue.deliveryEnabled
-      ? { href: orderHref, label: t('Order to your sunbed', 'সানবেডে অর্ডার করুন') }
-      : null;
-  const secondary =
-    venue.reservationsEnabled && venue.deliveryEnabled
-      ? { href: orderHref, label: t('Order to your sunbed', 'সানবেডে অর্ডার করুন') }
+  const primary =
+    venue.reservationsEnabled || venue.deliveryEnabled
+      ? { href: bookHref, label: t('Order', 'অর্ডার করুন') }
       : null;
   const hours = hoursRange(venue.openHour, venue.closeHour, lang);
 
@@ -560,11 +553,6 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
           )}
         </p>
       )}
-      {secondary ? (
-        <Link href={secondary.href} className={buttonClass('secondary', 'lg', 'mt-2 w-full')}>
-          {secondary.label}
-        </Link>
-      ) : null}
     </Card>
   );
 
@@ -582,11 +570,7 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
       bookingBar={
         primary ? (
           <div className="flex items-center gap-2">
-            {secondary ? (
-              <Link href={secondary.href} className={buttonClass('secondary', 'lg', 'flex-1 px-3')}>
-                <Truck aria-hidden className="size-5" /> {t('Order', 'অর্ডার')}
-              </Link>
-            ) : venue.priceFromMinor !== null ? (
+            {venue.priceFromMinor !== null ? (
               <PriceUnit
                 from
                 minor={venue.priceFromMinor}
@@ -600,7 +584,7 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
             )}
             <Link
               href={primary.href}
-              className={buttonClass('primary', 'lg', secondary ? 'flex-1 px-3' : undefined)}
+              className={buttonClass('primary', 'lg')}
             >
               {primary.label}
             </Link>

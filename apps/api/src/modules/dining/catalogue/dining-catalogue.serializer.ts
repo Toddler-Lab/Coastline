@@ -22,7 +22,10 @@ export const DINING_VENUE_DETAIL_INCLUDE = {
   categories: {
     orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     include: {
-      items: { orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] },
+      items: {
+        where: { isArchived: false },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      },
     },
   },
 } satisfies Prisma.DiningVenueInclude;

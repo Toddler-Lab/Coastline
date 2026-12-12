@@ -342,9 +342,38 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
       { label: 'Table', value: reservation.table.code },
       { label: 'Time', value: trip.timeLabel },
       { label: 'Guests', value: reservation.partySize },
+      {
+        label: 'Deposit',
+        value:
+          reservation.depositMinor > 0
+            ? formatMoney(reservation.depositMinor, reservation.currency)
+            : 'No deposit (pay at venue)',
+      },
       ...(reservation.note ? [{ label: 'Note', value: reservation.note }] : []),
     ];
     placeHref = listingHref(venueListingId(reservation.venue));
+    const canOrderFood =
+      (reservation.status === 'CONFIRMED' || reservation.status === 'CHECKED_IN') &&
+      new Date(reservation.endAt).getTime() > Date.now();
+    if (canOrderFood) {
+      extra = (
+        <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div>
+            <p className="text-title-sm">Order food to your table</p>
+            <p className="text-body-sm text-muted">
+              Send your meal order straight to Table {reservation.table.code} at{' '}
+              {reservation.venue.name}.
+            </p>
+          </div>
+          <Link
+            href={`${placeHref}/book?mode=order&reservation=${encodeURIComponent(reservation.id)}`}
+            className={buttonClass('primary')}
+          >
+            Order food to Table {reservation.table.code}
+          </Link>
+        </Card>
+      );
+    }
     if (reservation.canCancel) {
       cancel = (
         <CancelBooking
@@ -393,8 +422,11 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
     payments = food.payments;
     rows = [
       {
-        label: 'Deliver to',
-        value: `Sunbed ${food.delivery.sunbedCode}, ${food.delivery.beachPointName}`,
+        label: food.delivery.target === 'TABLE' ? 'Table' : 'Deliver to',
+        value:
+          food.delivery.target === 'TABLE'
+            ? `Table ${food.delivery.tableCode ?? ''}${food.delivery.reservationRef ? ` (${food.delivery.reservationRef})` : ''}`
+            : `Sunbed ${food.delivery.sunbedCode ?? ''}, ${food.delivery.beachPointName ?? ''}`,
       },
       ...food.lines.map((line) => ({
         label: `${line.quantity} × ${line.name}`,

@@ -1,6 +1,11 @@
 import { Body, Controller, Get, Headers, Param, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { DeliverableBedDto, FoodOrderDto, FoodOrderListDto } from '@coastline/api-contracts';
+import type {
+  DeliverableBedDto,
+  DeliverableTableDto,
+  FoodOrderDto,
+  FoodOrderListDto,
+} from '@coastline/api-contracts';
 import type { Actor } from '../../../common/auth/actor';
 import { CurrentActor } from '../../../common/auth/current-actor.decorator';
 import { CancelFoodOrderDto } from './dto/cancel-food-order.dto';
@@ -15,6 +20,11 @@ export class FoodOrdersController {
   @Get('delivery/beds')
   async beds(@CurrentActor() actor: Actor): Promise<{ data: DeliverableBedDto[] }> {
     return { data: await this.foodOrders.listDeliverableBeds(actor) };
+  }
+
+  @Get('delivery/tables')
+  async tables(@CurrentActor() actor: Actor): Promise<{ data: DeliverableTableDto[] }> {
+    return { data: await this.foodOrders.listDeliverableTables(actor) };
   }
 
   @Get('food-orders/me')

@@ -205,7 +205,10 @@ export class CheckoutService {
         id: { in: dto.lines.map((line) => line.menuItemId) },
         venueId: dto.venueId,
         isAvailable: true,
-        venue: { isActive: true, deliveryEnabled: true },
+        isArchived: false,
+        venue: dto.reservationId
+          ? { isActive: true, reservationsEnabled: true }
+          : { isActive: true, deliveryEnabled: true },
       },
       select: { id: true, name: true, priceMinor: true, currency: true },
     });

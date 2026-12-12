@@ -910,6 +910,7 @@ model MenuItem {
   priceMinor  Int      @map("price_minor")
   currency    String   @default("BDT") @db.Char(3)
   isAvailable Boolean  @default(true) @map("is_available")
+  isArchived  Boolean  @default(false) @map("is_archived")
   sortOrder   Int      @default(0) @map("sort_order")
   imageUrl    String?  @map("image_url")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -974,6 +975,7 @@ model TableReservation {
   checkedInBy User?       @relation("ReservationCheckedInBy", fields: [checkedInById], references: [id], onDelete: SetNull)
   slots       TableSlot[]
   payments    Payment[]
+  foodOrders  FoodOrder[]
 
   @@index([touristId, placedAt])
   @@index([venueId, startAt])
@@ -1005,12 +1007,14 @@ model FoodOrder {
   publicRef      String          @unique @map("public_ref")
   touristId      String          @map("tourist_id") @db.Uuid
   venueId        String          @map("venue_id") @db.Uuid
-  orderItemId    String          @map("order_item_id") @db.Uuid
+  orderItemId    String?         @map("order_item_id") @db.Uuid
+  reservationId  String?         @map("reservation_id") @db.Uuid
   venueCode      String          @map("venue_code")
   venueName      String          @map("venue_name")
-  sunbedCode     String          @map("sunbed_code")
-  beachPointCode String          @map("beach_point_code")
-  beachPointName String          @map("beach_point_name")
+  sunbedCode     String?         @map("sunbed_code")
+  beachPointCode String?         @map("beach_point_code")
+  beachPointName String?         @map("beach_point_name")
+  tableCode      String?         @map("table_code")
   status         FoodOrderStatus @default(PLACED)
   subtotalMinor  Int             @map("subtotal_minor")
   totalMinor     Int             @map("total_minor")
@@ -1026,16 +1030,18 @@ model FoodOrder {
   updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
   holdExpiresAt  DateTime?       @map("hold_expires_at") @db.Timestamptz(6)
 
-  tourist     User            @relation("FoodOrderTourist", fields: [touristId], references: [id], onDelete: Restrict)
-  venue       DiningVenue     @relation(fields: [venueId], references: [id], onDelete: Restrict)
-  orderItem   OrderItem       @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
-  cancelledBy User?           @relation("FoodOrderCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
+  tourist     User              @relation("FoodOrderTourist", fields: [touristId], references: [id], onDelete: Restrict)
+  venue       DiningVenue       @relation(fields: [venueId], references: [id], onDelete: Restrict)
+  orderItem   OrderItem?        @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  reservation TableReservation? @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  cancelledBy User?             @relation("FoodOrderCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
   items       FoodOrderItem[]
   payments    Payment[]
 
   @@index([touristId, placedAt])
   @@index([venueId, status, placedAt])
   @@index([orderItemId])
+  @@index([reservationId])
   @@index([status, holdExpiresAt])
   @@map("food_orders")
 }

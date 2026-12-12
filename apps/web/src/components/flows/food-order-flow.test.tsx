@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import type {
   DeliverableBedDto,
+  DeliverableTableDto,
   DiningVenueDetail,
   OrderDto,
 } from '@coastline/api-contracts';
@@ -172,5 +173,75 @@ describe('FoodOrderFlow', () => {
     });
     expect(screen.getByText(/LAB-001/)).toBeTruthy();
     expect(screen.getByText(/Laboni Beach/)).toBeTruthy();
+  });
+
+  it('lists booked tables for a reservable venue and pre-selects initialReservationId', async () => {
+    const tableVenue: DiningVenueDetail = {
+      ...VENUE,
+      id: 'venue-sug',
+      code: 'SUG-SEAFOOD',
+      name: 'Sugandha Seafood Grill',
+      reservationsEnabled: true,
+      deliveryEnabled: false,
+      beachPointCode: null,
+      beachPointName: null,
+    };
+    const bookedTable: DeliverableTableDto = {
+      reservationId: 'res-99',
+      publicRef: 'RS-20261212-AB12',
+      venueId: 'venue-sug',
+      venueCode: 'SUG-SEAFOOD',
+      venueName: 'Sugandha Seafood Grill',
+      tableCode: 'T-04',
+      partySize: 4,
+      startAt: '2026-12-12T08:00:00.000Z',
+      endAt: '2026-12-12T10:00:00.000Z',
+      status: 'CONFIRMED',
+    };
+
+    clientApiMock.mockResolvedValueOnce([bookedTable]);
+
+    render(
+      <LanguageProvider initial="en">
+        <FoodOrderFlow
+          venue={tableVenue}
+          backHref="/l/dining-sug-seafood"
+          initialReservationId="res-99"
+        />
+      </LanguageProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Table T-04')).toBeTruthy();
+    });
+    const nextBtn = screen.getByRole('button', { name: /Choose food/i }) as HTMLButtonElement;
+    expect(nextBtn.disabled).toBe(false);
+    expect(screen.getByRole('link', { name: /Reserve a new table/i }).getAttribute('href')).toBe(
+      '/l/dining-sug-seafood/book?mode=table',
+    );
+  });
+
+  it('hides Reserve a new table on sunbed-only venues', async () => {
+    const bed: DeliverableBedDto = {
+      orderItemId: 'oi-1',
+      sunbedCode: 'KOL-011',
+      beachPointCode: 'KOL',
+      beachPointName: 'Kolatoli Beach',
+      startAt: '2026-12-12T08:00:00.000Z',
+      endAt: '2026-12-12T09:00:00.000Z',
+      status: 'CHECKED_IN',
+    };
+    clientApiMock.mockResolvedValueOnce([bed]);
+
+    render(
+      <LanguageProvider initial="en">
+        <FoodOrderFlow venue={VENUE} backHref="/l/dining-kol-kitkot" />
+      </LanguageProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Sunbed KOL-011')).toBeTruthy();
+    });
+    expect(screen.queryByRole('link', { name: /Reserve a new table/i })).toBeNull();
   });
 });
