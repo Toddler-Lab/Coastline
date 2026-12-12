@@ -21,8 +21,22 @@ vi.mock('swr', () => ({
   }),
 }));
 
-vi.mock('@/components/map/map-canvas', () => ({
-  default: () => <div data-testid="map-canvas" />,
+vi.mock('@/components/sunbeds/sunbed-3d-canvas', () => ({
+  default: ({
+    beds,
+    onToggleBed,
+  }: {
+    beds: Array<{ id: string; code: string }>;
+    onToggleBed: (id: string) => void;
+  }) => (
+    <div data-testid="sunbed-3d-canvas">
+      {beds[0] ? (
+        <button type="button" onClick={() => onToggleBed(beds[0].id)}>
+          3D Bed {beds[0].code}
+        </button>
+      ) : null}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/patterns/session', () => ({
@@ -189,5 +203,24 @@ describe('SunbedPicker', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Laboni/i }));
     expect(pushMock).toHaveBeenCalledWith('/d/coxs-bazar/sunbeds?spot=laboni&date=2099-01-01');
+  });
+
+  it('selects a bed when clicked in the 3D beach viewport and enables Confirm & Reserve', () => {
+    render(
+      <SunbedPicker
+        points={POINTS}
+        code="KOL"
+        initialDate="2099-01-01"
+        today="2099-01-01"
+        destination={{ slug: 'coxs-bazar', name: "Cox's Bazar" }}
+        routeMode="destination"
+      />,
+    );
+
+    const reserveBtn = screen.getByRole('button', { name: /Confirm & Reserve/i }) as HTMLButtonElement;
+    expect(reserveBtn.disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: /3D Bed K-01/i }));
+    expect(reserveBtn.disabled).toBe(false);
   });
 });
