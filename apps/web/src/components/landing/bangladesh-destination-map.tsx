@@ -76,14 +76,20 @@ function serviceSummary(item: MapDestination, lang: Lang): string[] {
   if (!item.live) return [];
   const out: string[] = [];
   if (item.live.services.stay > 0) {
-    out.push(lang === 'bn' ? `${item.live.services.stay}টি থাকা` : `${item.live.services.stay} stays`);
+    out.push(
+      lang === 'bn' ? `${item.live.services.stay}টি থাকা` : `${item.live.services.stay} stays`,
+    );
   }
   if (item.live.services.food > 0) {
-    out.push(lang === 'bn' ? `${item.live.services.food}টি খাবার` : `${item.live.services.food} dining`);
+    out.push(
+      lang === 'bn' ? `${item.live.services.food}টি খাবার` : `${item.live.services.food} dining`,
+    );
   }
   if (item.live.services.sunbeds > 0) {
     out.push(
-      lang === 'bn' ? `${item.live.services.sunbeds}টি সানবেড` : `${item.live.services.sunbeds} beach points`,
+      lang === 'bn'
+        ? `${item.live.services.sunbeds}টি সানবেড`
+        : `${item.live.services.sunbeds} beach points`,
     );
   }
   return out;
@@ -210,7 +216,10 @@ function MapPreviewCard({
           <p className="mt-2 text-body-sm leading-relaxed text-ink/90">{tagline}</p>
         </div>
 
-        <ul className="flex flex-wrap gap-1.5" aria-label={lang === 'bn' ? 'প্রধান আকর্ষণ' : 'Highlights'}>
+        <ul
+          className="flex flex-wrap gap-1.5"
+          aria-label={lang === 'bn' ? 'প্রধান আকর্ষণ' : 'Highlights'}
+        >
           {highlights.slice(0, 3).map((spot) => (
             <li
               key={spot}
@@ -225,7 +234,8 @@ function MapPreviewCard({
           <span className="inline-flex items-center gap-1.5">
             <CalendarDays aria-hidden className="size-4 text-primary" />
             <span>
-              {lang === 'bn' ? 'সেরা সময়:' : 'Best:'} <strong className="font-semibold text-ink">{season}</strong>
+              {lang === 'bn' ? 'সেরা সময়:' : 'Best:'}{' '}
+              <strong className="font-semibold text-ink">{season}</strong>
             </span>
           </span>
           {isLive && item.live ? (
@@ -250,9 +260,7 @@ function MapPreviewCard({
             veil
             className={cn(buttonClass('primary'), 'min-h-11 w-full justify-between')}
           >
-            <span>
-              {lang === 'bn' ? `${primaryName} ঘুরে দেখুন` : `Explore ${primaryName}`}
-            </span>
+            <span>{lang === 'bn' ? `${primaryName} ঘুরে দেখুন` : `Explore ${primaryName}`}</span>
             <ArrowRight aria-hidden className="size-4" />
           </NavLink>
         ) : (
@@ -323,17 +331,15 @@ export function BangladeshDestinationMap({
     });
   }, [allItems, statusFilter, divisionFilter, query]);
 
-  // Render coming-soon pins first and live pins last so live pins sit on top
-  const orderedPins = useMemo(
-    () =>
-      [...filteredItems].sort(
-        (a, b) => Number(a.status === 'live') - Number(b.status === 'live'),
-      ),
-    [filteredItems],
-  );
+  const itemsByDistrict = new Map<string, MapDestination[]>();
+  for (const item of filteredItems) {
+    const items = itemsByDistrict.get(item.districtSlug);
+    if (items) items.push(item);
+    else itemsByDistrict.set(item.districtSlug, [item]);
+  }
 
   const hoveredItem = useMemo(
-    () => (hoveredSlug ? filteredItems.find((d) => d.slug === hoveredSlug) ?? null : null),
+    () => (hoveredSlug ? (filteredItems.find((d) => d.slug === hoveredSlug) ?? null) : null),
     [filteredItems, hoveredSlug],
   );
 
@@ -352,11 +358,15 @@ export function BangladeshDestinationMap({
     setDivisionFilter('all');
   };
 
-  const tooltipLeftPct = hoveredItem
-    ? Math.max(18, Math.min(82, ((hoveredItem.x - VIEWBOX_MIN_X) / VIEWBOX_W) * 100))
+  const hoveredDistrict = districtData.districts.find((d) => d.slug === hoveredItem?.districtSlug);
+  const previewDistrictItems = activePreview
+    ? itemsByDistrict.get(activePreview.districtSlug)
+    : undefined;
+  const tooltipLeftPct = hoveredDistrict
+    ? Math.max(18, Math.min(82, ((hoveredDistrict.cx - VIEWBOX_MIN_X) / VIEWBOX_W) * 100))
     : 50;
-  const tooltipTopPct = hoveredItem
-    ? Math.max(10, ((hoveredItem.y - VIEWBOX_MIN_Y) / VIEWBOX_H) * 100)
+  const tooltipTopPct = hoveredDistrict
+    ? Math.max(10, ((hoveredDistrict.cy - VIEWBOX_MIN_Y) / VIEWBOX_H) * 100)
     : 50;
   const hoveredDivision = hoveredItem
     ? districtData.divisions.find((d) => d.id === hoveredItem.divisionId)
@@ -380,9 +390,7 @@ export function BangladeshDestinationMap({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={
-                lang === 'bn' ? 'গন্তব্য বা জেলা খুঁজুন…' : 'Search spot or district…'
-              }
+              placeholder={lang === 'bn' ? 'গন্তব্য বা জেলা খুঁজুন…' : 'Search spot or district…'}
               className="min-h-11 w-full rounded-control bg-surface-alt pl-10 pr-9 text-body-sm text-ink ring-1 ring-line transition-colors placeholder:text-muted focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary"
             />
             {query ? (
@@ -435,7 +443,12 @@ export function BangladeshDestinationMap({
         <div
           role="group"
           aria-label={lang === 'bn' ? 'বিভাগ অনুযায়ী ফিল্টার' : 'Filter by division'}
-          className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none"
+          className="-mx-2 flex gap-3 overflow-x-auto scroll-px-2 p-2 scrollbar-none"
+          onFocus={(event) => {
+            if (event.target.matches(':focus-visible')) {
+              event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            }
+          }}
         >
           <button
             type="button"
@@ -483,24 +496,89 @@ export function BangladeshDestinationMap({
                   : 'Tourist destinations map of Bangladesh'
               }
             >
-              {/* 64 district polygons */}
-              {districtData.districts.map((dist) => {
-                const inSelectedDivision =
-                  divisionFilter !== 'all' && dist.div === divisionFilter;
-                return (
+              {districtData.districts.map((district) => {
+                const items = itemsByDistrict.get(district.slug);
+                const bookable = items?.find((item) => item.status === 'live');
+                const item =
+                  items?.find((item) => item.slug === selectedSlug) ?? bookable ?? items?.[0];
+                const isActive = activePreview?.districtSlug === district.slug;
+                const inSelectedDivision = divisionFilter === district.div;
+                const path = (
                   <path
-                    key={dist.id}
-                    d={dist.d}
+                    d={district.d}
                     className={cn(
                       'transition-colors motion-reduce:transition-none',
-                      inSelectedDivision
-                        ? 'fill-primary-soft/80 hover:fill-primary-soft'
-                        : 'fill-surface hover:fill-surface-alt',
+                      bookable && (isActive ? 'fill-primary-press' : 'fill-primary'),
+                      item &&
+                        !bookable &&
+                        (isActive ? 'fill-primary-soft' : 'fill-primary-soft/75'),
+                      !item && (inSelectedDivision ? 'fill-surface-alt' : 'fill-surface'),
                     )}
-                    stroke="var(--line)"
-                    strokeWidth={0.9}
+                    stroke={item && !bookable ? 'var(--primary)' : 'var(--line)'}
+                    strokeWidth={item && isActive ? 1.8 : 0.9}
                     strokeLinejoin="round"
                   />
+                );
+                if (!item) return <g key={district.id}>{path}</g>;
+
+                const shared = (items?.length ?? 0) > 1;
+                const displayName = lang === 'bn' ? item.nameBn : item.name;
+                const label = shared ? (lang === 'bn' ? district.bn : district.name) : displayName;
+                const handlers = {
+                  className:
+                    'cursor-pointer outline-none focus-visible:[&>path]:stroke-[3] focus-visible:[&>path]:stroke-ink',
+                  onMouseEnter: () => setHoveredSlug(item.slug),
+                  onMouseLeave: () => setHoveredSlug(null),
+                  onFocus: () => setHoveredSlug(item.slug),
+                  onBlur: () => setHoveredSlug(null),
+                };
+
+                if (item.status === 'live' && !shared) {
+                  const href = '/d/' + item.slug;
+                  return (
+                    <a
+                      key={district.id}
+                      href={href}
+                      aria-label={lang === 'bn' ? displayName + ' দেখুন' : 'Explore ' + displayName}
+                      {...handlers}
+                      onPointerDown={(event) => {
+                        lastPointerTypeRef.current = event.pointerType || 'mouse';
+                      }}
+                      onTouchStart={() => {
+                        lastPointerTypeRef.current = 'touch';
+                      }}
+                      onClick={(event) => {
+                        if (!isPlainLeftClick(event)) return;
+                        event.preventDefault();
+                        setSelectedSlug(item.slug);
+                        if (lastPointerTypeRef.current !== 'touch') navigate.push(href);
+                        lastPointerTypeRef.current = 'mouse';
+                      }}
+                    >
+                      <title>{displayName}</title>
+                      {path}
+                    </a>
+                  );
+                }
+
+                return (
+                  <g
+                    key={district.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={lang === 'bn' ? label + ' দেখুন' : 'Preview ' + label}
+                    {...handlers}
+                    onClick={() => setSelectedSlug(item.slug)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        setSelectedSlug(item.slug);
+                      }
+                    }}
+                  >
+                    <title>{label}</title>
+                    {path}
+                  </g>
                 );
               })}
 
@@ -519,114 +597,6 @@ export function BangladeshDestinationMap({
                     strokeLinejoin="round"
                     className="pointer-events-none transition-colors motion-reduce:transition-none"
                   />
-                );
-              })}
-
-              {/* Destination pins */}
-              {orderedPins.map((item) => {
-                const isActive =
-                  hoveredSlug === item.slug || activePreview?.slug === item.slug;
-                const displayName = lang === 'bn' ? item.nameBn : item.name;
-
-                if (item.status === 'live') {
-                  return (
-                    <a
-                      key={item.slug}
-                      href={`/d/${item.slug}`}
-                      aria-label={
-                        lang === 'bn' ? `${displayName} দেখুন` : `Explore ${displayName}`
-                      }
-                      tabIndex={0}
-                      className="cursor-pointer outline-none focus-visible:[&>circle.pin-core]:stroke-[3]"
-                      onPointerDown={(e) => {
-                        lastPointerTypeRef.current = e.pointerType || 'mouse';
-                      }}
-                      onTouchStart={() => {
-                        lastPointerTypeRef.current = 'touch';
-                      }}
-                      onMouseEnter={() => setHoveredSlug(item.slug)}
-                      onMouseLeave={() => setHoveredSlug(null)}
-                      onFocus={() => setHoveredSlug(item.slug)}
-                      onBlur={() => setHoveredSlug(null)}
-                      onClick={(event) => {
-                        if (!isPlainLeftClick(event)) return;
-                        event.preventDefault();
-                        setSelectedSlug(item.slug);
-                        if (lastPointerTypeRef.current === 'touch') {
-                          return;
-                        }
-                        navigate.push(`/d/${item.slug}`);
-                      }}
-                    >
-                      <title>{displayName}</title>
-                      {/* Generous invisible hit area for touch & pointer accuracy */}
-                      <circle cx={item.x} cy={item.y} r={16} fill="transparent" />
-                      {isActive ? (
-                        <circle
-                          cx={item.x}
-                          cy={item.y}
-                          r={14}
-                          fill="var(--primary)"
-                          fillOpacity={0.18}
-                          className="pointer-events-none"
-                        />
-                      ) : null}
-                      <circle
-                        cx={item.x}
-                        cy={item.y}
-                        r={isActive ? 9.5 : 7.5}
-                        fill="var(--primary)"
-                        stroke="#FFFFFF"
-                        strokeWidth={2.2}
-                        className="pin-core transition-[r] duration-150 motion-reduce:transition-none"
-                      />
-                      {/* Sun Dot Rule: Red Sun (#E8303F) only as a small center marker dot */}
-                      {isActive ? (
-                        <circle
-                          cx={item.x}
-                          cy={item.y}
-                          r={2.8}
-                          fill="#E8303F"
-                          className="pointer-events-none"
-                        />
-                      ) : null}
-                    </a>
-                  );
-                }
-
-                return (
-                  <g
-                    key={item.slug}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={
-                      lang === 'bn' ? `${displayName} দেখুন` : `Preview ${displayName}`
-                    }
-                    className="cursor-pointer outline-none focus-visible:[&>circle.pin-core]:stroke-primary"
-                    onMouseEnter={() => setHoveredSlug(item.slug)}
-                    onMouseLeave={() => setHoveredSlug(null)}
-                    onFocus={() => setHoveredSlug(item.slug)}
-                    onBlur={() => setHoveredSlug(null)}
-                    onClick={() => setSelectedSlug(item.slug)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        setSelectedSlug(item.slug);
-                      }
-                    }}
-                  >
-                    <title>{displayName}</title>
-                    <circle cx={item.x} cy={item.y} r={16} fill="transparent" />
-                    <circle
-                      cx={item.x}
-                      cy={item.y}
-                      r={isActive ? 7.5 : 5.5}
-                      fill={isActive ? 'var(--ink)' : 'var(--surface)'}
-                      stroke={isActive ? '#FFFFFF' : 'var(--muted)'}
-                      strokeWidth={isActive ? 2 : 1.8}
-                      className="pin-core transition-[r,fill] duration-150 motion-reduce:transition-none"
-                    />
-                  </g>
                 );
               })}
             </svg>
@@ -656,13 +626,17 @@ export function BangladeshDestinationMap({
                     hoveredItem.status === 'live' ? 'text-primary' : 'text-muted',
                   )}
                 >
-                  {hoveredItem.status === 'live'
+                  {previewDistrictItems && previewDistrictItems.length > 1
                     ? lang === 'bn'
-                      ? 'ক্লিক করে দেখুন →'
-                      : 'Click to explore →'
-                    : lang === 'bn'
-                      ? 'শীঘ্রই আসছে'
-                      : 'Coming soon'}
+                      ? 'গন্তব্য বেছে নিন →'
+                      : 'Choose a destination →'
+                    : hoveredItem.status === 'live'
+                      ? lang === 'bn'
+                        ? 'ক্লিক করে দেখুন →'
+                        : 'Click to explore →'
+                      : lang === 'bn'
+                        ? 'শীঘ্রই আসছে'
+                        : 'Coming soon'}
                 </span>
               </div>
             ) : null}
@@ -672,13 +646,13 @@ export function BangladeshDestinationMap({
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line/70 pt-3 text-caption text-muted">
             <div className="flex flex-wrap items-center gap-4">
               <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden className="size-3 rounded-full bg-primary ring-2 ring-surface" />
+                <span aria-hidden className="size-3 rounded-xs bg-primary" />
                 {lang === 'bn' ? 'এখনই বুক করা যাবে' : 'Bookable now'}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span
                   aria-hidden
-                  className="size-2.5 rounded-full border-2 border-muted bg-surface"
+                  className="size-3 rounded-xs border border-primary bg-primary-soft"
                 />
                 {lang === 'bn' ? 'শীঘ্রই আসছে' : 'Coming soon'}
               </span>
@@ -691,11 +665,36 @@ export function BangladeshDestinationMap({
           </div>
         </div>
 
-        <MapPreviewCard
-          item={activePreview}
-          lang={lang}
-          onResetFilters={resetFilters}
-        />
+        <div>
+          <MapPreviewCard item={activePreview} lang={lang} onResetFilters={resetFilters} />
+          {previewDistrictItems && previewDistrictItems.length > 1 ? (
+            <div
+              role="group"
+              aria-label={lang === 'bn' ? 'এই জেলার গন্তব্য' : 'Destinations in this district'}
+              className="mt-3 flex flex-wrap gap-2"
+            >
+              {previewDistrictItems.map((item) => (
+                <button
+                  key={item.slug}
+                  type="button"
+                  aria-pressed={activePreview?.slug === item.slug}
+                  onClick={() => {
+                    setHoveredSlug(null);
+                    setSelectedSlug(item.slug);
+                  }}
+                  className={cn(
+                    'min-h-11 rounded-control px-3 text-label ring-1 ring-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                    activePreview?.slug === item.slug
+                      ? 'bg-primary text-action-fg'
+                      : 'bg-surface text-ink hover:bg-primary-soft',
+                  )}
+                >
+                  {lang === 'bn' ? item.nameBn : item.name}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   );

@@ -133,7 +133,8 @@ describe('bangladesh-destinations', () => {
     const adminAdded = merged.find((d) => d.slug === 'kuakata-new-admin');
     expect(adminAdded?.status).toBe('live');
     expect(adminAdded?.live?.spotCount).toBe(4);
-    expect(adminAdded?.divisionId).toBe('1'); // Barishal division inferred from coordinates
+    expect(adminAdded?.districtSlug).toBe('barguna');
+    expect(adminAdded?.divisionId).toBe('1');
     expect(adminAdded?.x).toBeGreaterThan(150);
     expect(adminAdded?.y).toBeGreaterThan(450);
   });

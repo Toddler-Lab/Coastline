@@ -148,7 +148,11 @@ describe('DroneLandingView', () => {
       </LanguageProvider>,
     );
     expect(container.querySelector('[class*="dl-"], [class*="glass-"]')).toBeNull();
-    expect(container.querySelector('section#destinations a[href="/d/sylhet"]')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview Sylhet' }));
+    const preview = within(screen.getByTestId('map-destination-preview'));
+    expect(preview.getByRole('link', { name: 'Explore Sylhet' }).getAttribute('href')).toBe(
+      '/d/sylhet',
+    );
     expect(container.querySelector('a[href="/plan"]')).not.toBeNull();
   });
 
@@ -250,7 +254,9 @@ describe('DroneLandingView', () => {
     const mapBtn = screen.getByRole('button', { name: 'Map' });
     const listBtn = screen.getByRole('button', { name: 'List' });
     expect(mapBtn.getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('group', { name: 'Tourist destinations map of Bangladesh' })).toBeTruthy();
+    expect(
+      screen.getByRole('group', { name: 'Tourist destinations map of Bangladesh' }),
+    ).toBeTruthy();
 
     fireEvent.click(listBtn);
     expect(listBtn.getAttribute('aria-pressed')).toBe('true');
@@ -258,6 +264,8 @@ describe('DroneLandingView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Pick on map/i }));
     expect(mapBtn.getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('group', { name: 'Tourist destinations map of Bangladesh' })).toBeTruthy();
+    expect(
+      screen.getByRole('group', { name: 'Tourist destinations map of Bangladesh' }),
+    ).toBeTruthy();
   });
 });

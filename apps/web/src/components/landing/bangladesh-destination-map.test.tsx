@@ -56,18 +56,24 @@ describe('BangladeshDestinationMap', () => {
     pushMock.mockReset();
   });
 
-  it('renders live destination links and coming-soon button pins without 404 links or v2 classes', () => {
+  it('renders filled district controls without 404 links or v2 classes', () => {
     const { container } = render(
       <BangladeshDestinationMap destinations={LIVE_DESTINATIONS} lang="en" />,
     );
 
     expect(container.querySelector('[class*="dl-"], [class*="glass-"]')).toBeNull();
-    expect(screen.getByRole('group', { name: 'Tourist destinations map of Bangladesh' })).toBeTruthy();
+    expect(
+      screen.getByRole('group', { name: 'Tourist destinations map of Bangladesh' }),
+    ).toBeTruthy();
 
-    // Live destinations (including sundarbans) render real links
-    expect(container.querySelector('a[href="/d/coxs-bazar"]')).not.toBeNull();
-    expect(container.querySelector('a[href="/d/sylhet"]')).not.toBeNull();
-    expect(container.querySelector('a[href="/d/sundarbans"]')).not.toBeNull();
+    const map = screen.getByRole('group', { name: 'Tourist destinations map of Bangladesh' });
+    const sundarbans = within(map).getByRole('link', { name: 'Explore Sundarbans' });
+    const coxsBazar = within(map).getByRole('button', { name: "Preview Cox's Bazar" });
+    const kuakata = within(map).getByRole('button', { name: 'Preview Kuakata' });
+    expect(sundarbans.querySelector('path.fill-primary')).not.toBeNull();
+    expect(coxsBazar.querySelector('path.fill-primary-press')).not.toBeNull();
+    expect(kuakata.querySelector('path')?.classList.contains('fill-primary-soft/75')).toBe(true);
+    expect(map.querySelector('circle')).toBeNull();
 
     // Curated-only destinations never render /d/... links
     expect(container.querySelector('a[href="/d/kuakata"]')).toBeNull();
@@ -115,23 +121,43 @@ describe('BangladeshDestinationMap', () => {
     expect(screen.getByRole('button', { name: /Preview Kuakata/i })).toBeTruthy();
   });
 
-  it('previews a live pin on touch tap without navigating away, while desktop click navigates', () => {
+  it('previews a live district on touch tap without navigating away, while desktop click navigates', () => {
     const { container } = render(
       <BangladeshDestinationMap destinations={LIVE_DESTINATIONS} lang="en" />,
     );
 
-    const sylhetPin = container.querySelector('svg a[href="/d/sylhet"]')!;
-    fireEvent.touchStart(sylhetPin);
-    fireEvent.click(sylhetPin);
+    const sundarbansDistrict = container.querySelector('svg a[href="/d/sundarbans"]')!;
+    fireEvent.touchStart(sundarbansDistrict);
+    fireEvent.click(sundarbansDistrict);
     expect(pushMock).not.toHaveBeenCalled();
 
     const preview = screen.getByTestId('map-destination-preview');
-    expect(within(preview).getByRole('link', { name: /Explore Sylhet/i })).toBeTruthy();
+    expect(within(preview).getByRole('link', { name: /Explore Sundarbans/i })).toBeTruthy();
 
     // Desktop mouse click navigates
-    fireEvent.pointerDown(sylhetPin, { pointerType: 'mouse' });
-    fireEvent.click(sylhetPin);
-    expect(pushMock).toHaveBeenCalledWith('/d/sylhet');
+    fireEvent.pointerDown(sundarbansDistrict, { pointerType: 'mouse' });
+    fireEvent.click(sundarbansDistrict);
+    expect(pushMock).toHaveBeenCalledWith('/d/sundarbans');
+  });
+
+  it('lets a visitor choose and search for destinations that share a district', () => {
+    render(<BangladeshDestinationMap destinations={LIVE_DESTINATIONS} lang="en" />);
+    const map = within(
+      screen.getByRole('group', { name: 'Tourist destinations map of Bangladesh' }),
+    );
+    fireEvent.keyDown(map.getByRole('button', { name: 'Preview Sylhet' }), { key: 'Enter' });
+    const choices = screen.getByRole('group', { name: 'Destinations in this district' });
+    fireEvent.click(within(choices).getByRole('button', { name: 'Jaflong & Bichanakandi' }));
+    expect(
+      within(screen.getByTestId('map-destination-preview')).getByText('Jaflong & Bichanakandi'),
+    ).toBeTruthy();
+    expect(pushMock).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Search destinations'), {
+      target: { value: 'Jaflong' },
+    });
+    expect(map.getByRole('button', { name: 'Preview Jaflong & Bichanakandi' })).toBeTruthy();
+    expect(map.queryByRole('button', { name: 'Preview Sylhet' })).toBeNull();
   });
 
   it('renders Bangla labels and names when lang is bn', () => {

@@ -2,13 +2,7 @@ import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import districtData from './bangladesh-districts.json';
 
 export type DestinationCategory =
-  | 'coast'
-  | 'hills'
-  | 'forest'
-  | 'river'
-  | 'heritage'
-  | 'tea'
-  | 'city';
+  'coast' | 'hills' | 'forest' | 'river' | 'heritage' | 'tea' | 'city';
 
 export type DivisionId = '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8';
 
@@ -17,6 +11,7 @@ export interface CuratedDestination {
   name: string;
   nameBn: string;
   divisionId: DivisionId;
+  districtSlug: string;
   district: string;
   districtBn: string;
   latitude: number;
@@ -71,10 +66,8 @@ export function projectBangladeshPoint(
   latitude: number,
   longitude: number,
 ): { x: number; y: number } {
-  const xRatio =
-    (longitude - BD_GEO_BOUNDS.minLng) / (BD_GEO_BOUNDS.maxLng - BD_GEO_BOUNDS.minLng);
-  const yRatio =
-    (latitude - BD_GEO_BOUNDS.minLat) / (BD_GEO_BOUNDS.maxLat - BD_GEO_BOUNDS.minLat);
+  const xRatio = (longitude - BD_GEO_BOUNDS.minLng) / (BD_GEO_BOUNDS.maxLng - BD_GEO_BOUNDS.minLng);
+  const yRatio = (latitude - BD_GEO_BOUNDS.minLat) / (BD_GEO_BOUNDS.maxLat - BD_GEO_BOUNDS.minLat);
 
   const rawX = SVG_BOUNDS.minX + xRatio * (SVG_BOUNDS.maxX - SVG_BOUNDS.minX);
   const rawY = SVG_BOUNDS.maxY - yRatio * (SVG_BOUNDS.maxY - SVG_BOUNDS.minY);
@@ -143,6 +136,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: "Cox's Bazar",
     nameBn: 'কক্সবাজার',
     divisionId: '2',
+    districtSlug: 'coxs-bazar',
     district: "Cox's Bazar",
     districtBn: 'কক্সবাজার',
     latitude: 21.427,
@@ -161,6 +155,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: "Saint Martin's Island",
     nameBn: 'সেন্টমার্টিন দ্বীপ',
     divisionId: '2',
+    districtSlug: 'coxs-bazar',
     district: "Cox's Bazar",
     districtBn: 'কক্সবাজার',
     latitude: 20.627,
@@ -179,6 +174,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Rangamati',
     nameBn: 'রাঙামাটি',
     divisionId: '2',
+    districtSlug: 'rangamati',
     district: 'Rangamati',
     districtBn: 'রাঙামাটি',
     latitude: 22.653,
@@ -197,6 +193,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Bandarban',
     nameBn: 'বান্দরবান',
     divisionId: '2',
+    districtSlug: 'bandarban',
     district: 'Bandarban',
     districtBn: 'বান্দরবান',
     latitude: 22.195,
@@ -215,6 +212,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Sajek Valley',
     nameBn: 'সাজেক ভ্যালি',
     divisionId: '2',
+    districtSlug: 'rangamati',
     district: 'Rangamati',
     districtBn: 'রাঙামাটি',
     latitude: 23.381,
@@ -233,6 +231,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Khagrachhari',
     nameBn: 'খাগড়াছড়ি',
     divisionId: '2',
+    districtSlug: 'khagrachari',
     district: 'Khagrachhari',
     districtBn: 'খাগড়াছড়ি',
     latitude: 23.119,
@@ -250,6 +249,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Patenga & Chattogram',
     nameBn: 'পতেঙ্গা ও চট্টগ্রাম',
     divisionId: '2',
+    districtSlug: 'chattogram',
     district: 'Chattogram',
     districtBn: 'চট্টগ্রাম',
     latitude: 22.238,
@@ -267,6 +267,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Nijhum Dwip',
     nameBn: 'নিঝুম দ্বীপ',
     divisionId: '2',
+    districtSlug: 'noakhali',
     district: 'Noakhali',
     districtBn: 'নোয়াখালী',
     latitude: 22.058,
@@ -286,6 +287,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Sylhet',
     nameBn: 'সিলেট',
     divisionId: '7',
+    districtSlug: 'sylhet',
     district: 'Sylhet',
     districtBn: 'সিলেট',
     latitude: 24.895,
@@ -304,6 +306,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Sreemangal',
     nameBn: 'শ্রীমঙ্গল',
     divisionId: '7',
+    districtSlug: 'maulvibazar',
     district: 'Moulvibazar',
     districtBn: 'মৌলভীবাজার',
     latitude: 24.306,
@@ -322,6 +325,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Tanguar Haor',
     nameBn: 'টাঙ্গুয়ার হাওর',
     divisionId: '7',
+    districtSlug: 'sunamganj',
     district: 'Sunamganj',
     districtBn: 'সুনামগঞ্জ',
     latitude: 25.145,
@@ -340,6 +344,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Jaflong & Bichanakandi',
     nameBn: 'জাফলং ও বিছানাকান্দি',
     divisionId: '7',
+    districtSlug: 'sylhet',
     district: 'Sylhet',
     districtBn: 'সিলেট',
     latitude: 25.163,
@@ -360,6 +365,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Sundarbans',
     nameBn: 'সুন্দরবন',
     divisionId: '4',
+    districtSlug: 'khulna',
     district: 'Khulna & Bagerhat',
     districtBn: 'খুলনা ও বাগেরহাট',
     latitude: 22.05,
@@ -378,6 +384,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Bagerhat Heritage',
     nameBn: 'বাগেরহাট ঐতিহ্য',
     divisionId: '4',
+    districtSlug: 'bagerhat',
     district: 'Bagerhat',
     districtBn: 'বাগেরহাট',
     latitude: 22.674,
@@ -397,6 +404,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Kuakata',
     nameBn: 'কুয়াকাটা',
     divisionId: '1',
+    districtSlug: 'patuakhali',
     district: 'Patuakhali',
     districtBn: 'পটুয়াখালী',
     latitude: 21.821,
@@ -414,6 +422,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Barishal Floating Market',
     nameBn: 'বরিশালের ভাসমান বাজার',
     divisionId: '1',
+    districtSlug: 'jhalokati',
     district: 'Pirojpur & Jhalokati',
     districtBn: 'পিরোজপুর ও ঝালকাঠি',
     latitude: 22.742,
@@ -434,6 +443,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Old Dhaka & Lalbagh',
     nameBn: 'পুরান ঢাকা ও লালবাগ',
     divisionId: '3',
+    districtSlug: 'dhaka',
     district: 'Dhaka',
     districtBn: 'ঢাকা',
     latitude: 23.719,
@@ -451,6 +461,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Sonargaon & Panam City',
     nameBn: 'সোনারগাঁও ও পানাম নগর',
     divisionId: '3',
+    districtSlug: 'narayanganj',
     district: 'Narayanganj',
     districtBn: 'নারায়ণগঞ্জ',
     latitude: 23.646,
@@ -470,6 +481,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Paharpur Mahavihara',
     nameBn: 'পাহাড়পুর বৌদ্ধ বিহার',
     divisionId: '5',
+    districtSlug: 'naogaon',
     district: 'Naogaon',
     districtBn: 'নওগাঁ',
     latitude: 25.031,
@@ -487,6 +499,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Mahasthangarh',
     nameBn: 'মহাস্থানগড়',
     divisionId: '5',
+    districtSlug: 'bogura',
     district: 'Bogura',
     districtBn: 'বগুড়া',
     latitude: 24.961,
@@ -504,6 +517,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Rajshahi & Puthia',
     nameBn: 'রাজশাহী ও পুঠিয়া',
     divisionId: '5',
+    districtSlug: 'rajshahi',
     district: 'Rajshahi',
     districtBn: 'রাজশাহী',
     latitude: 24.367,
@@ -523,6 +537,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Panchagarh & Tetulia',
     nameBn: 'পঞ্চগড় ও তেঁতুলিয়া',
     divisionId: '6',
+    districtSlug: 'panchagarh',
     district: 'Panchagarh',
     districtBn: 'পঞ্চগড়',
     latitude: 26.494,
@@ -540,6 +555,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Tajhat Palace',
     nameBn: 'তাজহাট জমিদার বাড়ি',
     divisionId: '6',
+    districtSlug: 'rangpur',
     district: 'Rangpur',
     districtBn: 'রংপুর',
     latitude: 25.722,
@@ -559,6 +575,7 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
     name: 'Birishiri & Durgapur',
     nameBn: 'বিরিশিরি ও দুর্গাপুর',
     divisionId: '8',
+    districtSlug: 'netrokona',
     district: 'Netrokona',
     districtBn: 'নেত্রকোনা',
     latitude: 25.125,
@@ -573,19 +590,12 @@ export const BANGLADESH_TOURIST_DESTINATIONS: readonly CuratedDestination[] = [
   },
 ];
 
-function inferDivisionId(latitude: number, longitude: number): DivisionId {
-  const projected = projectBangladeshPoint(latitude, longitude);
-  let bestDiv: DivisionId = '3';
-  let bestDist = Infinity;
-
-  for (const dist of districtData.districts) {
-    const d = Math.hypot(dist.cx - projected.x, dist.cy - projected.y);
-    if (d < bestDist) {
-      bestDist = d;
-      bestDiv = dist.div as DivisionId;
-    }
-  }
-  return bestDiv;
+function inferDistrict({ x, y }: { x: number; y: number }) {
+  return districtData.districts.reduce((nearest, district) =>
+    Math.hypot(district.cx - x, district.cy - y) < Math.hypot(nearest.cx - x, nearest.cy - y)
+      ? district
+      : nearest,
+  );
 }
 
 /**
@@ -593,9 +603,7 @@ function inferDivisionId(latitude: number, longitude: number): DivisionId {
  * - Matching slugs upgrade to `status: 'live'` with real `spotCount`, `services`, and `topAlert`.
  * - Any brand-new admin-created destination not in the static catalog is plotted automatically.
  */
-export function mergeMapDestinations(
-  liveDestinations: DestinationSummaryDto[],
-): MapDestination[] {
+export function mergeMapDestinations(liveDestinations: DestinationSummaryDto[]): MapDestination[] {
   const liveBySlug = new Map(liveDestinations.map((d) => [d.slug, d]));
   const seen = new Set<string>();
 
@@ -628,16 +636,17 @@ export function mergeMapDestinations(
     const lat = Number.isFinite(live.latitude) ? live.latitude : 23.81;
     const lng = Number.isFinite(live.longitude) ? live.longitude : 90.41;
     const coords = projectBangladeshPoint(lat, lng);
-    const divisionId = inferDivisionId(lat, lng);
-    const division = districtData.divisions.find((d) => d.id === divisionId);
+    const district =
+      districtData.districts.find((d) => d.slug === live.slug) ?? inferDistrict(coords);
 
     merged.push({
       slug: live.slug,
       name: live.name,
       nameBn: live.nameBn || live.name,
-      divisionId,
-      district: division?.name ?? 'Bangladesh',
-      districtBn: division?.bn ?? 'বাংলাদেশ',
+      divisionId: district.div as DivisionId,
+      districtSlug: district.slug,
+      district: district.name,
+      districtBn: district.bn,
       latitude: lat,
       longitude: lng,
       category: 'coast',
