@@ -5,7 +5,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Clock, Umbrella } from '@/components/ui/icons';
-import type { DeliverableBedDto, DiningVenueDetail } from '@coastline/api-contracts';
+import type {
+  DeliverableBedDto,
+  DiningVenueDetail,
+  OrderDto,
+  OrderItemDto,
+} from '@coastline/api-contracts';
 import { MAX_FOOD_ITEM_QUANTITY, MAX_FOOD_ORDER_LINES } from '@coastline/api-contracts';
 import { ApiError, clientApi } from '@/lib/api';
 import { saveDraft } from '@/lib/checkout';
@@ -26,7 +31,12 @@ const STEPS = ['Deliver to', 'Choose food'];
 type Beds =
   | { state: 'loading' }
   | { state: 'error'; message: string }
-  | { state: 'ready'; beds: DeliverableBedDto[] };
+  | {
+      state: 'ready';
+      beds: DeliverableBedDto[];
+      upcomingHere: OrderItemDto[];
+      otherBeachBeds: DeliverableBedDto[];
+    };
 
 export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; backHref: string }) {
   const bookingCopy = useBookingCopy();
@@ -42,14 +52,39 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
 
   const loadBeds = useCallback(async () => {
     if (!canBook) {
-      setBeds({ state: 'ready', beds: [] });
+      setBeds({ state: 'ready', beds: [], upcomingHere: [], otherBeachBeds: [] });
       return;
     }
     setBeds({ state: 'loading' });
     try {
       const all = await clientApi<DeliverableBedDto[]>('/dining/delivery/beds');
       const here = all.filter((bed) => bed.beachPointCode === venue.beachPointCode);
-      setBeds({ state: 'ready', beds: here });
+      const otherBeachBeds = all.filter((bed) => bed.beachPointCode !== venue.beachPointCode);
+
+      let upcomingHere: OrderItemDto[] = [];
+      if (here.length === 0 && venue.beachPointCode) {
+        try {
+          const ordersPayload = await clientApi<OrderDto[] | { orders: OrderDto[] }>('/orders/me');
+          const orders = Array.isArray(ordersPayload)
+            ? ordersPayload
+            : (ordersPayload.orders ?? []);
+          const nowMs = Date.now();
+          upcomingHere = orders
+            .filter((order) => order.status === 'CONFIRMED')
+            .flatMap((order) => order.items ?? [])
+            .filter(
+              (item) =>
+                item.beachPointCode === venue.beachPointCode &&
+                item.status === 'RESERVED' &&
+                new Date(item.startAt).getTime() > nowMs,
+            )
+            .sort((a, b) => a.startAt.localeCompare(b.startAt));
+        } catch {
+          // Best-effort lookup; never block food ordering on /orders/me failure.
+        }
+      }
+
+      setBeds({ state: 'ready', beds: here, upcomingHere, otherBeachBeds });
       setBedId((current) =>
         here.some((bed) => bed.orderItemId === current) ? current : (here[0]?.orderItemId ?? null),
       );
@@ -186,21 +221,76 @@ export function FoodOrderFlow({ venue, backHref }: { venue: DiningVenueDetail; b
         ) : beds.state === 'error' ? (
           <ErrorState message={beds.message} onRetry={() => void loadBeds()} />
         ) : noBeds ? (
-          <EmptyState
-            icon={Umbrella}
-            title={bookingCopy('You need a sunbed booking here')}
-            body={`Food is delivered to a sunbed you have booked${venue.beachPointName ? ` at ${venue.beachPointName}` : ''}, during your booked hours.`}
-            action={
-              venue.beachPointCode ? (
-                <Link
-                  href={sunbedPickerHref({ code: venue.beachPointCode })}
-                  className={buttonClass('primary')}
-                >
-                  {bookingCopy('Book a sunbed')}
-                </Link>
-              ) : null
-            }
-          />
+          beds.upcomingHere.length > 0 ? (
+            <EmptyState
+              icon={Clock}
+              title={
+                bookingCopy.lang === 'bn'
+                  ? 'আপনার সানবেড স্লট এখনো শুরু হয়নি'
+                  : 'Your sunbed slot has not started yet'
+              }
+              body={
+                bookingCopy.lang === 'bn'
+                  ? `আপনার সানবেড ${beds.upcomingHere[0]!.sunbedCode} (${venue.beachPointName ?? beds.upcomingHere[0]!.beachPointName}) বুক করা আছে ${formatIsoTime(beds.upcomingHere[0]!.startAt, 'bn')} থেকে। স্লট শুরু হলে বা বিচ ডেস্কে চেক-ইন করার পর এখান থেকে খাবার অর্ডার করতে পারবেন।`
+                  : `Your sunbed ${beds.upcomingHere[0]!.sunbedCode} at ${venue.beachPointName ?? beds.upcomingHere[0]!.beachPointName} starts at ${formatIsoTime(beds.upcomingHere[0]!.startAt, 'en')}. Food ordering opens when your slot begins or once you check in at the beach desk.`
+              }
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Link href="/trips" className={buttonClass('primary')}>
+                    {bookingCopy.lang === 'bn' ? 'আমার ট্রিপ দেখুন' : 'View in Trips'}
+                  </Link>
+                  {venue.beachPointCode ? (
+                    <Link
+                      href={sunbedPickerHref({ code: venue.beachPointCode })}
+                      className={buttonClass('secondary')}
+                    >
+                      {bookingCopy('Book a sunbed')}
+                    </Link>
+                  ) : null}
+                </div>
+              }
+            />
+          ) : beds.otherBeachBeds.length > 0 ? (
+            <EmptyState
+              icon={Umbrella}
+              title={
+                bookingCopy.lang === 'bn'
+                  ? 'আপনার সক্রিয় সানবেড অন্য সৈকতে'
+                  : 'Your active sunbed is at another beach'
+              }
+              body={
+                bookingCopy.lang === 'bn'
+                  ? `আপনার সানবেড ${beds.otherBeachBeds[0]!.sunbedCode} (${beds.otherBeachBeds[0]!.beachPointName}) সক্রিয় আছে, কিন্তু ${venue.name} শুধু ${venue.beachPointName ?? 'নিজস্ব সৈকতে'} ডেলিভারি দেয়।`
+                  : `Your active sunbed ${beds.otherBeachBeds[0]!.sunbedCode} is at ${beds.otherBeachBeds[0]!.beachPointName}, while ${venue.name} only delivers to ${venue.beachPointName ?? 'its own beach'}.`
+              }
+              action={
+                venue.beachPointCode ? (
+                  <Link
+                    href={sunbedPickerHref({ code: venue.beachPointCode })}
+                    className={buttonClass('primary')}
+                  >
+                    {bookingCopy('Book a sunbed')}
+                  </Link>
+                ) : null
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={Umbrella}
+              title={bookingCopy('You need a sunbed booking here')}
+              body={`Food is delivered to a sunbed you have booked${venue.beachPointName ? ` at ${venue.beachPointName}` : ''}, during your booked hours.`}
+              action={
+                venue.beachPointCode ? (
+                  <Link
+                    href={sunbedPickerHref({ code: venue.beachPointCode })}
+                    className={buttonClass('primary')}
+                  >
+                    {bookingCopy('Book a sunbed')}
+                  </Link>
+                ) : null
+              }
+            />
+          )
         ) : (
           <ChoiceGroup
             name="bed"

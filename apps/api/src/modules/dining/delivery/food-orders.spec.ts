@@ -126,6 +126,39 @@ describeDb('sunbed food delivery', () => {
       });
     });
 
+    it('lists early checked-in beds before startAt, excludes expired checked-in and future reserved beds', async () => {
+      const earlyCheckedIn = await createSunbedBooking(prisma, {
+        touristId: TEST_USERS.tourist,
+        sunbedId: TEST_BEDS.kol002,
+        fromHour: 1,
+        toHour: 3,
+        itemStatus: 'CHECKED_IN',
+      });
+      await createSunbedBooking(prisma, {
+        touristId: TEST_USERS.tourist,
+        sunbedId: TEST_BEDS.kol003,
+        fromHour: -3,
+        toHour: 0,
+        itemStatus: 'CHECKED_IN',
+      });
+      await createSunbedBooking(prisma, {
+        touristId: TEST_USERS.tourist,
+        sunbedId: TEST_BEDS.sug001,
+        fromHour: 2,
+        toHour: 4,
+        itemStatus: 'RESERVED',
+      });
+
+      const res = await http()
+        .get(`${API}/dining/delivery/beds`)
+        .set(auth(TEST_USERS.tourist))
+        .expect(200);
+      const beds = res.body.data as DeliverableBedDto[];
+      expect(beds.map((b) => b.orderItemId).sort()).toEqual(
+        [bedId, earlyCheckedIn.orderItemId].sort(),
+      );
+    });
+
     it('requires a tourist persona', async () => {
       await http().get(`${API}/dining/delivery/beds`).expect(401);
       await http().get(`${API}/dining/delivery/beds`).set(auth(TEST_USERS.admin)).expect(403);
@@ -306,6 +339,27 @@ describeDb('sunbed food delivery', () => {
         });
         const order = await placeOk({ orderItemId: checkedIn.orderItemId });
         expect(order.delivery.sunbedCode).toBe('KOL-002');
+      });
+
+      it('accepts an early checked-in bed before startAt and rejects an expired checked-in bed', async () => {
+        const earlyCheckedIn = await createSunbedBooking(prisma, {
+          touristId: TEST_USERS.tourist,
+          sunbedId: TEST_BEDS.kol002,
+          fromHour: 1,
+          toHour: 3,
+          itemStatus: 'CHECKED_IN',
+        });
+        const order = await placeOk({ orderItemId: earlyCheckedIn.orderItemId });
+        expect(order.delivery.sunbedCode).toBe('KOL-002');
+
+        const expiredCheckedIn = await createSunbedBooking(prisma, {
+          touristId: TEST_USERS.tourist,
+          sunbedId: TEST_BEDS.kol003,
+          fromHour: -3,
+          toHour: 0,
+          itemStatus: 'CHECKED_IN',
+        });
+        await place(TEST_USERS.tourist, { orderItemId: expiredCheckedIn.orderItemId }).expect(422);
       });
 
       it('422 when the venue is at another beach point', async () => {
