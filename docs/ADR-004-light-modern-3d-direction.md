@@ -139,6 +139,6 @@ only as subtle touches.
 - **Accessibility and performance:** a Pause/Play button on every playing clip (WCAG 2.2.2). The
   cropped poster is the LCP element; under reduced motion or in `lite` mode only the poster
   renders and the clip is not fetched. WebGL drops to two places (destination terrain and the
-  planner map); `MapHero3D` is removed and `/` loads no MapLibre.
+  planner map); `MapHero3D` is removed and `/` loads no MapLibre. *(WP-50 amendment: `/plan` switches from a 3D tilted terrain map to a flat top-down Coastline-themed vector map with no terrain or satellite toggle, while Destination hubs keep 3D terrain.)*
 - **Rights:** cropping hides the watermark; it does not license the footage. Confirming Coastline's
   right to use the clips is the product owner's responsibility.

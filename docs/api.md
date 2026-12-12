@@ -120,7 +120,7 @@ implemented. All endpoints are `@AllowAnonymous`.
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /tour-planner/catalog?destination=` | Active destinations and up to 150 active spots (with coordinates, category and hub link) for the picker |
+| `GET /tour-planner/catalog?destination=` | Active destinations plus active spots and approved bookable Coastline listings (hotels, dining venues, activities/offerings) with coordinates, category, photo, optional from-price/currency, rating, and canonical `/l/[listing]` + `/l/[listing]/book` links |
 | `GET /tour-planner/presets` | Preset routes: `laboni-to-inani`, `ratargul-to-jaflong`, `rangamati-to-coxs-bazar` |
 | `GET /tour-planner/geocode?q=` | Place search (`q` ≤ 120 chars): Coastline places and fixtures first, then OpenStreetMap Nominatim bounded to Bangladesh when fewer than six local matches |
 | `POST /tour-planner/route` | Compute a route and stop candidates |

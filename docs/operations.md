@@ -75,9 +75,10 @@ approval.
 
 - **Fonts:** Figtree, Baloo Da 2 and Noto Sans Bengali are self-hosted from `apps/web/public/fonts`
   (WOFF2, subset by script). There are no runtime calls to Google Fonts.
-- **3D terrain:** `TerrainSpots3D` and the planner map use a raster-DEM (Terrarium)
+- **3D terrain:** `TerrainSpots3D` uses a raster-DEM (Terrarium)
   tile source set by `NEXT_PUBLIC_TERRAIN_TILES_URL` at web build time (`{base}/{z}/{x}/{y}.png`).
   Unset, it is the AWS Open Data Terrain Tiles.
+  `/plan` (WP-50) uses a flat Coastline-themed OpenFreeMap vector style with a flat offline fallback style (no DEM terrain tiles and no Esri satellite layer).
   - 56 low-resolution tiles (3.7 MB) are bundled in `apps/web/public/terrain`: Bangladesh at zoom
     4-7 and each seeded destination's spot area at zoom 8-10. A bundled tile is always served
     locally, so the scenes work offline and in CI. `node apps/web/scripts/fetch-terrain-tiles.mjs`

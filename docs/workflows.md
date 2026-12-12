@@ -320,7 +320,7 @@ Store actor, action, entity, entity ID, time, reason, request ID and a safe befo
 
 1. **Choose endpoints.** On `/plan` (formerly `/planner`, which now redirects) the visitor picks an origin and a destination from a preset
    (Laboni Beach -> Inani Beach, Ratargul -> Jaflong, Rangamati -> Cox's Bazar), a Coastline spot
-   from the catalogue, a place search result, or a pin dropped on the map. Up to ten checkpoints can
+   or bookable listing (rendered as clustered `"On Coastline"` badge pins, filterable via `All · On Coastline · Spots · Food · Stays · Transport · Nature`), a place search result, or a pin dropped on the map. Up to ten checkpoints can
    be added. No GPS permission is requested.
 2. **Compute the route.** `POST /tour-planner/route` asks OSRM for a road route through the
    waypoints. If OSRM is off (`fixture` mode), throttled or failing, the API returns a straight
@@ -330,8 +330,8 @@ Store actor, action, entity, entity ID, time, reason, request ID and a safe befo
    (1–3.5 km by route length, or the requested 200–5000 m); and returns each with category, type
    (`Coastline listing` or `General place`), source attribution and freshness. Missing facts stay
    empty; a failed lookup is reported, not filled in.
-4. **Edit the plan.** The visitor adds suggested stops as checkpoints, reorders or removes them and
-   recomputes. Unshared plans live only in page state.
+4. **Edit the plan & book.** The visitor adds suggested stops as checkpoints, reorders or removes them and
+   recomputes. Unshared plans persist in `sessionStorage` across navigation. Coastline listings on the map card, route timeline, and along-route stops list offer one-click **Book** links (`?from=plan`) with a `"Back to planner"` return link on `/l/[listing]` and `/l/[listing]/book` that restores the route.
 5. **Share.** `POST /tour-planner/routes` saves the route and returns a share code; anyone with
    `/routes/<code>` can view it. An external Google Maps link is offered for navigation; Coastline
    itself does not provide turn-by-turn guidance, live traffic or current conditions.

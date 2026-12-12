@@ -139,7 +139,9 @@ Each listing has a type and a booking mode. The UI and the booking engine follow
   safety/access information the sources do not supply; fallback geometry is visibly marked as a
   preview. *Status:* route builder, stop discovery, sharing, ride attachment and deterministic
   interest/time ranking with an estimated schedule are built. In v3 the planner moves to `/plan`
-  with a 3D tilted map. The Nautix guide becomes a panel inside it (`/plan?panel=guide`), and
+  with a flat top-down Coastline-themed map, category filter chips, clustered Coastline listing
+  pins, one-click booking with session route persistence, and route/timeline animations (respecting
+  reduced-motion and `lite` mode). The Nautix guide becomes a panel inside it (`/plan?panel=guide`), and
   `/planner` and `/guide` redirect there.
 - **FR-24 Responsive feedback (v3).**
   - Every press gives visible feedback within 100 ms.
@@ -169,7 +171,7 @@ seeds.
 - **Light theme only.**
 - **Motion:** fluid motion and 3D depth on every component, adapted for low-end devices and slow
   networks (`lite` mode), with `prefers-reduced-motion` respected.
-- **WebGL:** limited to the home map, destination terrain and planner map. It loads after first
+- **WebGL:** limited to the home map, destination 3D terrain and the flat themed planner map. It loads after first
   paint, with list alternatives.
 - **Performance budget:** as in design.md §12.
 

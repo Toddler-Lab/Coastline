@@ -460,6 +460,7 @@ Status key: `☑` Done · `◐` Partial · `☐` Open
 | 47 | Hubs and spatial transitions | ☐ |
 | 48 | Features regrouped | ☑ |
 | 49 | Portals on the new system | ☐ |
+| 50 | Tour planner refresh (flat themed map, filter chips, Coastline pins, easy booking) | ☐ |
 
 ### Follow-ups outside the work packages
 
@@ -672,3 +673,13 @@ Step-by-step files for WP-41 to WP-45: [build-checklist-wp41-44.md](build-checkl
   - `WorkspaceShell` on the new tokens, with grouped admin and provider sidebars (design.md §5.4).
   - "View site" link; skeletons and pending states; calmer motion.
 - **Done when:** role-portal tests pass and every portal page passes the 1366 / 390 checks.
+
+#### WP-50 Tour planner refresh (M), planned
+- **Design & Plan:** [Tour Planner Refresh design](superpowers/specs/2026-12-12-tour-planner-refresh-design.md), [Tour Planner Refresh plan](superpowers/plans/2026-12-12-tour-planner-refresh.md).
+- **Scope:**
+  - Enrich `GET /tour-planner/catalog` and `ListedPlannerPlaceDto` with approved bookable Coastline listings (hotels, dining venues, activities/offerings), optional real from-price/currency, rating aggregates, and canonical `/l/[listing]` + `/l/[listing]/book` links.
+  - Replace the 3D tilted/terrain + satellite planner map with a flat top-down (`pitch: 0`) Coastline-themed OpenFreeMap vector style + flat offline fallback style.
+  - Add map filter chips (`All · On Coastline · Spots · Food · Stays · Transport · Nature`) excluding everyday POI clutter (shops, ATMs, banks, offices, clinics).
+  - Render Coastline places as clustered category-coloured badge pins labelled `"On Coastline"` / `"Listed on Coastline"`, with a rich place card and one-click **Book** links (plus `sessionStorage` route persistence and `"Back to planner"` when opened with `?from=plan`).
+  - Add motion-safe progressive route drawing (with ghost line during recompute) and timeline ↔ map hover/reorder highlight & camera glide (disabled under `prefers-reduced-motion` and `lite` mode).
+- **Tests & Done when:** contracts build, API & web unit tests (`tour-planner.service.spec.ts`, `coastline-map-style.test.ts`, `route-animation.test.ts`, `planner-session.test.ts`, `tour-planner-studio.test.tsx`), Playwright planner + axe checks at 1280/360 px in fixture mode, and `.claude/skills/impeccable/scripts/impeccable detect` on changed UI files all pass.

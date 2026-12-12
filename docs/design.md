@@ -173,11 +173,11 @@ DESIGN.md.
 |---|---|---|
 | Component depth | Every card, button, chip, sheet | Three shadow levels. **Hover** (fine pointer): lift 4–6 px, plus a tilt of up to 7° toward the pointer on photo cards. **Press**: scale 0.96–0.97 with the shadow dropping to `sh-1` |
 | Spatial transitions | Card → page, tab → tab, sheet open | **Shared-element morph** of the card photo into the next hero, built with React `<ViewTransition>` as described in the Next.js view-transitions guide (`node_modules/next/dist/docs/01-app/02-guides/view-transitions.md`), with a cross-fade fallback. On a plain press the card first commits a hero-sized copy of its photo, then navigates; the hub skeleton and hero settle over that copy (`lib/morph.ts`, `MorphFlight`). Browser back swaps without a morph (React renders `popstate` synchronously). **Sliding indicators** on tabs, the nav and the bottom bar. **Spring-in sheets** |
-| WebGL scenes | Exactly two | **Destination:** 3D spot terrain below the photo hero, with spots as pins to orbit and tap. **Plan:** 3D tilted route map with terrain and the route drawn above the ground |
+| WebGL scenes | Exactly two | **Destination:** 3D spot terrain below the photo hero, with spots as pins to orbit and tap. **Plan:** Flat top-down Coastline-themed vector route map (no terrain, no satellite toggle) with clustered Coastline badge pins, category filter chips, and animated route drawing |
 
 **WebGL rules:**
 
-- MapLibre GL with raster-DEM terrain.
+- MapLibre GL (with raster-DEM terrain on Destination; flat Coastline vector style on Plan).
 - It loads after first paint and is never in `lite` mode.
 - It always has a photo or 2D fallback and an accessible list alternative.
 - It never blocks the primary action.
@@ -707,15 +707,19 @@ workspace switcher, become a provider, help centre, about, terms, privacy. **No 
 ```text
 +------------------------------------------------------------------+
 | [top bar]                                                        |
-| [glass panel]                        3D tilted map (terrain,     |
-|  From [search / spot / pin]          route ribbon above ground,  |
-|  To   [ ... ]                        checkpoints, stops)         |
-|  Checkpoints (≤10) [drag] [remove]                               |
-|  Tabs: Route · Stops along the way                               |
+| [glass panel]      [All · On Coastline · Spots · Food · ...]     |
+|  From [search / spot / pin]     Flat top-down Coastline-themed   |
+|  To   [ ... ]                   vector map (no terrain, no       |
+|  Checkpoints (≤10) [move][del]  satellite toggle; clustered      |
+|  Tabs: Route · Stops along way  Coastline pins + animated route) |
 |  Distance / time (road routing only)          [Guide panel ›]    |
 |  [Open in Google Maps] [Share with hired ride]                   |
 +------------------------------------------------------------------+
 ```
+
+- **Map style & filter chips:** Flat top-down Coastline-themed vector map (light palette, no 3D terrain, no satellite toggle). Filter chips (`All · On Coastline · Spots · Food · Stays · Transport · Nature`) filter both OSM POIs and Coastline pins; everyday POI clutter (shops, ATMs, banks, offices, clinics) is excluded at the style level.
+- **Coastline pins & easy booking:** Active Coastline spots and approved bookable listings appear as clustered category-coloured badge pins labelled `"On Coastline"` / `"Listed on Coastline"`. Tapping a pin opens a card with photo, real "from" price and rating (when available), `Start (A)` / `Checkpoint` / `End (B)`, and a primary **Book** action. Coastline stops in the route timeline and along-route list also include a compact **Book** link; the route is persisted in `sessionStorage` so `"Back to planner"` restores it.
+- **Animations:** Route edits show the previous route as a faint dashed ghost line while recomputing, then draw the new route progressively along the road with stop pop-ins; hovering or reordering a stop in the timeline highlights its pin and glides the camera. Both disable cleanly for `prefers-reduced-motion` and `lite` mode.
 
 - **Endpoints** come from presets, the spot catalogue, place search or a map pin. No GPS
   permission is requested.
