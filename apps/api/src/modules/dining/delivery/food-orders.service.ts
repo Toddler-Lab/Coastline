@@ -100,8 +100,14 @@ export class FoodOrdersService {
     const items = await this.prisma.orderItem.findMany({
       where: {
         order: { touristId: actor.id, status: 'CONFIRMED' },
-        status: { in: [...DELIVERABLE_ITEM_STATUSES] },
-        ...(this.ignoreTimeRules ? {} : { startAt: { lte: now }, endAt: { gt: now } }),
+        ...(this.ignoreTimeRules
+          ? { status: { in: [...DELIVERABLE_ITEM_STATUSES] } }
+          : {
+              OR: [
+                { status: 'RESERVED', startAt: { lte: now }, endAt: { gt: now } },
+                { status: 'CHECKED_IN', endAt: { gt: now } },
+              ],
+            }),
       },
       orderBy: [{ startAt: 'asc' }, { sunbedCode: 'asc' }],
     });
@@ -142,7 +148,9 @@ export class FoodOrdersService {
       ) {
         throw unprocessable(`Sunbed booking for ${bed.sunbedCode} is cancelled.`);
       }
-      if (!this.ignoreTimeRules && (now < bed.startAt || now >= bed.endAt)) {
+      const withinWindow =
+        bed.status === 'CHECKED_IN' ? now < bed.endAt : now >= bed.startAt && now < bed.endAt;
+      if (!this.ignoreTimeRules && !withinWindow) {
         throw unprocessable(
           `Food can only be delivered to ${bed.sunbedCode} during its booked hours.`,
         );
