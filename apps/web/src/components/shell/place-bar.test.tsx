@@ -64,5 +64,9 @@ describe('PlaceBar', () => {
     expect(within(nav).getByRole('link', { name: 'Spots' }).getAttribute('aria-current')).toBe(
       'page',
     );
+    expect(nav.className).toContain('bg-surface-sunk');
+    expect(nav.className).not.toContain('glass');
+    expect(nav.className).not.toContain('sticky');
+    expect(nav.parentElement?.className).not.toContain('sticky');
   });
 });

@@ -59,6 +59,8 @@ import {
 } from '@/components/patterns/spot-hub-sections';
 import { HelpHub } from '@/components/help/help-hub';
 import { Container } from '@/components/ui/container';
+import { PlaceBar } from '@/components/shell/place-bar';
+import { ServiceNavBar } from '@/components/shell/service-nav-bar';
 
 type Params = { destination: string; spot: string };
 
@@ -159,9 +161,22 @@ export default async function SpotPageContent({
             entry: spot.entryInfo ?? m('spot.freeEntry'),
             hours,
           }}
+          compact={Boolean(section)}
         />
 
         <div className="mt-6 space-y-6 px-4 sm:px-6 lg:px-8">
+          <PlaceBar
+            destination={
+              destinationDetail ?? { slug: destination.slug, name: destination.name, spots: [spot] }
+            }
+          />
+          {section === 'book' && (
+            <ServiceNavBar
+              destinationSlug={destination.slug}
+              spotSlug={spot.slug}
+              activeService="all"
+            />
+          )}
           <div className="bg-surface shadow-1 ring-1 ring-line mx-auto max-w-[1200px] overflow-hidden rounded-lg">
             {/* Quick actions: sunbeds or hours, entry, directions, emergency (design.md §7.3). */}
             <div className="grid grid-cols-2 divide-x divide-y divide-line md:grid-cols-4 md:divide-y-0">

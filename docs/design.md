@@ -300,9 +300,7 @@ Compact:
 
 ### 5.2 Place bar (inside a destination or spot)
 
-A glass bar sits directly under the top bar on every `/d/…` page and every screen size. It is
-always visible and is never a dropdown. It scrolls sideways on phones with the next tab partly
-visible.
+An in-page, shrink-wrapped non-glass `surface-sunk` tab strip sits directly below the hero (or `PageHeader` on service lists) inside the 1200 px content column on every `/d/…` page and every screen size, scrolling naturally with the page. It is always visible and is never a dropdown. It scrolls sideways on phones with the next tab partly visible. Destination and spot sub-tabs use a compact hero so the tab strip and page content appear above the fold.
 
 ```text
 [‹ Bangladesh]  Overview · Spots · Book · Know · Help                (destination)
@@ -311,7 +309,10 @@ visible.
 
 - Labels are identical at both levels, and a spot's tabs stay at spot scope.
 - **Book** shows the service chips that have active listings there, plus popular listings. Each
-  chip opens the service list.
+  chip opens the service list. On `/book` and all service pages (`/stay`, `/food`, `/sunbeds`,
+  `/rides`, `/things-to-do`, `/photographers`), `ServiceNavBar` renders an underlined section tab bar
+  (`All` + the 6 services with icons) directly below `PlaceBar`, scrolling sideways on phones and
+  distributed left-to-right on desktop (`lg+`) so it stays visually distinct from filter chips.
 - **Help** renders the shared `HelpHub` scoped to the place: the same component and content as
   `/help`, filtered to that destination or spot.
 

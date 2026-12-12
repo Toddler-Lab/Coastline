@@ -83,42 +83,51 @@ export function placeTabs(
 }
 
 /**
- * Glass bar under the top bar on every `/d/…` page and every screen size. Always visible, never
- * a dropdown; it scrolls sideways on phones with the next tab partly visible.
+ * In-page non-glass tab strip for `/d/…` pages (design.md §5.2): shrink-wrapped `surface-sunk`
+ * pill row aligned to the 1200 px content column that scrolls naturally with the page. It scrolls
+ * sideways on phones with the next tab partly visible.
  */
-export function PlaceBar({ destination }: { destination: PlaceBarDestination }) {
+export function PlaceBar({
+  destination,
+  className,
+}: {
+  destination: PlaceBarDestination;
+  className?: string;
+}) {
   const pathname = usePathname();
   const { lang } = useLanguage();
   const { back, tabs } = placeTabs(destination, pathname, lang);
   const placeName = lang === 'bn' && destination.nameBn ? destination.nameBn : destination.name;
 
   return (
-    <nav
-      aria-label={placeName}
-      data-testid="place-bar"
-      className="no-print glass sticky top-[calc(12px+var(--topbar-h)+8px)] z-40 mx-3 mb-3 flex h-14 items-center gap-1 overflow-x-auto rounded-float px-1.5 scrollbar-none"
-    >
-      <NavLink
-        href={back.href}
-        className="flex h-11 shrink-0 items-center gap-1 rounded-control pl-1.5 pr-3 text-label text-muted transition-colors hover:bg-ink/5 hover:text-ink"
+    <div className={cn('no-print mx-auto max-w-[1200px]', className)}>
+      <nav
+        aria-label={placeName}
+        data-testid="place-bar"
+        className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-button bg-surface-sunk p-1.5 shadow-1 ring-1 ring-line scrollbar-none"
       >
-        <ChevronLeft aria-hidden className="size-5" />
-        {back.label}
-      </NavLink>
-      <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-line" />
-      {tabs.map((tab) => (
         <NavLink
-          key={tab.id}
-          href={tab.href}
-          aria-current={tab.active ? 'page' : undefined}
-          className={cn(
-            'flex h-11 shrink-0 items-center rounded-control px-4 text-label transition-colors duration-[var(--t-fast)]',
-            tab.active ? 'bg-action-bg text-action-fg' : 'text-muted hover:bg-ink/5 hover:text-ink',
-          )}
+          href={back.href}
+          className="flex h-11 shrink-0 items-center gap-1 rounded-control pl-1.5 pr-3 text-label text-muted transition-colors hover:bg-ink/5 hover:text-ink"
         >
-          {tab.label}
+          <ChevronLeft aria-hidden className="size-5" />
+          {back.label}
         </NavLink>
-      ))}
-    </nav>
+        <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-line" />
+        {tabs.map((tab) => (
+          <NavLink
+            key={tab.id}
+            href={tab.href}
+            aria-current={tab.active ? 'page' : undefined}
+            className={cn(
+              'flex h-11 shrink-0 items-center rounded-control px-4 text-label transition-colors duration-[var(--t-fast)]',
+              tab.active ? 'bg-action-bg text-action-fg' : 'text-muted hover:bg-ink/5 hover:text-ink',
+            )}
+          >
+            {tab.label}
+          </NavLink>
+        ))}
+      </nav>
+    </div>
   );
 }

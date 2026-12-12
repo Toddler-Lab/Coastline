@@ -33,6 +33,7 @@ export interface SpotHeroProps {
   kindLabel: string;
   description?: string | null;
   status: SpotHeroStatus;
+  compact?: boolean;
 }
 
 /**
@@ -50,6 +51,7 @@ export function SpotHero({
   kindLabel,
   description,
   status,
+  compact = false,
 }: SpotHeroProps) {
   const { lang } = useLanguage();
   const current = spots.find((s) => s.slug === currentSlug) ?? spots[0]!;
@@ -57,7 +59,13 @@ export function SpotHero({
   const destination = lang === 'bn' && destinationNameBn ? destinationNameBn : destinationName;
 
   return (
-    <PhotoHero photo={current.img} morph={morphName('spot', current.slug)} label={name} lang={lang}>
+    <PhotoHero
+      photo={current.img}
+      morph={morphName('spot', current.slug)}
+      label={name}
+      lang={lang}
+      className={compact ? 'min-h-[260px] sm:min-h-[280px]' : undefined}
+    >
       <nav
         aria-label="Breadcrumb"
         className="mb-3 flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap text-caption"
@@ -82,7 +90,12 @@ export function SpotHero({
       <span className="inline-flex rounded-full bg-field-pill px-3 py-1 text-caption text-ink">
         {kindLabel}
       </span>
-      <h1 className="mt-3 max-w-[16ch] text-[clamp(40px,5.4vw,76px)] font-extrabold leading-[0.98] tracking-[-0.035em]">
+      <h1
+        className={cn(
+          'mt-3 max-w-[16ch] font-extrabold leading-[0.98] tracking-[-0.035em]',
+          compact ? 'text-[clamp(30px,4vw,48px)]' : 'text-[clamp(40px,5.4vw,76px)]',
+        )}
+      >
         {name}
       </h1>
       {lang === 'bn' && nameBn ? (
