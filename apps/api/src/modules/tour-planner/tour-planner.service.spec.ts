@@ -83,6 +83,7 @@ function makePrismaMock() {
     },
     hotel: { findMany: vi.fn().mockResolvedValue([]) },
     listing: { findMany: vi.fn().mockResolvedValue([]) },
+    review: { groupBy: vi.fn().mockResolvedValue([]) },
     tourRoute: {
       create: vi.fn().mockImplementation(async ({ data }) => ({
         id: '11111111-1111-4111-8111-111111111111',
@@ -334,5 +335,242 @@ describe('OsrmRouteProvider hybrid routing safeguards', () => {
       fetchMock.mockRestore();
       vi.unstubAllEnvs();
     }
+  });
+});
+
+describe('TourPlannerService enriched catalog & stop filtering', () => {
+  it('getCatalog includes spots, approved hotels, dining venues, and visitable activities with null-safe prices and ratings', async () => {
+    const prisma = makePrismaMock();
+    prisma.hotel.findMany.mockResolvedValue([
+      {
+        id: 'hotel-1',
+        slug: 'sea-pearl',
+        name: 'Sea Pearl Resort',
+        banglaName: 'সী পার্ল রিসোর্ট',
+        area: 'Inani',
+        description: 'Beachfront resort',
+        featuredImage: 'https://cdn.example/hotel.jpg',
+        latitude: 21.229,
+        longitude: 92.047,
+        destination: { slug: 'coxs-bazar', name: "Cox's Bazar" },
+        spot: { latitude: 21.228, longitude: 92.046 },
+        roomTypes: [
+          { basePriceMinor: 650000, currency: 'BDT', isActive: true },
+          { basePriceMinor: 450000, currency: 'BDT', isActive: true },
+        ],
+        listing: { id: 'lst-hotel-1', publicId: 'LST-H1', ratingAvg: 0, ratingCount: 0 },
+      },
+      {
+        id: 'hotel-2',
+        slug: 'no-price-inn',
+        name: 'No Price Inn',
+        banglaName: null,
+        area: 'Kolatoli',
+        description: 'Simple inn',
+        featuredImage: '',
+        latitude: 21.41,
+        longitude: 91.98,
+        destination: { slug: 'coxs-bazar', name: "Cox's Bazar" },
+        spot: null,
+        roomTypes: [],
+        listing: null,
+      },
+    ]);
+    prisma.listing.findMany.mockResolvedValue([
+      {
+        id: 'lst-act-1',
+        publicId: 'LST-ACT1',
+        slug: 'laboni-parasailing',
+        type: 'ACTIVITY',
+        title: 'Laboni Parasailing',
+        titleBn: 'লাবনী প্যারাসেইলিং',
+        summary: 'Soar above the bay',
+        latitude: 21.428,
+        longitude: 91.971,
+        fromPriceMinor: 250000,
+        currency: 'BDT',
+        ratingAvg: 4.8,
+        ratingCount: 5,
+        destination: { slug: 'coxs-bazar', name: "Cox's Bazar" },
+        spot: { latitude: 21.4272, longitude: 91.9702, name: 'Laboni Beach Point' },
+        media: [{ url: 'https://cdn.example/parasail.jpg' }],
+      },
+      {
+        id: 'lst-ride-1',
+        publicId: 'LST-RIDE1',
+        slug: 'marine-drive-jeep-hire',
+        type: 'RIDE',
+        title: 'Marine Drive Jeep Hire',
+        titleBn: null,
+        summary: '4x4 vehicle hire',
+        latitude: 21.427,
+        longitude: 91.97,
+        fromPriceMinor: 500000,
+        currency: 'BDT',
+        ratingAvg: 0,
+        ratingCount: 0,
+        destination: { slug: 'coxs-bazar', name: "Cox's Bazar" },
+        spot: { latitude: 21.4272, longitude: 91.9702, name: 'Laboni Beach Point' },
+        media: [],
+      },
+    ]);
+    prisma.review.groupBy.mockResolvedValue([
+      { listingId: 'lst-hotel-1', _avg: { rating: 4.5 }, _count: { _all: 2 } },
+      { listingId: 'lst-act-1', _avg: { rating: 4.8 }, _count: { _all: 5 } },
+    ]);
+
+    const config = makeConfig('fixture');
+    const service = new TourPlannerService(
+      prisma as never,
+      new NominatimGeocodingProvider(prisma as never, config),
+      new OsrmRouteProvider(config),
+      new OverpassPlaceDiscoveryProvider(prisma as never, config),
+    );
+
+    const catalog = await service.getCatalog();
+
+    const spotPlace = catalog.places.find((p) => p.id === 'spot:spot-1');
+    expect(spotPlace).toMatchObject({
+      listingType: 'SPOT',
+      href: '/d/coxs-bazar/s/laboni-beach',
+      bookHref: null,
+      fromPriceMinor: null,
+      currency: null,
+      ratingAvg: null,
+      ratingCount: null,
+    });
+
+    const hotelPlace = catalog.places.find((p) => p.id === 'hotel:hotel-1');
+    expect(hotelPlace).toMatchObject({
+      listingType: 'STAY',
+      href: '/l/hotel-sea-pearl',
+      bookHref: '/l/hotel-sea-pearl/book',
+      fromPriceMinor: 450000,
+      currency: 'BDT',
+      ratingAvg: 4.5,
+      ratingCount: 2,
+      imageUrl: 'https://cdn.example/hotel.jpg',
+    });
+
+    const hotelNoPrice = catalog.places.find((p) => p.id === 'hotel:hotel-2');
+    expect(hotelNoPrice).toMatchObject({
+      listingType: 'STAY',
+      fromPriceMinor: null,
+      currency: null,
+      ratingAvg: null,
+      ratingCount: null,
+      imageUrl: null,
+    });
+
+    const diningPlace = catalog.places.find((p) => p.id === 'dining:dv-1');
+    expect(diningPlace).toMatchObject({
+      listingType: 'DINING',
+      category: 'FOOD',
+      href: '/l/dining-sug-seafood',
+      bookHref: '/l/dining-sug-seafood/book',
+      fromPriceMinor: null,
+      ratingAvg: null,
+      ratingCount: null,
+    });
+
+    const activityPlace = catalog.places.find((p) => p.id === 'listing:lst-act-1');
+    expect(activityPlace).toMatchObject({
+      listingType: 'ACTIVITY',
+      href: '/l/activity-laboni-parasailing',
+      bookHref: '/l/activity-laboni-parasailing',
+      fromPriceMinor: 250000,
+      currency: 'BDT',
+      ratingAvg: 4.8,
+      ratingCount: 5,
+    });
+
+    // Vehicle-hire / RIDE listings must be excluded from places
+    expect(catalog.places.some((p) => p.name === 'Marine Drive Jeep Hire')).toBe(false);
+    expect(catalog.destinations[0]?.placeCount).toBe(catalog.places.length);
+  });
+
+  it('OverpassPlaceDiscoveryProvider excludes RIDE/vehicle-hire listings and uses canonical /l/ URLs', async () => {
+    const prisma = makePrismaMock();
+    prisma.listing.findMany.mockResolvedValue([
+      {
+        id: 'lst-ride',
+        publicId: 'LST-RIDE',
+        slug: 'car-rental-coxs',
+        type: 'RIDE',
+        title: 'Coxs Car Rental',
+        titleBn: null,
+        summary: 'Private car hire',
+        latitude: 21.4272,
+        longitude: 91.9702,
+        spot: { latitude: 21.4272, longitude: 91.9702, name: 'Laboni' },
+        hotel: null,
+        diningVenue: null,
+      },
+      {
+        id: 'lst-stay',
+        publicId: 'LST-STAY',
+        slug: 'stay-listing-slug',
+        type: 'STAY',
+        title: 'Ocean Breeze Hotel',
+        titleBn: null,
+        summary: 'Hotel stay',
+        latitude: 21.4272,
+        longitude: 91.9702,
+        spot: { latitude: 21.4272, longitude: 91.9702, name: 'Laboni' },
+        hotel: { slug: 'ocean-breeze' },
+        diningVenue: null,
+      },
+      {
+        id: 'lst-dining',
+        publicId: 'LST-DIN',
+        slug: 'dining-listing-slug',
+        type: 'DINING',
+        title: 'Bay Grill',
+        titleBn: null,
+        summary: 'Seafood grill',
+        latitude: 21.4272,
+        longitude: 91.9702,
+        spot: { latitude: 21.4272, longitude: 91.9702, name: 'Laboni' },
+        hotel: null,
+        diningVenue: { code: 'BAY-GRILL' },
+      },
+      {
+        id: 'lst-act',
+        publicId: 'LST-ACT',
+        slug: 'kayak-adventure',
+        type: 'ACTIVITY',
+        title: 'Kayak Adventure',
+        titleBn: null,
+        summary: 'Guided kayak',
+        latitude: 21.4272,
+        longitude: 91.9702,
+        spot: { latitude: 21.4272, longitude: 91.9702, name: 'Laboni' },
+        hotel: null,
+        diningVenue: null,
+      },
+    ]);
+
+    const provider = new OverpassPlaceDiscoveryProvider(prisma as never, makeConfig('fixture'));
+    const res = await provider.discoverAlongRoute({
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [91.9702, 21.4272],
+          [92.0497, 21.2244],
+        ],
+      },
+      corridorMeters: 2000,
+    });
+
+    expect(res.candidates.some((c) => c.listingPublicId === 'LST-RIDE')).toBe(false);
+    expect(res.candidates.find((c) => c.listingPublicId === 'LST-STAY')?.source.url).toBe(
+      '/l/hotel-ocean-breeze',
+    );
+    expect(res.candidates.find((c) => c.listingPublicId === 'LST-DIN')?.source.url).toBe(
+      '/l/dining-bay-grill',
+    );
+    expect(res.candidates.find((c) => c.listingPublicId === 'LST-ACT')?.source.url).toBe(
+      '/l/activity-kayak-adventure',
+    );
   });
 });

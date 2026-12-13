@@ -62,6 +62,36 @@ function mapSpotKindToCategory(kind: string): TourStopCategory {
   return 'TOURIST_SPOT';
 }
 
+const VISITABLE_ACTIVITY_TYPES = [
+  'ACTIVITY',
+  'BOAT',
+  'TOUR',
+  'TICKET',
+  'SHOPPING',
+  'FACILITY',
+] as const;
+const VISITABLE_ACTIVITY_SET = new Set<string>(VISITABLE_ACTIVITY_TYPES);
+
+function resolveRating(
+  listing: { id: string; ratingAvg?: number | null; ratingCount?: number | null } | null | undefined,
+  reviewStats: Map<string, { ratingAvg: number; ratingCount: number }>,
+): { ratingAvg: number | null; ratingCount: number | null } {
+  if (!listing) return { ratingAvg: null, ratingCount: null };
+  const agg = reviewStats.get(listing.id);
+  if (agg && agg.ratingCount > 0) {
+    return { ratingAvg: agg.ratingAvg, ratingCount: agg.ratingCount };
+  }
+  if (
+    typeof listing.ratingCount === 'number' &&
+    listing.ratingCount > 0 &&
+    typeof listing.ratingAvg === 'number' &&
+    listing.ratingAvg > 0
+  ) {
+    return { ratingAvg: listing.ratingAvg, ratingCount: listing.ratingCount };
+  }
+  return { ratingAvg: null, ratingCount: null };
+}
+
 @Injectable()
 export class TourPlannerService {
   constructor(
@@ -80,11 +110,12 @@ export class TourPlannerService {
   }
 
   /**
-   * Returns Coastline's active Destinations and their verified Tourist Spots
-   * (accurate real-world coordinates only; avoids stacked/approximate listing coords).
+   * Returns Coastline's active Destinations, Tourist Spots, approved Hotels,
+   * Dining Venues, and visitable Activity Listings with null-safe price/rating metadata.
    */
   async getCatalog(destinationSlug?: string): Promise<PlannerCatalogResponse> {
-    const [destinations, spots] = await Promise.all([
+    const destFilter = { isActive: true, ...(destinationSlug ? { slug: destinationSlug } : {}) };
+    const [destinations, spots, hotels, diningVenues, listings] = await Promise.all([
       this.prisma.destination.findMany({
         where: { isActive: true },
         orderBy: { sortOrder: 'asc' },
@@ -92,7 +123,7 @@ export class TourPlannerService {
       this.prisma.spot.findMany({
         where: {
           isActive: true,
-          destination: { isActive: true, ...(destinationSlug ? { slug: destinationSlug } : {}) },
+          destination: destFilter,
         },
         include: {
           destination: { select: { slug: true, name: true } },
@@ -101,24 +132,244 @@ export class TourPlannerService {
         orderBy: { sortOrder: 'asc' },
         take: 150,
       }),
+      this.prisma.hotel.findMany({
+        where: {
+          isActive: true,
+          destination: destFilter,
+          AND: [
+            { OR: [{ providerId: null }, { provider: { status: 'APPROVED' } }] },
+            { OR: [{ listingId: null }, { listing: { status: 'ACTIVE' } }] },
+          ],
+        },
+        include: {
+          destination: { select: { slug: true, name: true } },
+          spot: { select: { latitude: true, longitude: true } },
+          roomTypes: {
+            where: { isActive: true },
+            select: { basePriceMinor: true, currency: true, isActive: true },
+          },
+          listing: { select: { id: true, publicId: true, ratingAvg: true, ratingCount: true } },
+        },
+        orderBy: [{ isFeatured: 'desc' }, { starRating: 'desc' }],
+        take: 150,
+      }),
+      this.prisma.diningVenue.findMany({
+        where: {
+          isActive: true,
+          destination: destFilter,
+          AND: [
+            { OR: [{ providerId: null }, { provider: { status: 'APPROVED' } }] },
+            { OR: [{ listingId: null }, { listing: { status: 'ACTIVE' } }] },
+          ],
+        },
+        include: {
+          destination: { select: { slug: true, name: true, latitude: true, longitude: true } },
+          spot: { select: { latitude: true, longitude: true } },
+          beachPoint: { select: { latitude: true, longitude: true } },
+          listing: {
+            select: {
+              id: true,
+              publicId: true,
+              fromPriceMinor: true,
+              currency: true,
+              ratingAvg: true,
+              ratingCount: true,
+            },
+          },
+        },
+        orderBy: { sortOrder: 'asc' },
+        take: 150,
+      }),
+      this.prisma.listing.findMany({
+        where: {
+          status: 'ACTIVE',
+          provider: { status: 'APPROVED' },
+          destination: destFilter,
+          type: { in: [...VISITABLE_ACTIVITY_TYPES] },
+        },
+        include: {
+          destination: { select: { slug: true, name: true } },
+          spot: { select: { latitude: true, longitude: true, name: true } },
+          media: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true } },
+        },
+        orderBy: [{ ratingAvg: 'desc' }, { createdAt: 'desc' }],
+        take: 150,
+      }),
     ]);
 
-    const places: ListedPlannerPlaceDto[] = spots.map((spot) => ({
-      id: `spot:${spot.id}`,
-      name: spot.name,
-      nameBn: spot.nameBn,
-      destinationSlug: spot.destination.slug,
-      destinationName: spot.destination.name,
-      category: mapSpotKindToCategory(spot.kind),
-      kind: 'GENERAL_PLACE',
-      subtitle: `${spot.kind.replace('_', ' ')} · ${spot.destination.name}`,
-      description: spot.description ?? null,
-      latitude: spot.latitude,
-      longitude: spot.longitude,
-      imageUrl: spot.beachPoint?.imageUrl ?? null,
-      href: `/d/${spot.destination.slug}/s/${spot.slug}`,
-      listingPublicId: null,
-    }));
+    const listingIds = Array.from(
+      new Set([
+        ...hotels.map((h) => h.listing?.id).filter((id): id is string => Boolean(id)),
+        ...diningVenues.map((v) => v.listing?.id).filter((id): id is string => Boolean(id)),
+        ...listings
+          .filter((l) => VISITABLE_ACTIVITY_SET.has(l.type))
+          .map((l) => l.id),
+      ]),
+    );
+
+    const reviewStats = new Map<string, { ratingAvg: number; ratingCount: number }>();
+    if (listingIds.length > 0 && this.prisma.review?.groupBy) {
+      const reviewAggs = await this.prisma.review.groupBy({
+        by: ['listingId'],
+        where: {
+          status: 'PUBLISHED',
+          listingId: { in: listingIds },
+        },
+        _avg: { rating: true },
+        _count: { _all: true },
+      });
+      for (const row of reviewAggs) {
+        if (row.listingId && row._count._all > 0 && typeof row._avg.rating === 'number') {
+          reviewStats.set(row.listingId, {
+            ratingAvg: Number(row._avg.rating.toFixed(2)),
+            ratingCount: row._count._all,
+          });
+        }
+      }
+    }
+
+    const places: ListedPlannerPlaceDto[] = [];
+
+    for (const spot of spots) {
+      places.push({
+        id: `spot:${spot.id}`,
+        name: spot.name,
+        nameBn: spot.nameBn,
+        destinationSlug: spot.destination.slug,
+        destinationName: spot.destination.name,
+        category: mapSpotKindToCategory(spot.kind),
+        kind: 'GENERAL_PLACE',
+        listingType: 'SPOT',
+        subtitle: `${spot.kind.replace('_', ' ')} · ${spot.destination.name}`,
+        description: spot.description ?? null,
+        latitude: spot.latitude,
+        longitude: spot.longitude,
+        imageUrl: spot.beachPoint?.imageUrl ?? null,
+        href: `/d/${spot.destination.slug}/s/${spot.slug}`,
+        bookHref: null,
+        listingPublicId: null,
+        fromPriceMinor: null,
+        currency: null,
+        ratingAvg: null,
+        ratingCount: null,
+      });
+    }
+
+    for (const hotel of hotels) {
+      const lat = hotel.latitude ?? hotel.spot?.latitude;
+      const lon = hotel.longitude ?? hotel.spot?.longitude;
+      if (typeof lat !== 'number' || typeof lon !== 'number') continue;
+
+      let minRoom: { basePriceMinor: number; currency: string } | null = null;
+      for (const rt of hotel.roomTypes ?? []) {
+        if (rt.isActive === false) continue;
+        if (typeof rt.basePriceMinor !== 'number' || rt.basePriceMinor <= 0) continue;
+        if (!minRoom || rt.basePriceMinor < minRoom.basePriceMinor) {
+          minRoom = { basePriceMinor: rt.basePriceMinor, currency: rt.currency ?? 'BDT' };
+        }
+      }
+
+      const rating = resolveRating(hotel.listing, reviewStats);
+      const hotelHref = `/l/hotel-${hotel.slug}`;
+
+      places.push({
+        id: `hotel:${hotel.id}`,
+        name: hotel.name,
+        nameBn: hotel.banglaName ?? null,
+        destinationSlug: hotel.destination.slug,
+        destinationName: hotel.destination.name,
+        category: 'TOURIST_SPOT',
+        kind: 'COASTLINE_LISTING',
+        listingType: 'STAY',
+        subtitle: hotel.area ? `${hotel.area} · ${hotel.destination.name}` : hotel.destination.name,
+        description: hotel.description || null,
+        latitude: lat,
+        longitude: lon,
+        imageUrl: hotel.featuredImage ? hotel.featuredImage : null,
+        href: hotelHref,
+        bookHref: `${hotelHref}/book`,
+        listingPublicId: hotel.listing?.publicId ?? null,
+        fromPriceMinor: minRoom?.basePriceMinor ?? null,
+        currency: minRoom ? minRoom.currency : null,
+        ratingAvg: rating.ratingAvg,
+        ratingCount: rating.ratingCount,
+      });
+    }
+
+    for (const venue of diningVenues) {
+      const lat = venue.beachPoint?.latitude ?? venue.spot?.latitude ?? venue.destination.latitude;
+      const lon = venue.beachPoint?.longitude ?? venue.spot?.longitude ?? venue.destination.longitude;
+      if (typeof lat !== 'number' || typeof lon !== 'number') continue;
+
+      const listingPrice =
+        venue.listing && typeof venue.listing.fromPriceMinor === 'number' && venue.listing.fromPriceMinor > 0
+          ? venue.listing.fromPriceMinor
+          : null;
+      const rating = resolveRating(venue.listing, reviewStats);
+      const diningHref = `/l/dining-${venue.code.toLowerCase()}`;
+
+      places.push({
+        id: `dining:${venue.id}`,
+        name: venue.name,
+        nameBn: venue.nameBn ?? null,
+        destinationSlug: venue.destination.slug,
+        destinationName: venue.destination.name,
+        category: 'FOOD',
+        kind: 'COASTLINE_LISTING',
+        listingType: 'DINING',
+        subtitle: `${venue.kind.replace('_', ' ')} · ${venue.destination.name}`,
+        description: venue.description ?? null,
+        latitude: lat,
+        longitude: lon,
+        imageUrl: venue.imageUrl ?? null,
+        href: diningHref,
+        bookHref: `${diningHref}/book`,
+        listingPublicId: venue.listing?.publicId ?? null,
+        fromPriceMinor: listingPrice,
+        currency: listingPrice !== null ? (venue.listing?.currency ?? 'BDT') : null,
+        ratingAvg: rating.ratingAvg,
+        ratingCount: rating.ratingCount,
+      });
+    }
+
+    for (const listing of listings) {
+      if (!VISITABLE_ACTIVITY_SET.has(listing.type)) continue;
+      const lat = listing.latitude ?? listing.spot?.latitude;
+      const lon = listing.longitude ?? listing.spot?.longitude;
+      if (typeof lat !== 'number' || typeof lon !== 'number') continue;
+
+      const priceMinor =
+        typeof listing.fromPriceMinor === 'number' && listing.fromPriceMinor > 0
+          ? listing.fromPriceMinor
+          : null;
+      const rating = resolveRating(listing, reviewStats);
+      const activityHref = `/l/activity-${listing.slug}`;
+
+      places.push({
+        id: `listing:${listing.id}`,
+        name: listing.title,
+        nameBn: listing.titleBn ?? null,
+        destinationSlug: listing.destination.slug,
+        destinationName: listing.destination.name,
+        category: listing.type === 'FACILITY' ? 'FACILITY' : 'TOURIST_SPOT',
+        kind: 'COASTLINE_LISTING',
+        listingType: 'ACTIVITY',
+        subtitle: listing.spot?.name
+          ? `${listing.spot.name} · ${listing.destination.name}`
+          : listing.destination.name,
+        description: listing.summary ?? null,
+        latitude: lat,
+        longitude: lon,
+        imageUrl: listing.media?.[0]?.url ?? null,
+        href: activityHref,
+        bookHref: activityHref,
+        listingPublicId: listing.publicId,
+        fromPriceMinor: priceMinor,
+        currency: priceMinor !== null ? (listing.currency ?? 'BDT') : null,
+        ratingAvg: rating.ratingAvg,
+        ratingCount: rating.ratingCount,
+      });
+    }
 
     const countsByDest = new Map<string, number>();
     for (const p of places) {

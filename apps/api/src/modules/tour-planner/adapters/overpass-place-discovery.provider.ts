@@ -125,9 +125,12 @@ export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
           destination: { isActive: true },
           spot: { isActive: true },
           spotId: { not: null },
+          type: { not: 'RIDE' },
         },
         include: {
           spot: { select: { latitude: true, longitude: true, name: true } },
+          hotel: { select: { slug: true } },
+          diningVenue: { select: { code: true } },
         },
         take: 500,
       }),
@@ -199,9 +202,16 @@ export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
     }
 
     for (const listing of listings) {
+      if (listing.type === 'RIDE') continue;
       const lat = listing.latitude ?? listing.spot?.latitude;
       const lon = listing.longitude ?? listing.spot?.longitude;
       if (typeof lat !== 'number' || typeof lon !== 'number') continue;
+      const canonicalUrl =
+        listing.type === 'STAY'
+          ? `/l/hotel-${listing.hotel?.slug ?? listing.slug}`
+          : listing.type === 'DINING'
+            ? `/l/dining-${(listing.diningVenue?.code ?? listing.slug).toLowerCase()}`
+            : `/l/activity-${listing.slug}`;
       out.push({
         candidateId: `coastline:listing:${listing.publicId}`,
         name: listing.title,
@@ -221,7 +231,7 @@ export class OverpassPlaceDiscoveryProvider implements PlaceDiscoveryProvider {
         source: {
           name: 'Coastline Listing',
           ref: listing.publicId,
-          url: `/l/activity-${listing.slug}`,
+          url: canonicalUrl,
           attribution: 'Bookable on Coastline',
           retrievedAt,
         },

@@ -166,6 +166,8 @@ export interface PlannerDestinationDto {
   placeCount: number;
 }
 
+export type PlannerListingType = 'SPOT' | 'STAY' | 'DINING' | 'ACTIVITY';
+
 export interface ListedPlannerPlaceDto {
   id: string;
   name: string;
@@ -174,13 +176,19 @@ export interface ListedPlannerPlaceDto {
   destinationName: string;
   category: TourStopCategory;
   kind: TourCandidateKind;
+  listingType?: PlannerListingType;
   subtitle: string | null;
   description: string | null;
   latitude: number;
   longitude: number;
   imageUrl: string | null;
   href: string;
+  bookHref?: string | null;
   listingPublicId: string | null;
+  fromPriceMinor?: number | null;
+  currency?: string | null;
+  ratingAvg?: number | null;
+  ratingCount?: number | null;
 }
 
 export interface PlannerCatalogResponse {
