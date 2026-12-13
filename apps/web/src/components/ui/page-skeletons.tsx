@@ -3,25 +3,30 @@ import { MorphHeroPlaceholder } from '@/components/heroes/morph-hero-placeholder
 import { Container } from './container';
 import { Skeleton } from './skeleton';
 import { RouteLoadingSignal } from './progress-line';
+import { LocalizedSrLabel } from './localized-sr-label';
 
 /*
  * Route-level skeletons, one per page shape (design.md §9, build checklist 42.5). Each is one
  * busy status region in the shape of the content that replaces it; `loading.tsx` files render
- * these.
+ * these synchronously without waiting on server cookies.
  */
 
 interface ShapeProps {
-  label: string;
+  label?: string;
 }
 
 function Region({
   shape,
   label,
+  labelEn,
+  labelBn,
   className,
   children,
 }: {
   shape: string;
-  label: string;
+  label?: string;
+  labelEn: string;
+  labelBn: string;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -35,7 +40,7 @@ function Region({
       className={className}
     >
       <RouteLoadingSignal />
-      <span className="sr-only">{label}</span>
+      <LocalizedSrLabel label={label} en={labelEn} bn={labelBn} />
       {children}
     </div>
   );
@@ -52,9 +57,9 @@ function HeaderBars() {
 }
 
 /** Generic visitor page: header, then content panels. */
-export function PageSkeleton({ label }: ShapeProps) {
+export function PageSkeleton({ label }: ShapeProps = {}) {
   return (
-    <Region shape="page" label={label}>
+    <Region shape="page" label={label} labelEn="Loading the page" labelBn="পেজ লোড হচ্ছে">
       {/* Leaving a page by a place card can show this skeleton first; it carries the morph. */}
       <MorphHeroPlaceholder onlyWhenPending />
       <Container className="space-y-6 py-2">
@@ -67,9 +72,15 @@ export function PageSkeleton({ label }: ShapeProps) {
 }
 
 /** Destination or spot hub: photo hero, overview strip, spot cards. */
-export function HubSkeleton({ label }: ShapeProps) {
+export function HubSkeleton({ label }: ShapeProps = {}) {
   return (
-    <Region shape="hub" label={label} className="space-y-5">
+    <Region
+      shape="hub"
+      label={label}
+      labelEn="Loading destination"
+      labelBn="গন্তব্য লোড হচ্ছে"
+      className="space-y-5"
+    >
       <MorphHeroPlaceholder />
       <Container className="space-y-5">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -88,9 +99,9 @@ export function HubSkeleton({ label }: ShapeProps) {
 }
 
 /** Service list: filter chips, then a grid of listing cards. */
-export function ListGridSkeleton({ label }: ShapeProps) {
+export function ListGridSkeleton({ label }: ShapeProps = {}) {
   return (
-    <Region shape="list-grid" label={label}>
+    <Region shape="list-grid" label={label} labelEn="Loading listings" labelBn="তালিকা লোড হচ্ছে">
       <Container className="space-y-5">
         <HeaderBars />
         <div className="flex gap-2 overflow-hidden">
@@ -109,9 +120,9 @@ export function ListGridSkeleton({ label }: ShapeProps) {
 }
 
 /** Listing detail: gallery, title and facts beside a booking panel. */
-export function DetailSkeleton({ label }: ShapeProps) {
+export function DetailSkeleton({ label }: ShapeProps = {}) {
   return (
-    <Region shape="detail" label={label}>
+    <Region shape="detail" label={label} labelEn="Loading details" labelBn="বিস্তারিত লোড হচ্ছে">
       <Container className="space-y-6">
         <Skeleton.Block className="aspect-[16/7] w-full rounded-xl" />
         <div className="grid gap-6 lg:grid-cols-12">
@@ -131,9 +142,9 @@ export function DetailSkeleton({ label }: ShapeProps) {
 }
 
 /** Trips: tabs, then trip cards with a ticket. */
-export function TripsSkeleton({ label }: ShapeProps) {
+export function TripsSkeleton({ label }: ShapeProps = {}) {
   return (
-    <Region shape="trips" label={label}>
+    <Region shape="trips" label={label} labelEn="Loading trips" labelBn="ভ্রমণ লোড হচ্ছে">
       <Container className="space-y-5">
         <HeaderBars />
         <Skeleton.Block className="h-11 w-72 max-w-full rounded-control" />
@@ -147,9 +158,9 @@ export function TripsSkeleton({ label }: ShapeProps) {
 }
 
 /** Inbox: a list of conversation rows. */
-export function InboxSkeleton({ label }: ShapeProps) {
+export function InboxSkeleton({ label }: ShapeProps = {}) {
   return (
-    <Region shape="inbox" label={label}>
+    <Region shape="inbox" label={label} labelEn="Loading messages" labelBn="বার্তা লোড হচ্ছে">
       <Container className="space-y-4">
         <HeaderBars />
         <div className="divide-y divide-line rounded-lg bg-surface px-4 shadow-1 ring-1 ring-line">
@@ -163,9 +174,15 @@ export function InboxSkeleton({ label }: ShapeProps) {
 }
 
 /** Provider, desk and admin portals: header, stat tiles and table rows (no showpiece motion). */
-export function TableSkeleton({ label, className }: ShapeProps & { className?: string }) {
+export function TableSkeleton({ label, className }: ShapeProps & { className?: string } = {}) {
   return (
-    <Region shape="table" label={label} className={cn('space-y-5 p-4 lg:p-8', className)}>
+    <Region
+      shape="table"
+      label={label}
+      labelEn="Loading"
+      labelBn="লোড হচ্ছে"
+      className={cn('space-y-5 p-4 lg:p-8', className)}
+    >
       <HeaderBars />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
@@ -190,7 +207,7 @@ export function RowsSkeleton({
   label,
   rows = 4,
   className,
-}: ShapeProps & { rows?: number; className?: string }) {
+}: { label: string; rows?: number; className?: string }) {
   return (
     <Skeleton.Region
       label={label}

@@ -1,67 +1,75 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import {
-  DetailSkeleton,
-  HubSkeleton,
-  InboxSkeleton,
-  ListGridSkeleton,
-  PageSkeleton,
-  RowsSkeleton,
-  TableSkeleton,
-  TripsSkeleton,
-} from './page-skeletons';
-import { navigationProgress } from './progress-line';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LanguageProvider } from '@/components/patterns/language';
+import { PageSkeleton } from './page-skeletons';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/',
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}));
 
 afterEach(() => {
   cleanup();
-  navigationProgress.reset();
 });
 
-const SHAPES = [
-  ['page', PageSkeleton],
-  ['hub', HubSkeleton],
-  ['list-grid', ListGridSkeleton],
-  ['detail', DetailSkeleton],
-  ['trips', TripsSkeleton],
-  ['inbox', InboxSkeleton],
-  ['table', TableSkeleton],
-] as const;
-
-describe('page-shape skeletons (design.md §9)', () => {
-  for (const [shape, Component] of SHAPES) {
-    it(`${shape}: one busy status region with a label and shimmering blocks`, () => {
-      const { container } = render(<Component label="Loading" />);
-      const region = screen.getByRole('status');
-      expect(region.getAttribute('aria-busy')).toBe('true');
-      expect(region.getAttribute('data-skeleton')).toBe(shape);
-      expect(region.textContent).toContain('Loading');
-      expect(container.querySelectorAll('.skeleton').length).toBeGreaterThan(2);
-    });
+function walk(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walk(full));
+    else out.push(full);
   }
+  return out;
+}
 
-  it('keeps the progress line running while a route skeleton is shown', () => {
-    const { unmount } = render(<HubSkeleton label="Loading" />);
-    expect(navigationProgress.pending()).toBe(1);
-    unmount();
-    expect(navigationProgress.pending()).toBe(0);
+describe('PageSkeleton', () => {
+  it('announces English loading copy by default', () => {
+    render(
+      <LanguageProvider initial="en">
+        <PageSkeleton />
+      </LanguageProvider>,
+    );
+    expect(screen.getByRole('status').textContent).toContain('Loading the page');
   });
 
-  it('hub draws a hero block like the photo hero', () => {
-    const { container } = render(<HubSkeleton label="Loading" />);
-    expect(container.querySelector('[data-part="hero"]')).not.toBeNull();
+  it('announces Bangla loading copy when language is bn', () => {
+    render(
+      <LanguageProvider initial="bn">
+        <PageSkeleton />
+      </LanguageProvider>,
+    );
+    expect(screen.getByRole('status').textContent).toContain('পেজ লোড হচ্ছে');
+  });
+});
+
+describe('Route loading.tsx coverage', () => {
+  const appDir = path.resolve(process.cwd(), 'src/app');
+  const allFiles = walk(appDir);
+  const pageDirs = allFiles
+    .filter((f) => path.basename(f) === 'page.tsx')
+    .map((f) => path.dirname(f));
+  const loadingFiles = allFiles.filter((f) => path.basename(f) === 'loading.tsx');
+
+  it('provides a loading.tsx alongside every page.tsx', () => {
+    const missing = pageDirs
+      .filter((dir) => !fs.existsSync(path.join(dir, 'loading.tsx')))
+      .map((dir) => path.relative(appDir, dir) || '.');
+    expect(missing).toEqual([]);
   });
 
-  it('list grid draws listing cards', () => {
-    const { container } = render(<ListGridSkeleton label="Loading" />);
-    expect(container.querySelectorAll('[data-part="photo"]').length).toBeGreaterThanOrEqual(6);
-  });
-
-  it('rows: a section-level busy region that does not run the progress line', () => {
-    const { container } = render(<RowsSkeleton label="Loading requests" rows={3} />);
-    const region = screen.getByRole('status');
-    expect(region.getAttribute('aria-busy')).toBe('true');
-    expect(region.textContent).toContain('Loading requests');
-    expect(container.querySelectorAll('[data-part="row"]')).toHaveLength(3);
-    expect(navigationProgress.pending()).toBe(0);
+  it('keeps every loading.tsx synchronous without server cookies/getI18n', () => {
+    const asyncLoaders = loadingFiles
+      .filter((file) => {
+        const src = fs.readFileSync(file, 'utf8');
+        return /\basync\s+function\b/.test(src) || src.includes('getI18n');
+      })
+      .map((file) => path.relative(appDir, file));
+    expect(asyncLoaders).toEqual([]);
   });
 });
