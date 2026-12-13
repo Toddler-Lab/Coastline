@@ -2,10 +2,7 @@
 
 import { ViewTransition, useEffect, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import { Sheet } from '@/components/ui/sheet';
-import { Play } from '@/components/ui/icons';
 import { placeholderWasShown, setPendingMorph, usePendingMorph } from '@/lib/morph';
-import { CroppedVideo } from './cropped-video';
 
 /** Text over photographs sits on the Photo Shade gradient (apps/web/DESIGN.md). */
 export const PHOTO_SHADE =
@@ -57,7 +54,6 @@ export function PhotoHero({
   photo,
   morph,
   label,
-  flyover,
   lang,
   children,
   className,
@@ -66,12 +62,11 @@ export function PhotoHero({
   morph?: string;
   /** Accessible name of the hero region. */
   label: string;
-  flyover?: { src: string; title: string } | null;
-  lang: 'en' | 'bn';
+  lang?: 'en' | 'bn';
   children: ReactNode;
   className?: string;
 }) {
-  const [watching, setWatching] = useState(false);
+  void lang;
   // The real hero has arrived: the card's photo is no longer needed by the hub skeleton.
   const pending = usePendingMorph();
   // Arriving from a card: the skeleton already shows this photo here, so the hand-over settles.
@@ -85,35 +80,6 @@ export function PhotoHero({
     <section aria-label={label} className={cn(PHOTO_HERO_BOX, className)}>
       <HeroPhoto photo={photo} morph={morph} share={settle ? 'settle' : 'morph'} />
       <div aria-hidden className={cn('pointer-events-none absolute inset-0 -z-10', PHOTO_SHADE)} />
-
-      {flyover ? (
-        <>
-          <button
-            type="button"
-            onClick={() => setWatching(true)}
-            className="glass absolute right-4 top-[calc(var(--topbar-h)+28px)] hidden min-h-11 items-center gap-2 rounded-full px-4 text-label text-ink lg:inline-flex"
-          >
-            <Play aria-hidden className="size-4" />
-            {lang === 'bn' ? 'ড্রোনে দেখুন' : 'Watch flyover'}
-          </button>
-          <Sheet
-            open={watching}
-            onClose={() => setWatching(false)}
-            title={flyover.title}
-            className="lg:max-w-4xl"
-          >
-            {watching ? (
-              <CroppedVideo
-                src={flyover.src}
-                poster={photo}
-                requested
-                lang={lang}
-                className="aspect-video w-full rounded-md bg-ink"
-              />
-            ) : null}
-          </Sheet>
-        </>
-      ) : null}
 
       <div className="w-full px-5 pb-8 text-on-media sm:px-10 sm:pb-12">{children}</div>
     </section>

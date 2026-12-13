@@ -6,7 +6,7 @@ import { NavLink } from '@/components/ui/progress-line';
 import { AlertTriangle, Calendar, MapPin } from '@/components/ui/icons';
 import type { DestinationDetailDto } from '@coastline/api-contracts';
 import { translate } from '@/lib/i18n';
-import { placeFlyover, placeHero } from '@/lib/place-media';
+import { placeHero } from '@/lib/place-media';
 import { morphName } from '@/lib/morph';
 import { cn } from '@/lib/cn';
 import { HERO_STATUS_CHIP, PhotoHero } from '@/components/heroes/photo-hero';
@@ -29,7 +29,6 @@ export function DestinationHero({ destination, lang, compact = false }: Destinat
   // The chip shows the first clause; the full text is in About (design.md §7.2).
   const bestTime = destination.content?.bestTime?.split(/[.;]/)[0]?.trim() || null;
   const spotCount = destination.spots.length;
-  const flyover = compact ? null : placeFlyover(destination.slug);
 
   return (
     <>
@@ -39,17 +38,6 @@ export function DestinationHero({ destination, lang, compact = false }: Destinat
         label={destination.name}
         lang={lang}
         className={compact ? 'min-h-[260px] sm:min-h-[280px]' : undefined}
-        flyover={
-          flyover
-            ? {
-                src: flyover,
-                title:
-                  lang === 'bn'
-                    ? `${destination.nameBn ?? destination.name}, আকাশ থেকে`
-                    : `${destination.name} from above`,
-              }
-            : null
-        }
       >
         <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-2 text-caption">
           <Link
