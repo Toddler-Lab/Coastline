@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import Link, { useLinkStatus } from 'next/link';
 import { useRouter } from 'next/navigation';
+import { LoaderCircle } from '@/components/ui/icons';
 import { useLanguage } from '@/components/patterns/language';
 import { cn } from '@/lib/cn';
 
@@ -106,43 +107,118 @@ export function RouteLoadingSignal() {
   return null;
 }
 
-/** Rendered inside a `Link`; reports its pending state and can draw a veil over a card. */
-function LinkPending({ veil }: { veil: boolean }) {
+export type NavLinkPendingStyle = 'none' | 'veil' | 'button' | 'subtle';
+
+/** Rendered inside a `Link`; reports its pending state and renders mode-specific feedback. */
+function LinkPending({
+  mode,
+  onPendingChange,
+  children,
+}: {
+  mode: NavLinkPendingStyle;
+  onPendingChange: (pending: boolean) => void;
+  children: React.ReactNode;
+}) {
   const { pending } = useLinkStatus();
   useReportPending(pending);
-  if (!veil) return null;
-  return (
-    <span
-      aria-hidden="true"
-      data-pending-veil={pending || undefined}
-      className={cn(
-        'pointer-events-none absolute inset-0 z-10 grid place-items-center bg-surface/55 transition-opacity duration-[var(--t)]',
-        pending ? 'opacity-100' : 'opacity-0',
-      )}
-    >
-      {pending ? (
-        <span className="size-7 animate-spin rounded-full border-[3px] border-primary/25 border-t-primary" />
-      ) : null}
-    </span>
-  );
+  useEffect(() => {
+    onPendingChange(pending);
+    return () => onPendingChange(false);
+  }, [pending, onPendingChange]);
+
+  if (mode === 'button') {
+    return (
+      <>
+        <span
+          className={cn(
+            'inline-flex items-center justify-center gap-2 transition-[opacity,transform] duration-[var(--t)] ease-[var(--ease)]',
+            pending && '-translate-y-1 opacity-0',
+          )}
+        >
+          {children}
+        </span>
+        <span
+          data-spinner={pending ? 'true' : undefined}
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none absolute inset-0 grid place-items-center transition-[opacity,transform] duration-[var(--t)] ease-[var(--ease)]',
+            pending ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0',
+          )}
+        >
+          {pending ? <LoaderCircle className="size-5 animate-spin" /> : null}
+        </span>
+      </>
+    );
+  }
+
+  if (mode === 'veil') {
+    return (
+      <>
+        {children}
+        <span
+          aria-hidden="true"
+          data-pending-veil={pending ? 'true' : undefined}
+          className={cn(
+            'pointer-events-none absolute inset-0 z-10 grid place-items-center bg-surface/55 transition-opacity duration-[var(--t)]',
+            pending ? 'opacity-100' : 'opacity-0',
+          )}
+        >
+          {pending ? (
+            <span className="size-7 animate-spin rounded-full border-[3px] border-primary/25 border-t-primary" />
+          ) : null}
+        </span>
+      </>
+    );
+  }
+
+  return <>{children}</>;
 }
 
 type NavLinkProps = React.ComponentProps<typeof Link> & {
-  /** Draw a loading veil over the link (cards with a photo). The link must be positioned. */
+  /** Draw a loading veil over the link (cards with a photo). Shorthand for `pendingStyle="veil"`. */
   veil?: boolean;
+  /** Visual feedback while navigation is pending. Defaults to `'veil'` when `veil` is set, else `'subtle'`. */
+  pendingStyle?: NavLinkPendingStyle;
 };
 
-/** A `Link` that drives the progress line and, for cards, a pending veil. */
-export function NavLink({ veil = false, children, ...props }: NavLinkProps) {
+/** A `Link` that drives the progress line and control-level pending feedback. */
+export function NavLink({
+  veil = false,
+  pendingStyle,
+  className,
+  onClick,
+  children,
+  ...props
+}: NavLinkProps) {
+  const mode: NavLinkPendingStyle = pendingStyle ?? (veil ? 'veil' : 'subtle');
+  const [pending, setPending] = useState(false);
+
   return (
-    <Link {...props}>
-      {children}
-      <LinkPending veil={veil} />
+    <Link
+      {...props}
+      data-pending={pending ? 'true' : undefined}
+      aria-busy={pending ? 'true' : undefined}
+      className={cn(
+        (mode === 'button' || mode === 'veil') && 'relative',
+        mode === 'subtle' && pending && 'opacity-70 transition-opacity duration-[var(--t-fast)]',
+        className,
+      )}
+      onClick={(event) => {
+        if (pending) {
+          event.preventDefault();
+          return;
+        }
+        onClick?.(event);
+      }}
+    >
+      <LinkPending mode={mode} onPendingChange={setPending}>
+        {children}
+      </LinkPending>
     </Link>
   );
 }
 
-/** `router.push` / `replace` inside a transition, reported to the progress line. */
+/** `router.push` / `replace` / `refresh` inside a transition, reported to the progress line. */
 export function useNavigate() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -151,5 +227,6 @@ export function useNavigate() {
     pending,
     push: (href: string) => startTransition(() => router.push(href)),
     replace: (href: string) => startTransition(() => router.replace(href)),
+    refresh: () => startTransition(() => router.refresh()),
   };
 }

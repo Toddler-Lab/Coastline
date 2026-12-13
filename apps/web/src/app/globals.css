@@ -535,7 +535,13 @@ html.lite {
   content: '';
   position: absolute;
   inset: 0;
-  background: var(--primary);
+  background: linear-gradient(
+    90deg,
+    var(--primary) 0%,
+    color-mix(in srgb, var(--primary) 55%, white) 50%,
+    var(--primary) 100%
+  );
+  background-size: 200% 100%;
   transform: scaleX(0);
   transform-origin: left;
 }
@@ -545,7 +551,9 @@ html.lite {
 }
 
 .progress-line[data-state='loading']::after {
-  animation: progress-run 1.2s var(--ease) forwards;
+  animation:
+    progress-run 1.2s var(--ease) forwards,
+    progress-sheen 1.4s linear 1.2s infinite;
 }
 
 .progress-line[data-state='done'] {
@@ -571,11 +579,29 @@ html.lite {
   }
 }
 
-/* Under reduced motion the bar shows as a static 90% fill instead of running. */
+@keyframes progress-sheen {
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Under reduced motion or lite mode the bar shows as a static 90% fill instead of running. */
 @media (prefers-reduced-motion: reduce) {
   .progress-line[data-state='loading']::after {
+    animation: none;
+    background: var(--primary);
     transform: scaleX(0.9);
   }
+}
+
+html.lite .progress-line[data-state='loading']::after {
+  animation: none;
+  background: var(--primary);
+  transform: scaleX(0.9);
 }
 
 /* Toasts spring in from under the top bar and lift away (design.md §3.7). */
