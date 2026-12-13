@@ -66,7 +66,7 @@ export function PlannerGuidePanel({
       aria-label={title}
       aria-hidden={!open}
       inert={!open || undefined}
-      className={`absolute bottom-4 right-4 top-4 z-30 w-[380px] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl ${open ? 'flex' : 'hidden'}`}
+      className={`absolute bottom-4 right-4 top-4 z-30 w-[380px] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--sh-3)] ${open ? 'flex' : 'hidden'}`}
     >
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-2">
         <h2 className="text-label">{title}</h2>
@@ -74,7 +74,7 @@ export function PlannerGuidePanel({
           <X aria-hidden className="size-5" />
         </IconButton>
       </div>
-      <div className="min-h-0 flex-1">
+      <div className="min-h-0 flex-1 [&_[role=group]]:scrollbar-none [&_textarea]:min-h-14">
         {everOpened.current ? <VirtualGuideChat variant="panel" route={route} /> : null}
       </div>
     </aside>

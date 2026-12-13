@@ -1,10 +1,20 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlannerCatalogResponse } from '@coastline/api-contracts';
 import { LanguageProvider } from '@/components/patterns/language';
 import { computeTourRoute } from '@/lib/tour-planner-api';
+import { PLANNER_SESSION_STORAGE_KEY } from './planner-session';
 import type { RealMapPlace, TourPlannerMapProps } from './tour-planner-map-inner';
 import { TourPlannerStudio } from './tour-planner-studio';
+
+const motionState = vi.hoisted(() => ({
+  lite: false,
+}));
+
+vi.mock('@/lib/use-motion', () => ({
+  useLite: () => motionState.lite,
+  useReducedMotion: () => motionState.lite,
+}));
 
 const navState = vi.hoisted(() => ({
   params: new URLSearchParams(),
@@ -132,12 +142,95 @@ const MOCK_CATALOG: PlannerCatalogResponse = {
       mapZoom: 13,
       placeCount: 0,
     },
+    {
+      slug: 'sylhet',
+      name: 'Sylhet',
+      nameBn: 'সিলেট',
+      accent: 'HILLS',
+      latitude: 24.8949,
+      longitude: 91.8687,
+      mapZoom: 12.5,
+      placeCount: 0,
+    },
   ],
   places: [],
 };
 
+const MOCK_CATALOG_WITH_PLACES: PlannerCatalogResponse = {
+  ...MOCK_CATALOG,
+  places: [
+    {
+      id: 'place-laboni',
+      destinationSlug: 'coxs-bazar',
+      destinationName: "Cox's Bazar",
+      listingType: 'SPOT',
+      category: 'TOURIST_SPOT',
+      kind: 'COASTLINE_LISTING',
+      name: 'Laboni Beach',
+      nameBn: 'লাবণী সৈকত',
+      subtitle: 'Main sea beach',
+      description: 'Main sea beach in Coxs Bazar',
+      latitude: 21.4285,
+      longitude: 91.9705,
+      href: '/spots/laboni-beach',
+      listingPublicId: 'spot-laboni',
+      imageUrl: null,
+      fromPriceMinor: null,
+      currency: null,
+      ratingAvg: 4.7,
+      ratingCount: 120,
+      bookHref: '/spots/laboni-beach',
+    },
+    {
+      id: 'place-himchari',
+      destinationSlug: 'coxs-bazar',
+      destinationName: "Cox's Bazar",
+      listingType: 'SPOT',
+      category: 'NATURE',
+      kind: 'COASTLINE_LISTING',
+      name: 'Himchari',
+      nameBn: 'হিমছড়ি',
+      subtitle: 'Coastal cliff & waterfall',
+      description: 'Coastal cliff and national park',
+      latitude: 21.3514,
+      longitude: 92.0226,
+      href: '/spots/himchari',
+      listingPublicId: 'spot-himchari',
+      imageUrl: null,
+      fromPriceMinor: null,
+      currency: null,
+      ratingAvg: 4.6,
+      ratingCount: 85,
+      bookHref: '/spots/himchari',
+    },
+    {
+      id: 'place-inani',
+      destinationSlug: 'coxs-bazar',
+      destinationName: "Cox's Bazar",
+      listingType: 'SPOT',
+      category: 'TOURIST_SPOT',
+      kind: 'COASTLINE_LISTING',
+      name: 'Inani Beach',
+      nameBn: 'ইনানী সৈকত',
+      subtitle: 'Coral stone beach',
+      description: 'Coral stone beach south of Himchari',
+      latitude: 21.2135,
+      longitude: 92.048,
+      href: '/spots/inani-beach',
+      listingPublicId: 'spot-inani',
+      imageUrl: null,
+      fromPriceMinor: null,
+      currency: null,
+      ratingAvg: 4.8,
+      ratingCount: 210,
+      bookHref: '/spots/inani-beach',
+    },
+  ],
+};
+
 describe('TourPlannerStudio', () => {
   beforeEach(() => {
+    motionState.lite = false;
     navState.params = new URLSearchParams();
     navState.replace.mockReset();
     guideApi.status.mockReset().mockResolvedValue({
@@ -158,6 +251,10 @@ describe('TourPlannerStudio', () => {
     };
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('opens action card when clicking real map place names, computes route, and adds along-route food stop', async () => {
     render(
       <LanguageProvider initial="en">
@@ -168,11 +265,11 @@ describe('TourPlannerStudio', () => {
     // Click real map name 'Laboni Beach' -> Set as Start (A)
     fireEvent.click(screen.getByRole('button', { name: 'Click Map Laboni' }));
     expect(screen.getByText('Laboni Beach')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Start (A)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Set as Start (A)' }));
 
     // Click real map name 'Inani Beach' -> Set as End (B)
     fireEvent.click(screen.getByRole('button', { name: 'Click Map Inani' }));
-    fireEvent.click(screen.getByRole('button', { name: 'End (B)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Set as End (B)' }));
 
     // Route computes and real along-the-road food shop appears
     await waitFor(() => {
@@ -181,7 +278,7 @@ describe('TourPlannerStudio', () => {
     });
 
     // Add real along-the-road food shop as checkpoint and confirm reroute includes it
-    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Mermaid Cafe Marine Drive to route' }));
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Remove Mermaid Cafe Marine Drive' })).toBeTruthy();
       expect(vi.mocked(computeTourRoute)).toHaveBeenLastCalledWith(
@@ -249,7 +346,7 @@ describe('TourPlannerStudio', () => {
       const alert = await screen.findByRole('alert');
       expect(alert.textContent).toContain('Guide is down');
       fireEvent.click(screen.getByRole('button', { name: 'Click Map Laboni' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Start (A)' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Set as Start (A)' }));
       expect(screen.getAllByText('Laboni Beach').length).toBeGreaterThan(0);
       expect(screen.getByTestId('mock-tour-planner-map')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Guide' })).toBeTruthy();
@@ -259,14 +356,12 @@ describe('TourPlannerStudio', () => {
       navState.params = new URLSearchParams('panel=guide');
       const { container } = renderStudio();
       fireEvent.click(screen.getByRole('button', { name: 'Click Map Laboni' }));
-      const card = screen.getByRole('button', { name: 'Start (A)' }).closest('.absolute');
+      const card = screen.getByRole('button', { name: 'Set as Start (A)' }).closest('.absolute');
       expect(card?.className).toContain('lg:right-[412px]');
       expect(screen.getByTestId('mock-tour-planner-map').parentElement?.className).toContain(
         'lg:right-[396px]',
       );
-      expect(container.querySelector('[aria-controls]')?.getAttribute('aria-controls')).toBe(
-        'planner-guide-panel',
-      );
+      expect(container.querySelector('[aria-controls="planner-guide-panel"]')).toBeTruthy();
     });
 
     it('sends the route current at send time from the planner state', async () => {
@@ -286,11 +381,11 @@ describe('TourPlannerStudio', () => {
         await waitFor(() => expect(screen.getByText(text)).toBeTruthy());
       };
       fireEvent.click(screen.getByRole('button', { name: 'Click Map Laboni' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Start (A)' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Set as Start (A)' }));
       await send('first');
       await waitFor(() => expect(guideApi.send).toHaveBeenCalledTimes(1));
       fireEvent.click(screen.getByRole('button', { name: 'Click Map Inani' }));
-      fireEvent.click(screen.getByRole('button', { name: 'End (B)' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Set as End (B)' }));
       await send('second');
       await waitFor(() => expect(guideApi.send).toHaveBeenCalledTimes(2));
       expect(guideApi.send.mock.calls[0]?.[0].route).toMatchObject({ unlistedPointCount: 1 });
@@ -298,6 +393,124 @@ describe('TourPlannerStudio', () => {
         placeIds: [],
         unlistedPointCount: 2,
       });
+    });
+  });
+
+  describe('Task 7 redesign', () => {
+    it('renders all 7 map filter chips and omits any floating top-right Share button', () => {
+      render(
+        <LanguageProvider initial="en">
+          <TourPlannerStudio initialCatalog={MOCK_CATALOG} />
+        </LanguageProvider>,
+      );
+
+      for (const label of ['All', 'On Coastline', 'Spots', 'Food', 'Stays', 'Transport', 'Nature']) {
+        expect(screen.getByRole('button', { name: label })).toBeTruthy();
+      }
+
+      // Only the single docked Share with Hired Ride button in PlannerRouteTimeline footer exists.
+      expect(screen.getAllByRole('button', { name: /Share with Hired Ride/i })).toHaveLength(1);
+    });
+
+    it('restores route from sessionStorage on mount and persists updates', async () => {
+      window.sessionStorage.setItem(
+        PLANNER_SESSION_STORAGE_KEY,
+        JSON.stringify({
+          activeRegion: 'coxs-bazar',
+          origin: MOCK_PLACE_A,
+          checkpoints: [],
+          destination: MOCK_PLACE_B,
+        }),
+      );
+
+      render(
+        <LanguageProvider initial="en">
+          <TourPlannerStudio initialCatalog={MOCK_CATALOG} />
+        </LanguageProvider>,
+      );
+
+      expect(screen.getByText('Laboni Beach')).toBeTruthy();
+      expect(screen.getByText('Inani Beach')).toBeTruthy();
+
+      await waitFor(() => {
+        expect(vi.mocked(computeTourRoute)).toHaveBeenCalled();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Remove start point' }));
+      await waitFor(() => {
+        const saved = JSON.parse(
+          window.sessionStorage.getItem(PLANNER_SESSION_STORAGE_KEY) ?? '{}',
+        );
+        expect(saved.origin).toBeNull();
+        expect(saved.destination?.name).toBe('Inani Beach');
+      });
+    });
+
+    it('renders starter day routes in empty state and populates the route on tap', async () => {
+      render(
+        <LanguageProvider initial="en">
+          <TourPlannerStudio initialCatalog={MOCK_CATALOG_WITH_PLACES} />
+        </LanguageProvider>,
+      );
+
+      const starterBtn = screen.getByRole('button', { name: /Marine Drive Coast/i });
+      fireEvent.click(starterBtn);
+
+      await waitFor(() => {
+        expect(screen.getByText('Laboni Beach')).toBeTruthy();
+        expect(screen.getByText('Himchari')).toBeTruthy();
+        expect(screen.getByText('Inani Beach')).toBeTruthy();
+        expect(vi.mocked(computeTourRoute)).toHaveBeenCalled();
+      });
+    });
+
+    it('shows quick-pick Coastline spot chips instead of map-click instructions in lite mode', () => {
+      motionState.lite = true;
+      render(
+        <LanguageProvider initial="en">
+          <TourPlannerStudio initialCatalog={MOCK_CATALOG_WITH_PLACES} />
+        </LanguageProvider>,
+      );
+
+      expect(screen.queryByText(/click any beach/i)).toBeNull();
+      const quickPick = screen.getByRole('button', { name: /Quick pick Laboni Beach/i });
+      fireEvent.click(quickPick);
+      expect(screen.getByText('Laboni Beach')).toBeTruthy();
+    });
+
+    it('provides an aria-live polite region and arrow-key destination tablist with aria-controls', () => {
+      render(
+        <LanguageProvider initial="en">
+          <TourPlannerStudio initialCatalog={MOCK_CATALOG} />
+        </LanguageProvider>,
+      );
+
+      const live = screen.getByRole('status');
+      expect(live.getAttribute('aria-live')).toBe('polite');
+
+      const tablist = screen.getByRole('tablist');
+      const tabs = screen.getAllByRole('tab');
+      expect(tabs.length).toBeGreaterThanOrEqual(2);
+      expect(tabs[0]?.getAttribute('aria-controls')).toBeTruthy();
+      expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
+
+      fireEvent.keyDown(tablist, { key: 'ArrowRight' });
+      expect(tabs[1]?.getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('renders a single peekable PlannerMobileSheet on compact screens', () => {
+      setDesktop(false);
+      render(
+        <LanguageProvider initial="en">
+          <TourPlannerStudio initialCatalog={MOCK_CATALOG} />
+        </LanguageProvider>,
+      );
+
+      const sheet = screen.getByTestId('planner-mobile-sheet');
+      expect(sheet.getAttribute('data-sheet-state')).toBe('peek');
+      const toggle = screen.getByRole('button', { name: /Expand route drawer/i });
+      fireEvent.click(toggle);
+      expect(sheet.getAttribute('data-sheet-state')).toBe('half');
     });
   });
 });

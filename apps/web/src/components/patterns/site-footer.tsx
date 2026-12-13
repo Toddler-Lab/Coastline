@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Phone } from '@/components/ui/icons';
 import { Container } from '@/components/ui/container';
 import { SERVICE_KEYS, SERVICES, serviceHref } from '@/lib/services';
@@ -29,7 +30,9 @@ function Column({ title, children }: { title: string; children: React.ReactNode 
  * and help is a single "Help & emergency" link plus the national number and no-dispatch note.
  */
 export function SiteFooter({ destinations = [] }: { destinations?: FooterDestination[] }) {
+  const pathname = usePathname();
   const { lang, t } = useLanguage();
+  if (pathname === '/plan') return null;
   const name = (d: FooterDestination) => (lang === 'bn' && d.nameBn ? d.nameBn : d.name);
 
   return (
