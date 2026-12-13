@@ -13,9 +13,18 @@ export async function GET(request: Request): Promise<Response> {
 
   const base = (process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:3001').replace(/\/$/, '');
   const qs = params.toString();
+  const cookieHeader = request.headers.get('cookie');
+  const headers: Record<string, string> = {};
+  if (cookieHeader) {
+    headers.cookie = cookieHeader;
+  }
+  if (store.get(DEMO_COOKIE)?.value || process.env.APP_ENV !== 'production') {
+    headers['x-demo-user-id'] = userId;
+  }
+
   const upstream = await fetch(`${base}/api/v1/admin/reports/export.csv${qs ? `?${qs}` : ''}`, {
     cache: 'no-store',
-    headers: { 'x-demo-user-id': userId },
+    headers,
   });
 
   const body = await upstream.text();

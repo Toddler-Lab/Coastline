@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: coastline-api
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @coastline/api^... build && pnpm --filter @coastline/api build
+    startCommand: pnpm --filter @coastline/db exec prisma migrate deploy && pnpm --filter @coastline/api start
+    healthCheckPath: /health/ready
+    envVars:
+      - key: NODE_VERSION
+        value: 24.11.1
+      - key: NODE_ENV
+        value: production
+      - key: APP_ENV
+        value: production
+      - key: DEMO_AUTH_ENABLED
+        value: 'false'
+      - key: DINING_IGNORE_TIME_RULES
+        value: 'false'
+      - key: PAYMENT_PROVIDER
+        value: sandbox
+      - key: ALLOW_SANDBOX_PAYMENTS
+        value: 'true'
+      - key: WEB_ORIGIN
+        value: https://coastline-bd.vercel.app
+      - key: CORS_ORIGINS
+        value: https://coastline-bd.vercel.app
+      - key: TOUR_PLANNER_PROVIDER_MODE
+        value: fixture
+      - key: VIRTUAL_GUIDE_MODEL
+        value: gemini-flash-lite-latest
+      - key: LOST_FOUND_ANSWER_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

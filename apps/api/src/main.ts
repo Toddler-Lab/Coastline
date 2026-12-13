@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
@@ -15,9 +16,12 @@ function parseOrigins(value: string | undefined): string[] {
 }
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
+
+  // Trust the first reverse-proxy hop (Render) so req.secure and req.ip reflect the client.
+  app.set('trust proxy', 1);
 
   app.use(
     helmet({
@@ -54,8 +58,8 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   const port = config.get<number>('PORT', 3001);
-  await app.listen(port);
-  logger.log(`API listening on http://127.0.0.1:${port}`);
+  await app.listen(port, '0.0.0.0');
+  logger.log(`API listening on http://0.0.0.0:${port}`);
   logger.log(`Swagger UI at http://127.0.0.1:${port}/api/docs`);
 }
 
