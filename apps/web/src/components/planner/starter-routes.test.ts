@@ -151,6 +151,7 @@ describe('planner-format', () => {
       longitude: 92.04,
       sourceName: 'Coastline',
       href: '/l/hotel-sea-pearl',
+      kind: 'COASTLINE_LISTING',
       listingPublicId: 'LST-1',
       imageUrl: 'https://example.com/hotel.jpg',
       fromPriceMinor: 450000,

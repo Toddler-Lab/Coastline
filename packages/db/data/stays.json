@@ -6,8 +6,8 @@
       "banglaName": "সায়মন বিচ রিসোর্ট",
       "zone": "KOLATOLI",
       "address": "Marine Drive Road, Kolatoli Beach, Cox’s Bazar",
-      "latitude": 21.4143,
-      "longitude": 91.9843,
+      "latitude": 21.4148,
+      "longitude": 91.9819,
       "starRating": 5,
       "featuredImage": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
       "galleryImages": [
@@ -38,11 +38,23 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 1250000,
-          "amenities": ["Sea View Balcony", "King Bed", "AC", "Mini Bar", "Bathtub"],
+          "amenities": [
+            "Sea View Balcony",
+            "King Bed",
+            "AC",
+            "Mini Bar",
+            "Bathtub"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["301", "302", "303", "304", "305"]
+          "rooms": [
+            "301",
+            "302",
+            "303",
+            "304",
+            "305"
+          ]
         },
         {
           "code": "SAY-EXEC-STE",
@@ -51,11 +63,20 @@
           "maxGuests": 3,
           "bedConfig": "1 King Bed + Sofa Bed",
           "basePriceMinor": 2200000,
-          "amenities": ["Panoramic Sunset Balcony", "Living Room", "Espresso Machine", "Jacuzzi"],
+          "amenities": [
+            "Panoramic Sunset Balcony",
+            "Living Room",
+            "Espresso Machine",
+            "Jacuzzi"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["401", "402", "403"]
+          "rooms": [
+            "401",
+            "402",
+            "403"
+          ]
         },
         {
           "code": "SAY-SUP-HILL",
@@ -64,11 +85,20 @@
           "maxGuests": 4,
           "bedConfig": "2 Queen Beds",
           "basePriceMinor": 950000,
-          "amenities": ["Hill View Balcony", "Double Queen Beds", "Work Desk", "Free Wi-Fi"],
+          "amenities": [
+            "Hill View Balcony",
+            "Double Queen Beds",
+            "Work Desk",
+            "Free Wi-Fi"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["201", "202", "203"]
+          "rooms": [
+            "201",
+            "202",
+            "203"
+          ]
         }
       ],
       "destinationSlug": "coxs-bazar",
@@ -81,8 +111,8 @@
       "banglaName": "রমাদা বাই উইন্ডহ্যাম কলাতলী",
       "zone": "KOLATOLI",
       "address": "Marine Drive Road, Kolatoli Sea Beach, Cox’s Bazar",
-      "latitude": 21.4192,
-      "longitude": 91.9821,
+      "latitude": 21.4158,
+      "longitude": 91.9813,
       "starRating": 5,
       "featuredImage": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80",
       "galleryImages": [
@@ -112,11 +142,21 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 900000,
-          "amenities": ["Balcony", "AC", "Rain Shower", "Smart TV"],
+          "amenities": [
+            "Balcony",
+            "AC",
+            "Rain Shower",
+            "Smart TV"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["501", "502", "503", "504"]
+          "rooms": [
+            "501",
+            "502",
+            "503",
+            "504"
+          ]
         },
         {
           "code": "RAM-EXEC-KNG",
@@ -125,11 +165,19 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 1650000,
-          "amenities": ["Ocean Panorama", "Bathtub", "Espresso Maker", "Lounge Access"],
+          "amenities": [
+            "Ocean Panorama",
+            "Bathtub",
+            "Espresso Maker",
+            "Lounge Access"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1598598795009-f80c5072e66c?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["601", "602"]
+          "rooms": [
+            "601",
+            "602"
+          ]
         }
       ],
       "destinationSlug": "coxs-bazar",
@@ -142,8 +190,8 @@
       "banglaName": "সিগাল হোটেল",
       "zone": "SUGANDHA",
       "address": "Hotel-Motel Zone, Sea Beach, Cox’s Bazar",
-      "latitude": 21.4255,
-      "longitude": 91.977,
+      "latitude": 21.4264,
+      "longitude": 91.9736,
       "starRating": 5,
       "featuredImage": "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
       "galleryImages": [
@@ -173,11 +221,21 @@
           "maxGuests": 2,
           "bedConfig": "1 King or 2 Twin Beds",
           "basePriceMinor": 850000,
-          "amenities": ["Sea Facing", "Balcony", "AC", "Free Breakfast"],
+          "amenities": [
+            "Sea Facing",
+            "Balcony",
+            "AC",
+            "Free Breakfast"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1584132967334-10e028bd69f7?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["210", "211", "212", "214"]
+          "rooms": [
+            "210",
+            "211",
+            "212",
+            "214"
+          ]
         },
         {
           "code": "SGL-ROYAL-STE",
@@ -186,11 +244,18 @@
           "maxGuests": 3,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 1800000,
-          "amenities": ["Royal Parlor", "Jacuzzi", "VIP Amenities"],
+          "amenities": [
+            "Royal Parlor",
+            "Jacuzzi",
+            "VIP Amenities"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["510", "511"]
+          "rooms": [
+            "510",
+            "511"
+          ]
         }
       ],
       "destinationSlug": "coxs-bazar",
@@ -203,8 +268,8 @@
       "banglaName": "ওশান প্যারাডাইস হোটেল",
       "zone": "SUGANDHA",
       "address": "Plot # 28-29, Hotel Motel Zone, Kolatoli Road, Cox’s Bazar",
-      "latitude": 21.4285,
-      "longitude": 91.9774,
+      "latitude": 21.4192,
+      "longitude": 91.9788,
       "starRating": 5,
       "featuredImage": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
       "galleryImages": [
@@ -233,11 +298,20 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 950000,
-          "amenities": ["Floor-to-Ceiling Windows", "AC", "Free Buffet Breakfast"],
+          "amenities": [
+            "Floor-to-Ceiling Windows",
+            "AC",
+            "Free Buffet Breakfast"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["315", "316", "317", "318"]
+          "rooms": [
+            "315",
+            "316",
+            "317",
+            "318"
+          ]
         },
         {
           "code": "OP-HONEY-STE",
@@ -246,11 +320,18 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 2000000,
-          "amenities": ["Jacuzzi Bath", "Romantic Decor", "Sunset Balcony"],
+          "amenities": [
+            "Jacuzzi Bath",
+            "Romantic Decor",
+            "Sunset Balcony"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["701", "702"]
+          "rooms": [
+            "701",
+            "702"
+          ]
         }
       ],
       "destinationSlug": "coxs-bazar",
@@ -263,8 +344,8 @@
       "banglaName": "হোটেল দ্য কক্স টুডে",
       "zone": "SUGANDHA",
       "address": "Plot-07, Road-02, Hotel Motel Zone, Kolatoli Road, Cox’s Bazar",
-      "latitude": 21.423,
-      "longitude": 91.9745,
+      "latitude": 21.4211,
+      "longitude": 91.9776,
       "starRating": 5,
       "featuredImage": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80",
       "galleryImages": [
@@ -293,11 +374,20 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 800000,
-          "amenities": ["AC", "Work Desk", "Mini Bar", "Free Breakfast"],
+          "amenities": [
+            "AC",
+            "Work Desk",
+            "Mini Bar",
+            "Free Breakfast"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["405", "406", "407"]
+          "rooms": [
+            "405",
+            "406",
+            "407"
+          ]
         },
         {
           "code": "COX-PRES-STE",
@@ -306,11 +396,17 @@
           "maxGuests": 4,
           "bedConfig": "2 King Beds",
           "basePriceMinor": 2200000,
-          "amenities": ["2 Master Bedrooms", "Dining Table", "Butler Service"],
+          "amenities": [
+            "2 Master Bedrooms",
+            "Dining Table",
+            "Butler Service"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1598598795009-f80c5072e66c?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["801"]
+          "rooms": [
+            "801"
+          ]
         }
       ],
       "destinationSlug": "coxs-bazar",
@@ -323,7 +419,7 @@
       "banglaName": "লং বিচ হোটেল",
       "zone": "SUGANDHA",
       "address": "14 Kalatoli Road, Hotel-Motel Zone, Cox’s Bazar",
-      "latitude": 21.4261,
+      "latitude": 21.4202,
       "longitude": 91.9782,
       "starRating": 4,
       "featuredImage": "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1200&q=80",
@@ -353,11 +449,20 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 650000,
-          "amenities": ["AC", "Free Breakfast", "Smart TV", "Tea Maker"],
+          "amenities": [
+            "AC",
+            "Free Breakfast",
+            "Smart TV",
+            "Tea Maker"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["301", "302", "303"]
+          "rooms": [
+            "301",
+            "302",
+            "303"
+          ]
         },
         {
           "code": "LBH-EXEC-STE",
@@ -366,11 +471,18 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 1400000,
-          "amenities": ["Living Room", "Bathtub", "Spa Pass Included"],
+          "amenities": [
+            "Living Room",
+            "Bathtub",
+            "Spa Pass Included"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["601", "602"]
+          "rooms": [
+            "601",
+            "602"
+          ]
         }
       ],
       "destinationSlug": "coxs-bazar",
@@ -383,8 +495,8 @@
       "banglaName": "প্রাইম পার্ক হোটেল",
       "zone": "KOLATOLI",
       "address": "Plot 58, Block C, Kolatoli, Hotel Motel Zone, Cox’s Bazar",
-      "latitude": 21.4205,
-      "longitude": 91.975,
+      "latitude": 21.4176,
+      "longitude": 91.9803,
       "starRating": 3,
       "featuredImage": "https://images.unsplash.com/photo-1584132967334-10e028bd69f7?auto=format&fit=crop&w=1200&q=80",
       "galleryImages": [
@@ -413,11 +525,20 @@
           "maxGuests": 2,
           "bedConfig": "1 Double Bed",
           "basePriceMinor": 380000,
-          "amenities": ["AC", "Free Wi-Fi", "Complimentary Breakfast"],
+          "amenities": [
+            "AC",
+            "Free Wi-Fi",
+            "Complimentary Breakfast"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["101", "102", "103", "104"]
+          "rooms": [
+            "101",
+            "102",
+            "103",
+            "104"
+          ]
         },
         {
           "code": "PPH-SUP-DLX",
@@ -426,11 +547,19 @@
           "maxGuests": 3,
           "bedConfig": "1 Queen + 1 Single Bed",
           "basePriceMinor": 550000,
-          "amenities": ["Balcony", "AC", "Free Breakfast", "Smart TV"],
+          "amenities": [
+            "Balcony",
+            "AC",
+            "Free Breakfast",
+            "Smart TV"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["201", "202"]
+          "rooms": [
+            "201",
+            "202"
+          ]
         }
       ],
       "destinationSlug": "coxs-bazar",
@@ -443,8 +572,8 @@
       "banglaName": "হোটেল শৈবাল (পর্যটন)",
       "zone": "LABONI",
       "address": "Laboni Point, Motsho Bhaban Road, Cox’s Bazar",
-      "latitude": 21.4312,
-      "longitude": 91.9715,
+      "latitude": 21.4307,
+      "longitude": 91.9718,
       "starRating": 3,
       "featuredImage": "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
       "galleryImages": [
@@ -473,11 +602,20 @@
           "maxGuests": 2,
           "bedConfig": "2 Twin Beds",
           "basePriceMinor": 350000,
-          "amenities": ["AC", "Garden View", "Desk"],
+          "amenities": [
+            "AC",
+            "Garden View",
+            "Desk"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1584132967334-10e028bd69f7?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["11", "12", "14", "15"]
+          "rooms": [
+            "11",
+            "12",
+            "14",
+            "15"
+          ]
         },
         {
           "code": "SHB-PARJ-STE",
@@ -486,11 +624,18 @@
           "maxGuests": 3,
           "bedConfig": "1 King + 1 Twin",
           "basePriceMinor": 750000,
-          "amenities": ["Private Veranda", "Pine Grove View", "Living Space"],
+          "amenities": [
+            "Private Veranda",
+            "Pine Grove View",
+            "Living Space"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1598598795009-f80c5072e66c?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["21", "22"]
+          "rooms": [
+            "21",
+            "22"
+          ]
         }
       ],
       "destinationSlug": "coxs-bazar",
@@ -503,8 +648,8 @@
       "banglaName": "হোটেল কল্লোল",
       "zone": "LABONI",
       "address": "Laboni Point Sea Beach Road, Cox’s Bazar",
-      "latitude": 21.4298,
-      "longitude": 91.972,
+      "latitude": 21.4289,
+      "longitude": 91.9723,
       "starRating": 3,
       "featuredImage": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
       "galleryImages": [
@@ -533,11 +678,19 @@
           "maxGuests": 2,
           "bedConfig": "1 Queen Bed",
           "basePriceMinor": 450000,
-          "amenities": ["Direct Sea View", "Balcony", "AC"],
+          "amenities": [
+            "Direct Sea View",
+            "Balcony",
+            "AC"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["201", "202", "203"]
+          "rooms": [
+            "201",
+            "202",
+            "203"
+          ]
         },
         {
           "code": "KAL-FAM-DLX",
@@ -546,11 +699,18 @@
           "maxGuests": 4,
           "bedConfig": "2 Double Beds",
           "basePriceMinor": 700000,
-          "amenities": ["Family Setup", "AC", "Mini Fridge"],
+          "amenities": [
+            "Family Setup",
+            "AC",
+            "Mini Fridge"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["301", "302"]
+          "rooms": [
+            "301",
+            "302"
+          ]
         }
       ],
       "destinationSlug": "coxs-bazar",
@@ -563,8 +723,8 @@
       "banglaName": "নিসর্গ হোটেল ও রিসোর্ট",
       "zone": "HIMCHARI",
       "address": "Plot No. 492, Marine Drive Road, Cox’s Bazar",
-      "latitude": 21.405,
-      "longitude": 91.9775,
+      "latitude": 21.4106,
+      "longitude": 91.9854,
       "starRating": 4,
       "featuredImage": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
       "galleryImages": [
@@ -593,11 +753,20 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 750000,
-          "amenities": ["Cliff & Ocean Panorama", "Balcony", "AC", "Free Breakfast"],
+          "amenities": [
+            "Cliff & Ocean Panorama",
+            "Balcony",
+            "AC",
+            "Free Breakfast"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["301", "302", "303"]
+          "rooms": [
+            "301",
+            "302",
+            "303"
+          ]
         },
         {
           "code": "NEE-CLOUD-STE",
@@ -606,11 +775,18 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 1450000,
-          "amenities": ["Penthouse Terrace", "Jacuzzi", "Express VIP Check-in"],
+          "amenities": [
+            "Penthouse Terrace",
+            "Jacuzzi",
+            "Express VIP Check-in"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["501", "502"]
+          "rooms": [
+            "501",
+            "502"
+          ]
         }
       ],
       "destinationSlug": "coxs-bazar",
@@ -623,8 +799,8 @@
       "banglaName": "মারমেইড বিচ রিসোর্ট",
       "zone": "PECHARDWIP",
       "address": "Pechardwip, Marine Drive, Cox’s Bazar",
-      "latitude": 21.365,
-      "longitude": 91.971,
+      "latitude": 21.3189,
+      "longitude": 92.0376,
       "starRating": 5,
       "featuredImage": "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1200&q=80",
       "galleryImages": [
@@ -653,11 +829,19 @@
           "maxGuests": 2,
           "bedConfig": "1 King Canopy Bed",
           "basePriceMinor": 1600000,
-          "amenities": ["Direct Sand Steps", "Hammock Veranda", "Open-Air Shower"],
+          "amenities": [
+            "Direct Sand Steps",
+            "Hammock Veranda",
+            "Open-Air Shower"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1598598795009-f80c5072e66c?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["Villa 101", "Villa 102", "Villa 103"]
+          "rooms": [
+            "Villa 101",
+            "Villa 102",
+            "Villa 103"
+          ]
         },
         {
           "code": "MRM-POOL-VIL",
@@ -666,11 +850,18 @@
           "maxGuests": 3,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 2800000,
-          "amenities": ["Private Plunge Pool", "Courtyard Garden", "Personal Butler"],
+          "amenities": [
+            "Private Plunge Pool",
+            "Courtyard Garden",
+            "Personal Butler"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["Villa 201", "Villa 202"]
+          "rooms": [
+            "Villa 201",
+            "Villa 202"
+          ]
         }
       ],
       "destinationSlug": "coxs-bazar",
@@ -683,8 +874,8 @@
       "banglaName": "সি পার্ল বিচ রিসোর্ট অ্যান্ড স্পা",
       "zone": "INANI",
       "address": "Jaliapalong, Inani, Ukhia, Cox’s Bazar",
-      "latitude": 21.2855,
-      "longitude": 91.9388,
+      "latitude": 21.2336,
+      "longitude": 92.0468,
       "starRating": 5,
       "featuredImage": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
       "galleryImages": [
@@ -714,11 +905,21 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 1100000,
-          "amenities": ["Coral Beach View", "Balcony", "Bathtub", "Free Waterpark Entry"],
+          "amenities": [
+            "Coral Beach View",
+            "Balcony",
+            "Bathtub",
+            "Free Waterpark Entry"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["401", "402", "403", "404"]
+          "rooms": [
+            "401",
+            "402",
+            "403",
+            "404"
+          ]
         },
         {
           "code": "SPL-ROYAL-SPA",
@@ -727,11 +928,18 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 2600000,
-          "amenities": ["Hydrotherapy Tub", "VIP Lounge", "Sunset Terrace"],
+          "amenities": [
+            "Hydrotherapy Tub",
+            "VIP Lounge",
+            "Sunset Terrace"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["701", "702"]
+          "rooms": [
+            "701",
+            "702"
+          ]
         }
       ],
       "destinationSlug": "coxs-bazar",
@@ -744,8 +952,8 @@
       "banglaName": "বে ওয়াচ রিসোর্ট ইনানী",
       "zone": "INANI",
       "address": "Marine Drive Road, Inani Beach, Ukhia, Cox’s Bazar",
-      "latitude": 21.291,
-      "longitude": 91.9402,
+      "latitude": 21.2428,
+      "longitude": 92.0445,
       "starRating": 4,
       "featuredImage": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80",
       "galleryImages": [
@@ -774,11 +982,19 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 650000,
-          "amenities": ["Coral Sea View", "AC", "Mini Fridge"],
+          "amenities": [
+            "Coral Sea View",
+            "AC",
+            "Mini Fridge"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["201", "202", "203"]
+          "rooms": [
+            "201",
+            "202",
+            "203"
+          ]
         },
         {
           "code": "BYW-SUNSET-DLX",
@@ -787,11 +1003,18 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 900000,
-          "amenities": ["Sunset Terrace", "AC", "Breakfast Included"],
+          "amenities": [
+            "Sunset Terrace",
+            "AC",
+            "Breakfast Included"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["301", "302"]
+          "rooms": [
+            "301",
+            "302"
+          ]
         }
       ],
       "destinationSlug": "coxs-bazar",
@@ -838,11 +1061,22 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 1650000,
-          "amenities": ["Tea Estate Balcony", "King Bed", "AC", "Bathtub", "Mini Bar"],
+          "amenities": [
+            "Tea Estate Balcony",
+            "King Bed",
+            "AC",
+            "Bathtub",
+            "Mini Bar"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["101", "102", "103", "104"]
+          "rooms": [
+            "101",
+            "102",
+            "103",
+            "104"
+          ]
         },
         {
           "code": "GSR-EXEC-STE",
@@ -851,11 +1085,19 @@
           "maxGuests": 4,
           "bedConfig": "1 King Bed + Lounge Sofa",
           "basePriceMinor": 2650000,
-          "amenities": ["Golf View Terrace", "Separate Living Room", "Jacuzzi", "Espresso Bar"],
+          "amenities": [
+            "Golf View Terrace",
+            "Separate Living Room",
+            "Jacuzzi",
+            "Espresso Bar"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["201", "202"]
+          "rooms": [
+            "201",
+            "202"
+          ]
         }
       ]
     },
@@ -898,11 +1140,20 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 1450000,
-          "amenities": ["Forest Balcony", "Rain Shower", "AC", "Free Wi-Fi"],
+          "amenities": [
+            "Forest Balcony",
+            "Rain Shower",
+            "AC",
+            "Free Wi-Fi"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["301", "302", "303"]
+          "rooms": [
+            "301",
+            "302",
+            "303"
+          ]
         },
         {
           "code": "DUS-VILLA-PLG",
@@ -911,11 +1162,19 @@
           "maxGuests": 3,
           "bedConfig": "1 King Bed + Daybed",
           "basePriceMinor": 2400000,
-          "amenities": ["Private Veranda", "Plunge Pool Access", "Butler Service", "Bathtub"],
+          "amenities": [
+            "Private Veranda",
+            "Plunge Pool Access",
+            "Butler Service",
+            "Bathtub"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["V01", "V02"]
+          "rooms": [
+            "V01",
+            "V02"
+          ]
         }
       ]
     },
@@ -957,11 +1216,21 @@
           "maxGuests": 2,
           "bedConfig": "1 King or 2 Twin Beds",
           "basePriceMinor": 980000,
-          "amenities": ["City View", "AC", "Work Desk", "Buffet Breakfast"],
+          "amenities": [
+            "City View",
+            "AC",
+            "Work Desk",
+            "Buffet Breakfast"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["501", "502", "503", "504"]
+          "rooms": [
+            "501",
+            "502",
+            "503",
+            "504"
+          ]
         },
         {
           "code": "RVH-FAM-STE",
@@ -970,11 +1239,19 @@
           "maxGuests": 4,
           "bedConfig": "2 Queen Beds",
           "basePriceMinor": 1680000,
-          "amenities": ["Living Area", "Mini Fridge", "Bathtub", "Complimentary Breakfast"],
+          "amenities": [
+            "Living Area",
+            "Mini Fridge",
+            "Bathtub",
+            "Complimentary Breakfast"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["601", "602"]
+          "rooms": [
+            "601",
+            "602"
+          ]
         }
       ]
     },
@@ -990,7 +1267,10 @@
       "longitude": 92.0112,
       "starRating": 4,
       "featuredImage": "/media/places/sylhet_jaflong.webp",
-      "galleryImages": ["/media/places/sylhet_bichanakandi.webp", "/media/places/sylhet_tea.webp"],
+      "galleryImages": [
+        "/media/places/sylhet_bichanakandi.webp",
+        "/media/places/sylhet_tea.webp"
+      ],
       "description": "Hillside cottages overlooking the Piyain River and Meghalaya cliffs, minutes from Jaflong Zero Point and Sangram Punji waterfall.",
       "phone": "+880 1711-228844",
       "email": "stay@jaflongvalleyresort.com",
@@ -1014,9 +1294,20 @@
           "maxGuests": 2,
           "bedConfig": "1 Queen Bed",
           "basePriceMinor": 650000,
-          "amenities": ["Mountain Balcony", "AC", "Hot Water", "Complimentary Tea"],
-          "images": ["/media/places/sylhet_jaflong.webp"],
-          "rooms": ["C01", "C02", "C03"]
+          "amenities": [
+            "Mountain Balcony",
+            "AC",
+            "Hot Water",
+            "Complimentary Tea"
+          ],
+          "images": [
+            "/media/places/sylhet_jaflong.webp"
+          ],
+          "rooms": [
+            "C01",
+            "C02",
+            "C03"
+          ]
         }
       ]
     },
@@ -1032,7 +1323,9 @@
       "longitude": 92.1874,
       "starRating": 3,
       "featuredImage": "/media/places/rangamati_hanging_bridge.webp",
-      "galleryImages": ["/media/places/rangamati_kaptai_lake.webp"],
+      "galleryImages": [
+        "/media/places/rangamati_kaptai_lake.webp"
+      ],
       "description": "Classic lakeside motel and cottages perched directly beside Rangamati’s iconic Hanging Bridge with immediate access to Kaptai Lake boat ghats.",
       "phone": "+880 1863-231185",
       "email": "rangamati@parjatanbd.com",
@@ -1056,9 +1349,21 @@
           "maxGuests": 2,
           "bedConfig": "1 Queen Bed",
           "basePriceMinor": 520000,
-          "amenities": ["Lake View", "AC", "TV", "Private Balcony"],
-          "images": ["/media/places/rangamati_kaptai_lake.webp"],
-          "rooms": ["101", "102", "103", "104"]
+          "amenities": [
+            "Lake View",
+            "AC",
+            "TV",
+            "Private Balcony"
+          ],
+          "images": [
+            "/media/places/rangamati_kaptai_lake.webp"
+          ],
+          "rooms": [
+            "101",
+            "102",
+            "103",
+            "104"
+          ]
         },
         {
           "code": "PHC-HILL-COT",
@@ -1067,9 +1372,19 @@
           "maxGuests": 4,
           "bedConfig": "2 Double Beds",
           "basePriceMinor": 820000,
-          "amenities": ["Veranda", "AC", "Family Space", "Lake Access"],
-          "images": ["/media/places/rangamati_kaptai_islands.webp"],
-          "rooms": ["C1", "C2"]
+          "amenities": [
+            "Veranda",
+            "AC",
+            "Family Space",
+            "Lake Access"
+          ],
+          "images": [
+            "/media/places/rangamati_kaptai_islands.webp"
+          ],
+          "rooms": [
+            "C1",
+            "C2"
+          ]
         }
       ]
     },
@@ -1085,7 +1400,9 @@
       "longitude": 92.1989,
       "starRating": 4,
       "featuredImage": "/media/places/rangamati_kaptai_lake.webp",
-      "galleryImages": ["/media/places/rangamati_kaptai_islands.webp"],
+      "galleryImages": [
+        "/media/places/rangamati_kaptai_islands.webp"
+      ],
       "description": "Waterfront designer cottages and landscaped promenade hugging the emerald shores of Kaptai Lake with sunset decks and kayaking.",
       "phone": "+880 1877-725541",
       "email": "booking@polwelpark.com",
@@ -1109,9 +1426,20 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 950000,
-          "amenities": ["Private Lake Deck", "AC", "Breakfast Included", "Free Wi-Fi"],
-          "images": ["/media/places/rangamati_kaptai_lake.webp"],
-          "rooms": ["W01", "W02", "W03"]
+          "amenities": [
+            "Private Lake Deck",
+            "AC",
+            "Breakfast Included",
+            "Free Wi-Fi"
+          ],
+          "images": [
+            "/media/places/rangamati_kaptai_lake.webp"
+          ],
+          "rooms": [
+            "W01",
+            "W02",
+            "W03"
+          ]
         },
         {
           "code": "PWL-GARDEN-STE",
@@ -1120,9 +1448,19 @@
           "maxGuests": 4,
           "bedConfig": "2 Queen Beds",
           "basePriceMinor": 1250000,
-          "amenities": ["Garden Patio", "AC", "Mini Fridge", "Pool Access"],
-          "images": ["/media/places/rangamati_kaptai_islands.webp"],
-          "rooms": ["G01", "G02"]
+          "amenities": [
+            "Garden Patio",
+            "AC",
+            "Mini Fridge",
+            "Pool Access"
+          ],
+          "images": [
+            "/media/places/rangamati_kaptai_islands.webp"
+          ],
+          "rooms": [
+            "G01",
+            "G02"
+          ]
         }
       ]
     },
@@ -1138,7 +1476,9 @@
       "longitude": 92.2941,
       "starRating": 4,
       "featuredImage": "/media/places/rangamati_sajek.webp",
-      "galleryImages": ["/media/places/rangamati_kaptai_islands.webp"],
+      "galleryImages": [
+        "/media/places/rangamati_kaptai_islands.webp"
+      ],
       "description": "Sajek Valley’s most sought-after eco-cottages perched on the eastern ridge, famous for waking up directly above a sea of morning clouds.",
       "phone": "+880 1815-761065",
       "email": "booking@meghpunjisajek.com",
@@ -1161,9 +1501,21 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 550000,
-          "amenities": ["Valley Balcony", "Hammock", "Hot Water", "Morning Tea"],
-          "images": ["/media/places/rangamati_sajek.webp"],
-          "rooms": ["M01", "M02", "M03", "M04"]
+          "amenities": [
+            "Valley Balcony",
+            "Hammock",
+            "Hot Water",
+            "Morning Tea"
+          ],
+          "images": [
+            "/media/places/rangamati_sajek.webp"
+          ],
+          "rooms": [
+            "M01",
+            "M02",
+            "M03",
+            "M04"
+          ]
         }
       ]
     },
@@ -1179,7 +1531,9 @@
       "longitude": 92.2932,
       "starRating": 3,
       "featuredImage": "/media/places/rangamati_sajek.webp",
-      "galleryImages": ["/media/places/rangamati_kaptai_lake.webp"],
+      "galleryImages": [
+        "/media/places/rangamati_kaptai_lake.webp"
+      ],
       "description": "Beloved bamboo-and-wood machang cottages hanging over the Mizoram-facing slope with cozy group verandas and warm local hospitality.",
       "phone": "+880 1822-168877",
       "email": "stay@meghmachang.com",
@@ -1202,9 +1556,19 @@
           "maxGuests": 3,
           "bedConfig": "1 Queen Bed + Extra Mattress",
           "basePriceMinor": 420000,
-          "amenities": ["Sunset Deck", "Private Bath", "Solar Backup"],
-          "images": ["/media/places/rangamati_sajek.webp"],
-          "rooms": ["B01", "B02", "B03"]
+          "amenities": [
+            "Sunset Deck",
+            "Private Bath",
+            "Solar Backup"
+          ],
+          "images": [
+            "/media/places/rangamati_sajek.webp"
+          ],
+          "rooms": [
+            "B01",
+            "B02",
+            "B03"
+          ]
         }
       ]
     },
@@ -1247,9 +1611,20 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 1550000,
-          "amenities": ["Private Terrace", "AC", "Infinity Pool Access", "Breakfast Included"],
-          "images": ["/media/places/bandarban_nilgiri.webp"],
-          "rooms": ["S01", "S02", "S03"]
+          "amenities": [
+            "Private Terrace",
+            "AC",
+            "Infinity Pool Access",
+            "Breakfast Included"
+          ],
+          "images": [
+            "/media/places/bandarban_nilgiri.webp"
+          ],
+          "rooms": [
+            "S01",
+            "S02",
+            "S03"
+          ]
         },
         {
           "code": "SRU-EXEC-VLA",
@@ -1258,11 +1633,19 @@
           "maxGuests": 4,
           "bedConfig": "1 King Bed + Sofa Lounge",
           "basePriceMinor": 2450000,
-          "amenities": ["Panoramic Deck", "Mini Bar", "Bathtub", "Private Butler"],
+          "amenities": [
+            "Panoramic Deck",
+            "Mini Bar",
+            "Bathtub",
+            "Private Butler"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["E01", "E02"]
+          "rooms": [
+            "E01",
+            "E02"
+          ]
         }
       ]
     },
@@ -1278,7 +1661,9 @@
       "longitude": 92.3239,
       "starRating": 4,
       "featuredImage": "/media/places/bandarban_nilgiri.webp",
-      "galleryImages": ["/media/places/bandarban_poster.webp"],
+      "galleryImages": [
+        "/media/places/bandarban_poster.webp"
+      ],
       "description": "Iconic high-altitude hilltop cottages perched at 2,400 ft where winter clouds roll straight through your veranda above the Bandarban ranges.",
       "phone": "+880 1769-245500",
       "email": "resortnilgiri@gmail.com",
@@ -1301,9 +1686,19 @@
           "maxGuests": 3,
           "bedConfig": "1 King Bed + Single Bed",
           "basePriceMinor": 1150000,
-          "amenities": ["Cloud Balcony", "Hot Water", "Room Service"],
-          "images": ["/media/places/bandarban_nilgiri.webp"],
-          "rooms": ["N01", "N02", "N03"]
+          "amenities": [
+            "Cloud Balcony",
+            "Hot Water",
+            "Room Service"
+          ],
+          "images": [
+            "/media/places/bandarban_nilgiri.webp"
+          ],
+          "rooms": [
+            "N01",
+            "N02",
+            "N03"
+          ]
         }
       ]
     },
@@ -1319,7 +1714,9 @@
       "longitude": 92.2014,
       "starRating": 4,
       "featuredImage": "/media/places/bandarban_golden_temple.webp",
-      "galleryImages": ["/media/places/bandarban_boga.webp"],
+      "galleryImages": [
+        "/media/places/bandarban_boga.webp"
+      ],
       "description": "Peaceful hillside cottages beside Meghla Tourist Complex, minutes from Nilachal sunset point and the Golden Temple.",
       "phone": "+880 1552-808000",
       "email": "info@bandarbantours.com",
@@ -1343,9 +1740,20 @@
           "maxGuests": 2,
           "bedConfig": "1 Queen Bed",
           "basePriceMinor": 680000,
-          "amenities": ["Hill Balcony", "AC", "Hot Water", "Breakfast Included"],
-          "images": ["/media/places/bandarban_golden_temple.webp"],
-          "rooms": ["V1", "V2", "V3"]
+          "amenities": [
+            "Hill Balcony",
+            "AC",
+            "Hot Water",
+            "Breakfast Included"
+          ],
+          "images": [
+            "/media/places/bandarban_golden_temple.webp"
+          ],
+          "rooms": [
+            "V1",
+            "V2",
+            "V3"
+          ]
         }
       ]
     },
@@ -1361,7 +1769,9 @@
       "longitude": 92.2189,
       "starRating": 3,
       "featuredImage": "https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?auto=format&fit=crop&w=1200&q=80",
-      "galleryImages": ["/media/places/bandarban_boga.webp"],
+      "galleryImages": [
+        "/media/places/bandarban_boga.webp"
+      ],
       "description": "Established commercial hotel in Bandarban town center, ideal base camp for early-morning Chander Gari departures to Boga Lake, Ruma, and Thanchi.",
       "phone": "+880 1711-442255",
       "email": "frontdesk@hotelhillviewbandarban.com",
@@ -1385,11 +1795,21 @@
           "maxGuests": 2,
           "bedConfig": "1 Double Bed",
           "basePriceMinor": 380000,
-          "amenities": ["AC", "Wi-Fi", "Hot Water", "TV"],
+          "amenities": [
+            "AC",
+            "Wi-Fi",
+            "Hot Water",
+            "TV"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["201", "202", "203", "204"]
+          "rooms": [
+            "201",
+            "202",
+            "203",
+            "204"
+          ]
         }
       ]
     },
@@ -1405,7 +1825,9 @@
       "longitude": 89.6012,
       "starRating": 3,
       "featuredImage": "/media/places/sundarbans_forest.webp",
-      "galleryImages": ["/media/places/sundarbans_aerial.webp"],
+      "galleryImages": [
+        "/media/places/sundarbans_aerial.webp"
+      ],
       "description": "Established gateway hotel right beside Mongla Port, minutes from the Pashur River jetty for Karamjal Wildlife Center and multi-day Sundarbans cruises.",
       "phone": "+880 1773-044470",
       "email": "hotelpashur930@gmail.com",
@@ -1429,11 +1851,21 @@
           "maxGuests": 2,
           "bedConfig": "1 Queen Bed",
           "basePriceMinor": 480000,
-          "amenities": ["AC", "Hot Water", "Wi-Fi", "Room Service"],
+          "amenities": [
+            "AC",
+            "Hot Water",
+            "Wi-Fi",
+            "Room Service"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["101", "102", "103", "104"]
+          "rooms": [
+            "101",
+            "102",
+            "103",
+            "104"
+          ]
         },
         {
           "code": "PHP-VIP-STE",
@@ -1442,11 +1874,19 @@
           "maxGuests": 4,
           "bedConfig": "1 King Bed + 2 Twin Beds",
           "basePriceMinor": 780000,
-          "amenities": ["Living Room", "AC", "Mini Fridge", "Breakfast Included"],
+          "amenities": [
+            "Living Room",
+            "AC",
+            "Mini Fridge",
+            "Breakfast Included"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["201", "202"]
+          "rooms": [
+            "201",
+            "202"
+          ]
         }
       ]
     },
@@ -1462,7 +1902,9 @@
       "longitude": 89.5535,
       "starRating": 4,
       "featuredImage": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
-      "galleryImages": ["/media/places/sundarbans_poster.webp"],
+      "galleryImages": [
+        "/media/places/sundarbans_poster.webp"
+      ],
       "description": "Premier city hotel at Shib Bari More in Khulna, the preferred staging stay before boarding Sundarbans cruise ships at Jailkhana Ghat.",
       "phone": "+880 1769-056368",
       "email": "bookingtigergarden@gmail.com",
@@ -1486,11 +1928,20 @@
           "maxGuests": 2,
           "bedConfig": "1 King Bed",
           "basePriceMinor": 720000,
-          "amenities": ["AC", "Work Desk", "Buffet Breakfast", "Mini Bar"],
+          "amenities": [
+            "AC",
+            "Work Desk",
+            "Buffet Breakfast",
+            "Mini Bar"
+          ],
           "images": [
             "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80"
           ],
-          "rooms": ["401", "402", "403"]
+          "rooms": [
+            "401",
+            "402",
+            "403"
+          ]
         }
       ]
     },
@@ -1506,7 +1957,9 @@
       "longitude": 89.5614,
       "starRating": 3,
       "featuredImage": "/media/places/sundarbans_aerial.webp",
-      "galleryImages": ["/media/places/sundarbans_forest.webp"],
+      "galleryImages": [
+        "/media/places/sundarbans_forest.webp"
+      ],
       "description": "Nature-immersed Golpata and timber cottages right on the Dhangmari Canal facing the Sundarbans mangrove wall, with silent country-boat creek excursions.",
       "phone": "+880 1877-825569",
       "email": "stay@sundoriecoresort.com",
@@ -1529,9 +1982,19 @@
           "maxGuests": 2,
           "bedConfig": "1 Queen Bed",
           "basePriceMinor": 620000,
-          "amenities": ["Canal Veranda", "AC / Fan Option", "All-Local Meals Available"],
-          "images": ["/media/places/sundarbans_forest.webp"],
-          "rooms": ["E01", "E02", "E03"]
+          "amenities": [
+            "Canal Veranda",
+            "AC / Fan Option",
+            "All-Local Meals Available"
+          ],
+          "images": [
+            "/media/places/sundarbans_forest.webp"
+          ],
+          "rooms": [
+            "E01",
+            "E02",
+            "E03"
+          ]
         }
       ]
     }

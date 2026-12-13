@@ -40,7 +40,11 @@ export function PlannerPlaceCard({
   const { lang, t } = useLanguage();
 
   const displayName = lang === 'bn' && place.nameBn ? place.nameBn : place.name;
-  const isCoastline = place.sourceName === 'Coastline' || Boolean(place.listingPublicId);
+  const isCoastlineListing =
+    place.kind === 'COASTLINE_LISTING' ||
+    Boolean(place.listingPublicId) ||
+    Boolean(place.bookHref);
+  const isCoastline = place.sourceName === 'Coastline' || isCoastlineListing;
   const formattedPrice = formatPlannerPrice(place.fromPriceMinor, place.currency, lang);
   const hasRating =
     typeof place.ratingAvg === 'number' &&
@@ -50,8 +54,8 @@ export function PlannerPlaceCard({
     typeof place.ratingCount === 'number' &&
     Number.isFinite(place.ratingCount) &&
     place.ratingCount > 0;
-  const rawBookHref = place.bookHref ?? place.href ?? null;
-  const bookHref = rawBookHref ? withPlannerReturnQuery(rawBookHref) : null;
+  const bookHref =
+    isCoastlineListing && place.bookHref ? withPlannerReturnQuery(place.bookHref) : null;
 
   const atMaxCheckpoints = checkpointCount >= maxCheckpoints;
   const primaryMode: 'origin' | 'destination' | 'checkpoint' = !hasOrigin

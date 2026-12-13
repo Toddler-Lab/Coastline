@@ -76,6 +76,13 @@ function isValidRealMapPlace(value: unknown): value is RealMapPlace {
   if (!isOptionalNullableFiniteNumber(candidate.ratingCount)) return false;
   if (!isOptionalNullableString(candidate.bookHref)) return false;
   if (
+    candidate.kind !== undefined &&
+    candidate.kind !== 'COASTLINE_LISTING' &&
+    candidate.kind !== 'GENERAL_PLACE'
+  ) {
+    return false;
+  }
+  if (
     candidate.listingType !== undefined &&
     (typeof candidate.listingType !== 'string' ||
       !VALID_LISTING_TYPES.has(candidate.listingType as PlannerListingType))

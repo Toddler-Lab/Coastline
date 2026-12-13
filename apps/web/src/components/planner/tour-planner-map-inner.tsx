@@ -13,6 +13,7 @@ import type {
   GeoJsonLineString,
   ListedPlannerPlaceDto,
   PlannerListingType,
+  TourCandidateKind,
   TourStopCandidateDto,
   TourStopCategory,
 } from '@coastline/api-contracts';
@@ -50,6 +51,7 @@ export interface RealMapPlace {
   longitude: number;
   sourceName: string;
   href?: string | null;
+  kind?: TourCandidateKind;
   listingPublicId?: string | null;
   imageUrl?: string | null;
   fromPriceMinor?: number | null;
@@ -807,6 +809,10 @@ export default function TourPlannerMapInner({
             longitude: toOptionalNumber(props.longitude) ?? Number(lon.toFixed(6)),
             sourceName: 'Coastline',
             href: toOptionalString(props.href),
+            kind:
+              props.kind === 'COASTLINE_LISTING' || props.kind === 'GENERAL_PLACE'
+                ? props.kind
+                : undefined,
             listingPublicId: toOptionalString(props.listingPublicId),
             imageUrl: toOptionalString(props.imageUrl),
             fromPriceMinor: toOptionalNumber(props.fromPriceMinor),

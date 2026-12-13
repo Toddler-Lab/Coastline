@@ -204,9 +204,9 @@ export function PlannerRouteTimeline({
                         {t('On Coastline', 'কোস্টলাইনে তালিকাভুক্ত')}
                       </span>
                     )}
-                    {(origin.bookHref ?? origin.href) && (
+                    {origin.bookHref && (
                       <Link
-                        href={withPlannerReturnQuery((origin.bookHref ?? origin.href)!)}
+                        href={withPlannerReturnQuery(origin.bookHref)}
                         className="inline-flex min-h-11 items-center gap-1 text-body-sm font-semibold text-primary underline underline-offset-2"
                       >
                         <span>{t('Book', 'বুক করুন')}</span>
@@ -319,11 +319,9 @@ export function PlannerRouteTimeline({
                         {t('On Coastline', 'কোস্টলাইনে তালিকাভুক্ত')}
                       </span>
                     )}
-                    {(destination.bookHref ?? destination.href) && (
+                    {destination.bookHref && (
                       <Link
-                        href={withPlannerReturnQuery(
-                          (destination.bookHref ?? destination.href)!,
-                        )}
+                        href={withPlannerReturnQuery(destination.bookHref)}
                         className="inline-flex min-h-11 items-center gap-1 text-body-sm font-semibold text-primary underline underline-offset-2"
                       >
                         <span>{t('Book', 'বুক করুন')}</span>

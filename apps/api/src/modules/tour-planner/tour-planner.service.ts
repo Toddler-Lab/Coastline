@@ -163,7 +163,7 @@ export class TourPlannerService {
           ],
         },
         include: {
-          destination: { select: { slug: true, name: true, latitude: true, longitude: true } },
+          destination: { select: { slug: true, name: true } },
           spot: { select: { latitude: true, longitude: true } },
           beachPoint: { select: { latitude: true, longitude: true } },
           listing: {
@@ -297,8 +297,8 @@ export class TourPlannerService {
     }
 
     for (const venue of diningVenues) {
-      const lat = venue.beachPoint?.latitude ?? venue.spot?.latitude ?? venue.destination.latitude;
-      const lon = venue.beachPoint?.longitude ?? venue.spot?.longitude ?? venue.destination.longitude;
+      const lat = venue.latitude ?? venue.beachPoint?.latitude ?? venue.spot?.latitude;
+      const lon = venue.longitude ?? venue.beachPoint?.longitude ?? venue.spot?.longitude;
       if (typeof lat !== 'number' || typeof lon !== 'number') continue;
 
       const listingPrice =

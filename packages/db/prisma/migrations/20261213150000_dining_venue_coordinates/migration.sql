@@ -1,0 +1,3 @@
+ALTER TABLE "dining_venues"
+  ADD COLUMN "latitude" DOUBLE PRECISION,
+  ADD COLUMN "longitude" DOUBLE PRECISION;

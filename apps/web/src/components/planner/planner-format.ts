@@ -21,6 +21,7 @@ export function toRealMapPlace(place: ListedPlannerPlaceDto): RealMapPlace {
     longitude: place.longitude,
     sourceName: 'Coastline',
     href: place.href ?? null,
+    kind: place.kind,
     listingPublicId: place.listingPublicId ?? null,
     imageUrl: place.imageUrl ?? null,
     fromPriceMinor: place.fromPriceMinor ?? null,

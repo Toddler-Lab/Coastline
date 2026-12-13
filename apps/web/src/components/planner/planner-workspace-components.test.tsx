@@ -234,6 +234,41 @@ describe('PlannerPlaceCard', () => {
     expect(screen.getByRole('button', { name: 'Set as End (B)' })).toBeTruthy();
   });
 
+  it('does not render Book link for non-bookable public Spots or OSM places even when href is set', () => {
+    const publicSpot: RealMapPlace = {
+      id: 'spot-laboni',
+      name: 'Laboni Beach',
+      category: 'TOURIST_SPOT',
+      kind: 'GENERAL_PLACE',
+      subtitle: 'BEACH · Coxs Bazar',
+      latitude: 21.4285,
+      longitude: 91.9705,
+      sourceName: 'Coastline',
+      href: '/d/coxs-bazar/s/laboni-beach',
+      bookHref: null,
+      listingPublicId: null,
+      listingType: 'SPOT',
+    };
+
+    render(
+      <LanguageProvider initial="en">
+        <PlannerPlaceCard
+          place={publicSpot}
+          hasOrigin={false}
+          hasDestination={false}
+          checkpointCount={0}
+          alreadyInRoute={false}
+          onSetOrigin={vi.fn()}
+          onSetDestination={vi.fn()}
+          onAddCheckpoint={vi.fn()}
+          onClose={vi.fn()}
+        />
+      </LanguageProvider>,
+    );
+
+    expect(screen.queryByRole('link', { name: 'Book' })).toBeNull();
+  });
+
   it('disables Add stop at maxCheckpoints and shows Already in route when alreadyInRoute is true', () => {
     const { rerender } = render(
       <LanguageProvider initial="en">

@@ -844,6 +844,8 @@ model DiningVenue {
   kind                    DiningVenueKind
   description             String?
   address                 String?
+  latitude                Float?
+  longitude               Float?
   contactPhone            String?         @map("contact_phone")
   imageUrl                String?         @map("image_url")
   cuisineTags             String[]        @default([]) @map("cuisine_tags")

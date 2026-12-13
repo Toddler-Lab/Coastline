@@ -16,18 +16,32 @@
       "durationMinutes": 20,
       "capacity": 6,
       "maxQty": 4,
-      "images": ["/media/places/coxs_laboni.webp", "/media/places/coxs_beach_waves.webp"],
+      "images": [
+        "/media/places/coxs_laboni.webp",
+        "/media/places/coxs_beach_waves.webp"
+      ],
       "providerName": "Bay Sky Sports Cox's",
-      "startTimes": ["09:30", "11:30", "15:30", "16:45"],
+      "startTimes": [
+        "09:30",
+        "11:30",
+        "15:30",
+        "16:45"
+      ],
       "attributes": {
         "highlights": [
           "Panoramic 300 ft coastal view over Laboni & Marine Drive",
           "Certified tandem safety harness & life jacket",
           "Zero swimming required — dry beach takeoff and landing"
         ],
-        "included": ["Safety briefing", "Life vest & harness", "Tandem flight"],
+        "included": [
+          "Safety briefing",
+          "Life vest & harness",
+          "Tandem flight"
+        ],
         "safetyNote": "Flights pause automatically if coastal wind gusts exceed 22 knots."
-      }
+      },
+      "latitude": 21.4276,
+      "longitude": 91.9704
     },
     {
       "slug": "marine-drive-sunset-jeep",
@@ -45,18 +59,30 @@
       "durationMinutes": 210,
       "capacity": 6,
       "maxQty": 6,
-      "images": ["/media/places/coxs_himchari_coast.webp", "/media/places/coxs_inani.webp"],
+      "images": [
+        "/media/places/coxs_himchari_coast.webp",
+        "/media/places/coxs_inani.webp"
+      ],
       "providerName": "Marine Drive Riders Co.",
-      "startTimes": ["07:00", "14:30"],
+      "startTimes": [
+        "07:00",
+        "14:30"
+      ],
       "attributes": {
         "highlights": [
           "Direct pickup from Laboni Beach & Sugandha Point",
           "3 scenic photo stops along Himchhari and Inani",
           "Fixed per-seat fare with no haggling"
         ],
-        "included": ["Open-air 4x4 seat", "Fuel & tolls", "Local driver-guide"],
+        "included": [
+          "Open-air 4x4 seat",
+          "Fuel & tolls",
+          "Local driver-guide"
+        ],
         "safetyNote": "Seats have lap belts; bring a light windbreaker for the return ride after sunset."
-      }
+      },
+      "latitude": 21.4293,
+      "longitude": 91.9716
     },
     {
       "slug": "laboni-jet-ski-wave-run",
@@ -74,17 +100,30 @@
       "durationMinutes": 15,
       "capacity": 5,
       "maxQty": 2,
-      "images": ["/media/places/coxs_beach_waves.webp", "/media/places/coxs_laboni.webp"],
+      "images": [
+        "/media/places/coxs_beach_waves.webp",
+        "/media/places/coxs_laboni.webp"
+      ],
       "providerName": "Bay Sky Sports Cox's",
-      "startTimes": ["10:00", "12:00", "16:00"],
+      "startTimes": [
+        "10:00",
+        "12:00",
+        "16:00"
+      ],
       "attributes": {
         "highlights": [
           "Marked surf-safe zone away from swimmers",
           "Instructor ride-along option for first-timers"
         ],
-        "included": ["Jet ski fuel", "Impact life vest", "Safety escort"],
+        "included": [
+          "Jet ski fuel",
+          "Impact life vest",
+          "Safety escort"
+        ],
         "safetyNote": "Life jacket mandatory; riders under 14 must pair with an instructor."
-      }
+      },
+      "latitude": 21.4268,
+      "longitude": 91.971
     },
     {
       "slug": "sugandha-sunset-catamaran",
@@ -102,18 +141,29 @@
       "durationMinutes": 90,
       "capacity": 16,
       "maxQty": 8,
-      "images": ["/media/places/coxs_sugandha.webp", "/media/places/coxs_beach_waves.webp"],
+      "images": [
+        "/media/places/coxs_sugandha.webp",
+        "/media/places/coxs_beach_waves.webp"
+      ],
       "providerName": "Cox's Sail & Tide",
-      "startTimes": ["16:15"],
+      "startTimes": [
+        "16:15"
+      ],
       "attributes": {
         "highlights": [
           "Twin-hull stability",
           "Complimentary green coconut",
           "Sunset horizon views"
         ],
-        "included": ["90-min sail", "Life jacket", "Coconut water"],
+        "included": [
+          "90-min sail",
+          "Life jacket",
+          "Coconut water"
+        ],
         "safetyNote": "Subject to Bay tide clearance; life jackets provided for all guests."
-      }
+      },
+      "latitude": 21.4212,
+      "longitude": 91.9758
     },
     {
       "slug": "himchhari-park-waterfall-entry",
@@ -136,12 +186,25 @@
         "/media/places/coxs_himchari_coast.webp"
       ],
       "providerName": "Himchhari Eco Gate Desk",
-      "startTimes": ["08:00", "12:00", "16:00"],
+      "startTimes": [
+        "08:00",
+        "12:00",
+        "16:00"
+      ],
       "attributes": {
-        "highlights": ["Instant QR ticket", "Panoramic ridge viewpoint", "Waterfall trail access"],
-        "included": ["Park gate entry", "Viewpoint trail access"],
+        "highlights": [
+          "Instant QR ticket",
+          "Panoramic ridge viewpoint",
+          "Waterfall trail access"
+        ],
+        "included": [
+          "Park gate entry",
+          "Viewpoint trail access"
+        ],
         "safetyNote": "Steps can be damp after rain; wear grippy walking shoes."
-      }
+      },
+      "latitude": 21.3551,
+      "longitude": 92.0258
     },
     {
       "slug": "inani-coral-kayaking",
@@ -159,14 +222,30 @@
       "durationMinutes": 45,
       "capacity": 6,
       "maxQty": 6,
-      "images": ["/media/places/coxs_inani.webp", "/media/places/coxs_himchari_coast.webp"],
+      "images": [
+        "/media/places/coxs_inani.webp",
+        "/media/places/coxs_himchari_coast.webp"
+      ],
       "providerName": "Inani Tide Adventures",
-      "startTimes": ["08:30", "15:00"],
+      "startTimes": [
+        "08:30",
+        "15:00"
+      ],
       "attributes": {
-        "highlights": ["Calm reef-sheltered paddling", "Waterproof phone pouch included"],
-        "included": ["Kayak & paddle", "Life vest", "Waterproof pouch", "Guide"],
+        "highlights": [
+          "Calm reef-sheltered paddling",
+          "Waterproof phone pouch included"
+        ],
+        "included": [
+          "Kayak & paddle",
+          "Life vest",
+          "Waterproof pouch",
+          "Guide"
+        ],
         "safetyNote": "Dry bags for phones included; water shoes recommended near coral rocks."
-      }
+      },
+      "latitude": 21.2261,
+      "longitude": 92.0469
     },
     {
       "slug": "ratargul-swamp-boat",
@@ -189,12 +268,25 @@
         "/media/places/sylhet_ratargul_aerial.webp"
       ],
       "providerName": "Ratargul Boatmen Guild",
-      "startTimes": ["08:00", "10:30", "14:30"],
+      "startTimes": [
+        "08:00",
+        "10:30",
+        "14:30"
+      ],
       "attributes": {
-        "highlights": ["Private hand-paddled wooden boat", "Watchtower canopy stop"],
-        "included": ["Private boat & oarsman", "Life jackets", "Watchtower stop"],
+        "highlights": [
+          "Private hand-paddled wooden boat",
+          "Watchtower canopy stop"
+        ],
+        "included": [
+          "Private boat & oarsman",
+          "Life jackets",
+          "Watchtower stop"
+        ],
         "safetyNote": "No engine boats inside the swamp; keep voices low to spot wildlife."
-      }
+      },
+      "latitude": 25.0094,
+      "longitude": 91.9306
     },
     {
       "slug": "jaflong-zero-point-tour",
@@ -212,14 +304,29 @@
       "durationMinutes": 180,
       "capacity": 8,
       "maxQty": 8,
-      "images": ["/media/places/sylhet_jaflong.webp", "/media/places/sylhet_bichanakandi.webp"],
+      "images": [
+        "/media/places/sylhet_jaflong.webp",
+        "/media/places/sylhet_bichanakandi.webp"
+      ],
       "providerName": "Sylhet Valley Trails",
-      "startTimes": ["09:00", "13:30"],
+      "startTimes": [
+        "09:00",
+        "13:30"
+      ],
       "attributes": {
-        "highlights": ["Round-trip Piyain River boat crossing", "Sangrampunji Waterfall walk"],
-        "included": ["River boat crossing", "Local guide", "Bottled water"],
+        "highlights": [
+          "Round-trip Piyain River boat crossing",
+          "Sangrampunji Waterfall walk"
+        ],
+        "included": [
+          "River boat crossing",
+          "Local guide",
+          "Bottled water"
+        ],
         "safetyNote": "Do not cross marked border buoys on the Piyain River."
-      }
+      },
+      "latitude": 25.1632,
+      "longitude": 92.0171
     },
     {
       "slug": "kaptai-lake-shuvolong-boat",
@@ -242,12 +349,24 @@
         "/media/places/rangamati_hanging_bridge.webp"
       ],
       "providerName": "Kaptai Lake Cruisers",
-      "startTimes": ["09:00", "13:30"],
+      "startTimes": [
+        "09:00",
+        "13:30"
+      ],
       "attributes": {
-        "highlights": ["Stops at Shuvolong Waterfall & Hanging Bridge", "Shaded deck seating"],
-        "included": ["4-hour lake cruise", "Life jacket", "Ghat boarding"],
+        "highlights": [
+          "Stops at Shuvolong Waterfall & Hanging Bridge",
+          "Shaded deck seating"
+        ],
+        "included": [
+          "4-hour lake cruise",
+          "Life jacket",
+          "Ghat boarding"
+        ],
         "safetyNote": "Life jackets stored under every bench."
-      }
+      },
+      "latitude": 22.6425,
+      "longitude": 92.195
     },
     {
       "slug": "sajek-sunrise-chander-gari",
@@ -270,12 +389,24 @@
         "/media/places/rangamati_kaptai_islands.webp"
       ],
       "providerName": "Hilltrack Chander Gari",
-      "startTimes": ["06:00", "10:30"],
+      "startTimes": [
+        "06:00",
+        "10:30"
+      ],
       "attributes": {
-        "highlights": ["Experienced hill-route 4x4 driver", "Convoy-timed departure for sunrise"],
-        "included": ["4x4 Chander Gari seat", "Hill permit coordination", "Driver"],
+        "highlights": [
+          "Experienced hill-route 4x4 driver",
+          "Convoy-timed departure for sunrise"
+        ],
+        "included": [
+          "4x4 Chander Gari seat",
+          "Hill permit coordination",
+          "Driver"
+        ],
         "safetyNote": "Follows official Baghaichhari army escort convoy schedule."
-      }
+      },
+      "latitude": 23.3818,
+      "longitude": 92.2938
     },
     {
       "slug": "lawachara-eco-park-entry",
@@ -298,16 +429,25 @@
         "/media/places/sylhet_ratargul_boats.webp"
       ],
       "providerName": "Sylhet Eco Gate Desk",
-      "startTimes": ["08:00", "11:30", "15:00"],
+      "startTimes": [
+        "08:00",
+        "11:30",
+        "15:00"
+      ],
       "attributes": {
         "highlights": [
           "Instant QR gate pass",
           "Watchtower & boardwalk access",
           "Guided eco briefing"
         ],
-        "included": ["Eco-trail entry", "Watchtower access"],
+        "included": [
+          "Eco-trail entry",
+          "Watchtower access"
+        ],
         "safetyNote": "Stay on marked boardwalk planks and carry out all plastic bottles."
-      }
+      },
+      "latitude": 25.0104,
+      "longitude": 91.9322
     },
     {
       "slug": "sylhet-tea-garden-jeep",
@@ -325,14 +465,30 @@
       "durationMinutes": 240,
       "capacity": 6,
       "maxQty": 6,
-      "images": ["/media/places/sylhet_tea.webp", "/media/places/sylhet_jaflong.webp"],
+      "images": [
+        "/media/places/sylhet_tea.webp",
+        "/media/places/sylhet_jaflong.webp"
+      ],
       "providerName": "Sylhet Valley Trails",
-      "startTimes": ["07:30", "14:00"],
+      "startTimes": [
+        "07:30",
+        "14:00"
+      ],
       "attributes": {
-        "highlights": ["Tea garden ridge photo stops", "Fixed per-seat fare", "Local hill driver"],
-        "included": ["4x4 seat", "Fuel & parking", "Tea estate stop"],
+        "highlights": [
+          "Tea garden ridge photo stops",
+          "Fixed per-seat fare",
+          "Local hill driver"
+        ],
+        "included": [
+          "4x4 seat",
+          "Fuel & parking",
+          "Tea estate stop"
+        ],
         "safetyNote": "Keep arms inside the roll cage on narrow estate bends."
-      }
+      },
+      "latitude": 25.1618,
+      "longitude": 92.0155
     },
     {
       "slug": "bichanakandi-river-kayak",
@@ -350,18 +506,31 @@
       "durationMinutes": 45,
       "capacity": 8,
       "maxQty": 6,
-      "images": ["/media/places/sylhet_bichanakandi.webp", "/media/places/sylhet_jaflong.webp"],
+      "images": [
+        "/media/places/sylhet_bichanakandi.webp",
+        "/media/places/sylhet_jaflong.webp"
+      ],
       "providerName": "Sylhet Valley Trails",
-      "startTimes": ["09:00", "12:00", "15:00"],
+      "startTimes": [
+        "09:00",
+        "12:00",
+        "15:00"
+      ],
       "attributes": {
         "highlights": [
           "Clear foothill water",
           "Beginner-friendly calm channel",
           "Dry bag included"
         ],
-        "included": ["Kayak & paddle", "Life jacket", "Safety guide"],
+        "included": [
+          "Kayak & paddle",
+          "Life jacket",
+          "Safety guide"
+        ],
         "safetyNote": "Avoid deep boulder rapids during heavy monsoon flow."
-      }
+      },
+      "latitude": 25.1802,
+      "longitude": 91.8915
     },
     {
       "slug": "kaptai-eco-park-entry",
@@ -384,12 +553,25 @@
         "/media/places/rangamati_kaptai_lake.webp"
       ],
       "providerName": "Kaptai Eco Gate Desk",
-      "startTimes": ["08:00", "12:00", "15:30"],
+      "startTimes": [
+        "08:00",
+        "12:00",
+        "15:30"
+      ],
       "attributes": {
-        "highlights": ["Instant QR gate pass", "Hanging Bridge access", "Lakeside picnic trails"],
-        "included": ["Eco-park entry", "Hanging Bridge walkway"],
+        "highlights": [
+          "Instant QR gate pass",
+          "Hanging Bridge access",
+          "Lakeside picnic trails"
+        ],
+        "included": [
+          "Eco-park entry",
+          "Hanging Bridge walkway"
+        ],
         "safetyNote": "Do not lean over bridge cables during peak afternoon crowds."
-      }
+      },
+      "latitude": 22.6382,
+      "longitude": 92.1864
     },
     {
       "slug": "rangamati-tribal-village-tour",
@@ -412,12 +594,25 @@
         "/media/places/rangamati_floating_market_poster.webp"
       ],
       "providerName": "Kaptai Lake Cruisers",
-      "startTimes": ["09:30", "14:00"],
+      "startTimes": [
+        "09:30",
+        "14:00"
+      ],
       "attributes": {
-        "highlights": ["Local bilingual guide", "Handloom craft stop", "Shuvolong gorge trail"],
-        "included": ["Local guide", "Village trail coordination", "Drinking water"],
+        "highlights": [
+          "Local bilingual guide",
+          "Handloom craft stop",
+          "Shuvolong gorge trail"
+        ],
+        "included": [
+          "Local guide",
+          "Village trail coordination",
+          "Drinking water"
+        ],
         "safetyNote": "Ask permission before photographing residents or craft workshops."
-      }
+      },
+      "latitude": 22.6841,
+      "longitude": 92.2678
     },
     {
       "slug": "kaptai-kayak-paddle",
@@ -440,12 +635,26 @@
         "/media/places/rangamati_fishing_net.webp"
       ],
       "providerName": "Kaptai Lake Cruisers",
-      "startTimes": ["08:30", "11:00", "15:30"],
+      "startTimes": [
+        "08:30",
+        "11:00",
+        "15:30"
+      ],
       "attributes": {
-        "highlights": ["Mirror-calm lake coves", "Tandem & solo kayaks", "Safety escort"],
-        "included": ["Kayak & paddle", "Life vest", "Instructor briefing"],
+        "highlights": [
+          "Mirror-calm lake coves",
+          "Tandem & solo kayaks",
+          "Safety escort"
+        ],
+        "included": [
+          "Kayak & paddle",
+          "Life vest",
+          "Instructor briefing"
+        ],
         "safetyNote": "Life jackets must stay buckled for the full lake session."
-      }
+      },
+      "latitude": 22.6012,
+      "longitude": 92.2095
     },
     {
       "slug": "bandarban-nilgiri-sunrise-tour",
@@ -463,9 +672,15 @@
       "durationMinutes": 420,
       "capacity": 10,
       "maxQty": 8,
-      "images": ["/media/places/bandarban_nilgiri.webp", "/media/places/bandarban_poster.webp"],
+      "images": [
+        "/media/places/bandarban_nilgiri.webp",
+        "/media/places/bandarban_poster.webp"
+      ],
       "providerName": "Bandarban Hill Guides Co.",
-      "startTimes": ["05:30", "08:00"],
+      "startTimes": [
+        "05:30",
+        "08:00"
+      ],
       "attributes": {
         "highlights": [
           "Witness drifting sea-of-clouds sunrise from 2,400 ft Nilgiri",
@@ -479,7 +694,9 @@
           "Hill coffee stop"
         ],
         "safetyNote": "Carry NID/passport for Y-Junction checkpoint; bring a warm layer for dawn ridge wind."
-      }
+      },
+      "latitude": 21.9119,
+      "longitude": 92.3243
     },
     {
       "slug": "bandarban-boga-lake-guided-trek",
@@ -497,9 +714,15 @@
       "durationMinutes": 360,
       "capacity": 8,
       "maxQty": 6,
-      "images": ["/media/places/bandarban_boga.webp", "/media/places/bandarban_nilgiri.webp"],
+      "images": [
+        "/media/places/bandarban_boga.webp",
+        "/media/places/bandarban_nilgiri.webp"
+      ],
       "providerName": "Bandarban Hill Guides Co.",
-      "startTimes": ["07:00", "09:00"],
+      "startTimes": [
+        "07:00",
+        "09:00"
+      ],
       "attributes": {
         "highlights": [
           "Swim & relax beside 1,246 ft natural Boga Lake",
@@ -513,7 +736,9 @@
           "First-aid kit"
         ],
         "safetyNote": "Wear grippy trekking sandals or shoes; leech socks recommended in monsoon."
-      }
+      },
+      "latitude": 21.9812,
+      "longitude": 92.4689
     },
     {
       "slug": "bandarban-sangu-nafakhum-boat",
@@ -531,18 +756,31 @@
       "durationMinutes": 300,
       "capacity": 5,
       "maxQty": 2,
-      "images": ["/media/places/bd_wooden_boats.webp", "/media/places/bandarban_boga.webp"],
+      "images": [
+        "/media/places/bd_wooden_boats.webp",
+        "/media/places/bandarban_boga.webp"
+      ],
       "providerName": "Bandarban Hill Guides Co.",
-      "startTimes": ["07:30", "10:00"],
+      "startTimes": [
+        "07:30",
+        "10:00"
+      ],
       "attributes": {
         "highlights": [
           "Private longtail boat for up to 5 passengers with 2 skilled boatmen",
           "Glide through the iconic Raja Pathor (King Stone) gorge",
           "Life vests and dry bags provided for cameras"
         ],
-        "included": ["Private engine boat", "2 river boatmen", "Life jackets", "Dry bag"],
+        "included": [
+          "Private engine boat",
+          "2 river boatmen",
+          "Life jackets",
+          "Dry bag"
+        ],
         "safetyNote": "Water levels shift rapidly after heavy rain; follow boatman instructions at rapids."
-      }
+      },
+      "latitude": 21.7479,
+      "longitude": 92.5193
     },
     {
       "slug": "bandarban-nilachal-sunset-pass",
@@ -565,15 +803,25 @@
         "/media/places/bandarban_nilgiri.webp"
       ],
       "providerName": "Bandarban Hill Guides Co.",
-      "startTimes": ["08:00", "15:30", "16:30"],
+      "startTimes": [
+        "08:00",
+        "15:30",
+        "16:30"
+      ],
       "attributes": {
         "highlights": [
           "360-degree hilltop sunset panoramas 5 km from Bandarban town",
           "Includes viewpoints map & cultural etiquette guide for Buddha Dhatu Jadi"
         ],
-        "included": ["Viewpoint entry", "QR express check-in", "Sunset viewing map"],
+        "included": [
+          "Viewpoint entry",
+          "QR express check-in",
+          "Sunset viewing map"
+        ],
         "safetyNote": "Modest dress required when visiting Buddha Dhatu Jadi (Golden Temple)."
-      }
+      },
+      "latitude": 22.1729,
+      "longitude": 92.2035
     },
     {
       "slug": "sundarbans-katka-mangrove-cruise",
@@ -591,9 +839,14 @@
       "durationMinutes": 1440,
       "capacity": 24,
       "maxQty": 6,
-      "images": ["/media/places/sundarbans_aerial.webp", "/media/places/sundarbans_forest.webp"],
+      "images": [
+        "/media/places/sundarbans_aerial.webp",
+        "/media/places/sundarbans_forest.webp"
+      ],
       "providerName": "The Bengal Tours Ltd.",
-      "startTimes": ["07:00"],
+      "startTimes": [
+        "07:00"
+      ],
       "attributes": {
         "highlights": [
           "Cabin accommodation & all freshly cooked onboard meals included",
@@ -607,7 +860,9 @@
           "Armed forest escort & naturalist"
         ],
         "safetyNote": "Stay with the naturalist guide during forest trail walks; single-use plastics are discouraged."
-      }
+      },
+      "latitude": 21.8563,
+      "longitude": 89.776
     },
     {
       "slug": "sundarbans-karamjal-boardwalk-pass",
@@ -625,9 +880,16 @@
       "durationMinutes": 180,
       "capacity": 20,
       "maxQty": 8,
-      "images": ["/media/places/sundarbans_forest.webp", "/media/places/sundarbans_poster.webp"],
+      "images": [
+        "/media/places/sundarbans_forest.webp",
+        "/media/places/sundarbans_poster.webp"
+      ],
       "providerName": "The Guide Tours Ltd.",
-      "startTimes": ["08:30", "11:00", "14:00"],
+      "startTimes": [
+        "08:30",
+        "11:00",
+        "14:00"
+      ],
       "attributes": {
         "highlights": [
           "Round-trip covered engine boat from Mongla Jetty",
@@ -640,7 +902,9 @@
           "Local mangrove guide"
         ],
         "safetyNote": "Do not feed monkeys along the boardwalk; keep snacks zipped inside bags."
-      }
+      },
+      "latitude": 22.4286,
+      "longitude": 89.5889
     },
     {
       "slug": "sundarbans-harbaria-silent-boat",
@@ -658,9 +922,15 @@
       "durationMinutes": 240,
       "capacity": 12,
       "maxQty": 6,
-      "images": ["/media/places/sundarbans_forest.webp", "/media/places/bd_river_delta.webp"],
+      "images": [
+        "/media/places/sundarbans_forest.webp",
+        "/media/places/bd_river_delta.webp"
+      ],
       "providerName": "The Guide Tours Ltd.",
-      "startTimes": ["07:30", "13:30"],
+      "startTimes": [
+        "07:30",
+        "13:30"
+      ],
       "attributes": {
         "highlights": [
           "Zero engine noise inside the narrow Golpata creeks",
@@ -674,7 +944,9 @@
           "Refreshments"
         ],
         "safetyNote": "Wear muted earth-tone clothing for better wildlife sightings."
-      }
+      },
+      "latitude": 22.2975,
+      "longitude": 89.611
     },
     {
       "slug": "sundarbans-hiron-point-birding",
@@ -692,9 +964,14 @@
       "durationMinutes": 480,
       "capacity": 14,
       "maxQty": 6,
-      "images": ["/media/places/sundarbans_aerial.webp", "/media/places/bd_river_delta.webp"],
+      "images": [
+        "/media/places/sundarbans_aerial.webp",
+        "/media/places/bd_river_delta.webp"
+      ],
       "providerName": "The Bengal Tours Ltd.",
-      "startTimes": ["06:30"],
+      "startTimes": [
+        "06:30"
+      ],
       "attributes": {
         "highlights": [
           "High probability of Irrawaddy & Ganges river dolphin sightings",
@@ -708,7 +985,9 @@
           "Life jackets"
         ],
         "safetyNote": "Bring sun hat, polarized sunglasses, and 200mm+ lens if photographing wildlife."
-      }
+      },
+      "latitude": 21.7793,
+      "longitude": 89.4615
     }
   ],
   "facilities": [

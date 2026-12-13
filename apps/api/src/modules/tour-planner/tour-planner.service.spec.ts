@@ -181,6 +181,57 @@ describe('TourPlannerService', () => {
     expect(created.shareCode).toMatch(/^RT-[A-F0-9]{6}$/);
     await expect(service.getSharedRoute('RT-MISSING')).rejects.toBeInstanceOf(NotFoundException);
   });
+
+  it('prefers DiningVenue own coordinates and skips venues with no real coordinates instead of falling back to destination center', async () => {
+    const prisma = makePrismaMock();
+    prisma.diningVenue.findMany = vi.fn().mockResolvedValue([
+      {
+        id: 'dv-own',
+        code: 'CXB-POUSHEE',
+        name: 'Poushee Restaurant',
+        nameBn: 'পৌষী রেস্তোরাঁ',
+        kind: 'RESTAURANT',
+        description: 'Local coastal food',
+        imageUrl: null,
+        latitude: 21.4256,
+        longitude: 91.9772,
+        spot: null,
+        beachPoint: { latitude: 21.4212, longitude: 91.9775 },
+        destination: { slug: 'coxs-bazar', name: "Cox's Bazar" },
+        listing: null,
+      },
+      {
+        id: 'dv-nocoord',
+        code: 'NO-COORD',
+        name: 'Unplaced Town Venue',
+        nameBn: null,
+        kind: 'RESTAURANT',
+        description: null,
+        imageUrl: null,
+        latitude: null,
+        longitude: null,
+        spot: null,
+        beachPoint: null,
+        destination: { slug: 'coxs-bazar', name: "Cox's Bazar" },
+        listing: null,
+      },
+    ]);
+    const config = makeConfig('fixture');
+    const service = new TourPlannerService(
+      prisma as never,
+      new NominatimGeocodingProvider(prisma as never, config),
+      new OsrmRouteProvider(config),
+      new OverpassPlaceDiscoveryProvider(prisma as never, config),
+    );
+
+    const catalog = await service.getCatalog('coxs-bazar');
+    const poushee = catalog.places.find((p) => p.id === 'dining:dv-own');
+    expect(poushee).toMatchObject({
+      latitude: 21.4256,
+      longitude: 91.9772,
+    });
+    expect(catalog.places.find((p) => p.id === 'dining:dv-nocoord')).toBeUndefined();
+  });
 });
 
 describe('OsrmRouteProvider hybrid routing safeguards', () => {
