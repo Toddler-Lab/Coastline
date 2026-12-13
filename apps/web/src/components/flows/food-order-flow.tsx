@@ -3,7 +3,7 @@ import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { ArrowRight, Clock, Umbrella, UtensilsCrossed } from '@/components/ui/icons';
 import type {
   DeliverableBedDto,
@@ -53,7 +53,7 @@ export function FoodOrderFlow({
   initialReservationId?: string;
 }) {
   const bookingCopy = useBookingCopy();
-  const router = useRouter();
+  const nav = useNavigate();
   const { user } = useSession();
   const canBook = user?.role === 'TOURIST';
   const [step, setStep] = useState(0);
@@ -221,7 +221,7 @@ export function FoodOrderFlow({
         body,
       },
     });
-    router.push(`/checkout/${id}`);
+    nav.push(`/checkout/${id}`);
   }
 
   const summary = (
@@ -263,6 +263,7 @@ export function FoodOrderFlow({
           <Button
             size="lg"
             block
+            pending={nav.pending}
             disabled={!canBook || !selected || lines.length === 0}
             onClick={goToCheckout}
           >

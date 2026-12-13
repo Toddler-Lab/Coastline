@@ -4,7 +4,7 @@ import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { Car, Check, Clock, LockKeyhole, MapPin, Search, Star, Users } from '@/components/ui/icons';
 import {
   PRICE_UNIT_LABELS,
@@ -66,7 +66,7 @@ export function RidesDirectory({
   embeddedInShell?: boolean;
 } = {}) {
   const bookingCopy = useBookingCopy();
-  const router = useRouter();
+  const nav = useNavigate();
   const { user } = useSession();
   const [packages, setPackages] = useState<RidePackage[]>([]);
   const [packageError, setPackageError] = useState(false);
@@ -110,7 +110,7 @@ export function RidesDirectory({
     const params = new URLSearchParams(window.location.search);
     params.set('tab', next);
     if (next === 'fixed') params.delete('request');
-    router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false });
+    nav.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false });
   }
   const [destFilter, setDestFilter] = useState<string>(scopedDestSlug ?? initialDestination);
   const [vehicleFilter, setVehicleFilter] = useState<'all' | VehicleType>('all');

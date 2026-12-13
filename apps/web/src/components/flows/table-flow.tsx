@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import type {
   DiningVenueDetail,
   TableAvailability,
@@ -79,7 +79,7 @@ export function TableFlow({
   const bookingCopy = useBookingCopy();
   const { lang } = useLanguage();
   const bn = lang === 'bn';
-  const router = useRouter();
+  const nav = useNavigate();
   const { user } = useSession();
 
   const [date, setDate] = useState(today);
@@ -251,7 +251,7 @@ export function TableFlow({
         },
       },
     });
-    router.push(`/checkout/${id}`);
+    nav.push(`/checkout/${id}`);
   }
 
   const summary = (
@@ -539,7 +539,13 @@ export function TableFlow({
 
             {summary}
 
-            <Button size="lg" block disabled={!canBook || !chosen} onClick={goToCheckout}>
+            <Button
+              size="lg"
+              block
+              pending={nav.pending}
+              disabled={!canBook || !chosen}
+              onClick={goToCheckout}
+            >
               {chosen && startsAt
                 ? `${bn ? 'চালিয়ে যান' : 'Continue'} · ${chosen.code} · ${formatIsoTime(startsAt, bookingCopy.lang)}`
                 : bookingCopy('Pick a time')}

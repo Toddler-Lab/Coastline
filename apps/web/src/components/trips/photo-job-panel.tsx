@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import type { PhotoJobDto } from '@coastline/api-contracts';
 import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 import { Button } from '@/components/ui/button';
@@ -61,7 +61,7 @@ export function PhotoJobPanel({
   onChange?: (job: PhotoJobDto) => void;
 }) {
   const bookingCopy = useBookingCopy();
-  const router = useRouter();
+  const nav = useNavigate();
   const [job, setJob] = useState(initial);
   const [selected, setSelected] = useState<number[]>(() =>
     Array.from(
@@ -79,7 +79,7 @@ export function PhotoJobPanel({
     setJob(next);
     onChange?.(next);
     // Re-render the server parts of the trip (checkout button, payments, rows); client state is kept.
-    router.refresh();
+    nav.refresh();
   }
 
   const settled = job.status === 'SETTLED';
@@ -111,7 +111,7 @@ export function PhotoJobPanel({
       const updated = await apiSelectJobPhotos(job.publicRef, { selectedCount });
       update(updated);
       if (updated.status !== 'SETTLED') {
-        router.push(balanceDraftHref(updated));
+        nav.push(balanceDraftHref(updated));
         return;
       }
       setNotice(bookingCopy('Selection settled. Your files are unlocked.'));

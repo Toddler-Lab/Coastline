@@ -1,7 +1,7 @@
 'use client';
 import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { saveJobDraft } from '@/lib/checkout';
 import { ApiError } from '@/lib/api';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -147,7 +147,7 @@ export function PhotographerMarketplace({
   initialRequestRef?: string;
 } = {}) {
   const bookingCopy = useBookingCopy();
-  const router = useRouter();
+  const nav = useNavigate();
   const [view, setView] = useState<PhotographerTab>(initialRequestRef ? 'bids' : initialTab);
   const [livePhotographers, setLivePhotographers] = useState<Photographer[]>([...photographers]);
   /** False while the built-in demo profiles are shown (no API answer); those cannot be booked. */
@@ -260,7 +260,7 @@ export function PhotographerMarketplace({
     params.set('tab', tab);
     if (tab === 'discover' || requestRef === null) params.delete('request');
     else if (requestRef) params.set('request', requestRef);
-    router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false });
+    nav.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false });
   }
   function selectView(next: PhotographerTab, requestRef?: string | null) {
     setView(next);
@@ -280,11 +280,11 @@ export function PhotographerMarketplace({
   /** After accepting or booking: checkout when a deposit is due, otherwise the trip. */
   function goToJob(job: PhotoJobDto) {
     if (job.status === 'PENDING_PAYMENT') {
-      router.push(
+      nav.push(
         `/checkout/${saveJobDraft('photo', job.publicRef, `Photography with ${job.photographerName}`, job.depositMinor, `${job.shootDate} · ${job.timeSlot}`)}`,
       );
     } else {
-      router.push(`/trips/${encodeURIComponent(job.publicRef)}`);
+      nav.push(`/trips/${encodeURIComponent(job.publicRef)}`);
     }
   }
 

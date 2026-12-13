@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { LOST_FOUND_LIMITS, type FoundItemDetailDto } from '@coastline/api-contracts';
 import { ShieldCheck } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
@@ -30,7 +30,7 @@ export function ClaimForm({
   ownLostReports: Array<{ ref: string; title: string }>;
 }) {
   const id = useId();
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const { lang, t } = useLanguage();
   const [answers, setAnswers] = useState<string[]>(() => item.questions.map(() => ''));
@@ -66,12 +66,12 @@ export function ClaimForm({
         ),
         'success',
       );
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       const failure = claimFailure(caught);
       if (failure) {
         setRemaining(failure.attemptsRemaining);
-        if (failure.locked) router.refresh();
+        if (failure.locked) nav.refresh();
       }
       setError(errorMessage(caught));
     } finally {
@@ -166,7 +166,7 @@ export function ClaimForm({
           'ছবিযুক্ত পরিচয়পত্র আনুন। জিনিস হস্তান্তরের আগে ডেস্কের কর্মীরা সরাসরি দেখবেন।',
         )}
       </p>
-      <Button type="submit" block loading={busy}>
+      <Button type="submit" block pending={busy || nav.pending}>
         {t('Send claim', 'দাবি পাঠান')}
       </Button>
     </form>

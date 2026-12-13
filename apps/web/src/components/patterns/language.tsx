@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import {
   applyLanguage,
   translate,
@@ -69,13 +69,13 @@ export function useLanguage(): LanguageValue {
  */
 export function LanguageRefresh() {
   const { lang } = useLanguage();
-  const router = useRouter();
+  const nav = useNavigate();
   const first = useRef(lang);
   useEffect(() => {
     if (first.current === lang) return;
     first.current = lang;
-    router.refresh();
-  }, [lang, router]);
+    nav.refresh();
+  }, [lang, nav]);
   return null;
 }
 

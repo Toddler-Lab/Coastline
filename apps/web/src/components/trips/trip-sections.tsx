@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import QRCode from 'react-qr-code';
 import { Check, CircleX, Printer } from '@/components/ui/icons';
 import { ApiError, clientApi } from '@/lib/api';
@@ -52,7 +52,7 @@ export function CancelBooking({
   result: string;
   deadline?: string;
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -69,7 +69,7 @@ export function CancelBooking({
       });
       setOpen(false);
       toast.push('Booking cancelled.', 'success');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       setError(
         caught instanceof ApiError ? caught.message : 'Could not reach Coastline. Try again.',
@@ -122,13 +122,13 @@ export function CancelBooking({
 
 /** Re-renders the server page on an interval while something is in progress. */
 export function AutoRefresh({ everyMs = 20_000 }: { everyMs?: number }) {
-  const router = useRouter();
+  const nav = useNavigate();
   useEffect(() => {
     const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') router.refresh();
+      if (document.visibilityState === 'visible') nav.refresh();
     }, everyMs);
     return () => window.clearInterval(timer);
-  }, [router, everyMs]);
+  }, [nav, everyMs]);
   return null;
 }
 

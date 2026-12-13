@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { errorMessage, lostFoundApi } from '@/lib/lost-found';
@@ -17,7 +17,7 @@ export function OwnerReportActions({
   canClose: boolean;
   canRenew: boolean;
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [busy, setBusy] = useState<'close' | 'renew' | null>(null);
   const { t } = useLanguage();
@@ -46,7 +46,7 @@ export function OwnerReportActions({
             ),
         'success',
       );
-      router.refresh();
+      nav.refresh();
     } catch (error) {
       toast.push(errorMessage(error), 'danger');
     } finally {
@@ -72,7 +72,7 @@ export function OwnerReportActions({
 }
 
 export function CancelClaimButton({ reference }: { reference: string }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const { t } = useLanguage();
@@ -80,14 +80,14 @@ export function CancelClaimButton({ reference }: { reference: string }) {
     <Button
       variant="text"
       size="sm"
-      loading={busy}
+      pending={busy || nav.pending}
       onClick={async () => {
         if (!window.confirm(t('Cancel this claim?', 'এই দাবি বাতিল করবেন?'))) return;
         setBusy(true);
         try {
           await lostFoundApi.cancelClaim(reference);
           toast.push(t('Claim cancelled.', 'দাবি বাতিল হয়েছে।'), 'success');
-          router.refresh();
+          nav.refresh();
         } catch (error) {
           toast.push(errorMessage(error), 'danger');
         } finally {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import {
   LOST_FOUND_LIMITS,
   type LogFoundItemRequest,
@@ -34,7 +34,7 @@ export function LogFoundForm({
   mode: 'desk' | 'provider';
 }) {
   const id = useId();
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [destination, setDestination] = useState(places[0]?.slug ?? '');
   const [spot, setSpot] = useState('');
@@ -69,7 +69,7 @@ export function LogFoundForm({
       if (mode === 'desk') {
         const item = await lostFoundApi.logAtDesk(input);
         toast.push(`Logged ${item.ref}.`, 'success');
-        router.push(`/desk/lost-found/${item.ref}`);
+        nav.push(`/desk/lost-found/${item.ref}`);
       } else {
         const row = await lostFoundApi.logAtProvider(input);
         toast.push(`Logged ${row.ref}. The Coastline desk can see it.`, 'success');
@@ -80,7 +80,7 @@ export function LogFoundForm({
         setPhotos([]);
         setBusy(false);
       }
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       setError(errorMessage(caught));
       setBusy(false);
@@ -156,7 +156,7 @@ export function LogFoundForm({
           {error}
         </Notice>
       ) : null}
-      <Button type="submit" loading={busy}>
+      <Button type="submit" pending={busy || nav.pending}>
         Log found item
       </Button>
     </form>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import type { SessionUser } from '@coastline/api-contracts';
 import { PASSWORD_MIN_LENGTH } from '@coastline/api-contracts';
 import { ApiError } from '@/lib/api';
@@ -14,7 +14,7 @@ import { clearTickets } from '@/lib/offline-tickets';
 import { useSignOut } from '@/components/patterns/session';
 
 export function AccountSettingsClient({ user }: { user: SessionUser }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const signOut = useSignOut();
 
@@ -44,7 +44,7 @@ export function AccountSettingsClient({ user }: { user: SessionUser }) {
         phone: phone.trim() ? phone.trim() : null,
       });
       toast.push('Profile details updated.', 'success');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       toast.push(
         caught instanceof ApiError ? caught.message : 'Could not update profile.',
@@ -72,7 +72,7 @@ export function AccountSettingsClient({ user }: { user: SessionUser }) {
       setNewPassword('');
       setConfirmPassword('');
       toast.push('Password updated. Other sessions were signed out.', 'success');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       toast.push(
         caught instanceof ApiError ? caught.message : 'Could not change password.',
@@ -89,8 +89,8 @@ export function AccountSettingsClient({ user }: { user: SessionUser }) {
       await logoutAllSessions();
       clearTickets();
       toast.push('Signed out from all devices.', 'success');
-      router.push('/');
-      router.refresh();
+      nav.push('/');
+      nav.refresh();
     } catch (caught) {
       toast.push(caught instanceof ApiError ? caught.message : 'Could not sign out.', 'danger');
     } finally {
@@ -160,7 +160,7 @@ export function AccountSettingsClient({ user }: { user: SessionUser }) {
               disabled={profileBusy}
             />
           </Field>
-          <Button type="submit" disabled={profileBusy}>
+          <Button type="submit" pending={profileBusy || nav.pending}>
             {profileBusy ? 'Saving...' : 'Save changes'}
           </Button>
         </form>
@@ -212,7 +212,7 @@ export function AccountSettingsClient({ user }: { user: SessionUser }) {
               disabled={passwordBusy}
             />
           </Field>
-          <Button type="submit" variant="secondary" disabled={passwordBusy}>
+          <Button type="submit" variant="secondary" pending={passwordBusy || nav.pending}>
             {passwordBusy ? 'Updating...' : 'Update password'}
           </Button>
         </form>
@@ -240,7 +240,7 @@ export function AccountSettingsClient({ user }: { user: SessionUser }) {
           <Button
             type="button"
             variant="ghost"
-            disabled={signOutBusy}
+            pending={signOutBusy || nav.pending}
             onClick={() => void handleLogoutAll()}
           >
             Sign out all devices

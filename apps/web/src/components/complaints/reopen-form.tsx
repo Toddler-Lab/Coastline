@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { COMPLAINT_LIMITS } from '@coastline/api-contracts';
 import { Button } from '@/components/ui/button';
 import { Field, TextArea } from '@/components/ui/field';
@@ -14,7 +14,7 @@ import { useLanguage } from '@/components/patterns/language';
 /** A resolved complaint can be reopened once, within 7 days of resolution. */
 export function ReopenForm({ reference, until }: { reference: string; until: string }) {
   const id = useId();
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,7 +36,7 @@ export function ReopenForm({ reference, until }: { reference: string; until: str
             'success',
           );
           setReason('');
-          router.refresh();
+          nav.refresh();
         } catch (error) {
           toast.push(errorMessage(error), 'danger');
         } finally {
@@ -61,7 +61,12 @@ export function ReopenForm({ reference, until }: { reference: string; until: str
           onChange={(event) => setReason(event.target.value)}
         />
       </Field>
-      <Button type="submit" variant="secondary" loading={busy} disabled={reason.trim().length < 3}>
+      <Button
+        type="submit"
+        variant="secondary"
+        pending={busy || nav.pending}
+        disabled={reason.trim().length < 3}
+      >
         {t('Reopen complaint', 'অভিযোগ আবার খুলুন')}
       </Button>
     </form>

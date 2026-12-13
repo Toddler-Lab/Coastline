@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import type { RideJobDto, RideVehicleOfferDto } from '@coastline/api-contracts';
 import { acceptRideVehicleCounter, listMyRideVehicleOffers, listMyRideJobs } from '@/lib/rides-api';
 import { saveJobDraft } from '@/lib/checkout';
@@ -8,8 +8,8 @@ import { formatMoney } from '@/lib/format';
 import { useLanguage } from '@/components/patterns/language';
 import { Button } from '@/components/ui/button';
 export function RideOffers({ refreshKey = 0 }: { refreshKey?: number }) {
-  const { lang, t } = useLanguage(),
-    router = useRouter();
+  const { lang, t } = useLanguage();
+  const nav = useNavigate();
   const [offers, setOffers] = useState<RideVehicleOfferDto[]>([]),
     [jobs, setJobs] = useState<RideJobDto[]>([]),
     [reload, setReload] = useState(0),
@@ -32,7 +32,7 @@ export function RideOffers({ refreshKey = 0 }: { refreshKey?: number }) {
     };
   }, [refreshKey, reload]);
   const checkout = (job: RideJobDto) =>
-    router.push(
+    nav.push(
       `/checkout/${saveJobDraft('ride', job.publicRef, job.vehicleLabel, job.depositMinor, `${job.rideDate} · ${job.timeWindow}`)}`,
     );
   if (!offers.length && !error) return null;

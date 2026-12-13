@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import {
   LOST_FOUND_DISPOSALS,
   LOST_FOUND_LIMITS,
@@ -19,7 +19,7 @@ import { QuestionsEditor, emptyQuestions } from './form-parts';
 
 /** Runs one desk action, then refreshes the server-rendered page. */
 function useAction() {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   async function run(
@@ -31,7 +31,7 @@ function useAction() {
     try {
       await action();
       toast.push(success, 'success');
-      router.refresh();
+      nav.refresh();
       return true;
     } catch (error) {
       toast.push(errorMessage(error), 'danger');

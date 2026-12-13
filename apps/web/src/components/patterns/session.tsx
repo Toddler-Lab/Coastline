@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import type { SessionUser } from '@coastline/api-contracts';
 import { clearTickets, readTickets } from '@/lib/offline-tickets';
 import { setDemoUser } from '@/lib/api';
@@ -141,27 +141,27 @@ export function defaultLandingForRole(role: SessionUser['role']): string {
 
 /** Switch the seeded account (demo sign-in) and land on a workspace that account can use. */
 export function useSwitchAccount() {
-  const router = useRouter();
+  const nav = useNavigate();
   return useCallback(
     (account: SessionUser, target?: string) => {
       void logoutAccount().finally(() => {
         clearTickets();
         setDemoUser(account.id);
         const destination = target ?? defaultLandingForRole(account.role);
-        router.push(destination);
-        router.refresh();
+        nav.push(destination);
+        nav.refresh();
       });
     },
-    [router],
+    [nav],
   );
 }
 
 export function useSignOut() {
-  const router = useRouter();
+  const nav = useNavigate();
   return useCallback(async () => {
     await logoutAccount();
     clearTickets();
-    router.push('/');
-    router.refresh();
-  }, [router]);
+    nav.push('/');
+    nav.refresh();
+  }, [nav]);
 }

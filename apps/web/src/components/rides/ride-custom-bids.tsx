@@ -1,7 +1,7 @@
 'use client';
 import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { saveJobDraft } from '@/lib/checkout';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
@@ -71,7 +71,7 @@ export function RideCustomBids({
   initialRequestRef?: string;
 }) {
   const bookingCopy = useBookingCopy();
-  const checkoutRouter = useRouter();
+  const nav = useNavigate();
   const [requests, setRequests] = useState<RideQuoteRequest[]>([]);
   const [jobs, setJobs] = useState<RideJob[]>([]);
   const [attachedRoute, setAttachedRoute] = useState<SharedTourRouteDto | null>(null);
@@ -342,7 +342,7 @@ export function RideCustomBids({
   const handleAcceptBid = async (_req: RideQuoteRequest, bid: RideBid) => {
     try {
       const job = await acceptRideBid(bid.id);
-      checkoutRouter.push(
+      nav.push(
         `/checkout/${saveJobDraft('ride', job.publicRef, job.vehicleLabel, job.depositMinor, `${job.rideDate} · ${job.timeWindow}`)}`,
       );
     } catch {
@@ -358,7 +358,7 @@ export function RideCustomBids({
     if (!target) return;
     try {
       const job = await settleRideJob(target.publicRef);
-      checkoutRouter.push(
+      nav.push(
         `/checkout/${saveJobDraft('ride', job.publicRef, 'Ride balance', job.balanceMinor ?? 0, `${job.rideDate} · ${job.timeWindow}`)}`,
       );
     } catch {
@@ -645,7 +645,7 @@ export function RideCustomBids({
                   {job.status === 'PENDING_DEPOSIT' && (
                     <Button
                       onClick={() =>
-                        checkoutRouter.push(
+                        nav.push(
                           `/checkout/${saveJobDraft('ride', job.publicRef, job.vehicleLabel, job.depositMinor, `${job.rideDate} · ${job.timeWindow}`)}`,
                         )
                       }

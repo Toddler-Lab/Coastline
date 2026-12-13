@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { REVIEW_LIMITS, type ReviewEligibilityDto } from '@coastline/api-contracts';
 import { Star } from '@/components/ui/icons';
 import { StatusBadge } from '@/components/ui/badge';
@@ -23,7 +23,7 @@ import { ReviewItem } from './review-parts';
  */
 export function TripReview({ eligibility }: { eligibility: ReviewEligibilityDto }) {
   const id = useId();
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const { lang, t } = useLanguage();
   const [rating, setRating] = useState<number | null>(null);
@@ -101,7 +101,7 @@ export function TripReview({ eligibility }: { eligibility: ReviewEligibilityDto 
               t('Thank you. Your review is published.', 'ধন্যবাদ। আপনার রিভিউ প্রকাশিত হয়েছে।'),
               'success',
             );
-            router.refresh();
+            nav.refresh();
           } catch (error) {
             toast.push(errorMessage(error), 'danger');
           } finally {
@@ -141,7 +141,7 @@ export function TripReview({ eligibility }: { eligibility: ReviewEligibilityDto 
             onChange={(event) => setBody(event.target.value)}
           />
         </Field>
-        <Button type="submit" loading={busy} disabled={!valid}>
+        <Button type="submit" pending={busy || nav.pending} disabled={!valid}>
           {t('Publish review', 'রিভিউ প্রকাশ করুন')}
         </Button>
       </form>

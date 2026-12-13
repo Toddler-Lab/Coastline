@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import type {
   ComputeTourRouteResponse,
   TourCheckpointDto,
@@ -37,7 +37,7 @@ export function ConfirmPlanSheet({
   routeData,
   lang,
 }: ConfirmPlanSheetProps) {
-  const router = useRouter();
+  const nav = useNavigate();
   const t = (en: string, bn: string) => (lang === 'bn' ? bn : en);
 
   const originLabel = lang === 'bn' && origin.nameBn ? origin.nameBn : origin.name;
@@ -79,7 +79,7 @@ export function ConfirmPlanSheet({
       });
       clearPlannerSession();
       onClose();
-      router.push(`/routes/${encodeURIComponent(created.shareCode)}`);
+      nav.push(`/routes/${encodeURIComponent(created.shareCode)}`);
     } catch (err) {
       setError(
         err instanceof Error

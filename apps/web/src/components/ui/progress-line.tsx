@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import Link, { useLinkStatus } from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LoaderCircle } from '@/components/ui/icons';
@@ -188,19 +188,21 @@ export function NavLink({
   className,
   onClick,
   children,
+  'aria-busy': ariaBusyProp,
   ...props
 }: NavLinkProps) {
   const mode: NavLinkPendingStyle = pendingStyle ?? (veil ? 'veil' : 'subtle');
   const [pending, setPending] = useState(false);
+  const busy = pending || Boolean(ariaBusyProp);
 
   return (
     <Link
       {...props}
-      data-pending={pending ? 'true' : undefined}
-      aria-busy={pending ? 'true' : undefined}
+      data-pending={busy ? 'true' : undefined}
+      aria-busy={busy ? 'true' : undefined}
       className={cn(
         (mode === 'button' || mode === 'veil') && 'relative',
-        mode === 'subtle' && pending && 'opacity-70 transition-opacity duration-[var(--t-fast)]',
+        mode === 'subtle' && busy && 'opacity-70 transition-opacity duration-[var(--t-fast)]',
         className,
       )}
       onClick={(event) => {
@@ -223,10 +225,16 @@ export function useNavigate() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   useReportPending(pending);
-  return {
-    pending,
-    push: (href: string) => startTransition(() => router.push(href)),
-    replace: (href: string) => startTransition(() => router.replace(href)),
-    refresh: () => startTransition(() => router.refresh()),
-  };
+  const push = useCallback(
+    (href: string, options?: { scroll?: boolean }) =>
+      startTransition(() => (options ? router.push(href, options) : router.push(href))),
+    [router],
+  );
+  const replace = useCallback(
+    (href: string, options?: { scroll?: boolean }) =>
+      startTransition(() => (options ? router.replace(href, options) : router.replace(href))),
+    [router],
+  );
+  const refresh = useCallback(() => startTransition(() => router.refresh()), [router]);
+  return useMemo(() => ({ pending, push, replace, refresh }), [pending, push, replace, refresh]);
 }

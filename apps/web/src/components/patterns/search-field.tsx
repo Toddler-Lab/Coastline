@@ -1,8 +1,8 @@
 'use client';
 
 import { useId, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { MapPin, Search, Sparkles, Store } from '@/components/ui/icons';
+import { LoaderCircle, MapPin, Search, Sparkles, Store } from '@/components/ui/icons';
+import { useNavigate } from '@/components/ui/progress-line';
 import { cn } from '@/lib/cn';
 import { rankSuggestions, type SearchEntry } from '@/lib/search';
 import { SERVICES } from '@/lib/services';
@@ -27,7 +27,7 @@ export function SearchField({
   size?: 'md' | 'lg';
   className?: string;
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const listId = useId();
   const [query, setQuery] = useState(defaultValue);
   const [open, setOpen] = useState(false);
@@ -42,10 +42,11 @@ export function SearchField({
 
   function go(href: string) {
     setOpen(false);
-    router.push(href);
+    nav.push(href);
   }
 
   function submit() {
+    if (nav.pending) return;
     if (expanded && active >= 0 && suggestions[active]) {
       go(suggestions[active].href);
       return;
@@ -57,6 +58,7 @@ export function SearchField({
   return (
     <form
       role="search"
+      aria-busy={nav.pending || undefined}
       className={cn('relative', className)}
       onSubmit={(event) => {
         event.preventDefault();
@@ -66,13 +68,23 @@ export function SearchField({
       <label className="sr-only" htmlFor={`${listId}-input`}>
         Search Coastline
       </label>
-      <Search
-        aria-hidden
-        className={cn(
-          'pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted',
-          size === 'lg' ? 'size-6' : 'size-5',
-        )}
-      />
+      {nav.pending ? (
+        <LoaderCircle
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 animate-spin text-primary',
+            size === 'lg' ? 'size-6' : 'size-5',
+          )}
+        />
+      ) : (
+        <Search
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted',
+            size === 'lg' ? 'size-6' : 'size-5',
+          )}
+        />
+      )}
       <input
         id={`${listId}-input`}
         type="search"

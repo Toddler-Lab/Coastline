@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { COMPLAINT_LIMITS, type ComplaintStaffDto } from '@coastline/api-contracts';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Select, TextArea } from '@/components/ui/field';
@@ -14,7 +14,7 @@ type SheetKind = 'escalate' | 'resolve' | null;
 
 /** Runs one staff action, then refreshes the server-rendered page. */
 function useAction() {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   async function run(key: string, action: () => Promise<unknown>, success: string) {
@@ -22,7 +22,7 @@ function useAction() {
     try {
       await action();
       toast.push(success, 'success');
-      router.refresh();
+      nav.refresh();
       return true;
     } catch (error) {
       toast.push(errorMessage(error), 'danger');

@@ -2,7 +2,7 @@
 import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { BedDouble, Users } from '@/components/ui/icons';
 import type { HotelDetailDto, RoomTypeDto } from '@coastline/api-contracts';
 import { CANCEL_CUTOFF_MINUTES } from '@coastline/api-contracts';
@@ -38,7 +38,7 @@ export function StayFlow({
   initialRoomId?: string;
 }) {
   const bookingCopy = useBookingCopy();
-  const router = useRouter();
+  const nav = useNavigate();
   const { user } = useSession();
   const [step, setStep] = useState(0);
   const [checkIn, setCheckIn] = useState(today);
@@ -149,7 +149,7 @@ export function StayFlow({
         },
       },
     });
-    router.push(`/checkout/${id}`);
+    nav.push(`/checkout/${id}`);
   }
 
   return (
@@ -180,6 +180,7 @@ export function StayFlow({
             <Button
               size="lg"
               className="lg:w-full"
+              pending={nav.pending}
               disabled={!canBook || !roomFits}
               onClick={goToCheckout}
             >

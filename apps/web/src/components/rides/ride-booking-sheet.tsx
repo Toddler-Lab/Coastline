@@ -1,7 +1,7 @@
 'use client';
 import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { saveJobDraft } from '@/lib/checkout';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -64,7 +64,7 @@ export function RideBookingSheet({
   const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
   const [confirmedMode, setConfirmedMode] = useState<HireMode>('fixed');
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
+  const nav = useNavigate();
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -123,7 +123,7 @@ export function RideBookingSheet({
         onOfferCreated?.();
       } else {
         const job = await bookRidePackage(pkg.slug, input);
-        router.push(
+        nav.push(
           `/checkout/${saveJobDraft('ride', job.publicRef, job.vehicleLabel, job.depositMinor, `${job.rideDate} · ${job.timeWindow}`)}`,
         );
       }
@@ -524,7 +524,7 @@ export function RideBookingSheet({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <Button className="flex-1" size="lg" disabled={submitting} onClick={handleConfirm}>
+            <Button className="flex-1" size="lg" pending={submitting || nav.pending} onClick={handleConfirm}>
               {hireMode === 'bid' ? (
                 <>
                   <Gavel className="size-4" aria-hidden />

@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import {
   COMPLAINT_BOOKING_REF_PATTERN,
   COMPLAINT_CATEGORIES,
@@ -32,7 +32,7 @@ export function ComplaintForm({
   initialBookingRef?: string;
 }) {
   const id = useId();
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const { lang, t } = useLanguage();
   const [destination, setDestination] = useState(initialDestination);
@@ -68,8 +68,8 @@ export function ComplaintForm({
         ),
         'success',
       );
-      router.push(`/help/complaints/${complaint.ref}`);
-      router.refresh();
+      nav.push(`/help/complaints/${complaint.ref}`);
+      nav.refresh();
     } catch (caught) {
       setError(errorMessage(caught));
       setBusy(false);
@@ -160,7 +160,7 @@ export function ComplaintForm({
         </Notice>
       ) : null}
 
-      <Button type="submit" size="lg" block loading={busy}>
+      <Button type="submit" size="lg" block pending={busy || nav.pending}>
         {t('Send complaint', 'অভিযোগ পাঠান')}
       </Button>
     </form>

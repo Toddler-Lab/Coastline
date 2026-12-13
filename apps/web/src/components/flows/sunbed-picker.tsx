@@ -3,7 +3,7 @@ import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import useSWR from 'swr';
 import {
   Clock,
@@ -98,7 +98,7 @@ export function SunbedPicker({
   embeddedInShell = false,
 }: SunbedPickerProps) {
   const bookingCopy = useBookingCopy();
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const { user } = useSession();
   const { lang } = useLanguage();
@@ -201,9 +201,9 @@ export function SunbedPicker({
     setNotice(null);
     if (routeMode === 'destination') {
       setActiveCode(nextCode);
-      router.replace(buildRouteHref(nextCode, date), { scroll: false });
+      nav.replace(buildRouteHref(nextCode, date), { scroll: false });
     } else {
-      router.push(buildRouteHref(nextCode, date));
+      nav.push(buildRouteHref(nextCode, date));
     }
   }
 
@@ -218,7 +218,7 @@ export function SunbedPicker({
       );
     }
     setSelectedIds([]);
-    router.replace(buildRouteHref(activeCode, next), { scroll: false });
+    nav.replace(buildRouteHref(activeCode, next), { scroll: false });
   }
 
   function toggleBed(id: string) {
@@ -266,7 +266,7 @@ export function SunbedPicker({
         },
       },
     });
-    router.push(`/checkout/${id}`);
+    nav.push(`/checkout/${id}`);
   }
 
   const sceneBeds = useMemo<Sunbed3DItem[]>(() => {
@@ -349,6 +349,7 @@ export function SunbedPicker({
     <Button
       size="lg"
       className="shrink-0 rounded-xl px-6 font-bold shadow-lg shadow-primary/20 transition-all hover:scale-105"
+      pending={nav.pending}
       disabled={!canBook || selectedBeds.length === 0 || !windowReady}
       onClick={continueToCheckout}
     >

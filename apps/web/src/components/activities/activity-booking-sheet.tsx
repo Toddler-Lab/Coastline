@@ -2,7 +2,8 @@
 import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { useNavigate } from '@/components/ui/progress-line';
 import { Calendar, Clock, Minus, Plus, ShieldCheck, Sparkles } from '@/components/ui/icons';
 import type { ListingDetailDto, ListingType, OfferingSlotDto } from '@coastline/api-contracts';
 import { serviceForListingType } from '@/lib/services';
@@ -76,7 +77,7 @@ export function ActivityBookingPanel({
   onDone?: () => void;
 }) {
   const bookingCopy = useBookingCopy();
-  const router = useRouter();
+  const nav = useNavigate();
   const { lang, t } = useLanguage();
   const dates = useMemo(() => buildDateChoices(bookingCopy.lang), [bookingCopy.lang]);
   const [selectedDate, setSelectedDate] = useState(dates[0].key);
@@ -202,7 +203,7 @@ export function ActivityBookingPanel({
       },
     });
     onDone?.();
-    router.push(`/checkout/${draftId}`);
+    nav.push(`/checkout/${draftId}`);
   };
 
   return (
@@ -404,14 +405,15 @@ export function ActivityBookingPanel({
           </span>
         </div>
 
-        <button
-          type="button"
+        <Button
+          block
+          size="lg"
+          pending={nav.pending}
           disabled={!liveListing || !selectedSlot || selectedSlot.remaining < clampedQty}
           onClick={handleCheckout}
-          className="flex min-h-12 w-full items-center justify-center rounded-xl bg-action-bg px-5 text-sm font-bold text-action-fg shadow-md transition-all duration-200 hover:bg-primary-press active:scale-[0.98] disabled:opacity-50"
         >
           {t('Continue to checkout', 'চেকআউটে যান')} · {formatMoney(totalMinor, currency, lang)}
-        </button>
+        </Button>
 
         <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
           <ShieldCheck className="mt-0.5 size-3.5 flex-none text-primary" />

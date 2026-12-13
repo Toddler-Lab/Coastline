@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import {
   LOST_FOUND_LIMITS,
   type LostFoundCategory,
@@ -39,7 +39,7 @@ export function ReportForm({
   initialDestination: string;
 }) {
   const id = useId();
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const { t } = useLanguage();
   const [kind, setKind] = useState<LostFoundKind>(initialKind);
@@ -84,8 +84,8 @@ export function ReportForm({
         ),
         'success',
       );
-      router.push(`/help/lost-found/${item.ref}`);
-      router.refresh();
+      nav.push(`/help/lost-found/${item.ref}`);
+      nav.refresh();
     } catch (caught) {
       setError(errorMessage(caught));
       setBusy(false);
@@ -228,7 +228,7 @@ export function ReportForm({
         </Notice>
       ) : null}
 
-      <Button type="submit" size="lg" block loading={busy}>
+      <Button type="submit" size="lg" block pending={busy || nav.pending}>
         {kind === 'LOST'
           ? t('Report lost item', 'হারানো জিনিসের রিপোর্ট করুন')
           : t('Report found item', 'পাওয়া জিনিসের রিপোর্ট করুন')}

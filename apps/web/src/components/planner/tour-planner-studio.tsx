@@ -10,7 +10,8 @@ import {
   useSyncExternalStore,
   type KeyboardEvent,
 } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import type {
   ComputeTourRouteResponse,
   PlannerCatalogResponse,
@@ -196,7 +197,7 @@ export function TourPlannerStudio({
   const { lang, t } = useLanguage();
   const lite = useLite();
   const isDesktop = useIsDesktop();
-  const router = useRouter();
+  const nav = useNavigate();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const guideOpen = searchParams.get('panel') === 'guide';
@@ -208,9 +209,9 @@ export function TourPlannerStudio({
       if (next) params.set('panel', 'guide');
       else params.delete('panel');
       const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      nav.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
     },
-    [pathname, router, searchParams],
+    [pathname, nav, searchParams],
   );
 
   const regions = useMemo(

@@ -1,8 +1,8 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/components/patterns/language';
 import { Button } from '@/components/ui/button';
+import { useNavigate } from '@/components/ui/progress-line';
 import { saveJobDraft } from '@/lib/checkout';
 import { formatMoney } from '@/lib/format';
 
@@ -19,13 +19,14 @@ export function JobCheckoutButton({
   amountMinor: number;
   when: string;
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const { lang, t } = useLanguage();
   return (
     <Button
       block
+      pending={nav.pending}
       onClick={() =>
-        router.push(`/checkout/${saveJobDraft(kind, jobRef, title, amountMinor, when)}`)
+        nav.push(`/checkout/${saveJobDraft(kind, jobRef, title, amountMinor, when)}`)
       }
     >
       {t('Continue to checkout', 'চেকআউটে যান')} · {formatMoney(amountMinor, 'BDT', lang)}

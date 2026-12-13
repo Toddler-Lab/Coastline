@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import type {
   RideJobDto,
   SharedTourRouteDto,
@@ -109,7 +109,7 @@ function checkpointToRealMapPlace(cp: TourCheckpointDto): RealMapPlace {
 
 export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
   const { lang, t } = useLanguage();
-  const router = useRouter();
+  const nav = useNavigate();
   const distanceText = formatPlannerDistance(route.distanceMeters, lang);
   const durationText = formatPlannerDuration(route.durationSeconds, lang);
 
@@ -184,7 +184,7 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
       checkpoints: route.checkpoints.map(checkpointToRealMapPlace),
       destination: placePointToRealMapPlace(route.destination, 'shared-destination', 'Destination'),
     });
-    router.push('/plan');
+    nav.push('/plan');
   };
 
   const handleSaveTitle = async (e: React.FormEvent) => {

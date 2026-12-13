@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { motion } from 'motion/react';
 import type { SessionUser } from '@coastline/api-contracts';
 import {
@@ -41,7 +41,7 @@ export function AuthForm({
   compact = false,
   onSuccess,
 }: AuthFormProps) {
-  const router = useRouter();
+  const nav = useNavigate();
   const tabGroupId = useId();
   const { lang } = useLanguage();
   const { accounts } = useSession();
@@ -107,15 +107,15 @@ export function AuthForm({
   function finishAuth(user: SessionUser) {
     if (onSuccess) {
       onSuccess(user);
-      router.refresh();
+      nav.refresh();
       return;
     }
     const safeNext = sanitizeNextPath(nextPath);
     const target = user.mustChangePassword
       ? '/account'
       : (safeNext ?? defaultLandingForRole(user.role));
-    router.push(target);
-    router.refresh();
+    nav.push(target);
+    nav.refresh();
   }
 
   async function handleSignIn(event: React.FormEvent) {
@@ -310,7 +310,7 @@ export function AuthForm({
             </div>
           </Field>
 
-          <Button type="submit" disabled={busy} className="w-full">
+          <Button type="submit" pending={busy || nav.pending} className="w-full">
             <LogIn aria-hidden className="size-4" />
             {busy ? (bn ? 'সাইন ইন হচ্ছে...' : 'Signing in...') : bn ? 'সাইন ইন' : 'Sign in'}
           </Button>
@@ -449,7 +449,12 @@ export function AuthForm({
             />
           </Field>
 
-          <Button type="submit" disabled={busy || usernameState === 'taken'} className="w-full">
+          <Button
+            type="submit"
+            pending={busy || nav.pending}
+            disabled={usernameState === 'taken'}
+            className="w-full"
+          >
             <UserPlus aria-hidden className="size-4" />
             {busy
               ? bn
