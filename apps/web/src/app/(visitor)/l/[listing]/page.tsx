@@ -38,10 +38,13 @@ import { Badge } from '@/components/ui/badge';
 import { ErrorState } from '@/components/ui/feedback-states';
 import { DetailLayout, FactChips, Gallery } from '@/components/patterns/listing-detail-sections';
 import { ListingReviewsSection } from '@/components/reviews/listing-reviews-section';
+import { withPlannerReturnQuery } from '@/components/planner/planner-session';
 import { reviewListingKey } from '@/lib/reviews';
 import { PLACE_PLACEHOLDER } from '@/lib/place-media';
+import { isFromPlanner, PlannerReturnBar } from './planner-return-bar';
 
 type Params = { listing: string };
+type Search = Record<string, string | string[] | undefined>;
 
 type Loaded =
   | { kind: 'hotel'; hotel: HotelDetailDto }
@@ -171,8 +174,16 @@ function LocationCard({
   );
 }
 
-export default async function ListingPage({ params }: { params: Promise<Params> }) {
+export default async function ListingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<Params>;
+  searchParams?: Promise<Search>;
+}) {
   const id = (await params).listing;
+  const query = searchParams ? await searchParams : undefined;
+  const fromPlan = isFromPlanner(query);
   const data = await load(id);
   const { lang, m, t } = await getI18n();
   const bn = lang === 'bn';
@@ -184,18 +195,22 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
   if (!data) notFound();
   if (data.kind === 'error') {
     return (
-      <div className="page py-10">
-        <ErrorState
-          title={t('This listing could not be loaded', 'এই লিস্টিংটি লোড করা যায়নি')}
-          retryLabel={m('common.retry')}
-          message={data.message}
-          retryHref={listingHref(id)}
-        />
-      </div>
+      <>
+        {fromPlan ? <PlannerReturnBar lang={lang} /> : null}
+        <div className="page py-10">
+          <ErrorState
+            title={t('This listing could not be loaded', 'এই লিস্টিংটি লোড করা যায়নি')}
+            retryLabel={m('common.retry')}
+            message={data.message}
+            retryHref={fromPlan ? withPlannerReturnQuery(listingHref(id)) : listingHref(id)}
+          />
+        </div>
+      </>
     );
   }
 
   const bookHref = `${listingHref(id)}/book`;
+  const bookLinkHref = fromPlan ? withPlannerReturnQuery(bookHref) : bookHref;
 
   if (data.kind === 'activity') {
     const { activity, liveListing } = data;
@@ -227,8 +242,10 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
     );
 
     return (
-      <DetailLayout
-        backHref={`/d/${activity.destinationSlug}/s/${activity.spotSlug}`}
+      <>
+        {fromPlan ? <PlannerReturnBar lang={lang} /> : null}
+        <DetailLayout
+          backHref={`/d/${activity.destinationSlug}/s/${activity.spotSlug}`}
         backLabel={t(`Back to ${activity.spotName}`, `${activity.spotName}-এ ফিরে যান`)}
         headerActions={<HelpLink lang={lang} />}
         gallery={<Gallery images={activity.gallery} alt={activity.title} />}
@@ -317,6 +334,7 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
           </Section>
         </div>
       </DetailLayout>
+      </>
     );
   }
 
@@ -329,7 +347,7 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
           {t('Check-in', 'চেক-ইন')} {slotLabel(hotel.checkInTime, lang)} ·{' '}
           {t('Check-out', 'চেক-আউট')} {slotLabel(hotel.checkOutTime, lang)}
         </p>
-        <Link href={bookHref} className={buttonClass('primary', 'lg', 'mt-4 w-full')}>
+        <Link href={bookLinkHref} className={buttonClass('primary', 'lg', 'mt-4 w-full')}>
           {t('Choose dates and room', 'তারিখ ও রুম বেছে নিন')}
         </Link>
         <p className="mt-3 text-center text-body-sm text-muted">
@@ -338,8 +356,10 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
       </Card>
     );
     return (
-      <DetailLayout
-        backHref={`/d/${hotel.destinationSlug}/stay`}
+      <>
+        {fromPlan ? <PlannerReturnBar lang={lang} /> : null}
+        <DetailLayout
+          backHref={`/d/${hotel.destinationSlug}/stay`}
         backLabel={t('All stays', 'সব থাকার জায়গা')}
         headerActions={
           <>
@@ -359,7 +379,7 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
               className="flex-1"
               lang={lang}
             />
-            <Link href={bookHref} className={buttonClass('primary', 'lg')}>
+            <Link href={bookLinkHref} className={buttonClass('primary', 'lg')}>
               {t('Choose room', 'রুম বেছে নিন')}
             </Link>
           </div>
@@ -458,7 +478,11 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
                         lang={lang}
                       />
                       <Link
-                        href={`${bookHref}?room=${room.id}`}
+                        href={
+                          fromPlan
+                            ? withPlannerReturnQuery(`${bookHref}?room=${room.id}`)
+                            : `${bookHref}?room=${room.id}`
+                        }
                         className={buttonClass('secondary', 'sm')}
                       >
                         {t('Select', 'বেছে নিন')}
@@ -507,13 +531,14 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
 
         <ListingReviewsSection listingKey={reviewListingKey(id)} />
       </DetailLayout>
+      </>
     );
   }
 
   const { venue } = data;
   const primary =
     venue.reservationsEnabled || venue.deliveryEnabled
-      ? { href: bookHref, label: t('Order', 'অর্ডার করুন') }
+      ? { href: bookLinkHref, label: t('Order', 'অর্ডার করুন') }
       : null;
   const hours = hoursRange(venue.openHour, venue.closeHour, lang);
 
@@ -557,8 +582,10 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
   );
 
   return (
-    <DetailLayout
-      backHref={`/d/${venue.destinationSlug}/food`}
+    <>
+      {fromPlan ? <PlannerReturnBar lang={lang} /> : null}
+      <DetailLayout
+        backHref={`/d/${venue.destinationSlug}/food`}
       backLabel={t('All food', 'সব খাবার')}
       headerActions={
         <>
@@ -720,5 +747,6 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
 
       <ListingReviewsSection listingKey={reviewListingKey(id)} />
     </DetailLayout>
+    </>
   );
 }
