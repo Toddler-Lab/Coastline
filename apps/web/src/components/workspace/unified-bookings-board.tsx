@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { LogIn, Search, ShieldAlert, XCircle } from '@/components/ui/icons';
 import type { PortalBookingEngine, UnifiedPortalBookingDto } from '@coastline/api-contracts';
 import { PORTAL_BOOKING_ENGINES } from '@coastline/api-contracts';
@@ -66,7 +66,7 @@ export function UnifiedBookingsBoard({
   initialBookings: UnifiedPortalBookingDto[];
   allowedEngines?: PortalBookingEngine[];
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const { user } = useSession();
   const [bookings, setBookings] = useState(initialBookings);
@@ -139,7 +139,7 @@ export function UnifiedBookingsBoard({
         ),
       );
       toast.push(`${booking.publicRef} updated (${nextStatus.replace(/_/g, ' ')}).`, 'success');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       setErrors((prev) => ({
         ...prev,
@@ -177,7 +177,7 @@ export function UnifiedBookingsBoard({
       toast.push(`Dispute on ${resolving.publicRef} resolved.`, 'success');
       setResolving(null);
       setResolutionText('');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       toast.push(
         caught instanceof ApiError ? caught.message : 'Could not resolve dispute.',

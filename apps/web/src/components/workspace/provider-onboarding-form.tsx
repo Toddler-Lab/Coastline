@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { Upload } from '@/components/ui/icons';
 import type { ListingType, MediaDto } from '@coastline/api-contracts';
 import { ApiError, clientApi } from '@/lib/api';
@@ -29,7 +29,7 @@ export function ProviderOnboardingForm({
 }: {
   destinations: Array<{ id: string; name: string }>;
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [name, setName] = useState('');
   const [nameBn, setNameBn] = useState('');
@@ -106,8 +106,8 @@ export function ProviderOnboardingForm({
         }),
       });
       toast.push('Provider application submitted! Redirecting to your portal.', 'success');
-      router.push('/provider');
-      router.refresh();
+      nav.push('/provider');
+      nav.refresh();
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Could not submit application.');
     } finally {
@@ -254,7 +254,7 @@ export function ProviderOnboardingForm({
 
       {error ? <Notice tone="danger">{error}</Notice> : null}
 
-      <Button type="submit" size="lg" block loading={submitting}>
+      <Button type="submit" size="lg" block pending={submitting || nav.pending}>
         Submit provider application
       </Button>
     </form>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { Archive, Plus, Send } from '@/components/ui/icons';
 import type {
   DiningAdminVenueDto,
@@ -56,7 +56,7 @@ export function ProviderListingEditor({
   listing: PortalListingDetailDto;
   diningVenue?: DiningAdminVenueDto | null;
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [listing, setListing] = useState(initial);
   const isOwner = listing.actorMemberRole === 'OWNER' || listing.actorMemberRole === 'ADMIN';
@@ -119,7 +119,7 @@ export function ProviderListingEditor({
           : 'Listing saved.',
         'success',
       );
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       toast.push(caught instanceof ApiError ? caught.message : 'Could not save listing.', 'danger');
     } finally {
@@ -136,7 +136,7 @@ export function ProviderListingEditor({
       );
       setListing(updated);
       toast.push('Submitted for Admin review.', 'success');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       toast.push(
         caught instanceof ApiError ? caught.message : 'Could not submit for review.',
@@ -156,7 +156,7 @@ export function ProviderListingEditor({
       );
       setListing(updated);
       toast.push('Listing archived and hidden from Explore.', 'success');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       toast.push(
         caught instanceof ApiError ? caught.message : 'Could not archive listing.',
@@ -193,7 +193,7 @@ export function ProviderListingEditor({
       setAddOfferingOpen(false);
       setOffName('');
       toast.push('Offering added with 7 days of generated slots.', 'success');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       toast.push(caught instanceof ApiError ? caught.message : 'Could not add offering.', 'danger');
     } finally {

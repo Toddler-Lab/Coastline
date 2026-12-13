@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import {
   LISTING_TYPES,
   type AdminPaymentDto,
@@ -130,7 +130,7 @@ function CommissionRules({
   providers: FinanceProviderRefDto[];
   defaultBps: number | null;
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [listingType, setListingType] = useState<ListingType>('SUNBED');
   const [providerId, setProviderId] = useState('');
@@ -154,7 +154,7 @@ function CommissionRules({
       });
       toast.push('Commission rule added.', 'success');
       setRate('');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'The rule could not be saved.');
     } finally {
@@ -425,7 +425,7 @@ function LedgerEntryCard({ entry }: { entry: LedgerEntryDto }) {
 }
 
 function PaymentsSection({ initial }: { initial: AdminPaymentsPageDto }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [items, setItems] = useState<AdminPaymentDto[]>(initial.items);
   useEffect(() => {
@@ -466,7 +466,7 @@ function PaymentsSection({ initial }: { initial: AdminPaymentsPageDto }) {
       setAmountBdt('');
       const refreshed = await clientApi<AdminPaymentsPageDto>('/admin/payments?limit=25');
       setItems(refreshed.items);
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       toast.push(caught instanceof ApiError ? caught.message : 'Refund failed.', 'danger');
     } finally {

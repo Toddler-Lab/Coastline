@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { Bell, Plus, XCircle } from '@/components/ui/icons';
 import type {
   AdminDestinationDetailDto,
@@ -29,7 +29,7 @@ export function AlertsManager({
   destinations: AdminDestinationDetailDto[];
   initialAlerts: PortalAlertDto[];
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [alerts, setAlerts] = useState(initialAlerts);
   const [open, setOpen] = useState(false);
@@ -77,7 +77,7 @@ export function AlertsManager({
       setBody('');
       setSpotId('');
       toast.push('Alert published.', 'success');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Could not publish alert.');
     } finally {
@@ -94,7 +94,7 @@ export function AlertsManager({
       );
       setAlerts((prev) => prev.map((a) => (a.id === alertId ? updated : a)));
       toast.push('Alert ended.', 'success');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       toast.push(caught instanceof ApiError ? caught.message : 'Could not end alert.', 'danger');
     } finally {

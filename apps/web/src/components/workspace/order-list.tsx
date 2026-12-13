@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { LogIn } from '@/components/ui/icons';
 import type { AdminOrderDto } from '@coastline/api-contracts';
 import { ApiError, clientApi } from '@/lib/api';
@@ -23,7 +23,7 @@ export function OrderList({
   orders: AdminOrderDto[];
   mode: 'desk' | 'admin';
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [orders, setOrders] = useState(initial);
   const [pending, setPending] = useState<string | null>(null);
@@ -51,7 +51,7 @@ export function OrderList({
           : `${order.publicRef} checked in.`,
         'success',
       );
-      router.refresh();
+      nav.refresh();
     } catch (error) {
       setErrors((current) => ({
         ...current,

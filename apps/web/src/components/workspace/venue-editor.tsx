@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { Pencil, Plus, Trash2 } from '@/components/ui/icons';
 import type {
   AdminMenuCategoryDto,
@@ -37,7 +37,7 @@ export function VenueSettingsForm({
   venue: DiningAdminVenueDto;
   canEdit?: boolean;
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [description, setDescription] = useState(venue.description ?? '');
   const [openHour, setOpenHour] = useState(venue.openHour);
@@ -80,7 +80,7 @@ export function VenueSettingsForm({
         body: JSON.stringify(body),
       });
       toast.push('Venue settings saved.', 'success');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       setError(diningErrorMessage(caught));
       setFieldErrors(diningFieldErrors(caught));

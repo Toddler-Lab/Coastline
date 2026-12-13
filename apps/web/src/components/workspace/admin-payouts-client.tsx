@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import type { FinanceProviderRefDto, PayoutDto } from '@coastline/api-contracts';
 import { Info } from '@/components/ui/icons';
 import { ApiError, clientApi } from '@/lib/api';
@@ -27,7 +27,7 @@ function defaultPeriod(): { start: string; end: string } {
 }
 
 export function AdminPayoutsClient({ initialPayouts, providers }: AdminPayoutsClientProps) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const defaults = defaultPeriod();
   const [payouts, setPayouts] = useState<PayoutDto[]>(initialPayouts);
@@ -43,7 +43,7 @@ export function AdminPayoutsClient({ initialPayouts, providers }: AdminPayoutsCl
   async function refresh() {
     const next = await clientApi<PayoutDto[]>('/admin/payouts');
     setPayouts(next);
-    router.refresh();
+    nav.refresh();
   }
 
   async function createDraft(event: React.FormEvent) {

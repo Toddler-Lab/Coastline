@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { ChevronRight, Plus } from '@/components/ui/icons';
 import type {
   BookingMode,
@@ -50,7 +50,7 @@ export function ProviderListingsClient({
   providers: ProviderDashboardDto['providers'];
   destinations: Array<{ id: string; slug: string; name: string }>;
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [listings, setListings] = useState(initial);
   const [createOpen, setCreateOpen] = useState(false);
@@ -102,7 +102,7 @@ export function ProviderListingsClient({
       setSummary('');
       setDescription('');
       toast.push('Listing created and submitted for Admin approval.', 'success');
-      router.push(`/provider/listings/${created.id}`);
+      nav.push(`/provider/listings/${created.id}`);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Could not create listing.');
     } finally {
@@ -173,7 +173,7 @@ export function ProviderListingsClient({
         onClose={() => setCreateOpen(false)}
         title="Create new service listing"
         footer={
-          <Button size="lg" block loading={saving} onClick={() => void createListing()}>
+          <Button size="lg" block pending={saving || nav.pending} onClick={() => void createListing()}>
             Create & submit for approval
           </Button>
         }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { LockKeyhole, Plus, Search, X } from '@/components/ui/icons';
 import type {
   AdminDestinationDto,
@@ -32,7 +32,7 @@ export function AdminUsersClient({
   initialUsers: AdminUserDto[];
   destinations: AdminDestinationDto[];
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [users, setUsers] = useState(initialUsers);
   const [query, setQuery] = useState('');
@@ -59,7 +59,7 @@ export function AdminUsersClient({
       );
       setUsers((prev) => prev.map((u) => (u.id === userId ? updated : u)));
       toast.push(`${updated.name} role set to ${role}.`, 'success');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       toast.push(
         caught instanceof ApiError ? caught.message : 'Could not change user role.',
@@ -357,7 +357,7 @@ export function AdminSettingsClient({
 }: {
   initialSettings: PlatformSettingDto[];
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(initialSettings.map((s) => [s.key, String(s.value ?? '')])),
@@ -381,7 +381,7 @@ export function AdminSettingsClient({
         body: JSON.stringify({ settings: payload }),
       });
       toast.push('Platform settings saved and recorded in audit log.', 'success');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       toast.push(
         caught instanceof ApiError ? caught.message : 'Could not save settings.',

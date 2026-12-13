@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { Check, Search, X } from '@/components/ui/icons';
 import type {
   ListingDecisionAction,
@@ -47,7 +47,7 @@ export function AdminListingsClient({
   initialListings: PortalListingSummaryDto[];
   initialRevisions: ListingRevisionDto[];
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [tab, setTab] = useState<'listings' | 'revisions'>(
     initialRevisions.some((r) => r.status === 'PENDING') ? 'revisions' : 'listings',
@@ -96,7 +96,7 @@ export function AdminListingsClient({
       setPendingAction(null);
       setReason('');
       toast.push(`Listing marked ${updated.status}.`, 'success');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       toast.push(
         caught instanceof ApiError ? caught.message : 'Could not update listing.',
@@ -139,7 +139,7 @@ export function AdminListingsClient({
           : 'Revision rejected.',
         'success',
       );
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       toast.push(
         caught instanceof ApiError ? caught.message : 'Could not review revision.',

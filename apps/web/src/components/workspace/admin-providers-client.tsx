@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { ChevronRight, ExternalLink, Search, Trash2, UserPlus } from '@/components/ui/icons';
 import type {
   AdminProviderDetailDto,
@@ -139,7 +139,7 @@ export function AdminProviderDetailClient({
   initialProvider: AdminProviderDetailDto;
   users: AdminUserDto[];
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [provider, setProvider] = useState(initialProvider);
   const [decisionAction, setDecisionAction] = useState<ProviderDecisionAction | null>(null);
@@ -164,7 +164,7 @@ export function AdminProviderDetailClient({
       setDecisionAction(null);
       setReason('');
       toast.push(`Provider status updated to ${updated.status}.`, 'success');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       toast.push(
         caught instanceof ApiError ? caught.message : 'Could not update provider status.',

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/components/ui/progress-line';
 import { ArrowDown, ArrowUp, ChevronRight, Phone, Plus, Trash2 } from '@/components/ui/icons';
 import type {
   AdminDestinationDetailDto,
@@ -30,7 +30,7 @@ export function AdminDestinationsClient({
 }: {
   initialDestinations: AdminDestinationDto[];
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [destinations, setDestinations] = useState(initialDestinations);
   const [open, setOpen] = useState(false);
@@ -73,7 +73,7 @@ export function AdminDestinationsClient({
       setNameBn('');
       setTagline('');
       toast.push(`${created.name} created and published to Explore.`, 'success');
-      router.push(`/admin/destinations/${created.slug}`);
+      nav.push(`/admin/destinations/${created.slug}`);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Could not create destination.');
     } finally {
@@ -130,7 +130,7 @@ export function AdminDestinationsClient({
         onClose={() => setOpen(false)}
         title="Add destination"
         footer={
-          <Button size="lg" block loading={saving} onClick={() => void createDestination()}>
+          <Button size="lg" block pending={saving || nav.pending} onClick={() => void createDestination()}>
             Create destination
           </Button>
         }
@@ -208,7 +208,7 @@ export function AdminDestinationDetailClient({
 }: {
   initialDestination: AdminDestinationDetailDto;
 }) {
-  const router = useRouter();
+  const nav = useNavigate();
   const toast = useToast();
   const [dest, setDest] = useState(initialDestination);
 
@@ -265,7 +265,7 @@ export function AdminDestinationDetailClient({
       );
       setDest(updated);
       toast.push('Destination updated.', 'success');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       toast.push(
         caught instanceof ApiError ? caught.message : 'Could not update destination.',
@@ -302,7 +302,7 @@ export function AdminDestinationDetailClient({
       setSpotNameBn('');
       setSpotDesc('');
       toast.push(`${created.name} added.`, 'success');
-      router.refresh();
+      nav.refresh();
     } catch (caught) {
       toast.push(caught instanceof ApiError ? caught.message : 'Could not add spot.', 'danger');
     } finally {
