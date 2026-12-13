@@ -109,8 +109,7 @@ test.describe('card-to-hero morph', () => {
     await recordTransitions(page);
     await page.goto('/d/bandarban');
     await hydrated(page);
-    const section = page.getByRole('region', { name: 'Spots in 3D' });
-    await section.getByRole('button', { name: 'List' }).click();
+    const section = page.getByRole('region', { name: 'Spots in Bandarban' });
     const nilgiri = '[data-place-card="spot"][href="/d/bandarban/s/nilgiri"]';
     await cardReady(page, nilgiri);
     await section.locator(nilgiri).click();
@@ -169,7 +168,7 @@ test.describe('hubs', () => {
       'href',
       '/d/sylhet/spots',
     );
-    await expect(page.getByRole('heading', { name: /Spots in 3D|Spots/ }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Spots in Sylhet' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Book in Sylhet' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'About Sylhet' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Help in Sylhet' })).toBeVisible();

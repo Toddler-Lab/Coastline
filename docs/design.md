@@ -461,7 +461,7 @@ These are unchanged from v2. Only the sidebar grouping (§5.4) and the visuals c
   when configured, current alert, best time, spot count).
 - **Below the hero:**
   - an alert banner when active
-  - **Spots in 3D:** the terrain with spot pins, with a list toggle
+  - **Spots showcase:** editorial photo bento of the destination's spots with an on-demand Map toggle
   - service chips
   - popular listings per service
   - about, best time and how to get there
@@ -767,7 +767,7 @@ Every component ships these states:
 - **Shell:** `AppHeader`, `BottomBar`, `PlaceBar`, `PageHeader`, `Sidebar` (grouped),
   `WorkspaceSwitcher`
 - **Search and help:** `SearchSheet` with suggestions, `HelpSheet`, `HelpHub`
-- **Heroes and 3D:** `PhotoHero`, `CroppedVideo` (home hero and flyover), `TerrainSpots3D`
+- **Heroes and showcases:** `PhotoHero`, `CroppedVideo` (home hero and flyover), `DestinationSpotsShowcase`
 - **Cards and lists:** `ServiceChip`, `CardRail`, `ListingCard`, `SpotCard`, `DestinationCard`
   (tilt + morph), `ProviderCard`, `FilterBar`, `MapToggle`, `MapView`, `Gallery`
 - **Booking:** `BookingCard` / `BookingBar`, `PriceBreakdown`, `CheckoutSteps`, `GatewayScreen`,

@@ -13,7 +13,7 @@ import { DestinationSpotHub } from './destination-spot-hub';
 import { DestinationSupport } from './destination-support';
 import { ScrollReveal } from './scroll-reveal';
 import { DestinationBook } from './destination-book';
-import { TerrainSpots3D } from '@/components/scenes/terrain-spots-3d';
+import { DestinationSpotsShowcase } from './destination-spots-showcase';
 
 export interface DestinationDroneViewProps {
   destination: DestinationDetailDto;
@@ -22,9 +22,7 @@ export interface DestinationDroneViewProps {
   section?: 'spots' | 'book' | 'know' | 'help';
 }
 
-/** Content panel for standalone visual scenes; section wrapper for card-bearing hubs. */
-const PANEL =
-  'mx-auto max-w-[1440px] overflow-hidden rounded-lg bg-surface shadow-1 ring-1 ring-line';
+/** Section wrapper for card-bearing hubs. */
 const SECTION = 'mx-auto max-w-[1440px]';
 
 /**
@@ -49,11 +47,11 @@ export function DestinationDroneView({
         {section === 'book' && (
           <ServiceNavBar destinationSlug={destination.slug} activeService="all" />
         )}
-        {/* Overview (design.md §7.2): spots in 3D, book, about and help, in that order. */}
+        {/* Overview (design.md §7.2): spots showcase, book, about and help, in that order. */}
         {!section && (
           <>
-            <div className={PANEL}>
-              <TerrainSpots3D destination={destination} lang={lang} />
+            <div className={SECTION}>
+              <DestinationSpotsShowcase destination={destination} lang={lang} />
             </div>
             <div className={SECTION}>
               <DestinationBook destination={destination} inventory={inventory} lang={lang} />
