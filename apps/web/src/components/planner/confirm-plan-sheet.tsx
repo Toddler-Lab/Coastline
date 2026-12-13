@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { useNavigate } from '@/components/ui/progress-line';
+import { useNavigate, NavLink } from '@/components/ui/progress-line';
 import type {
   ComputeTourRouteResponse,
   TourCheckpointDto,
@@ -121,14 +120,14 @@ export function ConfirmPlanSheet({
                 'পরিকল্পনা সংরক্ষণ ও নিশ্চিত করতে সাইন ইন করুন। ফিরে এলে আপনার বর্তমান খসড়াটি এখানেই থাকবে।',
               )}
             </p>
-            <Link
+            <NavLink
               href="/sign-in?next=%2Fplan"
               onClick={onClose}
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-body-sm font-semibold text-on-primary transition-colors hover:bg-primary-press"
             >
               <LogIn className="h-4 w-4" aria-hidden="true" />
               <span>{t('Sign in to confirm plan', 'সাইন ইন করে নিশ্চিত করুন')}</span>
-            </Link>
+            </NavLink>
           </div>
         ) : (
           <form onSubmit={handleCreatePlan} className="space-y-4">

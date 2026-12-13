@@ -1,7 +1,7 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
-import Link from 'next/link';
 import { ArrowLeft, X } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { addDays, formatDateKey, localizeDigits, relativeDateLabel } from '@/lib/format';
@@ -47,13 +47,13 @@ export function FlowShell({
             <ArrowLeft aria-hidden className="size-6" />
           </button>
         ) : (
-          <Link
+          <NavLink
             href={exitHref}
             aria-label={t('Close', 'বন্ধ করুন')}
             className="-ml-2 inline-flex size-11 items-center justify-center rounded-full hover:bg-surface-alt"
           >
             <X aria-hidden className="size-6" />
-          </Link>
+          </NavLink>
         )}
         <div className="min-w-0 flex-1">
           <p className="truncate text-label">{title}</p>

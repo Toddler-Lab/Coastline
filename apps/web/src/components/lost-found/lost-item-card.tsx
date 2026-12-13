@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import type { FoundItemPublicDto, LostFoundStatus } from '@coastline/api-contracts';
 import { ChevronRight, MapPin, PackageOpen } from '@/components/ui/icons';
 import { StatusBadge } from '@/components/ui/badge';
@@ -27,9 +27,9 @@ export function LostItemCard({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-title-sm">
-            <Link href={href} className="after:absolute after:inset-0">
+            <NavLink href={href} className="after:absolute after:inset-0">
               {item.title}
-            </Link>
+            </NavLink>
           </h3>
           {status ? (
             <StatusBadge

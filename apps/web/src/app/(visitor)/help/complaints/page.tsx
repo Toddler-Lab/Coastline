@@ -1,5 +1,5 @@
+import { NavLink } from '@/components/ui/progress-line';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Flag, Plus, Siren } from '@/components/ui/icons';
 import { buttonClass } from '@/components/ui/button';
 import { ErrorState, Notice } from '@/components/ui/feedback-states';
@@ -36,10 +36,10 @@ export default async function ComplaintsPage() {
         backLabel={m('common.backToHelp')}
         className="lg:pt-6"
         actions={
-          <Link href="/help/complaints/new" className={buttonClass('primary', 'md')}>
+          <NavLink pendingStyle="button" href="/help/complaints/new" className={buttonClass('primary', 'md')}>
             <Plus aria-hidden className="size-5" />
             {m('complaints.new')}
-          </Link>
+          </NavLink>
         }
       />
       <div className="space-y-6">
@@ -48,9 +48,9 @@ export default async function ComplaintsPage() {
             'Call 999. Coastline does not dispatch police or rescue.',
             '৯৯৯-এ কল করুন। কোস্টলাইন পুলিশ বা উদ্ধারকারী পাঠায় না।',
           )}{' '}
-          <Link href="/help/emergency" className="font-semibold text-fg underline">
+          <NavLink href="/help/emergency" className="font-semibold text-fg underline">
             {t('Emergency information', 'জরুরি তথ্য')}
-          </Link>
+          </NavLink>
         </Notice>
         <p className="flex items-start gap-2 text-body-sm text-muted">
           <Flag aria-hidden className="mt-0.5 size-4 flex-none" />

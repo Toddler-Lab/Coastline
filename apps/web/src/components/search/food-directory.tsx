@@ -1,6 +1,6 @@
+import { NavLink } from '@/components/ui/progress-line';
 import { getI18n } from '@/lib/i18n-server';
 import { translateBookingText } from '@/lib/booking-copy';
-import Link from 'next/link';
 import { Clock, MapPin, Sparkles, UtensilsCrossed, ArrowRight } from '@/components/ui/icons';
 import type { DiningVenueSummary } from '@coastline/api-contracts';
 import { serverApi } from '@/lib/server-api';
@@ -83,7 +83,7 @@ export async function FoodDirectory({
         {FILTER_TABS.map((tab) => {
           const active = currentFilter === tab.id;
           return (
-            <Link
+            <NavLink
               key={tab.id}
               href={tab.href}
               aria-current={active ? 'page' : undefined}
@@ -94,7 +94,7 @@ export async function FoodDirectory({
               }`}
             >
               {bookingCopy(tab.label)}
-            </Link>
+            </NavLink>
           );
         })}
       </nav>
@@ -102,30 +102,30 @@ export async function FoodDirectory({
       {/* Spot quick links */}
       <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
         <span className="font-medium text-muted">{bookingCopy("Spots in Cox's Bazar:")}</span>
-        <Link
+        <NavLink
           href="/d/coxs-bazar/food"
           className="rounded-full bg-surface-alt px-3 py-1 font-medium text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
         >
           {bookingCopy('All spots')}
-        </Link>
-        <Link
+        </NavLink>
+        <NavLink
           href="/d/coxs-bazar/food?spot=laboni"
           className="rounded-full bg-surface-alt px-3 py-1 font-medium text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
         >
           {bookingCopy('Laboni Beach')}
-        </Link>
-        <Link
+        </NavLink>
+        <NavLink
           href="/d/coxs-bazar/food?spot=kolatoli"
           className="rounded-full bg-surface-alt px-3 py-1 font-medium text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
         >
           {bookingCopy('Kolatoli')}
-        </Link>
-        <Link
+        </NavLink>
+        <NavLink
           href="/d/coxs-bazar/food?spot=sugandha"
           className="rounded-full bg-surface-alt px-3 py-1 font-medium text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
         >
           {bookingCopy('Sugandha Beach')}
-        </Link>
+        </NavLink>
       </div>
 
       {filteredVenues.length === 0 ? (
@@ -144,7 +144,7 @@ export async function FoodDirectory({
           {filteredVenues.map((venue) => {
             const imageSrc = venue.imageUrl || venueFallbackImage(venue);
             return (
-              <Link
+              <NavLink
                 key={venue.id}
                 href={listingHref(venueListingId(venue))}
                 className="bg-surface shadow-1 ring-1 ring-line group flex flex-col overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
@@ -216,7 +216,7 @@ export async function FoodDirectory({
                     </span>
                   </div>
                 </div>
-              </Link>
+              </NavLink>
             );
           })}
         </div>

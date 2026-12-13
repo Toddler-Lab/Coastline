@@ -3,8 +3,7 @@ import { useSession } from '@/components/patterns/session';
 import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { useNavigate } from '@/components/ui/progress-line';
+import { useNavigate, NavLink } from '@/components/ui/progress-line';
 import { Car, Check, Clock, LockKeyhole, MapPin, Search, Star, Users } from '@/components/ui/icons';
 import {
   PRICE_UNIT_LABELS,
@@ -165,18 +164,18 @@ export function RidesDirectory({
             <span aria-hidden>/</span>
             {destination ? (
               <>
-                <Link href={`/d/${destination.slug}`} className="hover:text-fg transition-colors">
+                <NavLink href={`/d/${destination.slug}`} className="hover:text-fg transition-colors">
                   {destination.name}
-                </Link>
+                </NavLink>
                 {spotSlug ? (
                   <>
                     <span aria-hidden>/</span>
-                    <Link
+                    <NavLink
                       href={`/d/${destination.slug}/s/${spotSlug}`}
                       className="capitalize hover:text-fg transition-colors"
                     >
                       {spotSlug.replace(/-/g, ' ')}
-                    </Link>
+                    </NavLink>
                   </>
                 ) : null}
                 <span aria-hidden>/</span>

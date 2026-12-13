@@ -1,5 +1,5 @@
+import { NavLink } from '@/components/ui/progress-line';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { COMPLAINT_BOOKING_REF_PATTERN } from '@coastline/api-contracts';
 import { Siren } from '@/components/ui/icons';
 import { ErrorState, Notice } from '@/components/ui/feedback-states';
@@ -48,9 +48,9 @@ export default async function NewComplaintPage({ searchParams }: { searchParams:
             'Call 999. Coastline does not dispatch police or rescue.',
             '৯৯৯-এ কল করুন। কোস্টলাইন পুলিশ বা উদ্ধারকারী পাঠায় না।',
           )}{' '}
-          <Link href="/help/emergency" className="font-semibold text-fg underline">
+          <NavLink href="/help/emergency" className="font-semibold text-fg underline">
             {t('Emergency information', 'জরুরি তথ্য')}
-          </Link>
+          </NavLink>
         </Notice>
         {places.length === 0 ? (
           <ErrorState

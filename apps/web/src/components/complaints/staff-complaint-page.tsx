@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from '@/components/ui/icons';
 import { ErrorState } from '@/components/ui/feedback-states';
@@ -35,10 +35,10 @@ export async function StaffComplaintPage({
       title={COMPLAINT_CATEGORY_LABEL[complaint.category]}
       description={<span className="font-mono">{complaint.ref}</span>}
       actions={
-        <Link href={base} className="inline-flex h-11 items-center gap-1 text-label text-primary">
+        <NavLink href={base} className="inline-flex h-11 items-center gap-1 text-label text-primary">
           <ArrowLeft aria-hidden className="size-5" />
           All complaints
-        </Link>
+        </NavLink>
       }
     >
       <ComplaintStaffDetail complaint={complaint} base={base} />

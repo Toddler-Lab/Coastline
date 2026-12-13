@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { ChevronLeft, ChevronRight } from '@/components/ui/icons';
 import { addDays, formatDateKey, relativeDateLabel } from '@/lib/format';
 import { buttonClass } from '@/components/ui/button';
@@ -24,30 +24,30 @@ export function DateNav({
   };
   return (
     <div className="flex items-center gap-1" role="group" aria-label="Day">
-      <Link
+      <NavLink pendingStyle="button"
         href={href(addDays(date, -1))}
         aria-label="Previous day"
         className={buttonClass('secondary', 'md', 'px-0')}
       >
         <ChevronLeft aria-hidden className="size-5" />
-      </Link>
+      </NavLink>
       <span className="min-w-36 text-center text-label">
         {relativeDateLabel(date, today)}
         {date !== today ? null : (
           <span className="block text-caption font-normal text-muted">{formatDateKey(date)}</span>
         )}
       </span>
-      <Link
+      <NavLink pendingStyle="button"
         href={href(addDays(date, 1))}
         aria-label="Next day"
         className={buttonClass('secondary', 'md', 'px-0')}
       >
         <ChevronRight aria-hidden className="size-5" />
-      </Link>
+      </NavLink>
       {date !== today ? (
-        <Link href={href(today)} className={buttonClass('text', 'md')}>
+        <NavLink pendingStyle="button" href={href(today)} className={buttonClass('text', 'md')}>
           Today
-        </Link>
+        </NavLink>
       ) : null}
     </div>
   );

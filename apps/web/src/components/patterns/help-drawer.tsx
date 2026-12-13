@@ -1,7 +1,7 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   ChevronRight,
@@ -70,7 +70,7 @@ export function HelpMenu({ onNavigate, scope }: { onNavigate?: () => void; scope
     <ul className="-mx-2 space-y-1" aria-label={t('Help options', 'সহায়তার বিকল্প')}>
       {HELP_ITEMS.map((item) => (
         <li key={item.href}>
-          <Link
+          <NavLink
             href={scopedHref(item.href, scope)}
             onClick={onNavigate}
             className="flex min-h-16 items-center gap-4 rounded-md px-2 py-2 hover:bg-surface-alt"
@@ -88,7 +88,7 @@ export function HelpMenu({ onNavigate, scope }: { onNavigate?: () => void; scope
               <span className="block text-body-sm text-muted">{m(item.body)}</span>
             </span>
             <ChevronRight aria-hidden className="size-5 text-muted" />
-          </Link>
+          </NavLink>
         </li>
       ))}
     </ul>

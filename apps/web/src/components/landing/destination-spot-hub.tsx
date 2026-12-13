@@ -1,6 +1,6 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
-import Link from 'next/link';
 import { cn } from '@/lib/cn';
 import { buttonClass } from '@/components/ui/button';
 import type { DestinationDetailDto } from '@coastline/api-contracts';
@@ -97,9 +97,9 @@ export function DestinationSpotHub({
                 <p>{spot.description}</p>
                 <p className="text-sm text-muted">{spot.entryInfo}</p>
                 <div className="flex flex-wrap gap-3">
-                  <Link className={buttonClass()} href={`/d/${destination.slug}/s/${spot.slug}`}>
+                  <NavLink pendingStyle="button" className={buttonClass()} href={`/d/${destination.slug}/s/${spot.slug}`}>
                     {lang === 'bn' ? 'স্পট গাইড' : 'Spot guide'}
-                  </Link>
+                  </NavLink>
                   <button
                     className={buttonClass('secondary')}
                     onClick={() => onJumpToListings(spot.slug)}

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { ChevronRight, Minus, Plus, Star } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
@@ -275,13 +275,13 @@ export function Section({
           {description ? <p className="mt-0.5 text-body-sm text-muted">{description}</p> : null}
         </div>
         {href ? (
-          <Link
+          <NavLink
             href={href}
             className="-mr-2 inline-flex h-11 flex-none items-center gap-0.5 rounded-sm px-2 text-label text-primary hover:bg-primary-soft"
           >
             {hrefLabel}
             <ChevronRight aria-hidden className="size-5" />
-          </Link>
+          </NavLink>
         ) : null}
       </div>
       {children}

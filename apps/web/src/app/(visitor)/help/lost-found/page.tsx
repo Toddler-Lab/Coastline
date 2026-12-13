@@ -1,5 +1,5 @@
+import { NavLink } from '@/components/ui/progress-line';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import {
   LOST_FOUND_CATEGORIES,
   type FoundItemBoardDto,
@@ -80,7 +80,7 @@ export default async function LostFoundPage({ searchParams }: { searchParams: Pr
       />
       <div className="space-y-6">
         <div className="grid gap-3 md:grid-cols-2">
-          <Link
+          <NavLink
             href={`/help/lost-found/report?kind=lost${destination ? `&destination=${destination}` : ''}`}
             className="block rounded-md border border-line bg-surface p-5 hover:bg-surface-alt"
           >
@@ -92,8 +92,8 @@ export default async function LostFoundPage({ searchParams }: { searchParams: Pr
                 'জিনিসটি কেমন, কোথায় ও কখন হারিয়েছে লিখুন। ডেস্কে জমা পড়া জিনিসের সঙ্গে আমরা মিলিয়ে দেখব।',
               )}
             </p>
-          </Link>
-          <Link
+          </NavLink>
+          <NavLink
             href={`/help/lost-found/report?kind=found${destination ? `&destination=${destination}` : ''}`}
             className="block rounded-md border border-line bg-surface p-5 hover:bg-surface-alt"
           >
@@ -105,7 +105,7 @@ export default async function LostFoundPage({ searchParams }: { searchParams: Pr
                 'রিপোর্ট করুন এবং কোস্টলাইন ডেস্কে জমা দিন, যাতে মালিক দাবি করতে পারেন।',
               )}
             </p>
-          </Link>
+          </NavLink>
         </div>
 
         {activeReports.length > 0 || (mine?.claims.length ?? 0) > 0 ? (
@@ -121,10 +121,10 @@ export default async function LostFoundPage({ searchParams }: { searchParams: Pr
                 )}
               </p>
             </div>
-            <Link href="/trips?tab=reports" className={buttonClass('secondary', 'sm')}>
+            <NavLink pendingStyle="button" href="/trips?tab=reports" className={buttonClass('secondary', 'sm')}>
               {t('View', 'দেখুন')}
               <ChevronRight aria-hidden className="size-4" />
-            </Link>
+            </NavLink>
           </Card>
         ) : null}
 
@@ -197,12 +197,12 @@ export default async function LostFoundPage({ searchParams }: { searchParams: Pr
                 ))}
               </ul>
               {board.nextCursor ? (
-                <Link
+                <NavLink pendingStyle="button"
                   href={`${href({})}&cursor=${encodeURIComponent(board.nextCursor)}`}
                   className={buttonClass('secondary', 'md', 'w-full')}
                 >
                   {t('Older items', 'আগের জিনিস')}
-                </Link>
+                </NavLink>
               ) : null}
             </>
           )}

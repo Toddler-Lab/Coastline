@@ -1,7 +1,7 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import useSWR, { useSWRConfig } from 'swr';
 import {
@@ -316,14 +316,14 @@ function InboxContent({ workspace }: { workspace: 'visitor' | 'provider' }) {
                       <p className="mt-1 text-body-sm text-muted">{item.body}</p>
                       <div className="mt-3 flex flex-wrap items-center gap-3">
                         {item.link ? (
-                          <Link
+                          <NavLink
                             href={item.link}
                             onClick={() => void handleMarkOneRead(item)}
                             className="inline-flex items-center gap-1 text-label text-primary hover:underline"
                           >
                             <span>Open</span>
                             <ExternalLink aria-hidden className="size-3.5" />
-                          </Link>
+                          </NavLink>
                         ) : null}
                         {isUnread ? (
                           <button
@@ -480,13 +480,13 @@ function InboxContent({ workspace }: { workspace: 'visitor' | 'provider' }) {
                   </div>
 
                   {(thread?.subjectLink ?? selectedSummary?.subjectLink) ? (
-                    <Link
+                    <NavLink pendingStyle="button"
                       href={(thread?.subjectLink ?? selectedSummary?.subjectLink)!}
                       className={buttonClass('secondary', 'sm')}
                     >
                       <span>View details</span>
                       <ExternalLink aria-hidden className="size-3.5" />
-                    </Link>
+                    </NavLink>
                   ) : null}
                 </div>
 

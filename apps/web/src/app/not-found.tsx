@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { Compass } from '@/components/ui/icons';
 import { buttonClass } from '@/components/ui/button';
 
@@ -12,12 +12,12 @@ export default function NotFound() {
           The link may be old, or the place is no longer listed.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Link href="/" className={buttonClass('primary')}>
+          <NavLink pendingStyle="button" href="/" className={buttonClass('primary')}>
             Go to Explore
-          </Link>
-          <Link href="/trips" className={buttonClass('secondary')}>
+          </NavLink>
+          <NavLink pendingStyle="button" href="/trips" className={buttonClass('secondary')}>
             Open Trips
-          </Link>
+          </NavLink>
         </div>
       </div>
     </main>

@@ -1,6 +1,6 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
-import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { DestinationDetailDto } from '@coastline/api-contracts';
 import { cn } from '@/lib/cn';
@@ -148,12 +148,12 @@ export function TerrainSpots3D({
                 <div className="space-y-1 p-4">
                   <p className="text-caption text-muted">{spotKindLabel(spot.kind, lang)}</p>
                   <p className="text-title">{name(spot)}</p>
-                  <Link
+                  <NavLink pendingStyle="button"
                     href={`/d/${destination.slug}/s/${spot.slug}`}
                     className={cn(buttonClass(), 'mt-2 w-full')}
                   >
                     {lang === 'bn' ? 'স্পট গাইড' : 'Spot guide'}
-                  </Link>
+                  </NavLink>
                 </div>
               </div>
             ) : null}

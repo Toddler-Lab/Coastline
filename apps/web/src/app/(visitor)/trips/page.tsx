@@ -1,6 +1,6 @@
+import { NavLink } from '@/components/ui/progress-line';
 import { OfflineTickets } from '@/components/trips/offline-tickets';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { CalendarDays, Camera, Car, ShieldCheck, Ticket } from '@/components/ui/icons';
 import { Route } from 'lucide-react';
 import { getViewer } from '@/lib/session';
@@ -253,7 +253,7 @@ export default async function TripsPage({
 
                   return (
                     <li key={plan.id}>
-                      <Link
+                      <NavLink
                         href={`/routes/${encodeURIComponent(plan.shareCode)}`}
                         className="block rounded-2xl border border-line bg-surface p-4 shadow-1 transition hover:border-primary"
                       >
@@ -298,7 +298,7 @@ export default async function TripsPage({
                             )}
                           </span>
                         </div>
-                      </Link>
+                      </NavLink>
                     </li>
                   );
                 })}

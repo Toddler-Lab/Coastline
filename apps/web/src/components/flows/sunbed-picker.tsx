@@ -2,8 +2,7 @@
 import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { useNavigate } from '@/components/ui/progress-line';
+import { useNavigate, NavLink } from '@/components/ui/progress-line';
 import useSWR from 'swr';
 import {
   Clock,
@@ -371,20 +370,20 @@ export function SunbedPicker({
             {destination ? (
               <>
                 <span aria-hidden>/</span>
-                <Link href={`/d/${destination.slug}`} className="hover:text-fg transition-colors">
+                <NavLink href={`/d/${destination.slug}`} className="hover:text-fg transition-colors">
                   {destination.name}
-                </Link>
+                </NavLink>
               </>
             ) : null}
             {destination && spot ? (
               <>
                 <span aria-hidden>/</span>
-                <Link
+                <NavLink
                   href={`/d/${destination.slug}/s/${spot.slug}`}
                   className="hover:text-fg transition-colors"
                 >
                   {spot.name}
-                </Link>
+                </NavLink>
               </>
             ) : null}
             <span aria-hidden>/</span>

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { ArrowLeft } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { ShellActionBar } from '@/components/shell/shell-context';
@@ -81,7 +81,7 @@ export function DetailLayout({
   return (
     <div className="page">
       <div className="flex items-center justify-between py-2 lg:py-4">
-        <Link
+        <NavLink
           href={backHref}
           aria-label={backLabel}
           title={backLabel}
@@ -89,7 +89,7 @@ export function DetailLayout({
         >
           <ArrowLeft aria-hidden className="size-6" />
           <span className="hidden md:inline">{backLabel}</span>
-        </Link>
+        </NavLink>
         <div className="flex items-center gap-1">{headerActions}</div>
       </div>
       {gallery}

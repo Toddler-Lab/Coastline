@@ -1,7 +1,7 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
 import { useEffect, useState, useRef } from 'react';
-import Link from 'next/link';
 import QRCode from 'react-qr-code';
 import { useSession } from '@/components/patterns/session';
 import { useOnline } from '@/components/patterns/visitor-nav';
@@ -70,9 +70,9 @@ export function OfflineTickets({
         </Notice>
         {cached.map(({ trip, ticket, payments, status }) => (
           <Card key={trip.ref} className="space-y-3 p-5">
-            <Link className="text-title-sm underline" href={`/trips/${trip.ref}`}>
+            <NavLink className="text-title-sm underline" href={`/trips/${trip.ref}`}>
               {trip.title}
-            </Link>
+            </NavLink>
             <p className="font-mono text-caption">
               {trip.ref} · {status}
             </p>

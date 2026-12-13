@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import { NavLink } from '@/components/ui/progress-line';
 import { AlertTriangle, Calendar, MapPin } from '@/components/ui/icons';
 import type { DestinationDetailDto } from '@coastline/api-contracts';
@@ -40,12 +39,12 @@ export function DestinationHero({ destination, lang, compact = false }: Destinat
         className={compact ? 'min-h-[260px] sm:min-h-[280px]' : undefined}
       >
         <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-2 text-caption">
-          <Link
+          <NavLink
             href="/"
             className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
           >
             {lang === 'bn' ? 'বাংলাদেশ' : 'Bangladesh'}
-          </Link>
+          </NavLink>
           <span aria-hidden>/</span>
           <span>{lang === 'bn' && destination.nameBn ? destination.nameBn : destination.name}</span>
         </nav>

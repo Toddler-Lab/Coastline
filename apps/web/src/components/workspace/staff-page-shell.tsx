@@ -1,6 +1,6 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Construction, ShieldAlert } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
@@ -58,12 +58,12 @@ export function MetricCard({
     </>
   );
   return href ? (
-    <Link
+    <NavLink
       href={href}
       className="block rounded-md border border-line bg-surface p-4 hover:bg-surface-alt"
     >
       {body}
-    </Link>
+    </NavLink>
   ) : (
     <Card className="p-4">{body}</Card>
   );
@@ -116,9 +116,9 @@ export function WorkspaceDenied({ workspace }: { workspace: Workspace }) {
         Your account cannot open the {workspace} workspace. Switch to a staff account, or go back to
         exploring.
       </p>
-      <Link href="/" className={buttonClass('secondary', 'md', 'mt-4')}>
+      <NavLink pendingStyle="button" href="/" className={buttonClass('secondary', 'md', 'mt-4')}>
         Back to Explore
-      </Link>
+      </NavLink>
       <div className="mt-8">
         <WorkspaceSwitcher current="visitor" />
       </div>

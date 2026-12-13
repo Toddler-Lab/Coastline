@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { useNavigate } from '@/components/ui/progress-line';
+import { useNavigate, NavLink } from '@/components/ui/progress-line';
 import type {
   DiningVenueDetail,
   TableAvailability,
@@ -272,13 +271,13 @@ export function TableFlow({
   return (
     <div className="page py-6 pb-16 space-y-6">
       <div className="flex items-center gap-3 border-b border-line pb-4">
-        <Link
+        <NavLink
           href={backHref}
           aria-label={bn ? 'বন্ধ করুন' : 'Close'}
           className="-ml-2 inline-flex size-11 items-center justify-center rounded-full hover:bg-surface-alt"
         >
           <CircleX aria-hidden className="size-6" />
-        </Link>
+        </NavLink>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-primary">
             {bn ? 'টেবিল বুকিং' : 'Table reservation'}

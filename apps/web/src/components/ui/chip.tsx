@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { cn } from '@/lib/cn';
 
 const CHIP =
@@ -45,13 +45,13 @@ export function ChipLink({
   children: React.ReactNode;
 }) {
   return (
-    <Link
+    <NavLink
       href={href}
       aria-current={selected ? 'page' : undefined}
       className={chipClass(selected, className)}
     >
       {children}
-    </Link>
+    </NavLink>
   );
 }
 

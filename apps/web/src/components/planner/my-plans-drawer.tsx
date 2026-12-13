@@ -1,7 +1,7 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import type { SharedTourRouteDto, TourRouteHistoryItemDto } from '@coastline/api-contracts';
 import { ArrowRight, Car, FolderClock, LogIn, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -95,14 +95,14 @@ export function MyPlansDrawer({
               'যেকোনো সময় আপনার নিশ্চিত করা ভ্রমণ পরিকল্পনা দেখতে সাইন ইন করুন।',
             )}
           </p>
-          <Link
+          <NavLink
             href="/sign-in?next=%2Fplan"
             onClick={onClose}
             className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-body-sm font-semibold text-on-primary transition-colors hover:bg-primary-press"
           >
             <LogIn className="h-4 w-4" aria-hidden="true" />
             <span>{t('Sign in', 'সাইন ইন')}</span>
-          </Link>
+          </NavLink>
         </div>
       ) : loading ? (
         <div className="space-y-3" aria-busy="true" aria-label={t('Loading plans', 'পরিকল্পনা লোড হচ্ছে')}>
@@ -180,14 +180,14 @@ export function MyPlansDrawer({
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <Link
+                  <NavLink
                     href={`/routes/${encodeURIComponent(plan.shareCode)}`}
                     onClick={onClose}
                     className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-body-sm font-semibold text-on-primary transition-colors hover:bg-primary-press"
                   >
                     <span>{t('Open plan', 'পরিকল্পনা খুলুন')}</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
+                  </NavLink>
                   <button
                     type="button"
                     onClick={() => void handleEditAsNew(plan.shareCode)}

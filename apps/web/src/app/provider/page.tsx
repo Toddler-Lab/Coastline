@@ -1,5 +1,5 @@
+import { NavLink } from '@/components/ui/progress-line';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { ChevronRight } from '@/components/ui/icons';
 import type { ProviderDashboardDto } from '@coastline/api-contracts';
 import { serverApi } from '@/lib/server-api';
@@ -111,12 +111,12 @@ export default async function ProviderTodayPage() {
           <h2 id="arrivals-title" className="text-title">
             Today’s bookings across your services
           </h2>
-          <Link
+          <NavLink
             href="/provider/bookings"
             className="inline-flex h-11 items-center text-label text-primary"
           >
             All bookings <ChevronRight aria-hidden className="size-5" />
-          </Link>
+          </NavLink>
         </div>
         {dashboard.todayArrivals.length === 0 ? (
           <EmptyState

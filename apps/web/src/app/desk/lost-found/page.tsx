@@ -1,5 +1,5 @@
+import { NavLink } from '@/components/ui/progress-line';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import {
   LOST_FOUND_KINDS,
   LOST_FOUND_STATUSES,
@@ -78,10 +78,10 @@ export default async function DeskLostFoundPage({
       title="Lost and found"
       description="Log found items, receive drop-offs, confirm matches, verify claims and hand over."
       actions={
-        <Link href="/desk/lost-found/new" className={buttonClass('primary', 'md')}>
+        <NavLink pendingStyle="button" href="/desk/lost-found/new" className={buttonClass('primary', 'md')}>
           <Plus aria-hidden className="size-5" />
           Log found item
-        </Link>
+        </NavLink>
       }
     >
       <nav aria-label="Lost and found views" className="mb-4">
@@ -114,12 +114,12 @@ export default async function DeskLostFoundPage({
                 <Card as="li" key={claim.ref} className="flex flex-wrap items-center gap-3 p-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-label">
-                      <Link
+                      <NavLink
                         href={`/desk/lost-found/${claim.foundItemRef}`}
                         className="text-primary hover:underline"
                       >
                         {claim.foundItemTitle}
-                      </Link>
+                      </NavLink>
                       <span className="ml-2 font-mono text-caption text-muted">{claim.ref}</span>
                     </p>
                     <p className="text-body-sm text-muted">

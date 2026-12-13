@@ -1,6 +1,6 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 import { useBookingCopy } from '@/components/patterns/use-booking-copy';
-import Link from 'next/link';
 import { Clock, MapPin, Star, Users } from '@/components/ui/icons';
 import { type ActivityItem } from '@/lib/activities-data';
 import { listingHref } from '@/lib/places';
@@ -33,7 +33,7 @@ export function ActivityCard({
       style={{ animationDelay: `${Math.min(index, 6) * 45}ms` }}
       className="activity-reveal bg-surface shadow-1 ring-1 ring-line group flex h-full flex-col overflow-hidden rounded-2xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
     >
-      <Link
+      <NavLink
         href={href}
         className="relative block h-40 w-full overflow-hidden bg-surface-alt sm:h-44"
       >
@@ -67,14 +67,14 @@ export function ActivityCard({
                 : 'New'}
           </span>
         </span>
-      </Link>
+      </NavLink>
 
       <div className="flex flex-1 flex-col gap-1.5 px-3 pb-3 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3">
-        <Link href={href} className="min-w-0">
+        <NavLink href={href} className="min-w-0">
           <h3 className="text-[15px] font-bold leading-snug text-fg transition-colors group-hover:text-primary sm:text-base">
             {bookingCopy.lang === 'bn' ? activity.titleBn || activity.title : activity.title}
           </h3>
-        </Link>
+        </NavLink>
 
         <p className="line-clamp-1 text-xs leading-relaxed text-muted sm:line-clamp-2">
           {activity.summary}
@@ -111,12 +111,12 @@ export function ActivityCard({
               {bookingCopy('Quick Book')}
             </button>
           ) : (
-            <Link
+            <NavLink
               href={href}
               className="inline-flex min-h-8 items-center rounded-xl bg-primary-soft px-3 py-1 text-xs font-bold text-primary transition-all duration-200 hover:bg-action-bg hover:text-action-fg sm:min-h-9 sm:px-3.5 sm:py-1.5"
             >
               {bookingCopy('Book')}
-            </Link>
+            </NavLink>
           )}
         </div>
       </div>

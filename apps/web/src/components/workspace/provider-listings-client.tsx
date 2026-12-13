@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
-import { useNavigate } from '@/components/ui/progress-line';
+import { useNavigate, NavLink } from '@/components/ui/progress-line';
 import { ChevronRight, Plus } from '@/components/ui/icons';
 import type {
   BookingMode,
@@ -129,7 +128,7 @@ export function ProviderListingsClient({
         <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {listings.map((item) => (
             <li key={item.id}>
-              <Link href={`/provider/listings/${item.id}`} className="block h-full">
+              <NavLink href={`/provider/listings/${item.id}`} className="block h-full">
                 <Card className="flex h-full flex-col overflow-hidden hover:border-primary">
                   <Photo
                     src={item.featuredImage}
@@ -162,7 +161,7 @@ export function ProviderListingsClient({
                     </span>
                   </div>
                 </Card>
-              </Link>
+              </NavLink>
             </li>
           ))}
         </ul>

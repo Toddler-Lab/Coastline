@@ -1,5 +1,5 @@
+import { NavLink } from '@/components/ui/progress-line';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from '@/components/ui/icons';
 import type { AdminProviderDetailDto, AdminUserDto } from '@coastline/api-contracts';
@@ -45,9 +45,9 @@ export default async function AdminProviderDetailPage({
       title={provider.name}
       description={`${provider.publicId} · ${provider.destinationName}`}
       actions={
-        <Link href="/admin/providers" className={buttonClass('text')}>
+        <NavLink pendingStyle="button" href="/admin/providers" className={buttonClass('text')}>
           <ArrowLeft aria-hidden className="size-5" /> All providers
-        </Link>
+        </NavLink>
       }
     >
       <AdminProviderDetailClient initialProvider={provider} users={users} />

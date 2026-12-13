@@ -1,5 +1,5 @@
+import { NavLink } from '@/components/ui/progress-line';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { ArrowLeft } from '@/components/ui/icons';
 import { getViewer } from '@/lib/session';
 import { loadDestinations } from '@/lib/places-server';
@@ -17,12 +17,12 @@ export const metadata: Metadata = { title: 'Become a provider · Coastline' };
 function ExistingPhotographerLink({ label }: { label: string }) {
   return (
     <p className="mb-6 text-body-sm">
-      <Link
+      <NavLink
         href="/provider/requests"
         className="text-label text-primary underline-offset-4 hover:underline"
       >
         {label}
-      </Link>
+      </NavLink>
     </p>
   );
 }
@@ -40,9 +40,9 @@ export default async function BecomeAProviderPage() {
   if (!viewer.user) {
     return (
       <Container className="max-w-3xl py-8">
-        <Link href="/" className={buttonClass('text', 'sm', 'mb-4')}>
+        <NavLink pendingStyle="button" href="/" className={buttonClass('text', 'sm', 'mb-4')}>
           <ArrowLeft aria-hidden className="size-4" /> Back to Explore
-        </Link>
+        </NavLink>
         <h1 className="mb-6 text-title-lg">Become a Coastline service provider</h1>
         {existingPhotographer}
         <SignInPrompt
@@ -78,9 +78,9 @@ export default async function BecomeAProviderPage() {
 
   return (
     <Container className="max-w-3xl py-8">
-      <Link href="/" className={buttonClass('text', 'sm', 'mb-4')}>
+      <NavLink pendingStyle="button" href="/" className={buttonClass('text', 'sm', 'mb-4')}>
         <ArrowLeft aria-hidden className="size-4" /> Back to Explore
-      </Link>
+      </NavLink>
       <h1 className="text-title-lg">Become a Coastline service provider</h1>
       <p className="mb-6 mt-1 text-body text-muted">
         List stays, dining venues, sunbeds, boats, rides, tours, or photography packages. Coastline

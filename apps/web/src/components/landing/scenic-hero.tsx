@@ -1,14 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import { motion } from 'motion/react';
 import { ArrowRight, CalendarDays, Compass, LogIn, MapPin } from '@/components/ui/icons';
 import type { DestinationSummaryDto } from '@coastline/api-contracts';
 import type { SearchEntry } from '@/lib/search';
 import { cn } from '@/lib/cn';
 import { SERVICES, SERVICE_KEYS } from '@/lib/services';
-import { useNavigate } from '@/components/ui/progress-line';
+import { useNavigate, NavLink } from '@/components/ui/progress-line';
 import { Button } from '@/components/ui/button';
 import { useSession } from '@/components/patterns/session';
 import { TIDAL_EASE } from '@/components/motion/primitives';
@@ -192,11 +191,11 @@ export function DroneStage({
         >
           {destOptions.map((d) => (
             <li key={d.id} className="shrink-0">
-              <Link href={`/d/${d.id}`} className={HERO_CHIP}>
+              <NavLink href={`/d/${d.id}`} className={HERO_CHIP}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- 40 px destination photo chip */}
                 <img src={d.photo} alt="" className="size-10 rounded-full object-cover" />
                 <span>{lang === 'bn' && d.bn ? d.bn : d.name}</span>
-              </Link>
+              </NavLink>
             </li>
           ))}
         </motion.ul>
@@ -208,15 +207,15 @@ export function DroneStage({
           className="pointer-events-none mt-4 flex w-fit flex-wrap items-center gap-x-4 gap-y-2 text-body-sm"
         >
           {user ? (
-            <Link
+            <NavLink
               href="/trips"
               className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
             >
               <CalendarDays aria-hidden className="size-4" />
               <span>{lang === 'bn' ? 'আমার ট্রিপসমূহ' : 'My Trips'}</span>
-            </Link>
+            </NavLink>
           ) : (
-            <Link
+            <NavLink
               href="/sign-in"
               className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
             >
@@ -226,10 +225,10 @@ export function DroneStage({
                   ? 'সাইন ইন বা নতুন অ্যাকাউন্ট তৈরি করুন'
                   : 'Sign in or create an account'}
               </span>
-            </Link>
+            </NavLink>
           )}
           <span aria-hidden>·</span>
-          <Link
+          <NavLink
             href="/plan"
             className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
           >
@@ -237,7 +236,7 @@ export function DroneStage({
             <span>
               {lang === 'bn' ? 'ইন্টারেক্টিভ ট্যুর প্ল্যানার' : 'Interactive Tour Planner'}
             </span>
-          </Link>
+          </NavLink>
           <span aria-hidden>·</span>
           <button
             type="button"

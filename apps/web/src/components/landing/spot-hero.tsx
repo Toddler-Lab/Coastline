@@ -1,7 +1,7 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
 import React from 'react';
-import Link from 'next/link';
 import { useLanguage } from '@/components/patterns/language';
 import { AlertTriangle, Clock, Ticket } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
@@ -70,19 +70,19 @@ export function SpotHero({
         aria-label="Breadcrumb"
         className="mb-3 flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap text-caption"
       >
-        <Link
+        <NavLink
           href="/"
           className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
         >
           {lang === 'bn' ? 'বাংলাদেশ' : 'Bangladesh'}
-        </Link>
+        </NavLink>
         <span aria-hidden>/</span>
-        <Link
+        <NavLink
           href={`/d/${destinationSlug}`}
           className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
         >
           {destination}
-        </Link>
+        </NavLink>
         <span aria-hidden>/</span>
         <span className="truncate">{name}</span>
       </nav>
@@ -144,7 +144,7 @@ export function SpotHero({
           aria-label={lang === 'bn' ? 'এই গন্তব্যের স্পট' : 'Spots in this destination'}
         >
           {spots.map((spot) => (
-            <Link
+            <NavLink
               key={spot.slug}
               href={`/d/${destinationSlug}/s/${spot.slug}`}
               aria-current={spot.slug === current.slug ? 'page' : undefined}
@@ -163,7 +163,7 @@ export function SpotHero({
                 className="size-10 rounded-full object-cover"
               />
               <span>{lang === 'bn' && spot.nameBn ? spot.nameBn : spot.name}</span>
-            </Link>
+            </NavLink>
           ))}
         </div>
       ) : null}

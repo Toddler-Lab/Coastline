@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { useNavigate } from '@/components/ui/progress-line';
+import { useNavigate, NavLink } from '@/components/ui/progress-line';
 import type {
   RideJobDto,
   SharedTourRouteDto,
@@ -262,20 +261,20 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
     <Container className="py-8">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Link
+          <NavLink
             href="/plan"
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-body-sm font-medium text-muted transition hover:text-fg"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
             {t('Back to Tour Planner', 'ট্যুর প্ল্যানারে ফিরুন')}
-          </Link>
+          </NavLink>
           {route.isOwner && (
-            <Link
+            <NavLink
               href="/trips?tab=plans"
               className="inline-flex min-h-11 items-center rounded-xl px-2 text-body-sm font-medium text-primary hover:underline"
             >
               {t('All plans', 'সব পরিকল্পনা')}
-            </Link>
+            </NavLink>
           )}
         </div>
         <span className="rounded-full bg-primary-soft px-3 py-1 font-mono text-xs font-semibold text-primary-ink">
@@ -479,13 +478,13 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
                     </div>
                   </div>
                   {originBookHref && (
-                    <Link
+                    <NavLink
                       href={originBookHref}
                       className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-line bg-surface-alt px-3 text-body-sm font-semibold text-primary hover:bg-primary-soft"
                     >
                       <span>{t('Book', 'বুক করুন')}</span>
                       <ExternalLink className="size-3.5" aria-hidden="true" />
-                    </Link>
+                    </NavLink>
                   )}
                 </li>
 
@@ -515,13 +514,13 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
                         </div>
                       </div>
                       {cpBookHref && (
-                        <Link
+                        <NavLink
                           href={cpBookHref}
                           className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-line bg-surface-alt px-3 text-body-sm font-semibold text-primary hover:bg-primary-soft"
                         >
                           <span>{t('Book', 'বুক করুন')}</span>
                           <ExternalLink className="size-3.5" aria-hidden="true" />
-                        </Link>
+                        </NavLink>
                       )}
                     </li>
                   );
@@ -540,13 +539,13 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
                     </div>
                   </div>
                   {destinationBookHref && (
-                    <Link
+                    <NavLink
                       href={destinationBookHref}
                       className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-line bg-surface-alt px-3 text-body-sm font-semibold text-primary hover:bg-primary-soft"
                     >
                       <span>{t('Book', 'বুক করুন')}</span>
                       <ExternalLink className="size-3.5" aria-hidden="true" />
-                    </Link>
+                    </NavLink>
                   )}
                 </li>
               </ol>
@@ -563,13 +562,13 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
                     {t('Hired Ride & Driver Share', 'রাইড ভাড়া ও ড্রাইভার শেয়ার')}
                   </h2>
 
-                  <Link
+                  <NavLink
                     href={`/search?type=rides&route=${encodeURIComponent(route.shareCode)}`}
                     className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition hover:opacity-90"
                   >
                     <MapPin className="size-4" aria-hidden="true" />
                     {t('Create Ride Hire Post', 'রাইড ভাড়ার পোস্ট তৈরি করুন')}
-                  </Link>
+                  </NavLink>
                 </div>
 
                 {(linkedRequests.length > 0 || linkedJobs.length > 0) && (
@@ -580,7 +579,7 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
                     <ul className="space-y-2">
                       {linkedRequests.map((req) => (
                         <li key={req.id}>
-                          <Link
+                          <NavLink
                             href="/trips?tab=requests"
                             className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface p-2.5 text-body-sm hover:border-primary"
                           >
@@ -596,12 +595,12 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
                             <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary-ink">
                               {req.status}
                             </span>
-                          </Link>
+                          </NavLink>
                         </li>
                       ))}
                       {linkedJobs.map((job) => (
                         <li key={job.id}>
-                          <Link
+                          <NavLink
                             href={`/trips/${encodeURIComponent(job.publicRef)}`}
                             className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface p-2.5 text-body-sm hover:border-primary"
                           >
@@ -616,7 +615,7 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
                             <span className="shrink-0 rounded-full bg-surface-alt px-2 py-0.5 text-xs font-semibold text-fg">
                               {job.status}
                             </span>
-                          </Link>
+                          </NavLink>
                         </li>
                       ))}
                     </ul>

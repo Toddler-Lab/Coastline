@@ -1,5 +1,5 @@
+import { NavLink } from '@/components/ui/progress-line';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import {
   BedDouble,
@@ -126,14 +126,14 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 function HelpLink({ lang }: { lang: Language }) {
   const label = translate(lang, 'nav.help');
   return (
-    <Link
+    <NavLink
       href="/help"
       aria-label={label}
       title={label}
       className="inline-flex size-11 items-center justify-center rounded-full text-danger hover:bg-surface-alt lg:hidden"
     >
       <LifeBuoy aria-hidden className="size-6" />
-    </Link>
+    </NavLink>
   );
 }
 
@@ -349,9 +349,9 @@ export default async function ListingPage({
           {t('Check-in', 'চেক-ইন')} {slotLabel(hotel.checkInTime, lang)} ·{' '}
           {t('Check-out', 'চেক-আউট')} {slotLabel(hotel.checkOutTime, lang)}
         </p>
-        <Link href={bookLinkHref} className={buttonClass('primary', 'lg', 'mt-4 w-full')}>
+        <NavLink pendingStyle="button" href={bookLinkHref} className={buttonClass('primary', 'lg', 'mt-4 w-full')}>
           {t('Choose dates and room', 'তারিখ ও রুম বেছে নিন')}
-        </Link>
+        </NavLink>
         <p className="mt-3 text-center text-body-sm text-muted">
           {t('You will see the total before you pay.', 'পরিশোধের আগে আপনি মোট খরচ দেখতে পাবেন।')}
         </p>
@@ -381,9 +381,9 @@ export default async function ListingPage({
               className="flex-1"
               lang={lang}
             />
-            <Link href={bookLinkHref} className={buttonClass('primary', 'lg')}>
+            <NavLink pendingStyle="button" href={bookLinkHref} className={buttonClass('primary', 'lg')}>
               {t('Choose room', 'রুম বেছে নিন')}
-            </Link>
+            </NavLink>
           </div>
         }
       >
@@ -479,7 +479,7 @@ export default async function ListingPage({
                         unit="night"
                         lang={lang}
                       />
-                      <Link
+                      <NavLink pendingStyle="button"
                         href={
                           fromPlan
                             ? withPlannerReturnQuery(`${bookHref}?room=${room.id}`)
@@ -488,7 +488,7 @@ export default async function ListingPage({
                         className={buttonClass('secondary', 'sm')}
                       >
                         {t('Select', 'বেছে নিন')}
-                      </Link>
+                      </NavLink>
                     </div>
                   </div>
                 </Card>
@@ -569,9 +569,9 @@ export default async function ListingPage({
         </p>
       ) : null}
       {primary ? (
-        <Link href={primary.href} className={buttonClass('primary', 'lg', 'mt-4 w-full')}>
+        <NavLink pendingStyle="button" href={primary.href} className={buttonClass('primary', 'lg', 'mt-4 w-full')}>
           {primary.label}
-        </Link>
+        </NavLink>
       ) : (
         <p className="mt-4 text-body-sm text-muted">
           {t(
@@ -611,12 +611,12 @@ export default async function ListingPage({
             ) : (
               <span className="flex-1" />
             )}
-            <Link
+            <NavLink pendingStyle="button"
               href={primary.href}
               className={buttonClass('primary', 'lg')}
             >
               {primary.label}
-            </Link>
+            </NavLink>
           </div>
         ) : (
           <p className="text-body-sm text-muted">

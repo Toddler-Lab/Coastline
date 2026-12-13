@@ -1,5 +1,5 @@
+import { NavLink } from '@/components/ui/progress-line';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Lock } from '@/components/ui/icons';
 import { StatusBadge } from '@/components/ui/badge';
@@ -53,12 +53,12 @@ export default async function ComplaintDetailPage({
           {complaint.bookingRef ? (
             <p className="text-body-sm">
               {t('Booking', 'বুকিং')}{' '}
-              <Link
+              <NavLink
                 href={`/trips/${encodeURIComponent(complaint.bookingRef)}`}
                 className="font-mono text-primary underline"
               >
                 {complaint.bookingRef}
-              </Link>
+              </NavLink>
             </p>
           ) : null}
           {complaint.media.length > 0 ? (

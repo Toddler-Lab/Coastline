@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { CloudOff, LoaderCircle, type LucideIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { buttonClass } from './button';
@@ -51,9 +51,9 @@ export function EmptyState({
       {action ? (
         <div className="mt-4">
           {isLinkAction(action) ? (
-            <Link href={action.href} className={buttonClass('secondary')}>
+            <NavLink pendingStyle="button" href={action.href} className={buttonClass('secondary')}>
               {action.label}
-            </Link>
+            </NavLink>
           ) : (
             (action as React.ReactNode)
           )}

@@ -1,7 +1,7 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import type {
   ComputeTourRouteResponse,
   RideJobDto,
@@ -300,14 +300,14 @@ export function ShareRouteSheet({
               </div>
             )}
 
-            <Link
+            <NavLink
               href={`/search?type=rides&route=${encodeURIComponent(savedRoute.shareCode)}`}
               onClick={onClose}
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary-soft px-4 py-2.5 text-sm font-semibold text-primary-ink transition hover:opacity-90"
             >
               <MapPin className="size-4" aria-hidden="true" />
               {t('Hire a new ride for this route', 'এই রুটের জন্য নতুন রাইড ভাড়া করুন')}
-            </Link>
+            </NavLink>
           </section>
         ) : null}
 
@@ -358,14 +358,14 @@ export function ShareRouteSheet({
                 <Navigation className="size-4" aria-hidden="true" />
                 {t('Open in Google Maps', 'Google Maps-এ খুলুন')}
               </a>
-              <Link
+              <NavLink
                 href={`/routes/${savedRoute.shareCode}`}
                 onClick={onClose}
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface-alt px-4 py-2.5 text-sm font-medium text-fg transition hover:bg-surface"
               >
                 <ExternalLink className="size-4" aria-hidden="true" />
                 {t('Open Driver View', 'ড্রাইভার ভিউ খুলুন')}
-              </Link>
+              </NavLink>
             </div>
           </section>
         ) : null}

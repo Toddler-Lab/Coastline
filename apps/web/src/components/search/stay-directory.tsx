@@ -1,6 +1,6 @@
+import { NavLink } from '@/components/ui/progress-line';
 import { getI18n } from '@/lib/i18n-server';
 import { translateBookingText } from '@/lib/booking-copy';
-import Link from 'next/link';
 import { BedDouble, MapPin, Sparkles, Star, ArrowRight } from '@/components/ui/icons';
 import type { HotelSummaryDto } from '@coastline/api-contracts';
 import { serverApi } from '@/lib/server-api';
@@ -62,7 +62,7 @@ export async function StayDirectory({
         {DEST_TABS.map((tab) => {
           const active = selectedDest === tab.id;
           return (
-            <Link
+            <NavLink
               key={tab.id}
               href={tab.href}
               aria-current={active ? 'page' : undefined}
@@ -73,7 +73,7 @@ export async function StayDirectory({
               }`}
             >
               {bookingCopy(tab.label)}
-            </Link>
+            </NavLink>
           );
         })}
       </nav>
@@ -82,30 +82,30 @@ export async function StayDirectory({
       {selectedDest === 'coxs-bazar' && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
           <span className="font-medium text-muted">{bookingCopy("Spots in Cox's Bazar:")}</span>
-          <Link
+          <NavLink
             href="/d/coxs-bazar/stay"
             className="rounded-full bg-surface-alt px-3 py-1 font-medium text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
           >
             {bookingCopy('All spots')}
-          </Link>
-          <Link
+          </NavLink>
+          <NavLink
             href="/d/coxs-bazar/stay?spot=laboni"
             className="rounded-full bg-surface-alt px-3 py-1 font-medium text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
           >
             Laboni Beach
-          </Link>
-          <Link
+          </NavLink>
+          <NavLink
             href="/d/coxs-bazar/stay?spot=kolatoli"
             className="rounded-full bg-surface-alt px-3 py-1 font-medium text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
           >
             {bookingCopy('Kolatoli')}
-          </Link>
-          <Link
+          </NavLink>
+          <NavLink
             href="/d/coxs-bazar/stay?spot=inani"
             className="rounded-full bg-surface-alt px-3 py-1 font-medium text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
           >
             Inani Coral Beach
-          </Link>
+          </NavLink>
         </div>
       )}
 
@@ -121,7 +121,7 @@ export async function StayDirectory({
       ) : (
         <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {filteredHotels.map((hotel) => (
-            <Link
+            <NavLink
               key={hotel.id}
               href={listingHref(hotelListingId(hotel))}
               className="bg-surface shadow-1 ring-1 ring-line group flex flex-col overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
@@ -195,7 +195,7 @@ export async function StayDirectory({
                   </span>
                 </div>
               </div>
-            </Link>
+            </NavLink>
           ))}
         </div>
       )}

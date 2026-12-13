@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
-import { useNavigate } from '@/components/ui/progress-line';
+import { useNavigate, NavLink } from '@/components/ui/progress-line';
 import { ArrowDown, ArrowUp, ChevronRight, Phone, Plus, Trash2 } from '@/components/ui/icons';
 import type {
   AdminDestinationDetailDto,
@@ -92,7 +91,7 @@ export function AdminDestinationsClient({
       <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {destinations.map((destination) => (
           <li key={destination.id} data-accent={destination.accent}>
-            <Link href={`/admin/destinations/${destination.slug}`} className="block">
+            <NavLink href={`/admin/destinations/${destination.slug}`} className="block">
               <Card className="overflow-hidden hover:border-primary">
                 <AerialImage
                   latitude={destination.latitude}
@@ -120,7 +119,7 @@ export function AdminDestinationsClient({
                   <ChevronRight aria-hidden className="size-5 text-muted" />
                 </div>
               </Card>
-            </Link>
+            </NavLink>
           </li>
         ))}
       </ul>
@@ -519,13 +518,13 @@ export function AdminDestinationDetailClient({
                       >
                         {spot.isActive ? 'Hide' : 'Show'}
                       </Button>
-                      <Link
+                      <NavLink pendingStyle="button"
                         href={spotHref(dest.slug, spot.slug)}
                         target="_blank"
                         className={buttonClass('text', 'sm')}
                       >
                         Preview
-                      </Link>
+                      </NavLink>
                     </div>
                   </Card>
                 </li>

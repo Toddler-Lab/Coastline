@@ -1,5 +1,5 @@
+import { NavLink } from '@/components/ui/progress-line';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from '@/components/ui/icons';
 import { buttonClass } from '@/components/ui/button';
@@ -37,16 +37,16 @@ export default async function AdminLostFoundItemPage({
       description={<span className="font-mono">{item.ref}</span>}
       actions={
         <>
-          <Link
+          <NavLink
             href="/admin/lost-found"
             className="inline-flex h-11 items-center gap-1 text-label text-primary"
           >
             <ArrowLeft aria-hidden className="size-5" />
             All items
-          </Link>
-          <Link href={`/desk/lost-found/${item.ref}`} className={buttonClass('secondary', 'md')}>
+          </NavLink>
+          <NavLink pendingStyle="button" href={`/desk/lost-found/${item.ref}`} className={buttonClass('secondary', 'md')}>
             Open at the desk
-          </Link>
+          </NavLink>
         </>
       }
     >

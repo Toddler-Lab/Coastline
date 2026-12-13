@@ -1,7 +1,7 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { LocateFixed, MapPin, Navigation } from '@/components/ui/icons';
 import type { ListingType, NearbyItemDto } from '@coastline/api-contracts';
 import { clientApi } from '@/lib/api';
@@ -139,7 +139,7 @@ export function NearbyExplorer({
         <ul className="grid gap-3 sm:grid-cols-2">
           {items.map((item) => (
             <li key={item.id}>
-              <Link
+              <NavLink
                 href={`/l/${item.slug}`}
                 className="bg-surface shadow-1 ring-1 ring-line group flex h-full flex-col justify-between rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
               >
@@ -164,7 +164,7 @@ export function NearbyExplorer({
                     })}
                   </p>
                 ) : null}
-              </Link>
+              </NavLink>
             </li>
           ))}
         </ul>

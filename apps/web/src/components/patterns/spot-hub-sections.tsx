@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { ArrowLeft, ChevronRight, ImageOff } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { tileMosaic } from '@/lib/imagery';
@@ -138,7 +138,7 @@ export function BackLink({
   className?: string;
 }) {
   return (
-    <Link
+    <NavLink
       href={href}
       className={cn(
         '-ml-2 inline-flex h-11 items-center gap-1 rounded-full pl-1 pr-3 text-label hover:bg-surface-alt',
@@ -147,7 +147,7 @@ export function BackLink({
     >
       <ArrowLeft aria-hidden className="size-6" />
       {label}
-    </Link>
+    </NavLink>
   );
 }
 
@@ -177,7 +177,7 @@ export function ServiceTile({
         : `${count} ${countLabel ?? (count === 1 ? meta.one : meta.noun)}`;
   const Icon = meta.icon;
   return (
-    <Link
+    <NavLink
       href={href}
       className="bg-surface shadow-1 ring-1 ring-line group flex min-h-20 flex-col justify-between gap-2 rounded-xl p-2.5 transition-all hover:-translate-y-0.5 hover:border-primary/50 sm:min-h-24 sm:gap-3 sm:rounded-2xl sm:p-3 md:p-4"
     >
@@ -188,7 +188,7 @@ export function ServiceTile({
         <span className="block text-title-sm">{bn ? meta.labelBn : meta.label}</span>
         <span className="block truncate text-caption text-muted">{countText}</span>
       </span>
-    </Link>
+    </NavLink>
   );
 }
 
@@ -265,8 +265,8 @@ export function RowLink({
       {content}
     </a>
   ) : (
-    <Link href={href} className={className}>
+    <NavLink href={href} className={className}>
       {content}
-    </Link>
+    </NavLink>
   );
 }

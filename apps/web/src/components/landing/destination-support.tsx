@@ -1,6 +1,6 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
-import Link from 'next/link';
 import { buttonClass } from '@/components/ui/button';
 import type { DestinationDetailDto } from '@coastline/api-contracts';
 import { HelpHub } from '@/components/help/help-hub';
@@ -63,9 +63,9 @@ export function DestinationSupport({
           />
         )}
         {section !== 'help' ? (
-          <Link href="/destinations" className={buttonClass('secondary')}>
+          <NavLink pendingStyle="button" href="/destinations" className={buttonClass('secondary')}>
             {lang === 'bn' ? 'সব গন্তব্য' : 'All destinations'}
-          </Link>
+          </NavLink>
         ) : null}
       </div>
     </section>

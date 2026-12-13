@@ -1,5 +1,5 @@
+import { NavLink } from '@/components/ui/progress-line';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   ArrowLeft,
@@ -181,7 +181,7 @@ export default async function SpotPageContent({
             {/* Quick actions: sunbeds or hours, entry, directions, emergency (design.md §7.3). */}
             <div className="grid grid-cols-2 divide-x divide-y divide-line md:grid-cols-4 md:divide-y-0">
               {point && point.totalBeds > 0 ? (
-                <Link
+                <NavLink
                   href={serviceHref('sunbeds', destination.slug, spot.slug)}
                   className="group flex items-center gap-2.5 p-3 sm:gap-3 sm:p-4 transition-colors hover:bg-primary-soft/30"
                 >
@@ -198,7 +198,7 @@ export default async function SpotPageContent({
                       {m('common.perHour')}
                     </p>
                   </div>
-                </Link>
+                </NavLink>
               ) : (
                 <div className="flex items-center gap-2.5 p-3 sm:gap-3 sm:p-4 text-muted">
                   <div className="grid size-9 sm:size-10 flex-none place-items-center rounded-xl bg-surface-alt/70">
@@ -303,12 +303,12 @@ export default async function SpotPageContent({
                                   <h3 className="text-lg font-bold">
                                     {m('spot.activitiesAt', { name: spotName })}
                                   </h3>
-                                  <Link
+                                  <NavLink
                                     href={serviceHref('things-to-do', destination.slug, spot.slug)}
                                     className="text-xs font-semibold text-primary hover:underline"
                                   >
                                     {m('spot.seeAllActivities', { count: spotActivities.length })}
-                                  </Link>
+                                  </NavLink>
                                 </div>
                                 <CardRow label={m('spot.activitiesAt', { name: spotName })}>
                                   {spotActivities.map((activity, idx) => (
@@ -326,12 +326,12 @@ export default async function SpotPageContent({
                                   <h3 className="text-lg font-bold">
                                     {m('spot.diningAt', { name: spotName })}
                                   </h3>
-                                  <Link
+                                  <NavLink
                                     href={serviceHref('food', destination.slug, spot.slug)}
                                     className="text-xs font-semibold text-primary hover:underline"
                                   >
                                     {m('spot.seeAllFood', { count: here.venues.length })}
-                                  </Link>
+                                  </NavLink>
                                 </div>
                                 <CardRow label={m('spot.diningAt', { name: spotName })}>
                                   {here.venues.map((venue) => (
@@ -349,12 +349,12 @@ export default async function SpotPageContent({
                                   <h3 className="text-lg font-bold">
                                     {m('spot.staysNear', { name: spotName })}
                                   </h3>
-                                  <Link
+                                  <NavLink
                                     href={serviceHref('stay', destination.slug, spot.slug)}
                                     className="text-xs font-semibold text-primary hover:underline"
                                   >
                                     {m('spot.seeAllStays', { count: here.hotels.length })}
-                                  </Link>
+                                  </NavLink>
                                 </div>
                                 <CardRow label={m('spot.staysNear', { name: spotName })}>
                                   {here.hotels.map((hotel) => (
@@ -389,7 +389,7 @@ export default async function SpotPageContent({
                         ['help', ShieldAlert, m('spot.moreHelp'), m('spot.moreHelpHint')],
                       ] as const
                     ).map(([key, Icon, title, hint]) => (
-                      <Link
+                      <NavLink
                         key={key}
                         href={`/d/${destination.slug}/s/${spot.slug}/${key}`}
                         className="flex min-h-16 items-start gap-3 rounded-lg bg-surface p-4 shadow-1 ring-1 ring-line transition-transform duration-[var(--t-fast)] hover:-translate-y-0.5 active:scale-[0.97]"
@@ -401,7 +401,7 @@ export default async function SpotPageContent({
                           <span className="block text-label text-ink">{title}</span>
                           <span className="block text-caption text-muted">{hint}</span>
                         </span>
-                      </Link>
+                      </NavLink>
                     ))}
                   </nav>
                 ) : null}
@@ -549,7 +549,7 @@ export default async function SpotPageContent({
 
                     <div className="mt-6 flex flex-col gap-2">
                       {point && point.totalBeds > 0 ? (
-                        <Link
+                        <NavLink pendingStyle="button"
                           href={serviceHref('sunbeds', destination.slug, spot.slug)}
                           className={buttonClass(
                             'primary',
@@ -558,7 +558,7 @@ export default async function SpotPageContent({
                           )}
                         >
                           <Umbrella className="size-4 mr-2" /> {m('spot.bookSunbeds')}
-                        </Link>
+                        </NavLink>
                       ) : null}
                       <a
                         href={directions}
@@ -568,7 +568,7 @@ export default async function SpotPageContent({
                       >
                         <Navigation className="size-4 mr-2" /> {m('spot.openDirections')}
                       </a>
-                      <Link
+                      <NavLink pendingStyle="button"
                         href="/help/lost-found"
                         className={buttonClass(
                           'text',
@@ -577,7 +577,7 @@ export default async function SpotPageContent({
                         )}
                       >
                         <PackageSearch className="size-4 mr-1.5" /> {m('spot.reportLost')}
-                      </Link>
+                      </NavLink>
                     </div>
                   </div>
                 </div>
@@ -585,7 +585,7 @@ export default async function SpotPageContent({
             </div>
 
             {nextSpotHero ? (
-              <Link
+              <NavLink
                 href={`/d/${destination.slug}/s/${nextSpotHero.slug}`}
                 className="bg-surface shadow-1 ring-1 ring-line group relative mt-8 block overflow-hidden rounded-3xl"
               >
@@ -609,7 +609,7 @@ export default async function SpotPageContent({
                     <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                   </span>
                 </div>
-              </Link>
+              </NavLink>
             ) : null}
           </Container>
         </div>

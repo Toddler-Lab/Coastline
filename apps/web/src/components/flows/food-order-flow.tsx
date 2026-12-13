@@ -2,8 +2,7 @@
 import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { useNavigate } from '@/components/ui/progress-line';
+import { useNavigate, NavLink } from '@/components/ui/progress-line';
 import { ArrowRight, Clock, Umbrella, UtensilsCrossed } from '@/components/ui/icons';
 import type {
   DeliverableBedDto,
@@ -312,16 +311,16 @@ export function FoodOrderFlow({
               }
               action={
                 <div className="flex flex-wrap justify-center gap-2">
-                  <Link href="/trips" className={buttonClass('primary')}>
+                  <NavLink pendingStyle="button" href="/trips" className={buttonClass('primary')}>
                     {bookingCopy.lang === 'bn' ? 'আমার ট্রিপ দেখুন' : 'View in Trips'}
-                  </Link>
+                  </NavLink>
                   {venue.beachPointCode ? (
-                    <Link
+                    <NavLink pendingStyle="button"
                       href={sunbedPickerHref({ code: venue.beachPointCode })}
                       className={buttonClass('secondary')}
                     >
                       {bookingCopy('Book a sunbed')}
-                    </Link>
+                    </NavLink>
                   ) : null}
                 </div>
               }
@@ -341,12 +340,12 @@ export function FoodOrderFlow({
               }
               action={
                 venue.beachPointCode ? (
-                  <Link
+                  <NavLink pendingStyle="button"
                     href={sunbedPickerHref({ code: venue.beachPointCode })}
                     className={buttonClass('primary')}
                   >
                     {bookingCopy('Book a sunbed')}
-                  </Link>
+                  </NavLink>
                 ) : null
               }
             />
@@ -364,9 +363,9 @@ export function FoodOrderFlow({
                   : `Reserve a table at ${venue.name} first, then order your meal straight to your table.`
               }
               action={
-                <Link href={`${backHref}/book?mode=table`} className={buttonClass('primary')}>
+                <NavLink pendingStyle="button" href={`${backHref}/book?mode=table`} className={buttonClass('primary')}>
                   {bookingCopy.lang === 'bn' ? 'টেবিল রিজার্ভ করুন' : 'Reserve a table'}
-                </Link>
+                </NavLink>
               }
             />
           ) : venue.reservationsEnabled && venue.deliveryEnabled ? (
@@ -384,16 +383,16 @@ export function FoodOrderFlow({
               }
               action={
                 <div className="flex flex-wrap justify-center gap-2">
-                  <Link href={`${backHref}/book?mode=table`} className={buttonClass('primary')}>
+                  <NavLink pendingStyle="button" href={`${backHref}/book?mode=table`} className={buttonClass('primary')}>
                     {bookingCopy.lang === 'bn' ? 'টেবিল রিজার্ভ করুন' : 'Reserve a table'}
-                  </Link>
+                  </NavLink>
                   {venue.beachPointCode ? (
-                    <Link
+                    <NavLink pendingStyle="button"
                       href={sunbedPickerHref({ code: venue.beachPointCode })}
                       className={buttonClass('secondary')}
                     >
                       {bookingCopy('Book a sunbed')}
-                    </Link>
+                    </NavLink>
                   ) : null}
                 </div>
               }
@@ -405,12 +404,12 @@ export function FoodOrderFlow({
               body={`Food is delivered to a sunbed you have booked${venue.beachPointName ? ` at ${venue.beachPointName}` : ''}, during your booked hours.`}
               action={
                 venue.beachPointCode ? (
-                  <Link
+                  <NavLink pendingStyle="button"
                     href={sunbedPickerHref({ code: venue.beachPointCode })}
                     className={buttonClass('primary')}
                   >
                     {bookingCopy('Book a sunbed')}
-                  </Link>
+                  </NavLink>
                 ) : null
               }
             />
@@ -448,7 +447,7 @@ export function FoodOrderFlow({
               )}
             />
             {venue.reservationsEnabled ? (
-              <Link
+              <NavLink
                 href={`${backHref}/book?mode=table`}
                 className="flex items-center justify-between gap-3 rounded-md bg-surface px-4 py-3 text-body-sm ring-1 ring-line transition-colors hover:bg-surface-alt"
               >
@@ -470,7 +469,7 @@ export function FoodOrderFlow({
                   </span>
                 </span>
                 <ArrowRight aria-hidden className="size-4 shrink-0 text-muted" />
-              </Link>
+              </NavLink>
             ) : null}
           </div>
         )

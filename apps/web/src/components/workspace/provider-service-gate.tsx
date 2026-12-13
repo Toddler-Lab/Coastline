@@ -1,6 +1,6 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
-import Link from 'next/link';
 import type { ListingType, PortalBookingEngine, SessionUser } from '@coastline/api-contracts';
 import { Notice } from '@/components/ui/feedback-states';
 import { useSession } from '@/components/patterns/session';
@@ -116,12 +116,12 @@ export function ProviderServiceGate({
             expand into {neededLabels}, Coastline Admin can approve that service type on your
             provider profile.
           </p>
-          <Link
+          <NavLink
             href="/provider"
             className="inline-flex h-10 items-center rounded-sm border border-line bg-surface px-4 text-label text-fg hover:bg-surface-alt"
           >
             Back to your provider dashboard
-          </Link>
+          </NavLink>
         </Notice>
       </StaffPage>
     );

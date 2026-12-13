@@ -1,6 +1,6 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Phone } from '@/components/ui/icons';
 import { Container } from '@/components/ui/container';
@@ -40,13 +40,13 @@ export function SiteFooter({ destinations = [] }: { destinations?: FooterDestina
       <Container className="py-12 md:py-14">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2">
-            <Link
+            <NavLink
               href="/"
               className="inline-flex items-center gap-2.5 text-[19px] font-extrabold tracking-[-0.02em] text-ink"
             >
               <LogoMark className="size-7" />
               Coastline
-            </Link>
+            </NavLink>
             <p className="mt-3 max-w-sm text-body-sm text-muted">
               {t(
                 'An independent platform for booking stays, food, sunbeds, rides and local experiences across Bangladesh.',
@@ -74,9 +74,9 @@ export function SiteFooter({ destinations = [] }: { destinations?: FooterDestina
             <Column title={t('Destinations', 'গন্তব্য')}>
               {destinations.map((destination) => (
                 <li key={destination.slug}>
-                  <Link href={`/d/${destination.slug}`} className={LINK}>
+                  <NavLink href={`/d/${destination.slug}`} className={LINK}>
                     {name(destination)}
-                  </Link>
+                  </NavLink>
                 </li>
               ))}
             </Column>
@@ -85,33 +85,33 @@ export function SiteFooter({ destinations = [] }: { destinations?: FooterDestina
           <Column title={t('Services', 'সেবা')}>
             {SERVICE_KEYS.map((key) => (
               <li key={key}>
-                <Link href={serviceHref(key)} className={LINK}>
+                <NavLink href={serviceHref(key)} className={LINK}>
                   {lang === 'bn' ? SERVICES[key].labelBn : SERVICES[key].label}
-                </Link>
+                </NavLink>
               </li>
             ))}
           </Column>
 
           <Column title={t('Your trips', 'আপনার ট্রিপ')}>
             <li>
-              <Link href="/trips" className={LINK}>
+              <NavLink href="/trips" className={LINK}>
                 {t('Trips', 'ট্রিপ')}
-              </Link>
+              </NavLink>
             </li>
             <li>
-              <Link href="/plan" className={LINK}>
+              <NavLink href="/plan" className={LINK}>
                 {t('Plan a route', 'রুট পরিকল্পনা')}
-              </Link>
+              </NavLink>
             </li>
             <li>
-              <Link href="/account" className={LINK}>
+              <NavLink href="/account" className={LINK}>
                 {t('Account', 'অ্যাকাউন্ট')}
-              </Link>
+              </NavLink>
             </li>
             <li>
-              <Link href="/help" className={LINK}>
+              <NavLink href="/help" className={LINK}>
                 {t('Help & emergency', 'সহায়তা ও জরুরি')}
-              </Link>
+              </NavLink>
             </li>
           </Column>
         </div>
@@ -119,18 +119,18 @@ export function SiteFooter({ destinations = [] }: { destinations?: FooterDestina
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-line pt-6 text-caption text-muted sm:flex-row">
           <p>{t('© Coastline. All rights reserved.', '© কোস্টলাইন। সর্বস্বত্ব সংরক্ষিত।')}</p>
           <div className="flex gap-4">
-            <Link href="/terms" className="hover:text-ink">
+            <NavLink href="/terms" className="hover:text-ink">
               {t('Terms', 'শর্তাবলি')}
-            </Link>
-            <Link href="/privacy" className="hover:text-ink">
+            </NavLink>
+            <NavLink href="/privacy" className="hover:text-ink">
               {t('Privacy', 'গোপনীয়তা')}
-            </Link>
-            <Link href="/about" className="hover:text-ink">
+            </NavLink>
+            <NavLink href="/about" className="hover:text-ink">
               {t('About Coastline', 'কোস্টলাইন সম্পর্কে')}
-            </Link>
-            <Link href="/become-a-provider" className="hover:text-ink">
+            </NavLink>
+            <NavLink href="/become-a-provider" className="hover:text-ink">
               {t('Become a provider', 'প্রোভাইডার হোন')}
-            </Link>
+            </NavLink>
           </div>
         </div>
       </Container>

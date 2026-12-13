@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { ChevronRight, Flag, PackageOpen, PackageSearch } from '@/components/ui/icons';
 import { StatusBadge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/display';
@@ -28,9 +28,9 @@ function Row({
     <Card as="li" className="relative flex items-center gap-3 p-4 hover:bg-surface-alt">
       <Icon aria-hidden className="size-6 flex-none text-primary" />
       <div className="min-w-0 flex-1">
-        <Link href={href} className="text-title-sm after:absolute after:inset-0">
+        <NavLink href={href} className="text-title-sm after:absolute after:inset-0">
           {title}
-        </Link>
+        </NavLink>
         <p className="text-body-sm text-muted">{meta}</p>
       </div>
       <StatusBadge tone={badge.tone} label={badge.label} />

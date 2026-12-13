@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import type { LostFoundStaffItemDto, LostFoundStaffRowDto } from '@coastline/api-contracts';
 import { Lock, PackageOpen, PackageSearch } from '@/components/ui/icons';
 import { Badge, StatusBadge } from '@/components/ui/badge';
@@ -45,9 +45,9 @@ export function StaffItemList({
             <div className="min-w-0 flex-1">
               <p className="text-label">
                 {hrefBase ? (
-                  <Link href={`${hrefBase}/${row.ref}`} className="after:absolute after:inset-0">
+                  <NavLink href={`${hrefBase}/${row.ref}`} className="after:absolute after:inset-0">
                     {row.title}
-                  </Link>
+                  </NavLink>
                 ) : (
                   row.title
                 )}
@@ -256,12 +256,12 @@ export function StaffItemDetail({
                 return (
                   <Card as="li" key={match.id} className="space-y-2 p-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Link
+                      <NavLink
                         href={`${hrefBase}/${match.item.ref}`}
                         className="text-label text-primary hover:underline"
                       >
                         {match.item.title}
-                      </Link>
+                      </NavLink>
                       <span className="font-mono text-caption text-muted">{match.item.ref}</span>
                       <StatusBadge tone={matchStatus.tone} label={matchStatus.label} />
                       <Badge tone="neutral">Score {match.score}</Badge>

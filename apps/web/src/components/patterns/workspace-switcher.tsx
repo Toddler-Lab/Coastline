@@ -1,7 +1,7 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import {
   Briefcase,
   Check,
@@ -92,7 +92,7 @@ export function WorkspaceSwitcher({
             const active = workspace === current;
             return (
               <li key={workspace}>
-                <Link
+                <NavLink
                   href={WORKSPACE_HOME[workspace]}
                   onClick={onNavigate}
                   aria-current={active ? 'page' : undefined}
@@ -112,20 +112,20 @@ export function WorkspaceSwitcher({
                     </span>
                   </span>
                   {active ? <Check aria-hidden className="size-5 text-primary" /> : null}
-                </Link>
+                </NavLink>
               </li>
             );
           })}
         </ul>
         {user?.role === 'TOURIST' ? (
-          <Link
+          <NavLink
             href="/become-a-provider"
             onClick={onNavigate}
             className="mt-3 flex min-h-12 items-center gap-3 rounded-md border border-dashed border-line px-3 text-body-sm text-primary hover:bg-surface-alt"
           >
             <Store aria-hidden className="size-5" />
             <span>Apply as a service provider</span>
-          </Link>
+          </NavLink>
         ) : null}
       </section>
 
@@ -190,13 +190,13 @@ export function AccountMenuButton({ current }: { current: Workspace }) {
 
   if (!user) {
     return (
-      <Link
+      <NavLink
         href="/sign-in"
         className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-transparent bg-action-bg px-3 text-label font-semibold text-action-fg shadow-sm transition-colors hover:bg-primary-press min-[360px]:px-4"
       >
         <LogIn aria-hidden className="size-4" />
         <span className="max-[359px]:sr-only">{lang === 'bn' ? 'সাইন ইন' : 'Sign in'}</span>
-      </Link>
+      </NavLink>
     );
   }
 
@@ -219,14 +219,14 @@ export function AccountMenuButton({ current }: { current: Workspace }) {
       >
         <div className="space-y-6">
           <div className="flex flex-wrap gap-2">
-            <Link
+            <NavLink
               href="/account"
               onClick={() => setOpen(false)}
               className={cn(buttonClass('secondary'), 'flex-1')}
             >
               <UserRound aria-hidden className="size-4" />
               {lang === 'bn' ? 'প্রোফাইল ও সেটিংস' : 'Profile & Settings'}
-            </Link>
+            </NavLink>
             <Button
               type="button"
               variant="ghost"

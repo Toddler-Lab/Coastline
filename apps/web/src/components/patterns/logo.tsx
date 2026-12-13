@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { cn } from '@/lib/cn';
 
 /** The v3 mark: a red sun over two waves on flag green (DESIGN.md, ADR-004). */
@@ -40,13 +40,13 @@ export function Logo({
   className?: string;
 }) {
   return (
-    <Link
+    <NavLink pendingStyle="none"
       href={href}
       className={cn('inline-flex h-11 items-center gap-2 rounded-sm pr-2 text-title-sm', className)}
       aria-label={`${label} home`}
     >
       <LogoMark />
       <span aria-hidden>{label}</span>
-    </Link>
+    </NavLink>
   );
 }

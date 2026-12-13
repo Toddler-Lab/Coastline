@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { ChevronLeft } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 
@@ -34,13 +34,13 @@ export function PageHeader({
     <header className={cn('mb-4 flex flex-wrap items-end justify-between gap-2.5 sm:mb-6 sm:gap-4', className)}>
       <div className="min-w-0 flex-1">
         {back ? (
-          <Link
+          <NavLink
             href={back.href}
             className="-ml-1.5 mb-1 inline-flex min-h-9 items-center gap-1 rounded-control pr-2 text-label text-muted transition-colors hover:text-ink sm:min-h-11"
           >
             <ChevronLeft aria-hidden className="size-5" />
             {back.label}
-          </Link>
+          </NavLink>
         ) : null}
         {breadcrumb?.length ? (
           <nav aria-label="Breadcrumb" className="mb-2">
@@ -50,12 +50,12 @@ export function PageHeader({
                 return (
                   <li key={`${crumb.label}-${index}`} className="flex items-center gap-1.5">
                     {crumb.href && !last ? (
-                      <Link
+                      <NavLink
                         href={crumb.href}
                         className="inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline"
                       >
                         {crumb.label}
-                      </Link>
+                      </NavLink>
                     ) : (
                       <span
                         aria-current={last ? 'page' : undefined}

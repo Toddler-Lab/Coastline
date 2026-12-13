@@ -1,5 +1,5 @@
+import { NavLink } from '@/components/ui/progress-line';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { ShieldCheck, Sparkles, Store } from '@/components/ui/icons';
 import { PageHeader } from '@/components/patterns/spot-hub-sections';
 
@@ -47,12 +47,12 @@ export default function AboutPage() {
             Provider portal.
           </p>
           <div className="mt-4">
-            <Link
+            <NavLink
               href="/provider"
               className="inline-flex items-center gap-1.5 rounded-xl bg-action-bg px-4 py-2 text-xs font-bold text-action-fg shadow-md hover:bg-action-bg/90 transition-colors"
             >
               Open Provider Portal →
-            </Link>
+            </NavLink>
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
+import { NavLink } from '@/components/ui/progress-line';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import type { AdminPlatformOverviewDto } from '@coastline/api-contracts';
 import { serverApi } from '@/lib/server-api';
 import { getViewer } from '@/lib/session';
@@ -77,9 +77,9 @@ export default async function AdminOverviewPage({
           <h2 id="engine-breakdown" className="text-title">
             Bookings by service engine
           </h2>
-          <Link href="/admin/bookings" className="text-label text-primary">
+          <NavLink href="/admin/bookings" className="text-label text-primary">
             Manage all bookings →
-          </Link>
+          </NavLink>
         </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-7">
           {overview.byEngine.map((row) => (
@@ -101,9 +101,9 @@ export default async function AdminOverviewPage({
           <h2 id="dest-breakdown" className="text-title">
             Destinations
           </h2>
-          <Link href="/admin/destinations" className="text-label text-primary">
+          <NavLink href="/admin/destinations" className="text-label text-primary">
             Edit destinations & spots →
-          </Link>
+          </NavLink>
         </div>
         <Card as="div" className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-left text-body-sm">
@@ -133,12 +133,12 @@ export default async function AdminOverviewPage({
               {overview.byDestination.map((dest) => (
                 <tr key={dest.id}>
                   <th scope="row" className="px-4 py-3 font-semibold">
-                    <Link
+                    <NavLink
                       href={`/admin/destinations/${dest.slug}`}
                       className="text-primary hover:underline"
                     >
                       {dest.name}
-                    </Link>
+                    </NavLink>
                   </th>
                   <td className="px-4 py-3">
                     <StatusBadge

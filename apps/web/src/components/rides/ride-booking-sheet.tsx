@@ -1,10 +1,9 @@
 'use client';
 import { useBookingCopy } from '@/components/patterns/use-booking-copy';
 
-import { useNavigate } from '@/components/ui/progress-line';
+import { useNavigate, NavLink } from '@/components/ui/progress-line';
 import { saveJobDraft } from '@/lib/checkout';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import {
   CheckCircle2,
   Clock,
@@ -238,12 +237,12 @@ export function RideBookingSheet({
           />
 
           <div className="flex flex-wrap gap-2.5 pt-2">
-            <Link
+            <NavLink
               href="/trips"
               className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-action-bg px-4 text-sm font-bold text-action-fg transition-colors hover:bg-primary-press"
             >
               {bookingCopy('View in Trips')}
-            </Link>
+            </NavLink>
             <Button variant="secondary" onClick={handleClose}>
               {bookingCopy('Done')}
             </Button>

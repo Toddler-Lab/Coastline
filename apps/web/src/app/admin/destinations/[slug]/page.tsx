@@ -1,5 +1,5 @@
+import { NavLink } from '@/components/ui/progress-line';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ExternalLink } from '@/components/ui/icons';
 import type { AdminDestinationDetailDto } from '@coastline/api-contracts';
@@ -42,16 +42,16 @@ export default async function AdminDestinationPage({
       description={destination.tagline}
       actions={
         <>
-          <Link href="/admin/destinations" className={buttonClass('text')}>
+          <NavLink pendingStyle="button" href="/admin/destinations" className={buttonClass('text')}>
             <ArrowLeft aria-hidden className="size-5" /> Destinations
-          </Link>
-          <Link
+          </NavLink>
+          <NavLink pendingStyle="button"
             href={`/d/${destination.slug}`}
             target="_blank"
             className={buttonClass('secondary')}
           >
             View as visitor <ExternalLink aria-hidden className="size-4" />
-          </Link>
+          </NavLink>
         </>
       }
     >

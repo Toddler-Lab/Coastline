@@ -1,5 +1,5 @@
+import { NavLink } from '@/components/ui/progress-line';
 import { translateBookingText } from '@/lib/booking-copy';
-import Link from 'next/link';
 import {
   ArrowRight,
   ArrowUpDown,
@@ -49,7 +49,7 @@ function withParams(base: string, params: Record<string, string | undefined>): s
 function SunbedPointCard({ point, lang }: { point: BeachPointSummary; lang: Language }) {
   const bookingCopy = (text: string) => translateBookingText(text, lang);
   return (
-    <Link
+    <NavLink
       href={sunbedPickerHref({
         code: point.code,
         destinationSlug: point.destinationSlug,
@@ -108,7 +108,7 @@ function SunbedPointCard({ point, lang }: { point: BeachPointSummary; lang: Lang
           </span>
         </div>
       </div>
-    </Link>
+    </NavLink>
   );
 }
 
@@ -312,14 +312,14 @@ export function ServiceListView({
     );
   } else if (service === 'photographers') {
     body = (
-      <Link
+      <NavLink
         className="bg-surface shadow-1 ring-1 ring-line block rounded-2xl p-6 font-semibold text-primary"
         href={`/d/${destination.slug}/photographers`}
       >
         {lang === 'bn'
           ? 'ফটোগ্রাফার ও তাঁদের বর্তমান প্যাকেজ দেখুন →'
           : bookingCopy('Browse photographers and their current packages →')}
-      </Link>
+      </NavLink>
     );
   } else if (service === 'things-to-do' || service === 'rides') {
     const types = listingTypesFor(service);
@@ -372,7 +372,7 @@ export function ServiceListView({
               ? ['recommended', 'price', 'distance']
               : ['recommended', 'price']
             ).map((option) => (
-              <Link
+              <NavLink
                 key={option}
                 href={withParams(base, {
                   spot: spot ? undefined : one(params.spot),
@@ -392,12 +392,12 @@ export function ServiceListView({
                   : option === 'price'
                     ? bookingCopy('Price')
                     : bookingCopy('Distance')}
-              </Link>
+              </NavLink>
             ))}
           </div>
 
           <div className="inline-flex items-center rounded-full border border-line bg-surface p-0.5">
-            <Link
+            <NavLink
               href={withParams(base, {
                 spot: spot ? undefined : one(params.spot),
                 filter,
@@ -412,8 +412,8 @@ export function ServiceListView({
             >
               <List className="size-3.5" aria-hidden />
               {bookingCopy('List')}
-            </Link>
-            <Link
+            </NavLink>
+            <NavLink
               href={withParams(base, {
                 spot: spot ? undefined : one(params.spot),
                 filter,
@@ -429,7 +429,7 @@ export function ServiceListView({
             >
               <MapIcon className="size-3.5" aria-hidden />
               {bookingCopy('Map')}
-            </Link>
+            </NavLink>
           </div>
         </div>
       ) : null}
@@ -524,17 +524,17 @@ export function ServiceListView({
     <div className="page pb-24" data-accent={destination.accent}>
       {/* Spot-level Navigation Header */}
       <div className="flex items-center gap-2 py-2 text-xs text-muted">
-        <Link href="/" className="hover:text-fg">
+        <NavLink href="/" className="hover:text-fg">
           {bookingCopy('Bangladesh')}
-        </Link>
+        </NavLink>
         <span>/</span>
-        <Link href={`/d/${destination.slug}`} className="hover:text-fg">
+        <NavLink href={`/d/${destination.slug}`} className="hover:text-fg">
           {destination.name}
-        </Link>
+        </NavLink>
         <span>/</span>
-        <Link href={`/d/${destination.slug}/s/${spot.slug}`} className="hover:text-fg">
+        <NavLink href={`/d/${destination.slug}/s/${spot.slug}`} className="hover:text-fg">
           {spot.name}
-        </Link>
+        </NavLink>
         <span>/</span>
         <span className="font-semibold text-fg">{bookingCopy(meta.label)}</span>
       </div>

@@ -1,9 +1,9 @@
+import { NavLink } from '@/components/ui/progress-line';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { resolveSearchType } from '@/lib/search-type';
 import { NearbyDirectory } from '@/components/search/nearby-directory';
 import { ServiceDirectory } from '@/components/search/service-directory';
-import Link from 'next/link';
 import { Building2, ChevronRight, Compass, MapPin, Search, Store } from '@/components/ui/icons';
 import { getViewer } from '@/lib/session';
 import {
@@ -99,13 +99,13 @@ export default async function SearchPage({
                     'Seafood',
                     'Kayak',
                   ].map((term) => (
-                    <Link
+                    <NavLink
                       key={term}
                       href={`/search?q=${encodeURIComponent(term)}`}
                       className="bg-surface-alt rounded-full px-3.5 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-action-bg hover:text-action-fg"
                     >
                       {term}
-                    </Link>
+                    </NavLink>
                   ))}
                 </div>
               </div>
@@ -119,7 +119,7 @@ export default async function SearchPage({
                     const Icon = SERVICES[key].icon;
                     return (
                       <li key={key}>
-                        <Link
+                        <NavLink
                           href={serviceHref(key)}
                           className="flex min-h-11 items-center gap-2 rounded-xl bg-surface-alt px-3 py-2 text-xs font-semibold text-fg transition-colors hover:bg-primary-soft hover:text-primary"
                         >
@@ -127,7 +127,7 @@ export default async function SearchPage({
                           <span className="truncate">
                             {lang === 'bn' ? SERVICES[key].labelBn : SERVICES[key].label}
                           </span>
-                        </Link>
+                        </NavLink>
                       </li>
                     );
                   })}
@@ -146,17 +146,17 @@ export default async function SearchPage({
                   </h2>
                   <p className="text-body-sm text-muted">{m('search.discoverBody')}</p>
                 </div>
-                <Link
+                <NavLink
                   href="/destinations"
                   className="shrink-0 text-label text-primary hover:underline"
                 >
                   {lang === 'bn' ? 'সব গন্তব্য' : 'All destinations'}
-                </Link>
+                </NavLink>
               </div>
               <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {destinations.slice(0, 6).map((dest) => (
                   <li key={dest.slug}>
-                    <Link
+                    <NavLink
                       href={`/d/${dest.slug}`}
                       className="group block overflow-hidden rounded-2xl bg-surface shadow-1 ring-1 ring-line transition-all hover:-translate-y-0.5 hover:shadow-2"
                     >
@@ -174,7 +174,7 @@ export default async function SearchPage({
                         </p>
                         <p className="mt-1 line-clamp-2 text-body-sm text-muted">{dest.tagline}</p>
                       </div>
-                    </Link>
+                    </NavLink>
                   </li>
                 ))}
               </ul>
@@ -206,7 +206,7 @@ export default async function SearchPage({
                 <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {data.destinations.map((dest) => (
                     <li key={dest.slug}>
-                      <Link
+                      <NavLink
                         href={`/d/${dest.slug}`}
                         className="bg-surface shadow-1 ring-1 ring-line group flex items-center gap-3 rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
                       >
@@ -220,7 +220,7 @@ export default async function SearchPage({
                           <span className="block truncate text-xs text-muted">{dest.tagline}</span>
                         </span>
                         <ChevronRight className="size-4 flex-none text-muted" aria-hidden />
-                      </Link>
+                      </NavLink>
                     </li>
                   ))}
                 </ul>
@@ -238,7 +238,7 @@ export default async function SearchPage({
                 <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {data.spots.map((spot) => (
                     <li key={`${spot.destinationSlug}-${spot.slug}`}>
-                      <Link
+                      <NavLink
                         href={`/d/${spot.destinationSlug}/s/${spot.slug}`}
                         className="bg-surface shadow-1 ring-1 ring-line group flex items-center gap-3 rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
                       >
@@ -255,7 +255,7 @@ export default async function SearchPage({
                           </span>
                         </span>
                         <ChevronRight className="size-4 flex-none text-muted" aria-hidden />
-                      </Link>
+                      </NavLink>
                     </li>
                   ))}
                 </ul>
@@ -273,7 +273,7 @@ export default async function SearchPage({
                 <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {data.listings.map((item) => (
                     <li key={item.id}>
-                      <Link
+                      <NavLink
                         href={`/l/${item.slug}`}
                         className="bg-surface shadow-1 ring-1 ring-line group flex items-center gap-3 rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
                       >
@@ -292,7 +292,7 @@ export default async function SearchPage({
                           </span>
                         </span>
                         <ChevronRight className="size-4 flex-none text-muted" aria-hidden />
-                      </Link>
+                      </NavLink>
                     </li>
                   ))}
                 </ul>
@@ -310,7 +310,7 @@ export default async function SearchPage({
                 <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {data.providers.map((prv) => (
                     <li key={prv.publicId}>
-                      <Link
+                      <NavLink
                         href={`/d/${prv.destinationSlug}`}
                         className="bg-surface shadow-1 ring-1 ring-line group flex items-center gap-3 rounded-2xl p-4 transition-all hover:border-primary/40 hover:shadow-md"
                       >
@@ -326,7 +326,7 @@ export default async function SearchPage({
                           </span>
                         </span>
                         <ChevronRight className="size-4 flex-none text-muted" aria-hidden />
-                      </Link>
+                      </NavLink>
                     </li>
                   ))}
                 </ul>

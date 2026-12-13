@@ -1,6 +1,6 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
-import Link from 'next/link';
 import { buttonClass } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/feedback-states';
 
@@ -17,9 +17,9 @@ export default function GlobalError({
         message="Something went wrong on our side. Anything you already paid for is safe in Trips."
         onRetry={reset}
       />
-      <Link href="/trips" className={buttonClass('text', 'md', 'mt-4')}>
+      <NavLink pendingStyle="button" href="/trips" className={buttonClass('text', 'md', 'mt-4')}>
         Open Trips
-      </Link>
+      </NavLink>
     </main>
   );
 }

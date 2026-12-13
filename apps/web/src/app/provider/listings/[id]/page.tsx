@@ -1,5 +1,5 @@
+import { NavLink } from '@/components/ui/progress-line';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ExternalLink } from '@/components/ui/icons';
 import type { DiningAdminVenueDto, PortalListingDetailDto } from '@coastline/api-contracts';
@@ -59,12 +59,12 @@ export default async function ListingEditorPage({ params }: { params: Promise<{ 
       description={`${listing.providerName} · ${listing.destinationName}`}
       actions={
         <>
-          <Link href="/provider/listings" className={buttonClass('text')}>
+          <NavLink pendingStyle="button" href="/provider/listings" className={buttonClass('text')}>
             <ArrowLeft aria-hidden className="size-5" /> All listings
-          </Link>
-          <Link href={`/l/${listing.slug}`} className={buttonClass('secondary')} target="_blank">
+          </NavLink>
+          <NavLink pendingStyle="button" href={`/l/${listing.slug}`} className={buttonClass('secondary')} target="_blank">
             View as visitor <ExternalLink aria-hidden className="size-4" />
-          </Link>
+          </NavLink>
         </>
       }
     >

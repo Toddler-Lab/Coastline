@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { ArrowLeft } from '@/components/ui/icons';
 import type { Language } from '@/lib/i18n';
 
@@ -31,13 +31,13 @@ export function PlannerReturnBar({
     <div className="border-b border-line bg-surface-alt">
       <div className="page flex flex-wrap items-center justify-between gap-2 py-1.5">
         <span className="text-body-sm text-muted">{note}</span>
-        <Link
+        <NavLink
           href={href}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-label text-primary hover:bg-surface"
         >
           <ArrowLeft aria-hidden className="size-4" />
           <span>{label}</span>
-        </Link>
+        </NavLink>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
+import { NavLink } from '@/components/ui/progress-line';
 import { OfflineTickets } from '@/components/trips/offline-tickets';
 import { PhotoJobPanel } from '@/components/trips/photo-job-panel';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Flag, MapPin, Navigation } from '@/components/ui/icons';
 import type {
@@ -365,12 +365,12 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
               {reservation.venue.name}.
             </p>
           </div>
-          <Link
+          <NavLink pendingStyle="button"
             href={`${placeHref}/book?mode=order&reservation=${encodeURIComponent(reservation.id)}`}
             className={buttonClass('primary')}
           >
             Order food to Table {reservation.table.code}
-          </Link>
+          </NavLink>
         </Card>
       );
     }
@@ -544,12 +544,12 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
 
           <div className="no-print grid gap-2.5 sm:grid-cols-2">
             {placeHref ? (
-              <Link
+              <NavLink pendingStyle="button"
                 href={placeHref}
                 className={buttonClass('secondary', 'md', 'w-full justify-center rounded-xl')}
               >
                 <MapPin aria-hidden className="size-4 mr-2" /> View place
-              </Link>
+              </NavLink>
             ) : null}
             {directions ? (
               <a
@@ -562,7 +562,7 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
               </a>
             ) : null}
             {ticket ? <PrintButton /> : null}
-            <Link
+            <NavLink pendingStyle="button"
               href={`/help/complaints/new?ref=${encodeURIComponent(trip.ref)}`}
               className={buttonClass(
                 'text',
@@ -571,7 +571,7 @@ export default async function TripPage({ params }: { params: Promise<Params> }) 
               )}
             >
               <Flag aria-hidden className="size-4 mr-2" /> Report a problem
-            </Link>
+            </NavLink>
           </div>
 
           <Card className="rounded-2xl p-6 shadow-sm">

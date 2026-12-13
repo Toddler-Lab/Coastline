@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { ChevronRight } from '@/components/ui/icons';
 import type { TripItem } from '@/lib/trips';
 import { SERVICES } from '@/lib/services';
@@ -10,7 +10,7 @@ import { StatusBadge } from '@/components/ui/badge';
 export function TripCard({ trip, lang = 'en' }: { trip: TripItem; lang?: Language }) {
   const Icon = SERVICES[trip.service].icon;
   return (
-    <Link
+    <NavLink
       href={`/trips/${encodeURIComponent(trip.ref)}`}
       className={cn(
         'bg-surface shadow-1 ring-1 ring-line group flex items-center gap-4 rounded-2xl p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg',
@@ -54,6 +54,6 @@ export function TripCard({ trip, lang = 'en' }: { trip: TripItem; lang?: Languag
         aria-hidden
         className="size-5 flex-none text-muted transition-colors group-hover:text-primary"
       />
-    </Link>
+    </NavLink>
   );
 }

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { LogIn, UserPlus } from '@/components/ui/icons';
 import { buttonClass } from '@/components/ui/button';
 
@@ -24,14 +24,14 @@ export function SignInPrompt({
       <h2 className="text-title text-fg">{title}</h2>
       <p className="mt-2 text-body-sm text-muted">{body}</p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-        <Link href={`/sign-in?next=${encodedNext}`} className={buttonClass('primary')}>
+        <NavLink pendingStyle="button" href={`/sign-in?next=${encodedNext}`} className={buttonClass('primary')}>
           <LogIn aria-hidden className="size-4" />
           {signInLabel}
-        </Link>
-        <Link href={`/sign-up?next=${encodedNext}`} className={buttonClass('secondary')}>
+        </NavLink>
+        <NavLink pendingStyle="button" href={`/sign-up?next=${encodedNext}`} className={buttonClass('secondary')}>
           <UserPlus aria-hidden className="size-4" />
           {signUpLabel}
-        </Link>
+        </NavLink>
       </div>
     </div>
   );

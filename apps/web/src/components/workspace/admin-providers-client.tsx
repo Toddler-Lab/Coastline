@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
-import { useNavigate } from '@/components/ui/progress-line';
+import { useNavigate, NavLink } from '@/components/ui/progress-line';
 import { ChevronRight, ExternalLink, Search, Trash2, UserPlus } from '@/components/ui/icons';
 import type {
   AdminProviderDetailDto,
@@ -102,7 +101,7 @@ export function AdminProvidersClient({
       ) : (
         <Card as="div" className="divide-y divide-line">
           {filtered.map((p) => (
-            <Link
+            <NavLink
               key={p.id}
               href={`/admin/providers/${p.id}`}
               className="flex flex-col gap-2 p-4 hover:bg-surface-alt md:flex-row md:items-center"
@@ -124,7 +123,7 @@ export function AdminProvidersClient({
                 ) : null}
               </div>
               <ChevronRight aria-hidden className="hidden size-5 text-muted md:block" />
-            </Link>
+            </NavLink>
           ))}
         </Card>
       )}
@@ -406,9 +405,9 @@ export function AdminProviderDetailClient({
                     {l.type} · {l.status} · {l.destinationName}
                   </p>
                 </div>
-                <Link href="/admin/listings" className="text-label text-primary">
+                <NavLink href="/admin/listings" className="text-label text-primary">
                   Open in review queue →
-                </Link>
+                </NavLink>
               </div>
             ))}
           </Card>

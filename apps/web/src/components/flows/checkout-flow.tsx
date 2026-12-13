@@ -1,7 +1,7 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { OfflineTickets } from '@/components/trips/offline-tickets';
 import {
   CircleCheck,
@@ -279,18 +279,18 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
           </Notice>
         ) : null}
         <div className="mt-6 grid gap-3">
-          <Link
+          <NavLink
             href={`/trips/${encodeURIComponent(placed.ref)}`}
             className="flex items-center justify-center rounded-2xl bg-action-bg px-6 py-4 font-bold text-action-fg shadow-lg shadow-primary/25 hover:bg-action-bg/90 transition-all"
           >
             {t('Open Digital Ticket & QR Pass →', 'ডিজিটাল টিকিট ও কিউআর পাস খুলুন →')}
-          </Link>
-          <Link
+          </NavLink>
+          <NavLink
             href="/"
             className="flex items-center justify-center rounded-2xl border border-line bg-surface-alt px-6 py-3.5 font-semibold text-fg hover:bg-surface transition-all"
           >
             {t('Keep Exploring Bangladesh', 'বাংলাদেশ ঘুরে দেখতে থাকুন')}
-          </Link>
+          </NavLink>
         </div>
       </div>
     );
@@ -410,9 +410,9 @@ export function CheckoutFlow({ draftId }: { draftId: string }) {
           title={t('Booking not completed', 'বুকিং সম্পন্ন হয়নি')}
         >
           {error}{' '}
-          <Link href={draft.backHref} className="font-semibold text-fg underline">
+          <NavLink href={draft.backHref} className="font-semibold text-fg underline">
             {t('Change booking', 'বুকিং বদলান')}
-          </Link>
+          </NavLink>
         </Notice>
       ) : null}
       {declined && phase === 'pay' ? (

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { Camera, Car, ChevronRight } from '@/components/ui/icons';
 import { StatusBadge } from '@/components/ui/badge';
 import { formatDateKey, formatDateTime, slotLabel } from '@/lib/format';
@@ -25,7 +25,7 @@ export function TripRequestCard({
   const t = (key: MessageKey, vars?: Record<string, string | number>) => translate(lang, key, vars);
   const status = STATUS[request.status];
   return (
-    <Link
+    <NavLink
       href={request.href}
       className="bg-surface shadow-1 ring-1 ring-line group flex items-center gap-4 rounded-2xl p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
     >
@@ -61,6 +61,6 @@ export function TripRequestCard({
       </span>
       <span className="hidden flex-none font-mono text-xs text-muted md:block">{request.ref}</span>
       <ChevronRight aria-hidden className="size-5 flex-none text-muted group-hover:text-primary" />
-    </Link>
+    </NavLink>
   );
 }

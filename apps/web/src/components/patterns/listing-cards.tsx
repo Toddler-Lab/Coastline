@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import { Clock, MapPin, Star, Umbrella } from '@/components/ui/icons';
 import type {
   BeachPointSummary,

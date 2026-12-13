@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import type { ComplaintStaffDto, ComplaintStaffRowDto } from '@coastline/api-contracts';
 import { ChevronRight, Flag, Lock } from '@/components/ui/icons';
 import { StatusBadge } from '@/components/ui/badge';
@@ -39,9 +39,9 @@ export function ComplaintQueue({
           >
             <div className="min-w-0 flex-1">
               <p className="text-label">
-                <Link href={`${hrefBase}/${row.ref}`} className="after:absolute after:inset-0">
+                <NavLink href={`${hrefBase}/${row.ref}`} className="after:absolute after:inset-0">
                   {COMPLAINT_CATEGORY_LABEL[row.category]}
-                </Link>
+                </NavLink>
                 <span className="ml-2 font-mono text-caption text-muted">{row.ref}</span>
               </p>
               <p className="line-clamp-2 text-body-sm">{row.summary}</p>

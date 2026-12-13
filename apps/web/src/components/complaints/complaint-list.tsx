@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { NavLink } from '@/components/ui/progress-line';
 import type { ComplaintOwnSummaryDto } from '@coastline/api-contracts';
 import { ChevronRight, Flag } from '@/components/ui/icons';
 import { StatusBadge } from '@/components/ui/badge';
@@ -45,12 +45,12 @@ export function ComplaintList({
           >
             <Flag aria-hidden className="size-6 flex-none text-primary" />
             <div className="min-w-0 flex-1">
-              <Link
+              <NavLink
                 href={`/help/complaints/${row.ref}`}
                 className="text-title-sm after:absolute after:inset-0"
               >
                 {complaintCategoryLabel(row.category, lang)}
-              </Link>
+              </NavLink>
               <p className="text-body-sm text-muted">
                 {row.ref} · {row.spot?.name ?? row.destination.name} ·{' '}
                 {formatDateTime(row.createdAt, lang)}

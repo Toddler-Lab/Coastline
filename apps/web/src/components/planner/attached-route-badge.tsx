@@ -1,6 +1,6 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
-import Link from 'next/link';
 import type { SharedTourRouteSummaryDto } from '@coastline/api-contracts';
 import { ExternalLink, Navigation, Route } from 'lucide-react';
 
@@ -14,13 +14,13 @@ export function AttachedRouteBadge({ route }: { route: SharedTourRouteSummaryDto
           {route.checkpoints.length === 1 ? '' : 's'}
         </span>
         <div className="flex flex-wrap items-center gap-2">
-          <Link
+          <NavLink
             href={`/routes/${route.shareCode}`}
             className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 font-medium text-fg hover:border-primary/50"
           >
             <ExternalLink className="size-3" />
             View Route Map
-          </Link>
+          </NavLink>
           <a
             href={route.externalNavigationUrl}
             target="_blank"

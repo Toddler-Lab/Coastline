@@ -1,7 +1,7 @@
 'use client';
+import { NavLink } from '@/components/ui/progress-line';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import type {
   VirtualGuideHistoryTurn,
   VirtualGuideMode,
@@ -383,7 +383,7 @@ export function VirtualGuideChat({
               {msg.role === 'assistant' && msg.suggestedLinks && msg.suggestedLinks.length > 0 ? (
                 <div className="flex max-w-[92%] flex-wrap gap-2 sm:max-w-[85%]">
                   {msg.suggestedLinks.map((link) => (
-                    <Link
+                    <NavLink
                       key={link.href}
                       href={link.href}
                       onClick={onNavigate}
@@ -398,7 +398,7 @@ export function VirtualGuideChat({
                         {lang === 'bn' && link.titleBn ? link.titleBn : link.title}
                       </span>
                       <ExternalLink className="size-3 shrink-0 text-muted" aria-hidden />
-                    </Link>
+                    </NavLink>
                   ))}
                 </div>
               ) : null}
