@@ -17,6 +17,7 @@ import type {
   TourStopCategory,
 } from '@coastline/api-contracts';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { useLite, useReducedMotion } from '@/lib/use-motion';
 import {
   applyPlannerMapFilter,
   buildCoastlinePlannerStyle,
@@ -25,6 +26,12 @@ import {
   matchesPlannerFilter,
   type PlannerMapFilter,
 } from './coastline-map-style';
+import {
+  computeCheckpointProgresses,
+  haversineMeters,
+  pointToPolylineMeters,
+  sliceLineStringByProgress,
+} from './route-animation';
 
 const COASTLINE_FLAG_GREEN = '#006A4E';
 const COASTLINE_OK_GREEN = '#1C7A43';
@@ -131,6 +138,11 @@ const PLACES_UNCLUSTERED_LABEL_LAYER_ID = 'coastline-places-unclustered-label';
 const ROUTE_SOURCE_ID = 'coastline-planner-route';
 const ROUTE_HALO_ID = 'coastline-planner-route-halo';
 const ROUTE_LINE_ID = 'coastline-planner-route-line';
+const ROUTE_GHOST_SOURCE_ID = 'coastline-planner-route-ghost-source';
+const ROUTE_GHOST_LAYER_ID = 'coastline-planner-route-ghost';
+
+const ROUTE_DRAW_DURATION_MS = 550;
+const HOVER_EASE_DURATION_MS = 350;
 
 function classifyVectorFeature(
   props: Record<string, unknown>,
@@ -181,66 +193,6 @@ function classifyVectorFeature(
     return { category: 'FACILITY', label: sub || cls || 'Stay / Facility' };
   }
   return { category: 'TOURIST_SPOT', label: sub || cls || 'Place on Map' };
-}
-
-function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const toRad = (d: number) => (d * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  return 2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(a)));
-}
-
-function pointToPolylineMeters(
-  lat: number,
-  lon: number,
-  coords: [number, number][],
-): { distanceMeters: number; routeProgress: number } {
-  if (coords.length < 2) {
-    return { distanceMeters: Number.POSITIVE_INFINITY, routeProgress: 0 };
-  }
-  const metersPerDegLat = 111_320;
-  const metersPerDegLon = 111_320 * Math.cos((lat * Math.PI) / 180);
-
-  let totalLength = 0;
-  const segLengths: number[] = [];
-  for (let i = 0; i < coords.length - 1; i++) {
-    const [lon1, lat1] = coords[i]!;
-    const [lon2, lat2] = coords[i + 1]!;
-    const len = haversineMeters(lat1, lon1, lat2, lon2);
-    segLengths.push(len);
-    totalLength += len;
-  }
-
-  let minDist = Number.POSITIVE_INFINITY;
-  let bestAlong = 0;
-  let accumulated = 0;
-
-  for (let i = 0; i < coords.length - 1; i++) {
-    const [lon1, lat1] = coords[i]!;
-    const [lon2, lat2] = coords[i + 1]!;
-    const ax = (lon1 - lon) * metersPerDegLon;
-    const ay = (lat1 - lat) * metersPerDegLat;
-    const bx = (lon2 - lon) * metersPerDegLon;
-    const by = (lat2 - lat) * metersPerDegLat;
-    const dx = bx - ax;
-    const dy = by - ay;
-    const lenSq = dx * dx + dy * dy;
-    const t = lenSq > 0 ? Math.max(0, Math.min(1, (-ax * dx - ay * dy) / lenSq)) : 0;
-    const dist = Math.hypot(ax + t * dx, ay + t * dy);
-    if (dist < minDist) {
-      minDist = dist;
-      bestAlong = accumulated + t * (segLengths[i] ?? 0);
-    }
-    accumulated += segLengths[i] ?? 0;
-  }
-
-  return {
-    distanceMeters: Math.round(minDist),
-    routeProgress: totalLength > 0 ? Math.max(0, Math.min(1, bestAlong / totalLength)) : 0,
-  };
 }
 
 function discoverVectorPlacesAlongRoute(
@@ -426,6 +378,8 @@ function syncCatalogPlaceLayers(
     });
   }
 
+  const hasGlyphs = Boolean(map.getStyle()?.glyphs);
+
   if (!map.getLayer(PLACES_CLUSTERS_LAYER_ID)) {
     map.addLayer({
       id: PLACES_CLUSTERS_LAYER_ID,
@@ -441,7 +395,7 @@ function syncCatalogPlaceLayers(
     });
   }
 
-  if (!map.getLayer(PLACES_CLUSTER_COUNT_LAYER_ID)) {
+  if (hasGlyphs && !map.getLayer(PLACES_CLUSTER_COUNT_LAYER_ID)) {
     map.addLayer({
       id: PLACES_CLUSTER_COUNT_LAYER_ID,
       type: 'symbol',
@@ -473,7 +427,7 @@ function syncCatalogPlaceLayers(
     });
   }
 
-  if (!map.getLayer(PLACES_UNCLUSTERED_LABEL_LAYER_ID)) {
+  if (hasGlyphs && !map.getLayer(PLACES_UNCLUSTERED_LABEL_LAYER_ID)) {
     map.addLayer({
       id: PLACES_UNCLUSTERED_LABEL_LAYER_ID,
       type: 'symbol',
@@ -496,19 +450,57 @@ function syncCatalogPlaceLayers(
   }
 }
 
+function toLineStringFeature(coordinates: [number, number][]) {
+  return {
+    type: 'Feature' as const,
+    properties: {},
+    geometry: { type: 'LineString' as const, coordinates },
+  };
+}
+
+function updateActiveRouteCoords(map: MapLibreMap, coordinates: [number, number][]) {
+  const existing = map.getSource(ROUTE_SOURCE_ID) as GeoJSONSource | undefined;
+  existing?.setData(toLineStringFeature(coordinates));
+}
+
 function syncRouteLayers(
   map: MapLibreMap,
-  geometry: GeoJsonLineString | null,
+  activeCoords: [number, number][],
+  ghostCoords: [number, number][],
   isDemoGeometry: boolean,
   loadingRoute: boolean,
 ) {
-  const data = {
-    type: 'Feature' as const,
-    properties: {},
-    geometry: geometry ?? { type: 'LineString' as const, coordinates: [] },
-  };
   const routeColor = COASTLINE_FLAG_GREEN;
+  const showGhost = loadingRoute && ghostCoords.length >= 2;
+  const ghostData = toLineStringFeature(showGhost ? ghostCoords : []);
 
+  const existingGhost = map.getSource(ROUTE_GHOST_SOURCE_ID) as GeoJSONSource | undefined;
+  if (existingGhost) {
+    existingGhost.setData(ghostData);
+  } else {
+    map.addSource(ROUTE_GHOST_SOURCE_ID, { type: 'geojson', data: ghostData });
+  }
+
+  if (!map.getLayer(ROUTE_GHOST_LAYER_ID)) {
+    map.addLayer({
+      id: ROUTE_GHOST_LAYER_ID,
+      type: 'line',
+      source: ROUTE_GHOST_SOURCE_ID,
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: {
+        'line-color': routeColor,
+        'line-width': 4,
+        'line-dasharray': [2, 2],
+        'line-opacity': showGhost ? 0.32 : 0,
+      },
+    });
+  } else {
+    map.setPaintProperty(ROUTE_GHOST_LAYER_ID, 'line-color', routeColor);
+    map.setPaintProperty(ROUTE_GHOST_LAYER_ID, 'line-dasharray', [2, 2]);
+    map.setPaintProperty(ROUTE_GHOST_LAYER_ID, 'line-opacity', showGhost ? 0.32 : 0);
+  }
+
+  const data = toLineStringFeature(activeCoords);
   const existing = map.getSource(ROUTE_SOURCE_ID) as GeoJSONSource | undefined;
   if (existing) {
     existing.setData(data);
@@ -584,8 +576,18 @@ export default function TourPlannerMapInner({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markersRef = useRef<Marker[]>([]);
+  const stopMarkersRef = useRef<
+    Map<
+      string,
+      { el: HTMLElement; zIndex: number; isCheckpoint: boolean; lon: number; lat: number }
+    >
+  >(new Map());
   const fellBackToOfflineRef = useRef(false);
   const [styleLoaded, setStyleLoaded] = useState(false);
+
+  const osReducedMotion = useReducedMotion();
+  const liteMode = useLite();
+  const effectiveReducedMotion = reducedMotion || osReducedMotion || liteMode;
 
   const onClickMapPlaceRef = useRef(onClickMapPlace);
   onClickMapPlaceRef.current = onClickMapPlace;
@@ -593,8 +595,63 @@ export default function TourPlannerMapInner({
   onDiscoverMapPlacesRef.current = onDiscoverMapPlaces;
   const readOnlyRef = useRef(readOnly);
   readOnlyRef.current = readOnly;
-  const reducedMotionRef = useRef(reducedMotion);
-  reducedMotionRef.current = reducedMotion;
+  const reducedMotionRef = useRef(effectiveReducedMotion);
+  reducedMotionRef.current = effectiveReducedMotion;
+  const checkpointsRef = useRef(checkpoints);
+  checkpointsRef.current = checkpoints;
+  const hoveredStopIdRef = useRef(hoveredStopId);
+  hoveredStopIdRef.current = hoveredStopId;
+
+  const previousGeometryRef = useRef<GeoJsonLineString | null>(null);
+  const completedGeometryRef = useRef<GeoJsonLineString | null>(null);
+  const drawRafRef = useRef<number | null>(null);
+  const drawProgressRef = useRef(1);
+  const checkpointProgressesRef = useRef<Record<string, number>>({});
+
+  const applyStopMarkerStyle = (
+    id: string,
+    entry: { el: HTMLElement; zIndex: number; isCheckpoint: boolean },
+    progress: number,
+    hoveredId: string | null,
+    isReducedMotion: boolean,
+  ) => {
+    const isHovered = hoveredId === id;
+    const cpProgress = entry.isCheckpoint ? checkpointProgressesRef.current[id] : undefined;
+    const isRevealed =
+      !entry.isCheckpoint ||
+      progress >= 1 ||
+      cpProgress === undefined ||
+      progress >= cpProgress;
+
+    entry.el.dataset.hovered = isHovered ? 'true' : 'false';
+    entry.el.dataset.revealed = isRevealed ? 'true' : 'false';
+    entry.el.style.opacity = isRevealed ? '1' : '0';
+    entry.el.style.pointerEvents = isRevealed ? 'auto' : 'none';
+    entry.el.style.transition = isReducedMotion
+      ? 'none'
+      : 'opacity 150ms ease, transform 180ms ease, box-shadow 180ms ease';
+    entry.el.style.boxShadow = isHovered
+      ? '0 10px 26px rgba(20, 32, 27, 0.34)'
+      : '0 6px 18px rgba(20, 32, 27, 0.24)';
+    entry.el.style.transform = !isRevealed
+      ? 'scale(0.85)'
+      : isHovered
+        ? 'scale(1.06)'
+        : 'scale(1)';
+    entry.el.style.zIndex = String(isHovered ? entry.zIndex + 5 : entry.zIndex);
+  };
+
+  const syncAllStopMarkers = () => {
+    stopMarkersRef.current.forEach((entry, id) => {
+      applyStopMarkerStyle(
+        id,
+        entry,
+        drawProgressRef.current,
+        hoveredStopIdRef.current,
+        reducedMotionRef.current,
+      );
+    });
+  };
 
   // Initialize flat Coastline MapLibre instance once
   useEffect(() => {
@@ -809,8 +866,13 @@ export default function TourPlannerMapInner({
     mapRef.current = map;
     return () => {
       disposed = true;
+      if (drawRafRef.current !== null) {
+        window.cancelAnimationFrame(drawRafRef.current);
+        drawRafRef.current = null;
+      }
       markersRef.current.forEach((m) => m.remove());
       markersRef.current = [];
+      stopMarkersRef.current.clear();
       map.remove();
       mapRef.current = null;
     };
@@ -833,16 +895,92 @@ export default function TourPlannerMapInner({
       center: [flyToTarget.longitude, flyToTarget.latitude],
       zoom: flyToTarget.zoom,
       pitch: 0,
-      duration: reducedMotion ? 0 : 650,
+      duration: effectiveReducedMotion ? 0 : 650,
     });
-  }, [flyToTarget, reducedMotion]);
+  }, [flyToTarget, effectiveReducedMotion]);
 
-  // Sync route polyline, fit bounds with drawer-aware padding, and harvest OSM POIs along route
+  // Sync route polyline, dashed ghost line while recomputing, and progressive draw animation
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !styleLoaded) return;
 
-    syncRouteLayers(map, geometry, isDemoGeometry, loadingRoute);
+    if (drawRafRef.current !== null) {
+      window.cancelAnimationFrame(drawRafRef.current);
+      drawRafRef.current = null;
+    }
+
+    if (loadingRoute) {
+      const ghostCoords =
+        previousGeometryRef.current?.coordinates ?? geometry?.coordinates ?? [];
+      drawProgressRef.current = 1;
+      syncAllStopMarkers();
+      syncRouteLayers(map, [], ghostCoords, isDemoGeometry, true);
+      return;
+    }
+
+    if (!geometry || geometry.coordinates.length < 2) {
+      previousGeometryRef.current = null;
+      completedGeometryRef.current = null;
+      checkpointProgressesRef.current = {};
+      drawProgressRef.current = 1;
+      syncAllStopMarkers();
+      syncRouteLayers(map, [], [], isDemoGeometry, false);
+      return;
+    }
+
+    previousGeometryRef.current = geometry;
+    const coords = geometry.coordinates;
+    checkpointProgressesRef.current = computeCheckpointProgresses(
+      coords,
+      checkpointsRef.current,
+    );
+
+    if (effectiveReducedMotion || completedGeometryRef.current === geometry) {
+      completedGeometryRef.current = geometry;
+      drawProgressRef.current = 1;
+      syncRouteLayers(map, coords, [], isDemoGeometry, false);
+      syncAllStopMarkers();
+      return;
+    }
+
+    drawProgressRef.current = 0;
+    syncRouteLayers(map, [], [], isDemoGeometry, false);
+    syncAllStopMarkers();
+
+    let startTime: number | null = null;
+    const step = (now: number) => {
+      if (startTime === null) startTime = now;
+      const raw = Math.min(1, (now - startTime) / ROUTE_DRAW_DURATION_MS);
+      const eased = 1 - Math.pow(1 - raw, 3);
+      drawProgressRef.current = eased;
+      updateActiveRouteCoords(map, sliceLineStringByProgress(coords, eased));
+      syncAllStopMarkers();
+
+      if (raw < 1) {
+        drawRafRef.current = window.requestAnimationFrame(step);
+      } else {
+        drawRafRef.current = null;
+        drawProgressRef.current = 1;
+        completedGeometryRef.current = geometry;
+        updateActiveRouteCoords(map, coords);
+        syncAllStopMarkers();
+      }
+    };
+
+    drawRafRef.current = window.requestAnimationFrame(step);
+
+    return () => {
+      if (drawRafRef.current !== null) {
+        window.cancelAnimationFrame(drawRafRef.current);
+        drawRafRef.current = null;
+      }
+    };
+  }, [styleLoaded, geometry, isDemoGeometry, loadingRoute, effectiveReducedMotion]);
+
+  // Fit bounds with drawer-aware padding and harvest OSM POIs along active route
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleLoaded || loadingRoute) return;
 
     if (!geometry || geometry.coordinates.length < 2) {
       onDiscoverMapPlacesRef.current?.([]);
@@ -858,7 +996,7 @@ export default function TourPlannerMapInner({
         padding: computeFitBoundsPadding({ leftInsetPx, rightInsetPx, bottomInsetPx }),
         maxZoom: 15,
         pitch: 0,
-        duration: reducedMotion ? 0 : 550,
+        duration: effectiveReducedMotion ? 0 : 550,
       });
     }
 
@@ -880,12 +1018,11 @@ export default function TourPlannerMapInner({
   }, [
     styleLoaded,
     geometry,
-    isDemoGeometry,
     loadingRoute,
     leftInsetPx,
     rightInsetPx,
     bottomInsetPx,
-    reducedMotion,
+    effectiveReducedMotion,
   ]);
 
   // Render route markers (A, 1, 2..., B) + active focus ring using Coastline tokens
@@ -895,6 +1032,7 @@ export default function TourPlannerMapInner({
 
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = [];
+    stopMarkersRef.current.clear();
 
     const addPillMarker = (
       id: string,
@@ -905,10 +1043,11 @@ export default function TourPlannerMapInner({
       lon: number,
       lat: number,
       zIndex: number,
+      isCheckpoint: boolean,
     ) => {
-      const isHovered = hoveredStopId === id;
       const el = document.createElement('div');
       el.title = title;
+      el.dataset.stopId = id;
       el.style.display = 'inline-flex';
       el.style.alignItems = 'center';
       el.style.gap = '6px';
@@ -920,11 +1059,6 @@ export default function TourPlannerMapInner({
       el.style.fontWeight = '700';
       el.style.whiteSpace = 'nowrap';
       el.style.border = `2px solid ${COASTLINE_SURFACE}`;
-      el.style.boxShadow = isHovered
-        ? '0 10px 26px rgba(20, 32, 27, 0.34)'
-        : '0 6px 18px rgba(20, 32, 27, 0.24)';
-      el.style.transform = isHovered ? 'scale(1.06)' : 'scale(1)';
-      el.style.zIndex = String(isHovered ? zIndex + 5 : zIndex);
 
       const badge = document.createElement('span');
       badge.textContent = badgeText;
@@ -943,6 +1077,17 @@ export default function TourPlannerMapInner({
 
       el.appendChild(badge);
       el.appendChild(label);
+
+      const entry = { el, zIndex, isCheckpoint, lon, lat };
+      stopMarkersRef.current.set(id, entry);
+      applyStopMarkerStyle(
+        id,
+        entry,
+        drawProgressRef.current,
+        hoveredStopIdRef.current,
+        effectiveReducedMotion,
+      );
+
       markersRef.current.push(new Marker({ element: el }).setLngLat([lon, lat]).addTo(map));
     };
 
@@ -956,6 +1101,7 @@ export default function TourPlannerMapInner({
         origin.longitude,
         origin.latitude,
         20,
+        false,
       );
     }
 
@@ -969,6 +1115,7 @@ export default function TourPlannerMapInner({
         cp.longitude,
         cp.latitude,
         18,
+        true,
       );
     });
 
@@ -982,6 +1129,7 @@ export default function TourPlannerMapInner({
         destination.longitude,
         destination.latitude,
         20,
+        false,
       );
     }
 
@@ -1004,7 +1152,25 @@ export default function TourPlannerMapInner({
           .addTo(map),
       );
     }
-  }, [origin, checkpoints, destination, activePlace, hoveredStopId]);
+  }, [origin, checkpoints, destination, activePlace, effectiveReducedMotion]);
+
+  // Highlight hovered timeline stop marker and glide camera when motion is enabled
+  useEffect(() => {
+    const map = mapRef.current;
+    syncAllStopMarkers();
+
+    if (!map || !hoveredStopId || effectiveReducedMotion) {
+      return;
+    }
+
+    const target = stopMarkersRef.current.get(hoveredStopId);
+    if (target) {
+      map.easeTo({
+        center: [target.lon, target.lat],
+        duration: HOVER_EASE_DURATION_MS,
+      });
+    }
+  }, [hoveredStopId, effectiveReducedMotion]);
 
   return (
     <div
