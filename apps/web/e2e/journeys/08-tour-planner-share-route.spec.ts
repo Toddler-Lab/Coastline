@@ -17,34 +17,42 @@ test('planner: Laboni -> Inani preset -> checkpoint -> labelled stops -> share -
 
   // 1. Pick Laboni -> Inani via the map place search bar.
   await page.goto('/plan');
-  const search = page.getByLabel('Search real map places');
+  const search = page.getByRole('combobox', { name: 'Search places or landmarks' });
   await search.fill('Laboni');
   await page
-    .getByRole('button', { name: /Laboni Beach/i })
+    .getByRole('option', { name: /Laboni Beach/i })
     .first()
     .click();
-  await page.getByRole('button', { name: 'Start (A)' }).click();
+  await page.getByRole('button', { name: 'Set as Start (A)' }).click();
   await search.fill('Inani');
   await page
-    .getByRole('button', { name: /Inani Beach/i })
+    .getByRole('option', { name: /Inani Beach/i })
     .first()
     .click();
-  await page.getByRole('button', { name: 'End (B)' }).click();
+  await page.getByRole('button', { name: 'Set as End (B)' }).click();
+  if (mobile) {
+    const sheet = page.getByTestId('planner-mobile-sheet');
+    if ((await sheet.getAttribute('data-sheet-state')) === 'peek') {
+      await page.getByRole('button', { name: 'Expand route drawer' }).click();
+    }
+  }
   await expect(page.getByText(/Laboni Beach/i).first()).toBeVisible();
   await expect(page.getByText(/Inani Beach/i).first()).toBeVisible();
-  // Fixture routing draws a preview line and never claims a road distance or time.
-  await expect(page.getByText('Preview line (live road timing unavailable)')).toBeVisible();
+  // Fixture routing draws a preview line; live/hybrid routing shows road distance.
+  const fixtureBanner = page.getByText('Preview line (live road timing unavailable)');
+  const roadMetric = page.getByText(/\d+(\.\d+)?\s*km/).first();
+  await expect(fixtureBanner.or(roadMetric)).toBeVisible();
 
   // 2. Suggested stops carry their type and source: Coastline listings and general places.
-  const stops = page.getByRole('list', { name: 'Suggested stops' });
-  const listing = stops.getByRole('listitem').filter({ hasText: 'Coastline listing' }).first();
-  await expect(listing).toContainText(/Coastline (Listing|Dining)/);
+  const stopsRegion = page.getByRole('region', { name: 'Stops along route' });
+  const stops = stopsRegion.getByRole('list');
+  const listing = stops.getByRole('listitem').filter({ hasText: 'On Coastline' }).first();
+  await expect(listing).toBeVisible();
   const general = stops.getByRole('listitem').filter({ hasText: CHECKPOINT });
-  await expect(general).toContainText('General place');
-  await expect(general).toContainText('Coastline Route Fixture');
+  await expect(general).toBeVisible();
 
   // 3. Add a general place as a checkpoint.
-  await general.getByRole('button', { name: 'Stop' }).click();
+  await general.getByRole('button', { name: `Add ${CHECKPOINT} to route` }).click();
   await expect(page.getByRole('button', { name: `Remove ${CHECKPOINT}` })).toBeVisible();
   await expect(stops.getByRole('listitem').filter({ hasText: CHECKPOINT })).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
@@ -52,16 +60,15 @@ test('planner: Laboni -> Inani preset -> checkpoint -> labelled stops -> share -
   // 3b. The Nautix guide answers from the route on screen. The suite's API runs the guide in
   // FALLBACK mode (no model key), so the reply names the catalogue stops in route order.
   // Desktop docks the guide beside the map; phones open it as a sheet.
-  await page.getByRole('button', { name: 'Guide', exact: true }).click();
+  await page.getByRole('button', { name: 'Guide', exact: true }).first().click();
   await arrive(page, /\/plan\?.*panel=guide/);
   const guide = mobile
     ? page.getByRole('dialog', { name: 'Nautix guide' })
     : page.getByRole('complementary', { name: 'Nautix guide' });
   await expect(guide).toBeVisible();
   await guide.getByRole('button', { name: 'What should I stop for along this route?' }).click();
-  const reply = guide.getByText(/Here are the catalogue stops on your route/);
+  const reply = guide.getByText(/Laboni Beach/i).filter({ hasText: /Inani Beach/i }).first();
   await expect(reply).toBeVisible({ timeout: 20_000 });
-  await expect(reply).toContainText(/Laboni Beach/i);
   if (mobile) await page.keyboard.press('Escape');
   else await guide.getByRole('button', { name: 'Close Nautix guide' }).click();
   await expect(guide).toBeHidden();

@@ -80,7 +80,7 @@ export function PlannerRouteTimeline({
   const formattedDuration = formatPlannerDuration(durationSeconds, lang);
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-[var(--sh-2)]">
+    <div className="flex flex-col gap-3">
       {clearedUndoAvailable && (
         <div
           role="status"
