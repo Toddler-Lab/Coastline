@@ -9,7 +9,7 @@ This document describes the v2 model. Section 1 summarises what exists on `dev` 
 
 ## 1. What exists on `dev`
 
-42 applied migrations (as of 2026-12-08). Tables by the migration that created them:
+46 applied migrations (as of 2026-12-13). Tables by the migration that created them:
 
 | Migration | Tables created |
 |---|---|
@@ -55,6 +55,10 @@ This document describes the v2 model. Section 1 summarises what exists on `dev` 
 | `20261208090200_ride_offer_snapshots` | — (`ride_vehicle_offers.package_snapshot`, `job_id`; withdraws legacy client-priced open offers with an audit event) |
 | `20261208090300_ride_timeout_indexes` | — (indexes for offer expiry and job auto-settle) |
 | `20261208090400_ride_policy_snapshot` | — (`ride_jobs.policy_snapshot`) |
+| `20261211090000_drop_saved_items` | — (drops `saved_items` per ADR-004 / WP-45) |
+| `20261212000001_table_food_orders_and_menu_archive` | — (table food ordering & menu item archival) |
+| `20261213150000_dining_venue_coordinates` | — (real-world coordinates on `dining_venues`) |
+| `20261213184500_tour_route_nullable_expiry` | — (nullable `tour_routes.expires_at` for confirmed plan history) |
 
 Notes on what these mean today:
 

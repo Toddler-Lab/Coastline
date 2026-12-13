@@ -1,6 +1,6 @@
 # Operations and Deployment
 
-**Environment status:** local-first; hosting not chosen
+**Environment status:** Deployed — Frontend on Vercel (`https://coastline-bd.vercel.app/`), Backend API on Render, PostgreSQL 16+ on Neon (Docker Compose for local development)
 
 ## 1. Configuration
 
@@ -65,7 +65,15 @@ ledger balance check failures, upload rejections and job failures.
 
 ## 5. Deployment
 
-Hosting is not chosen. Requirements: TLS, a secret manager, a least-privilege database role,
+Coastline is deployed across three managed services:
+
+| Layer | Platform | Notes |
+|---|---|---|
+| Frontend (`apps/web`) | **Vercel** | `https://coastline-bd.vercel.app/` — configured via `apps/web/vercel.json` (`pnpm --filter @coastline/api-contracts build && pnpm build`); proxies/calls the Render API via `API_INTERNAL_URL` |
+| Backend API (`apps/api`) | **Render** | NestJS 11.2 `/api/v1` service; `WEB_ORIGIN=https://coastline-bd.vercel.app`, `CORS_ORIGINS=https://coastline-bd.vercel.app`, `PAYMENT_PROVIDER=sandbox`, `ALLOW_SANDBOX_PAYMENTS=true` (until a live gateway is approved) |
+| Database (`packages/db`) | **Neon** | Serverless PostgreSQL 16+ (`DATABASE_URL` with `?sslmode=require`); migrations applied via `pnpm db:migrate` |
+
+Production hardening requirements: TLS, a secret manager, a least-privilege database role,
 migrations as a release step, object storage with private buckets, backups with a tested restore,
 rate limits, and a rollback or mitigation note for every migration. `DEMO_AUTH_ENABLED` and
 `DINING_IGNORE_TIME_RULES` must be off in production; a live payment adapter needs a separate
@@ -75,19 +83,20 @@ approval.
 
 - **Fonts:** Figtree, Baloo Da 2 and Noto Sans Bengali are self-hosted from `apps/web/public/fonts`
   (WOFF2, subset by script). There are no runtime calls to Google Fonts.
-- **Planner map:** `/plan` (WP-50) uses a flat Coastline-themed OpenFreeMap vector style with a
-  flat offline fallback style (no DEM terrain tiles and no Esri satellite layer).
+- **Home & destination visuals:** `/` uses a cropped drone-video hero (`CroppedVideo`) and the
+  interactive Bangladesh destination map; `/d/[d]` uses a photo spots showcase.
+- **3D booking scenes & planner map:** Sunbed booking (`/d/[d]/sunbeds`) and dining table
+  reservation (`/l/[listing]/book`) render Three.js 3D scenes with accessible list fallbacks.
+  `/plan` (WP-50) uses a flat Coastline-themed OpenFreeMap vector style with a flat offline fallback
+  style (no DEM terrain tiles and no Esri satellite layer).
   - Any hosted source must be free-tier and attributed, with no production SLA promise (same rule
     as the planner's OSM services, security.md §10.2).
 - **Media:**
   - Hero and card photos are the operator's uploads through the storage port. The Wikimedia
     placeholders in `apps/web/public/media` need credits (see `CREDITS.md`) and replacement before
     a public launch.
-  - Drone videos are kept only for the optional desktop "Watch flyover": one clip per destination,
-    to be moved to object storage.
-- **Design preview:** `apps/web/public/design-preview/` is a static reference build. Exclude it from
-  production builds once WP-47 ships, or keep it behind the local-only rule used for
-  `/dev/components`.
+- **Design preview:** `apps/web/public/design-preview/` is a static reference build kept as the
+  approved v3 design reference.
 
 ## 6. Online DB Clean-Wipe & Showcase Load Runbook
 

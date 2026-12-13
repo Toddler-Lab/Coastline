@@ -1,7 +1,7 @@
 # Implementation Plan: v2 Redesign
 
 **Audience:** engineers and coding agents · **Working branch:** `dev` (absorbed `redesign/v2` and
-`design/drone-landing`) · **Last revised:** 2026-12-08
+`design/drone-landing`) · **Last revised:** 2026-12-13
 
 This plan turns [design.md](design.md), [data-model.md](data-model.md), [workflows.md](workflows.md)
 and [api.md](api.md) into ordered work packages (WPs). Each WP is one reviewable change that leaves
@@ -10,13 +10,13 @@ the site building and working. [delivery-plan.md](delivery-plan.md) holds the mi
 How to use it: take the lowest-numbered open WP whose dependencies are done, read its section and the
 documents it cites, do exactly that scope, run the checks in section 3, then tick it in section 6.
 
-## 1. Current baseline (`dev`, verified 2026-12-08 after WP-31)
+## 1. Current baseline (`dev`, verified 2026-12-13 after WP-50 & deployment)
 
 | Area | Fact |
 |---|---|
-| Web | Next.js 16.4 App Router, React 19, Tailwind CSS v4 with light/dark role tokens + `scenic-landing.css`, MapLibre GL 6, SWR. Immersive scenic hubs (`/`, `/d/[destination]`, `/d/[destination]/s/[spot]`), interactive Bangladesh destination map, top-level directories (`/destinations`, `/stays`, `/dining`, `/sunbeds`, `/activities`, `/photographers`), `/d/[destination]/rides`, `/planner` and `/routes/[shareCode]`, `/guide`, `/checkout/[draft]`, `/trips`, `/help` (complaints, lost and found, emergency), `/inbox`, `/sign-in`, `/sign-up`, `/become-a-provider`, `/dev/components` gallery (local only), role-scoped provider/desk/admin portals; EN/BN; Vitest + Testing Library unit tests and Playwright journeys, a11y, responsive and performance specs under `apps/web/e2e` |
-| API | NestJS 11 + Express (`health`, `auth`, `identity`, `catalogue`, `bookings`, `hotels`, `dining`, `places`, `workspaces`, `checkout`, `payments`, `finance`, `saved`, `audit`, `listings`, `media`, `search`, `offerings`, `photographers`, `rides`, `tour-planner`, `virtual-guide`, `help`, `messaging`, `reviews`); background jobs for checkout expiry, complaint close, lost-and-found expiry, offering slots, ride expiry and shared-route expiry; CI workflow in `.github/workflows/ci.yml` |
-| Data | 42 applied migrations, the latest `20261208090400_ride_policy_snapshot` (full list in [data-model.md](data-model.md) section 1). `Destination` -> `Spot` seeded for Cox's Bazar, Sylhet, Rangamati, Bandarban and Sundarbans; listings, offerings, photographer and ride marketplaces, `TourRoute`; payments with purpose, allocations, commission rules, balanced append-only ledger and payouts; complaints, lost and found, conversations, notifications, reviews; user sessions; roles `TOURIST`, `PROVIDER`, `DESK`, `ADMIN` |
+| Web | Next.js 16.4 App Router, React 19, Tailwind CSS v4 with light-only role tokens (ADR-004), MapLibre GL 6, Three.js 3D sunbed & dining floor booking scenes, SWR. Deployed on Vercel (`https://coastline-bd.vercel.app/`). Cropped drone-video hero & interactive Bangladesh map on `/`, photo spots showcase on `/d/[destination]`, top-level `/destinations` & `/search?type=`, `/d/[destination]/rides`, `/plan` (flat MapLibre tour planner with bookable listings, planning history, Nautix guide panel) & `/routes/[shareCode]`, `/checkout/[draft]`, `/trips` (with Requests tab & `/trips/[jobRef]`), `/help`, `/inbox`, `/account`, `/sign-in`, `/sign-up`, `/become-a-provider`, `/dev/components` gallery (local only), role-scoped provider/desk/admin portals on the v3 shell; EN/BN; universal navigation click feedback (`NavLink`, `useNavigate`, synchronous `loading.tsx`, `ProgressLine`); Vitest + Testing Library unit tests and Playwright journeys, a11y, responsive and performance specs under `apps/web/e2e` |
+| API | NestJS 11 + Express (`health`, `auth`, `identity`, `catalogue`, `bookings`, `hotels`, `dining`, `places`, `workspaces`, `checkout`, `payments`, `finance`, `audit`, `listings`, `media`, `search`, `offerings`, `photographers`, `rides`, `tour-planner`, `virtual-guide`, `help`, `messaging`, `reviews`; `saved` removed in WP-45). Deployed on Render; background jobs for checkout expiry, complaint close, lost-and-found expiry, offering slots, ride expiry and shared-route expiry; CI workflow in `.github/workflows/ci.yml` |
+| Data | 46 applied migrations on Neon PostgreSQL 16+, the latest `20261213184500_tour_route_nullable_expiry` (full list in [data-model.md](data-model.md) section 1). `Destination` -> `Spot` seeded with the 5-destination real Bangladesh showcase dataset (`Cox's Bazar`, `Sylhet`, `Rangamati`, `Bandarban`, `Sundarbans`); listings, offerings, photographer and ride marketplaces, `TourRoute` (with planning history); payments with purpose, allocations, commission rules, balanced append-only ledger and payouts; complaints, lost and found, conversations, notifications, reviews; user sessions; roles `TOURIST`, `PROVIDER`, `DESK`, `ADMIN` |
 | Auth | Username or email plus password with server sessions (`coastline_session`), CSRF and rate limits; the seeded-account switcher (`x-demo-user-id`) is a fallback only when `DEMO_AUTH_ENABLED=true` and is refused in production; `ProviderScope` (via `provider_members` and approved `provider_service_types`) and `DeskScope` (via `desk_assignments`) enforced |
 | Follow-ups | Outside the work packages; listed at the end of section 6 |
 
@@ -674,7 +674,9 @@ Step-by-step files for WP-41 to WP-45: [build-checklist-wp41-44.md](build-checkl
   - "View site" link; skeletons and pending states; calmer motion.
 - **Done when:** role-portal tests pass and every portal page passes the 1366 / 390 checks.
 
-#### WP-50 Tour planner refresh (M), planned
+#### WP-50 Tour planner refresh (M), done 2026-12-13
+- **Status:** built and verified on `dev` (`feat/tour-planner-redesign` merged), including flat Coastline MapLibre map, POI filter chips, bookable Coastline listings with real-world coordinates (`20261213150000_dining_venue_coordinates`), progressive route drawing, timeline–map sync, `sessionStorage` route persistence across booking navigation, Bangla parity, planning history and confirmed plan hub (`20261213184500_tour_route_nullable_expiry`), and Playwright E2E verification.
+- **Post-WP-49 enhancements (Dec 12 – Dec 13):** cropped drone-video home hero (ADR-004 amendment), destination photo spots showcase replacing 3D terrain, Three.js 3D sunbed beach & 3D dining floor booking scenes, table food ordering & menu CRUD (`20261212000001_table_food_orders_and_menu_archive`), and universal navigation & click-feedback overhaul (`NavLink`, `useNavigate`, synchronous `loading.tsx` skeletons, living `ProgressLine`).
 - **Design & Plan:** [Tour Planner Refresh design](superpowers/specs/2026-12-12-tour-planner-refresh-design.md), [Tour Planner Refresh plan](superpowers/plans/2026-12-12-tour-planner-refresh.md).
 - **Scope:**
   - Enrich `GET /tour-planner/catalog` and `ListedPlannerPlaceDto` with approved bookable Coastline listings (hotels, dining venues, activities/offerings), optional real from-price/currency, rating aggregates, and canonical `/l/[listing]` + `/l/[listing]/book` links.

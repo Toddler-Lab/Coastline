@@ -1,7 +1,7 @@
 # Security, Privacy and Access Control
 
-**Status:** as built on `dev` (2026-12-08), including sign-in. Production use needs a legal and
-privacy review.
+**Status:** as built on `dev` (2026-12-13), deployed on Vercel (`https://coastline-bd.vercel.app/`),
+Render (API) and Neon (PostgreSQL). Production use needs a legal and privacy review.
 
 ## 1. Threat boundaries
 

@@ -1,7 +1,8 @@
 # Product Requirements Document (PRD)
 
-**Status:** v2 baseline with the v3 experience changes ([ADR-004](ADR-004-light-modern-3d-direction.md))
-· **Audience:** product, design, engineering, reviewers · **Last revised:** 2026-12-11
+**Status:** v2 baseline with the v3 experience ([ADR-004](ADR-004-light-modern-3d-direction.md)),
+implemented and deployed (`https://coastline-bd.vercel.app/`)
+· **Audience:** product, design, engineering, reviewers · **Last revised:** 2026-12-13
 
 ## 1. Product summary
 
@@ -35,7 +36,7 @@ tariffs.
 
 ### Non-goals (this release)
 
-Real money movement (live gateway, real payouts); sign-in (built last, see section 7); SMS or email
+Real money movement (live gateway, real payouts); SMS or email
 notifications (in-app inbox only); native Android app; dynamic pricing; government integrations;
 emergency dispatch; real-time GPS tracking of rides; public production SLA for free map/place/LLM
 tiers; open-ended AI chatbot, live GPS tracking, turn-by-turn navigation or guaranteed live traffic

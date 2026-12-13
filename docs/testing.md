@@ -20,7 +20,9 @@ service.
   Bangla rendering, route helpers.
 - **Tour planner (WP-32–34, WP-50):** implemented tests cover geometry helpers (`geo-utils.spec.ts`), the
   planner service with fixture adapters (`tour-planner.service.spec.ts`), attaching shared routes to
-  ride jobs (`rides.tour-route.spec.ts`), and the planner UI (`tour-planner-studio.test.tsx`); planned WP-50 unit tests cover the flat map style and filter predicates (`coastline-map-style.test.ts`), progressive route animation (`route-animation.test.ts`), and `sessionStorage` route persistence (`planner-session.test.ts`).
+  ride jobs (`rides.tour-route.spec.ts`), the planner UI (`tour-planner-studio.test.tsx`), flat map
+  style and filter predicates (`coastline-map-style.test.ts`), progressive route animation
+  (`route-animation.test.ts`), and `sessionStorage` route persistence (`planner-session.test.ts`).
   `NODE_ENV=test` forces `TOUR_PLANNER_PROVIDER_MODE=fixture`, so tests never call public OSRM,
   Overpass or Nominatim; the Playwright planner journey (journey 8 below) runs the API it starts with
   `TOUR_PLANNER_PROVIDER_MODE=fixture` and an empty `GEMINI_API_KEY`, so the Nautix guide answers in

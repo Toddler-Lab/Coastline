@@ -15,20 +15,17 @@
 ---
 
 > [!IMPORTANT]
+> **Live Deployment:**
+> - **Frontend (Vercel):** [https://coastline-bd.vercel.app/](https://coastline-bd.vercel.app/)
+> - **Backend API (Render):** NestJS REST API (`/api/v1`)
+> - **Database (Neon):** Serverless PostgreSQL 16+
+>
 > **Active development happens on `dev`.** `main` was last synchronised on 2026-12-08; feature
 > work lands on `dev` through short-lived feature branches. The product is described in
-> [docs/design.md](docs/design.md); every work package in
-> [docs/implementation-plan.md](docs/implementation-plan.md) is complete, and its section 6 lists
-> the follow-up work.
->
-> **v3 redesign approved (2026-12-11).** The visitor experience is moving to a light-only, modern
-> 3D design. It brings one shell, the areas Explore · Plan · Trips · Inbox · Account, a 3D map and
-> terrain, pending states and skeletons everywhere, consolidated routes, and no Saved feature. See
-> [ADR-004](docs/ADR-004-light-modern-3d-direction.md), [docs/design.md](docs/design.md) v3,
-> [apps/web/DESIGN.md](apps/web/DESIGN.md) and work packages WP-40 to WP-49. Run the web app and
-> open `http://localhost:3000/design-preview/index.html` for the approved reference build. Until
-> those packages land, some routes and features listed below (dark theme, `/saved`, `/planner`,
-> `/guide`, top-level directories) still exist in code.
+> [docs/design.md](docs/design.md); every v2 work package ([docs/implementation-plan.md](docs/implementation-plan.md)
+> `WP-01`–`WP-35`) and v3 experience package (`WP-40`–`WP-50`) is complete, including the light-only
+> visitor shell, Three.js 3D sunbed beach and 3D dining floor booking scenes, the redesigned flat
+> MapLibre tour planner (`/plan`) with planning history, and universal navigation click feedback.
 >
 > **Payments and affiliation.** Payments use a sandbox gateway: every payment, commission and
 > payout is recorded, and no money moves. Coastline is an independent platform that earns a
@@ -75,15 +72,15 @@ staff run a desk, and the platform earns a commission on each booking.
 ## Team & Contributions
 
 Coastline is built by a three-person team. The summary below is derived from the commit history of
-every branch on the GitHub remote (`origin/main`, `origin/dev`, `origin/feat/lost-and-found`) up to
-**2026-12-05**. Rebased or cherry-picked copies of the same commit are counted once, and merge
+every branch on the GitHub remote (`origin/main`, `origin/dev`, `origin/feat/sunbed-beach-scenes`) up to
+**2026-12-13**. Rebased or cherry-picked copies of the same commit are counted once, and merge
 commits are excluded from the counts. A day-by-day account is kept in [JOURNAL.md](JOURNAL.md).
 
 | Member | GitHub | Commits | Active days | Primary ownership |
 |---|---|---:|---:|---|
-| **Md. Maruf Rayhan** | [@marufrayhan606](https://github.com/marufrayhan606) | 40 | 15 | Project lead and integrator: monorepo foundation, sunbeds, hotels, landing experience, photographers backend, activities engine, places/search, rides, role portals, tour planner |
-| **Sumiya Tasnim** | [@SumiyaTasnim](https://github.com/SumiyaTasnim) | 27 | 6 | Dining vertical, platform API hardening (payments port, idempotency), v2 redesign specification and rebuild, multi-destination model, workspaces, checkout, lost and found |
-| **saim1sh** | [@saim1sh](https://github.com/saim1sh) | 9 | 3 | Early frontend prototype and Cox's Bazar dataset, photographer marketplace UI, interactive Bangladesh destination map, destination navigation |
+| **Md. Maruf Rayhan** | [@marufrayhan606](https://github.com/marufrayhan606) | 105 | 21 | Project lead and integrator: monorepo foundation, sunbeds, hotels, photographers backend, offerings engine, rides, finance & payouts, inbox/messaging, real sign-in, 5-destination showcase dataset, Three.js 3D sunbed & dining booking scenes, WP-50 tour planner redesign & history, navigation feedback |
+| **Sumiya Tasnim** | [@SumiyaTasnim](https://github.com/SumiyaTasnim) | 96 | 11 | Dining vertical, payments port & held checkout/ledger, complaints & lost-and-found, unified reviews, EN/BN i18n, Playwright journeys & a11y, v3 UX audit & light-only 3D design system (`ADR-004`, `WP-40`–`WP-49`), cropped drone-video hero |
+| **saim1sh** | [@saim1sh](https://github.com/saim1sh) | 21 | 6 | Early frontend prototype & Cox's Bazar dataset, photographer marketplace UI, Bangladesh destination map, job checkout & discovery/emergency APIs, ride packages & timeout settlement, Bangla forms, generated beach scenes & sunbed chair details |
 
 ### Md. Maruf Rayhan — [@marufrayhan606](https://github.com/marufrayhan606)
 
@@ -107,8 +104,20 @@ commits are excluded from the counts. A day-by-day account is kept in [JOURNAL.m
   service type and `OWNER`/`STAFF` membership; Solar duotone icon set and navbar polish.
 - **Tour planner (Dec 4 – Dec 5):** clickable vector tour planner with shareable routes attached to
   ride jobs.
-- **Integration:** merged the photographers, harness, component-library, destination-map and
-  tour-planner branches into `dev`, and `dev` into `main`.
+- **Finance, messaging, offerings & sign-in (Dec 6 – Dec 8):** payouts lifecycle and admin
+  payments/CSV export (WP-19); inbox, messaging and in-app notifications (WP-24); offerings jobs and
+  shared checkout (WP-14, WP-15); Nautix virtual guide; real sign-in, sign-up and unique usernames
+  (WP-35); Vercel monorepo config (`apps/web/vercel.json`) and `API_INTERNAL_URL` normalisation.
+- **Showcase data, 3D booking scenes & Tour Planner refresh (Dec 9 – Dec 13):** 5-destination real
+  Bangladesh showcase dataset and clean-wipe loader; interactive Bangladesh destination map; dining
+  table food orders and menu CRUD; 1440px desktop wide layout and mobile card polish; Three.js 3D
+  sunbed beach booking scene and 3D dining floor table reservation workspace; WP-50 Tour Planner
+  redesign (flat MapLibre map, bookable Coastline listings, timeline–map sync, Bangla parity,
+  planning history and confirmed plan hub); full navigation and click-feedback overhaul (`NavLink`,
+  `useNavigate`, synchronous `loading.tsx` skeletons, living `ProgressLine`); and destination photo
+  spots showcase.
+- **Integration:** merged the photographers, harness, component-library, destination-map,
+  tour-planner, 3D sunbed and 3D dining branches into `dev`, and `dev` into `main`.
 
 ### Sumiya Tasnim — [@SumiyaTasnim](https://github.com/SumiyaTasnim)
 
@@ -130,6 +139,18 @@ commits are excluded from the counts. A day-by-day account is kept in [JOURNAL.m
 - **Lost and found (Dec 5):** end-to-end lost-and-found flows for visitors, desks, providers and
   admins — schema, contracts, help module with claim verification and expiry job, private photo
   handling and seed data (merged into `dev` on Dec 5).
+- **Checkout, help, reviews, i18n & release quality (Dec 5 – Dec 8):** held checkout with `SANDBOX`
+  gateway, commission rules and double-entry ledger (WP-10); complaints and desk queue (WP-22,
+  WP-23); unified review system with provider replies and admin moderation (WP-25); Bangla and
+  English localization across visitor surfaces (WP-29, WP-20); full Playwright journey coverage, axe
+  accessibility, responsive and performance sign-off (WP-30); WP-31 legacy cleanup.
+- **v3 light-only 3D experience (Dec 10 – Dec 13):** UX audit and owner interview; authored `ADR-004`,
+  `apps/web/DESIGN.md` and `docs/design.md` v3 (WP-40); built light-only tokens and self-hosted fonts
+  (WP-41), motion/feedback kit (WP-42), one visitor shell (WP-43), consolidated routes and redirects
+  (WP-44), Saved removal (WP-45), 3D maps and planner (WP-46), destination/spot hubs and
+  deterministic card-to-hero morph (WP-47), regrouped features with Nautix on `/plan` and Trips
+  Requests (WP-48), and role portals on the v3 shell (WP-49); added the cropped drone-video home
+  hero (`CroppedVideo`, ADR-004 amendment) and Explore destination district fixes.
 - **Integration:** merged the four dining streams into the shared dining branch.
 
 ### saim1sh — [@saim1sh](https://github.com/saim1sh)
@@ -143,6 +164,13 @@ commits are excluded from the counts. A day-by-day account is kept in [JOURNAL.m
 - **Destination map (Dec 1):** integrated the interactive Bangladesh destination map (district
   geodata), moved destination and spot navigation into the top navbar, routed destinations to
   separate pages, and scoped activities and photography to the selected destination.
+- **Checkout, discovery, rides & Bangla polish (Dec 7 – Dec 9):** finished WP-10/11 job deposits and
+  refund ledger posting; API-driven discovery with filtered list-map views and nearby emergency
+  facilities; desk-hours complaint acknowledgement targets; provider-vertical and desk booking
+  boundaries; scenic role-token refactor; server-priced ride packages with timeout settlement;
+  shared planner route verification and 30-day retention; Bangla pre-checkout forms and filters;
+  review rating preservation on reseed; and generated beach scenes with sunbed chair details
+  (`feat/sunbed-beach-scenes`).
 
 > Commit counts measure activity, not effort or value: a single commit may be a one-line fix or a
 > full vertical. Read them together with the ownership notes above.
@@ -154,28 +182,35 @@ commits are excluded from the counts. A day-by-day account is kept in [JOURNAL.m
 What runs on `dev` today:
 
 1. **Multi-destination discovery and hubs** (`/`, `/destinations`, `/d/[destination]`,
-   `/d/[destination]/s/[spot]`): full-viewport scenic landing, interactive Bangladesh map, spot hubs
-   with alerts and emergency contacts, search (`/search`), nearby (`/nearby`) and saved items
-   (`/saved`, removed in v3). Cox's Bazar, Sylhet, Rangamati, Bandarban and Sundarbans are
-   seeded. English/Bangla; light/dark themes today, light only in v3 (ADR-004).
-2. **Sunbeds** (`/sunbeds`, `/sunbeds/[beachPoint]`): MapLibre GL map picker over six Cox's Bazar
-   beach points with 1–4 hour slots and row/slot locking against double booking.
-3. **Stays and dining** (`/stays`, `/dining`, `/l/...`): room-night inventory locking; hourly table
-   reservations; food delivered to an active booked sunbed (`Placed → Preparing → Ready → Delivered`).
-4. **Activities** (`/activities`): generic offering engine for boats, tours, rides and entry tickets
-   with schedules and slots.
-5. **Photographers** (`/photographers`): profiles and packages, quote requests, sealed bids and
-   counters, job delivery and settlement.
-6. **Rides** (`/d/[destination]/rides`; `/rides` redirects there): ride fare and vehicle-hire
-   marketplace with requests, sealed bids, counters, fixed-price packages, trip jobs and
+   `/d/[destination]/s/[spot]`): light-only v3 UI (ADR-004), cropped drone-video hero and
+   interactive Bangladesh map on `/`, photo spots showcase on `/d/[destination]`, spot hubs with
+   alerts and emergency contacts, deterministic card-to-hero morph, and search (`/search?type=`).
+   Cox's Bazar, Sylhet, Rangamati, Bandarban and Sundarbans are seeded with real-world showcase
+   data. English primary, full Bangla secondary.
+2. **3D Sunbeds** (`/d/[destination]/sunbeds`): interactive Three.js 3D beach booking scene (with
+   accessible bed-list fallback) over Cox's Bazar beach points with 1–4 hour slots and row/slot
+   locking against double booking.
+3. **Stays and 3D dining** (`/d/[destination]/stays`, `/d/[destination]/dining`, `/l/...`):
+   room-night inventory locking; interactive Three.js 3D dining floor table reservation workspace
+   (with seat-grouped list fallback); table food ordering and menu CRUD; and food delivered to an
+   active booked sunbed (`Placed → Preparing → Ready → Delivered`).
+4. **Activities** (`/d/[destination]/activities`, `/search?type=ACTIVITY`): generic offering engine
+   for boats, tours, rides and entry tickets with schedules and slots.
+5. **Photographers** (`/d/[destination]/photographers`): Discover and Request bids tabs, profiles
+   and packages, sealed bids and counters, job delivery and settlement on `/trips/[jobRef]`.
+6. **Get around (Rides)** (`/d/[destination]/rides`; `/rides` redirects there): Fixed fares and
+   Request a ride tabs with sealed bids, counters, fixed-price packages, trip jobs and
    deposit/balance checkout, with request and offer expiry.
-7. **Tour planner** (`/planner`, moving to `/plan` in v3; `/routes/[shareCode]`): route builder with presets, place search,
-   map pins and up to ten checkpoints; road routing and stops along the route from OpenStreetMap
-   services (OSRM, Overpass, Nominatim) with fixture fallback; shareable routes that can be
-   attached to ride requests and jobs. Set `TOUR_PLANNER_PROVIDER_MODE=fixture` to run offline.
+7. **Tour planner** (`/plan`; `/planner` redirects there; `/routes/[shareCode]`): redesigned flat
+   MapLibre map with category-filtered pins, bookable Coastline listings with one-click Book links,
+   starter routes, progressive route drawing, timeline–map sync, route persistence and planning
+   history, and road routing/stops from OpenStreetMap services (OSRM, Overpass, Nominatim) with
+   fixture fallback; shareable routes attachable to ride requests and jobs. Set
+   `TOUR_PLANNER_PROVIDER_MODE=fixture` to run offline.
 8. **Checkout and Trips** (`/checkout/[draft]`, `/trips`): server-verified quotes, 10-minute held
    bookings paid on the sandbox gateway (`BKASH`, `NAGAD`, `CARD` via `SANDBOX`), commission and a
-   balanced append-only ledger, refunds by reversal, HMAC-signed QR tickets with an offline cache.
+   balanced append-only ledger, refunds by reversal, Requests tab with bid counts, photo-job
+   settlement on `/trips/[jobRef]`, and HMAC-signed QR tickets with an offline cache.
 9. **Role-scoped portals** (`/provider`, `/desk`, `/admin`, `/become-a-provider`): provider
    workspaces isolated by `ProviderServiceType` and `OWNER`/`STAFF`; destination-scoped desk with
    lookup, arrivals, check-in and alerts; admin console with approvals, listing-revision diffs,
@@ -205,13 +240,14 @@ What runs on `dev` today:
 
 | Layer | Technology | Role |
 |---|---|---|
-| Frontend | Next.js 16.4 (App Router), React 19, Tailwind CSS v4, Radix primitives | Visitor site and operational portals |
-| Mapping | MapLibre GL | Sunbed shoreline map, destination and route maps |
+| Frontend | Next.js 16.4 (App Router), React 19, Tailwind CSS v4, Radix primitives | Light-only visitor site, universal navigation feedback, and operational portals |
+| 3D & Mapping | Three.js, MapLibre GL | Interactive 3D sunbed beach & 3D dining floor booking scenes, Bangladesh destination map, flat tour planner map |
 | Backend | NestJS 11.2 on Express, Node.js 22–24 | Business rules, authorisation, state transitions, OpenAPI |
 | Database | PostgreSQL 16+, Prisma 6.19 | Transactions, inventory locks, audit and ledger tables |
 | Contracts | TypeScript 5.9 (`packages/api-contracts`) | Shared request/response types |
 | Testing | Vitest 3.2, Supertest, Playwright | Unit, API, integration and browser journeys |
 | Tooling | pnpm workspaces, Docker Compose, GitHub Actions | Monorepo, local database, CI |
+| Deployment | Vercel (web), Render (API), Neon (PostgreSQL 16+) | Production web (`https://coastline-bd.vercel.app/`), API, and serverless database |
 
 The browser never connects to PostgreSQL; the API owns business rules, authorisation and state
 transitions.
@@ -319,20 +355,22 @@ pnpm dev:web
 
 ## Application URLs & Access Points
 
-Once started, the following services are available:
+- **Live Production (Vercel + Render + Neon):** [https://coastline-bd.vercel.app/](https://coastline-bd.vercel.app/)
+
+Once started locally, the following services are available:
 
 | Service | URL | Description |
 |---|---|---|
-| **Explore** | [http://localhost:3000](http://localhost:3000) | Drone stage hero, Bangladesh map, spots rail, service overview, help |
-| **Top-level discovery** | `/destinations`, `/stays`, `/dining`, `/sunbeds`, `/activities`, `/photographers` | Cross-destination directories, activities, and photographer marketplace |
-| **Rides & tour planner** | `/d/coxs-bazar/rides`, [/planner](http://localhost:3000/planner) | Ride requests and sealed bids; route planner with shareable `/routes/<code>` links |
-| **Destination & spots** | [/d/coxs-bazar](http://localhost:3000/d/coxs-bazar) | Destination hub; spot hubs at `/d/coxs-bazar/s/<spot>` |
-| **Sunbed picker** | [/sunbeds/kol](http://localhost:3000/sunbeds/kol) | Beach chips, time controls, map, accessible bed list |
-| **Listing & booking** | `/l/<listing>`, `/l/<listing>/book` | Stays, tables and food to your sunbed, then `/checkout/<draft>` |
-| **Trips & Saved** | [/trips](http://localhost:3000/trips), [/saved](http://localhost:3000/saved) | Bookings with QR tickets, receipts and reviews; saved places and listings |
+| **Explore** | [http://localhost:3000](http://localhost:3000) | Cropped drone-video hero, interactive Bangladesh map, spots rail, service overview, help |
+| **Discovery & search** | `/destinations`, `/search?type=` | Destination directory and cross-destination service search (`STAY`, `FOOD`, `SUNBED`, `ACTIVITY`, `PHOTOGRAPHER`, `RIDE`) |
+| **Destination & spots** | [/d/coxs-bazar](http://localhost:3000/d/coxs-bazar) | Destination hub with photo spots showcase; spot hubs at `/d/coxs-bazar/s/<spot>` |
+| **3D Sunbed picker** | [/d/coxs-bazar/sunbeds](http://localhost:3000/d/coxs-bazar/sunbeds) | Beach chips, time controls, Three.js 3D beach scene, accessible bed list |
+| **Rides & tour planner** | `/d/coxs-bazar/rides`, [/plan](http://localhost:3000/plan) | Ride requests and sealed bids; flat MapLibre route planner with bookable listings, history, and `/routes/<code>` share links |
+| **Listing & booking** | `/l/<listing>`, `/l/<listing>/book` | Stays, 3D dining floor tables, table food orders, sunbed delivery, then `/checkout/<draft>` |
+| **Trips & Account** | [/trips](http://localhost:3000/trips), [/account](http://localhost:3000/account) | Bookings with QR tickets, receipts, Requests tab, photo-job settlement (`/trips/<jobRef>`), reviews, account settings |
 | **Sign-in** | [/sign-in](http://localhost:3000/sign-in), `/sign-up` | Username or email plus password |
 | **Help & inbox** | `/help`, `/help/complaints`, `/help/lost-found`, `/help/emergency`, `/inbox` | Complaints, lost and found, emergency numbers, messages and notifications |
-| **Virtual guide** | `/plan?panel=guide` (`/guide` redirects) | Nautix guide chat panel on the planner |
+| **Virtual guide** | `/plan?panel=guide` (`/guide` redirects) | Nautix guide chat panel docked on the planner |
 | **Provider portal** | [/provider](http://localhost:3000/provider) | Vertical-scoped Today KPIs, bookings, listings & inventory, calendar, kitchen, rides & studio, inbox, reviews, earnings |
 | **Provider onboarding** | [/become-a-provider](http://localhost:3000/become-a-provider) | Tourist-to-provider application flow with service type selection |
 | **Desk** | [/desk](http://localhost:3000/desk) | Scan or type a reference (`BK`/`HTL`/`RS`/`ACT`/`PJ`), check in, arrivals, spot alerts, complaints, lost and found (desk-scoped) |
@@ -420,8 +458,8 @@ The API is served under `/api/v1` and documented with OpenAPI at
 | Places & discovery | `places`, `catalogue`, `search`, `listings`, `media` | `GET /destinations`, `GET /beach-points`, `GET /search`, `GET /nearby` |
 | Bookings & checkout | `checkout`, `bookings`, `hotels`, `dining`, `offerings` | `POST /checkout`, `POST /checkout/{ref}/pay`, `POST /payments/sandbox/{externalRef}/approve`, `GET /orders/{ref}` |
 | Marketplaces | `photographers`, `rides` | `POST /rides/requests`, `POST /rides/requests/:ref/bids`, `POST /rides/bids/:bidId/accept` |
-| Tour planner | `tour-planner` | `GET /tour-planner/presets`, `GET /tour-planner/geocode`, `POST /tour-planner/route`, `POST /tour-planner/routes`, `GET /tour-planner/routes/:shareCode` |
-| Checkout & saved | `checkout`, `payments`, `saved` | `POST /checkout/quote`, `GET /payments/methods`, `GET /saved` |
+| Tour planner | `tour-planner` | `GET /tour-planner/catalog`, `GET /tour-planner/presets`, `GET /tour-planner/geocode`, `POST /tour-planner/route`, `GET/POST /tour-planner/routes`, `GET/PATCH/DELETE /tour-planner/routes/:shareCode` |
+| Checkout & payments | `checkout`, `payments` | `POST /checkout/quote`, `GET /payments/methods`, `POST /checkout`, `POST /checkout/{ref}/pay` |
 | Finance | `finance`, `payments` | `GET /admin/payments`, `POST /admin/payouts`, `GET /admin/finance/summary`, `GET /provider/earnings` |
 | Help | `help` | `POST /complaints`, `GET /desk/complaints`, `GET /lost-found`, `POST /lost-found/{ref}/claims` |
 | Engagement | `messaging`, `reviews` | `GET /inbox`, `POST /inbox/{id}/messages`, `POST /reviews`, `GET /listings/{id}/reviews` |
@@ -471,7 +509,7 @@ Codified in [AGENTS.md](AGENTS.md):
 
 API modules: `audit`, `auth`, `bookings`, `catalogue`, `checkout`, `dining`, `finance`, `help`
 (complaints, lost and found), `hotels`, `identity`, `listings`, `media`, `messaging`, `offerings`,
-`payments`, `photographers`, `places`, `reviews`, `rides`, `saved`, `search`, `tour-planner`,
+`payments`, `photographers`, `places`, `reviews`, `rides`, `search`, `tour-planner`,
 `virtual-guide`, `workspaces`.
 
 ---

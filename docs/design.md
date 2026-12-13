@@ -1,7 +1,8 @@
 # Design Specification (v3)
 
-**Audience:** product, design and web engineering · **Status:** target design for v3, approved
-2026-12-11 ([ADR-004](ADR-004-light-modern-3d-direction.md)) · **Last revised:** 2026-12-11
+**Audience:** product, design and web engineering · **Status:** implemented v3 design on `dev`
+([ADR-004](ADR-004-light-modern-3d-direction.md)), including Three.js 3D booking scenes and WP-50
+tour planner refresh · **Last revised:** 2026-12-13
 
 > v3 replaces the v2 dark-glass and drone direction (ADR-003, superseded). Responsibilities are
 > split three ways:

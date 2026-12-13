@@ -242,8 +242,21 @@ contributions is in the [README](README.md#team--contributions).
   cancellation tiers and disputes, photographer timeout scheduler) are listed in
   [docs/implementation-plan.md](docs/implementation-plan.md) section 6.
 
-## Phase 6 — v3 experience redesign: decisions and docs (Dec 10 – Dec 11)
+## Phase 6 — Showcase dataset and v3 experience redesign (Dec 9 – Dec 11)
 
+### Wednesday, 9 December 2026
+**Md. Maruf Rayhan**
+- Added the 5-destination real Bangladesh showcase dataset (`packages/db/data/`) and a clean-wipe
+  showcase loader (`pnpm db:reset-showcase`).
+- Redesigned the tour planner with floating glass panels, added Planner to the primary navbar,
+  restored OSRM road routing and map-based nearby places, and resolved GeoJSON typing and planner
+  E2E specs.
+
+**saim1sh**
+- Added generated beach scenes and sunbed chair details on `feat/sunbed-beach-scenes`.
+
+### Thursday, 10 December – Friday, 11 December 2026
+**Sumiya Tasnim**
 - **10 Dec:**
   - UX audit of the web app, finding 30 issues in navigation, feature structure and the visual
     system ([docs/ux-overhaul-plan.md](docs/ux-overhaul-plan.md) §2).
@@ -291,3 +304,71 @@ contributions is in the [README](README.md#team--contributions).
       the first run. Journey 02 failed once at `desktop-1280` in the second run (no free room
       within 20 s) and passed when rerun alone (9 of 9). The other failures are a flaky paint
       check in `performance.spec.ts` that predates WP-48 and is logged as a follow-up.
+
+
+---
+
+## Phase 7 — Portals, 3D booking scenes, Tour Planner redesign and final polish (Dec 12 – Dec 13)
+
+### Saturday, 12 December 2026
+**Sumiya Tasnim**
+- Hardened route grounding for the Nautix guide (`c98f453`) and resolved WP-48 review findings.
+- Delivered WP-49: migrated the provider, desk and admin portals onto the v3 workspace shell with
+  grouped sidebars, per-route `loading.tsx` skeletons, calmer portal motion, Bangla labels, a
+  persistent "View site" link, and `portals.spec.ts` Playwright + axe coverage (145 of 145 tests
+  passing).
+- Fixed v3 review items for booking notices, place photos and map labels.
+- Replaced the home 3D map hero with a cropped drone-video hero (`CroppedVideo`, ADR-004
+  amendment), keeping the watermark out of frame and mobile controls reachable.
+
+**Md. Maruf Rayhan**
+- Integrated the interactive Bangladesh destination map on the home page.
+- Added dining table food orders, menu CRUD and a unified order flow
+  (`20261212000001_table_food_orders_and_menu_archive`), plus early checked-in sunbed support for
+  delivery.
+- Moved `PlaceBar` in-page and added `ServiceNavBar`, decluttered the embedded photographer
+  marketplace, widened desktop layout to 1440px with 2-column splits, tightened mobile cards and
+  chrome, and resolved Impeccable audit findings (nested cards, hero contrast, micro-text).
+- Built the Three.js 3D sunbed beach booking scene (`feat/sunbed-3d-scene`, merged into `dev`):
+  extracted 3D GLB models, location-agnostic 3D beach terrain and bed layout engine, procedural PBR
+  textures, and light-glass camera controls with accessible list fallback.
+- Built the Three.js 3D dining floor table reservation workspace (`feat/dining-3d-tables`, merged
+  into `dev`): procedural 3D dining floor scene controller, seat-grouped table rows, and light-glass
+  controls with list fallback.
+- Authored the WP-50 Tour Planner Refresh spec and plan.
+
+### Sunday, 13 December 2026
+**Sumiya Tasnim**
+- Fixed Explore destination districts and division chip spacing (`6b55f07`).
+
+**Md. Maruf Rayhan**
+- Completed WP-50 Tour Planner redesign (`feat/tour-planner-redesign` → `dev`):
+  - Enriched the planner catalog with bookable Coastline listings, filtered non-stop rentals, and
+    added real-world listing coordinates (`20261213150000_dining_venue_coordinates`) with one-click
+    **Book** links restricted to Coastline listings.
+  - Replaced the 3D tilted planner map with a flat Coastline MapLibre style, POI filter predicates,
+    clustered pins, drawer-aware bounds, ghost line during recompute, progressive route drawing, and
+    timeline–map sync.
+  - Unified the desktop sidebar and mobile bottom sheet with viewport lock, catalog starter routes,
+    `sessionStorage` route persistence across booking navigation, "Back to planner" links, and full
+    Bangla parity on `ShareRouteSheet` and `SharedRouteView`.
+  - Added planning history and a confirmed plan hub (`20261213184500_tour_route_nullable_expiry`),
+    and verified with Playwright E2E tests.
+- Removed the "Watch flyover" buttons from the hero (`3e7fab8`).
+- Completed the navigation and click-feedback overhaul: enhanced `NavLink` pending styles,
+  `useNavigate.refresh`, living `ProgressLine`, synchronous `loading.tsx` skeletons across all
+  routes, wired all visitor, auth, search, language, provider, desk and admin actions through
+  `NavLink` / `useNavigate`, and added throttled navigation-feedback E2E verification.
+- Replaced destination 3D terrain with a photo spots showcase (`1ed5414`).
+
+---
+
+## Project Completion & Deployment Status (13 December 2026)
+
+- **Work packages:** All v2 (`WP-01`–`WP-35`) and v3 (`WP-40`–`WP-50`) work packages are complete on
+  `dev`, along with the Three.js 3D sunbed and dining booking scenes, cropped drone-video hero,
+  destination photo spots showcase, and universal navigation click feedback.
+- **Database:** 46 Prisma migrations applied (`20261021000000_init` through
+  `20261213184500_tour_route_nullable_expiry`) with 5-destination real Bangladesh showcase data.
+- **Live deployment:** Frontend deployed on **Vercel** (`https://coastline-bd.vercel.app/`), backend
+  API on **Render**, and PostgreSQL 16+ on **Neon**.

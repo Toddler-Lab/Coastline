@@ -1,6 +1,6 @@
 # System Architecture
 
-**Style:** TypeScript modular monolith · **Status:** as built on `dev` (2026-12-08)
+**Style:** TypeScript modular monolith · **Status:** as built on `dev` (2026-12-13), deployed on Vercel (web), Render (API) and Neon (PostgreSQL 16+)
 
 ## 1. Context
 
@@ -22,8 +22,10 @@ local adapter so the system runs fully offline in development:
 
 ## 2. Technology
 
-- **Web:** Next.js App Router, React, TypeScript, Tailwind CSS v4 with role tokens, native `<dialog>`
-  for sheets/dialogs, MapLibre GL 6 for maps, SWR for client data.
+- **Web:** Next.js App Router, React, TypeScript, Tailwind CSS v4 with light-only role tokens,
+  native `<dialog>` for sheets/dialogs, Three.js for 3D sunbed/dining booking scenes, MapLibre GL 6
+  for destination & tour planner maps, SWR for client data. Deployed on Vercel
+  (`https://coastline-bd.vercel.app/`).
 - **API:** Node.js 22–24, NestJS on Express, `class-validator` DTOs, `@nestjs/swagger` OpenAPI.
 - **Data:** PostgreSQL 16+, Prisma for schema, migrations and ordinary queries; reviewed SQL for
   `SELECT ... FOR UPDATE` and ledger checks.
@@ -66,7 +68,6 @@ apps/api/src/
     help/            complaints, lost and found, claims, their jobs
     messaging/       conversations, messages, notifications
     reviews/         reviews, provider replies, moderation
-    saved/           saved items (to be removed: WP-45, ADR-004)
     workspaces/      provider, desk and admin portals, provider applications and approvals
     audit/
   health/

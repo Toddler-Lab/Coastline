@@ -5,17 +5,24 @@ relevant to the assigned task; [README.md](README.md) maps work areas to docs.
 
 ## Current state
 
-The repository is a working pnpm monorepo on branch `dev`: the Next.js web app, the NestJS API,
-the Prisma schema with 43 migrations and multi-destination seeds, unit/API/integration tests and
-Playwright journeys. Every v2 work package in [docs/implementation-plan.md](docs/implementation-plan.md)
-is done (WP-01 to WP-35). The v3 experience (ADR-004, WP-40 to WP-49) is approved and documented; WP-40 to WP-49 are built, and WP-50 (Tour planner refresh) is designed and planned in `docs/superpowers/specs/2026-12-12-tour-planner-refresh-design.md` and `docs/superpowers/plans/2026-12-12-tour-planner-refresh.md` (ready for implementation). Running: role portals on the v3 workspace shell with grouped sidebars (WP-49), the 3D home map, destination spot terrain and tilted planner map (WP-46), sunbed booking, dining, hotels, activities/offerings,
-photographers marketplace, rides fare and vehicle-hire marketplace, tour planner with shareable
-routes, the Nautix virtual guide, multi-destination discovery (`Cox's Bazar`, `Sylhet`,
-`Rangamati`, `Bandarban`, `Sundarbans`), held checkout through the `SANDBOX` payment port with
-commission, ledger, refunds and payouts, trips and tickets, reviews, complaints,
-lost and found, inbox and in-app notifications, Bangla and English, real sign-in, and role-scoped
-operational portals (`TOURIST`, `PROVIDER` isolated by `ProviderServiceType` + `OWNER`/`STAFF`,
-`DESK`, `ADMIN`). Follow-up work outside the work packages is listed in
+The repository is a working pnpm monorepo on branch `dev`: the Next.js web app (deployed on Vercel
+at `https://coastline-bd.vercel.app/`), the NestJS API (deployed on Render), the Prisma schema with
+46 migrations on Neon PostgreSQL 16+ (with 5-destination real Bangladesh showcase seeds),
+unit/API/integration tests and Playwright journeys. Every v2 work package in
+[docs/implementation-plan.md](docs/implementation-plan.md) is done (`WP-01` to `WP-35`), and the v3
+experience (`ADR-004`, `WP-40` to `WP-50`) is built. Running: role portals on the v3 workspace
+shell with grouped sidebars (`WP-49`), cropped drone-video home hero and interactive Bangladesh
+map on `/`, photo spots showcase on `/d/[d]`, Three.js 3D sunbed beach and 3D dining floor booking
+scenes, flat MapLibre tour planner (`/plan`) with bookable Coastline listings, planning history and
+shareable routes (`WP-50`), the Nautix virtual guide (`/plan?panel=guide`), universal navigation
+click feedback (`NavLink`, `useNavigate`, synchronous `loading.tsx` skeletons, living
+`ProgressLine`), dining table food orders and menu CRUD, hotels, activities/offerings,
+photographers marketplace, rides fare and vehicle-hire marketplace, multi-destination discovery
+(`Cox's Bazar`, `Sylhet`, `Rangamati`, `Bandarban`, `Sundarbans`), held checkout through the
+`SANDBOX` payment port with commission, ledger, refunds and payouts, trips and tickets, reviews,
+complaints, lost and found, inbox and in-app notifications, Bangla and English, real sign-in, and
+role-scoped operational portals (`TOURIST`, `PROVIDER` isolated by `ProviderServiceType` +
+`OWNER`/`STAFF`, `DESK`, `ADMIN`). Follow-up work outside the work packages is listed in
 [docs/implementation-plan.md](docs/implementation-plan.md) section 6; operational requirements
 before external planner providers or multi-instance deployment are in
 [docs/security.md](docs/security.md) section 10.2.
@@ -82,7 +89,8 @@ transitions.
   - **Feedback:** every action that waits shows a pending state, every navigation shows the
     progress line, and every data region has a skeleton.
   - **Motion:** follows design.md §3.7. It respects `prefers-reduced-motion` and the `lite` mode;
-    WebGL only on `/`, `/d/[d]` and `/plan`, with list alternatives.
+    WebGL only on Three.js 3D sunbed/dining booking scenes and the `/plan` MapLibre map, with list
+    alternatives.
   - **Saved:** the product has no Saved feature. Do not add one.
   - **Approved reference build:** `apps/web/public/design-preview/index.html`. Run
     `.claude/skills/impeccable/scripts/impeccable detect` on changed UI files.
