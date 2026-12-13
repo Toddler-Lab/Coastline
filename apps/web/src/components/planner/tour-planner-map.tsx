@@ -28,8 +28,8 @@ const TourPlannerMapInner = dynamic(() => import('./tour-planner-map-inner'), {
 });
 
 /**
- * The planner's 3D tilted route map (design.md §7.17). It loads after first paint and never in
- * `lite` mode or without WebGL; then the ordered stop list beside it is the whole route.
+ * The planner's flat Coastline route map. It loads after first paint and never in `lite` mode
+ * or without WebGL; then the ordered stop list beside it is the whole route.
  */
 export function TourPlannerMap(props: TourPlannerMapProps) {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -46,8 +46,8 @@ export function TourPlannerMap(props: TourPlannerMapProps) {
             <Route aria-hidden className="mx-auto size-6 text-muted" />
             <p className="text-body-sm text-muted">
               {t(
-                'The 3D map is off to save data on this device. The ordered stop list shows the whole route.',
-                'এই ডিভাইসে ডেটা বাঁচাতে থ্রিডি ম্যাপ বন্ধ আছে। ক্রমানুসারে স্টপের তালিকায় পুরো রুট দেখা যাবে।',
+                'The interactive map is off to save data on this device. The ordered stop list shows the whole route.',
+                'এই ডিভাইসে ডেটা বাঁচাতে ইন্টারঅ্যাক্টিভ ম্যাপ বন্ধ আছে। ক্রমানুসারে স্টপের তালিকায় পুরো রুট দেখা যাবে।',
               )}
             </p>
           </div>

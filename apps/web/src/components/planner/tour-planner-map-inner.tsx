@@ -9,18 +9,29 @@ import {
   setWorkerUrl,
 } from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
-import type { LayerSpecification, StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
 import type {
   GeoJsonLineString,
+  ListedPlannerPlaceDto,
+  PlannerListingType,
   TourStopCandidateDto,
   TourStopCategory,
 } from '@coastline/api-contracts';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { addTerrainToStyle, offlineTerrainStyle } from '@/components/scenes/create-scene-map';
-import { terrainTransformRequest } from '@/components/scenes/terrain';
+import {
+  applyPlannerMapFilter,
+  buildCoastlinePlannerStyle,
+  buildOfflinePlannerStyle,
+  COASTLINE_OSM_POI_LAYER_ID,
+  matchesPlannerFilter,
+  type PlannerMapFilter,
+} from './coastline-map-style';
 
-/** The planner's 3D tilt (design.md §7.17): the route is drawn on the terrain below. */
-const PLANNER_PITCH = 50;
+const COASTLINE_FLAG_GREEN = '#006A4E';
+const COASTLINE_OK_GREEN = '#1C7A43';
+const COASTLINE_DANGER_RED = '#B8152E';
+const COASTLINE_INK = '#14201B';
+const COASTLINE_SURFACE = '#FFFFFF';
+const COASTLINE_AMBER_PIN = '#B45309';
 
 export interface RealMapPlace {
   id: string;
@@ -33,6 +44,13 @@ export interface RealMapPlace {
   sourceName: string;
   href?: string | null;
   listingPublicId?: string | null;
+  imageUrl?: string | null;
+  fromPriceMinor?: number | null;
+  currency?: string | null;
+  ratingAvg?: number | null;
+  ratingCount?: number | null;
+  bookHref?: string | null;
+  listingType?: PlannerListingType;
 }
 
 export interface TourPlannerMapProps {
@@ -54,78 +72,65 @@ export interface TourPlannerMapProps {
   /** Called with real OpenStreetMap POIs discovered from loaded vector tiles along the active route. */
   onDiscoverMapPlaces?: (places: TourStopCandidateDto[]) => void;
   readOnly?: boolean;
+  /** Curated Coastline & catalog places rendered as clustered GeoJSON pins. */
+  catalogPlaces?: ListedPlannerPlaceDto[];
+  /** Active map category filter chip. */
+  mapFilter?: PlannerMapFilter;
+  /** Stop id currently hovered in the itinerary list. */
+  hoveredStopId?: string | null;
+  /** Respects user reduced-motion / lite preferences for camera transitions. */
+  reducedMotion?: boolean;
+  /** True while a route computation is in flight. */
+  loadingRoute?: boolean;
+  /** Open left sidebar width in pixels (desktop). */
+  leftInsetPx?: number;
+  /** Open right drawer width in pixels (desktop). */
+  rightInsetPx?: number;
+  /** Open bottom sheet height in pixels (mobile). */
+  bottomInsetPx?: number;
 }
 
-const LIBERTY_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+/**
+ * Computes MapLibre `fitBounds` padding so route endpoints never clip behind open
+ * desktop sidebars/Guide drawer or the mobile bottom sheet.
+ */
+export function computeFitBoundsPadding({
+  leftInsetPx = 0,
+  rightInsetPx = 0,
+  bottomInsetPx = 0,
+}: {
+  leftInsetPx?: number;
+  rightInsetPx?: number;
+  bottomInsetPx?: number;
+} = {}): { top: number; right: number; bottom: number; left: number } {
+  const safeLeft = Math.max(0, Math.round(leftInsetPx));
+  const safeRight = Math.max(0, Math.round(rightInsetPx));
+  const safeBottom = Math.max(0, Math.round(bottomInsetPx));
+
+  return {
+    top: 88,
+    right: Math.max(48, safeRight + 24),
+    bottom: Math.max(56, safeBottom + 24),
+    left: Math.max(48, safeLeft + 24),
+  };
+}
 
 const CLICKABLE_SYMBOL_LAYERS = [
-  'poi_r1',
-  'poi_r7',
-  'poi_r20',
-  'poi_transit',
-  'label_other',
-  'label_village',
-  'label_town',
-  'label_city',
-  'label_city_capital',
-  'water_name_point_label',
-  'airport',
+  COASTLINE_OSM_POI_LAYER_ID,
+  'place-area-label',
+  'place-town-city-label',
+  'water-name-label',
 ];
 
-const SATELLITE_STYLE: StyleSpecification = {
-  version: 8,
-  sources: {
-    satellite: {
-      type: 'raster',
-      tiles: [
-        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      ],
-      tileSize: 256,
-      minzoom: 1,
-      maxzoom: 19,
-      attribution: 'Imagery © Esri, Maxar, Earthstar Geographics',
-    },
-    labels: {
-      type: 'raster',
-      tiles: [
-        'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-      ],
-      tileSize: 256,
-      minzoom: 1,
-      maxzoom: 19,
-    },
-  },
-  layers: [
-    {
-      id: 'satellite-tiles',
-      type: 'raster',
-      source: 'satellite',
-      paint: { 'raster-saturation': -0.06, 'raster-brightness-max': 0.93 },
-    },
-    {
-      id: 'satellite-labels',
-      type: 'raster',
-      source: 'labels',
-    },
-  ],
-};
+const PLACES_SOURCE_ID = 'coastline-places';
+const PLACES_CLUSTERS_LAYER_ID = 'coastline-places-clusters';
+const PLACES_CLUSTER_COUNT_LAYER_ID = 'coastline-places-cluster-count';
+const PLACES_UNCLUSTERED_PIN_LAYER_ID = 'coastline-places-unclustered-pin';
+const PLACES_UNCLUSTERED_LABEL_LAYER_ID = 'coastline-places-unclustered-label';
 
-let cachedLibertyStyle: Promise<StyleSpecification> | null = null;
-
-function fetchLibertyStyle(): Promise<StyleSpecification> {
-  if (!cachedLibertyStyle) {
-    cachedLibertyStyle = fetch(LIBERTY_STYLE_URL)
-      .then((res) => {
-        if (!res.ok) throw new Error(`Style HTTP ${res.status}`);
-        return res.json() as Promise<StyleSpecification>;
-      })
-      .catch((err) => {
-        cachedLibertyStyle = null;
-        throw err;
-      });
-  }
-  return cachedLibertyStyle;
-}
+const ROUTE_SOURCE_ID = 'coastline-planner-route';
+const ROUTE_HALO_ID = 'coastline-planner-route-halo';
+const ROUTE_LINE_ID = 'coastline-planner-route-line';
 
 function classifyVectorFeature(
   props: Record<string, unknown>,
@@ -257,7 +262,6 @@ function discoverVectorPlacesAlongRoute(
     id?: string | number;
   }> = [];
 
-  // 1. All OSM POIs in loaded vector tiles (includes POIs whose labels are hidden by zoom/collision)
   try {
     const sources = map.getStyle()?.sources ?? {};
     const vectorSourceId = Object.entries(sources).find(([, s]) => s.type === 'vector')?.[0];
@@ -269,7 +273,6 @@ function discoverVectorPlacesAlongRoute(
     // Ignore if style/source is transitioning
   }
 
-  // 2. Rendered clickable landmark/place labels currently visible on the map
   try {
     const layers = CLICKABLE_SYMBOL_LAYERS.filter((id) => Boolean(map.getLayer(id)));
     if (layers.length > 0) {
@@ -294,7 +297,6 @@ function discoverVectorPlacesAlongRoute(
     ).trim();
     if (!name || name.length < 2) continue;
 
-    // Skip generic administrative/country/road labels; focus on real POIs & tourist spots
     const sourceLayer = feat.sourceLayer ?? '';
     const cls = String(props.class ?? '').toLowerCase();
     if (
@@ -345,7 +347,6 @@ function discoverVectorPlacesAlongRoute(
     });
   }
 
-  // Sort by closeness to the road & route progress
   results.sort(
     (a, b) =>
       (a.distanceFromRouteMeters ?? Infinity) - (b.distanceFromRouteMeters ?? Infinity) ||
@@ -355,22 +356,158 @@ function discoverVectorPlacesAlongRoute(
   return results.slice(0, 50);
 }
 
-const ROUTE_SOURCE_ID = 'coastline-planner-route';
-const ROUTE_HALO_ID = 'coastline-planner-route-halo';
-const ROUTE_LINE_ID = 'coastline-planner-route-line';
+function getCatalogPinColor(place: ListedPlannerPlaceDto): string {
+  if (place.listingType === 'DINING' || place.category === 'FOOD') {
+    return COASTLINE_AMBER_PIN;
+  }
+  if (place.category === 'NATURE') {
+    return COASTLINE_OK_GREEN;
+  }
+  if (place.kind === 'COASTLINE_LISTING' || place.listingType === 'STAY') {
+    return COASTLINE_FLAG_GREEN;
+  }
+  return COASTLINE_INK;
+}
+
+function buildCatalogFeatureCollection(
+  catalogPlaces: ListedPlannerPlaceDto[],
+  mapFilter: PlannerMapFilter,
+) {
+  const filtered = catalogPlaces.filter((place) => matchesPlannerFilter(place, mapFilter));
+  return {
+    type: 'FeatureCollection' as const,
+    features: filtered.map((place) => ({
+      type: 'Feature' as const,
+      geometry: {
+        type: 'Point' as const,
+        coordinates: [place.longitude, place.latitude] as [number, number],
+      },
+      properties: {
+        id: place.id,
+        name: place.name,
+        nameBn: place.nameBn ?? null,
+        category: place.category,
+        kind: place.kind,
+        listingType: place.listingType ?? null,
+        subtitle: place.subtitle ?? place.destinationName,
+        latitude: place.latitude,
+        longitude: place.longitude,
+        imageUrl: place.imageUrl ?? null,
+        href: place.href ?? null,
+        bookHref: place.bookHref ?? null,
+        listingPublicId: place.listingPublicId ?? null,
+        fromPriceMinor: place.fromPriceMinor ?? null,
+        currency: place.currency ?? null,
+        ratingAvg: place.ratingAvg ?? null,
+        ratingCount: place.ratingCount ?? null,
+        pinColor: getCatalogPinColor(place),
+      },
+    })),
+  };
+}
+
+function syncCatalogPlaceLayers(
+  map: MapLibreMap,
+  catalogPlaces: ListedPlannerPlaceDto[],
+  mapFilter: PlannerMapFilter,
+) {
+  const data = buildCatalogFeatureCollection(catalogPlaces, mapFilter);
+  const existing = map.getSource(PLACES_SOURCE_ID) as GeoJSONSource | undefined;
+
+  if (existing) {
+    existing.setData(data);
+  } else {
+    map.addSource(PLACES_SOURCE_ID, {
+      type: 'geojson',
+      data,
+      cluster: true,
+      clusterMaxZoom: 13,
+      clusterRadius: 44,
+    });
+  }
+
+  if (!map.getLayer(PLACES_CLUSTERS_LAYER_ID)) {
+    map.addLayer({
+      id: PLACES_CLUSTERS_LAYER_ID,
+      type: 'circle',
+      source: PLACES_SOURCE_ID,
+      filter: ['has', 'point_count'],
+      paint: {
+        'circle-color': COASTLINE_FLAG_GREEN,
+        'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 30, 24],
+        'circle-stroke-width': 2,
+        'circle-stroke-color': COASTLINE_SURFACE,
+      },
+    });
+  }
+
+  if (!map.getLayer(PLACES_CLUSTER_COUNT_LAYER_ID)) {
+    map.addLayer({
+      id: PLACES_CLUSTER_COUNT_LAYER_ID,
+      type: 'symbol',
+      source: PLACES_SOURCE_ID,
+      filter: ['has', 'point_count'],
+      layout: {
+        'text-field': ['get', 'point_count_abbreviated'],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 12,
+      },
+      paint: {
+        'text-color': COASTLINE_SURFACE,
+      },
+    });
+  }
+
+  if (!map.getLayer(PLACES_UNCLUSTERED_PIN_LAYER_ID)) {
+    map.addLayer({
+      id: PLACES_UNCLUSTERED_PIN_LAYER_ID,
+      type: 'circle',
+      source: PLACES_SOURCE_ID,
+      filter: ['!', ['has', 'point_count']],
+      paint: {
+        'circle-color': ['get', 'pinColor'],
+        'circle-radius': 7,
+        'circle-stroke-width': 2,
+        'circle-stroke-color': COASTLINE_SURFACE,
+      },
+    });
+  }
+
+  if (!map.getLayer(PLACES_UNCLUSTERED_LABEL_LAYER_ID)) {
+    map.addLayer({
+      id: PLACES_UNCLUSTERED_LABEL_LAYER_ID,
+      type: 'symbol',
+      source: PLACES_SOURCE_ID,
+      filter: ['!', ['has', 'point_count']],
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': ['Noto Sans Regular'],
+        'text-size': 11.5,
+        'text-anchor': 'left',
+        'text-offset': [0.9, 0],
+        'text-max-width': 11,
+      },
+      paint: {
+        'text-color': COASTLINE_INK,
+        'text-halo-color': COASTLINE_SURFACE,
+        'text-halo-width': 1.6,
+      },
+    });
+  }
+}
 
 function syncRouteLayers(
   map: MapLibreMap,
   geometry: GeoJsonLineString | null,
   isDemoGeometry: boolean,
-  isDark: boolean,
+  loadingRoute: boolean,
 ) {
   const data = {
     type: 'Feature' as const,
     properties: {},
     geometry: geometry ?? { type: 'LineString' as const, coordinates: [] },
   };
-  const routeColor = isDark ? '#5fd0c6' : '#0e6e6a';
+  const routeColor = COASTLINE_FLAG_GREEN;
 
   const existing = map.getSource(ROUTE_SOURCE_ID) as GeoJSONSource | undefined;
   if (existing) {
@@ -388,11 +525,12 @@ function syncRouteLayers(
       paint: {
         'line-color': routeColor,
         'line-width': 11,
-        'line-opacity': isDark ? 0.28 : 0.2,
+        'line-opacity': loadingRoute ? 0.12 : 0.2,
       },
     });
   } else {
     map.setPaintProperty(ROUTE_HALO_ID, 'line-color', routeColor);
+    map.setPaintProperty(ROUTE_HALO_ID, 'line-opacity', loadingRoute ? 0.12 : 0.2);
   }
 
   if (!map.getLayer(ROUTE_LINE_ID)) {
@@ -404,14 +542,23 @@ function syncRouteLayers(
       paint: {
         'line-color': routeColor,
         'line-width': 4.5,
-        'line-opacity': 0.96,
+        'line-opacity': loadingRoute ? 0.55 : 0.96,
         ...(isDemoGeometry ? { 'line-dasharray': [2, 2] } : {}),
       },
     });
   } else {
     map.setPaintProperty(ROUTE_LINE_ID, 'line-color', routeColor);
+    map.setPaintProperty(ROUTE_LINE_ID, 'line-opacity', loadingRoute ? 0.55 : 0.96);
     map.setPaintProperty(ROUTE_LINE_ID, 'line-dasharray', isDemoGeometry ? [2, 2] : undefined);
   }
+}
+
+function toOptionalString(val: unknown): string | null {
+  return typeof val === 'string' && val.length > 0 ? val : null;
+}
+
+function toOptionalNumber(val: unknown): number | null {
+  return typeof val === 'number' && Number.isFinite(val) ? val : null;
 }
 
 export default function TourPlannerMapInner({
@@ -425,11 +572,19 @@ export default function TourPlannerMapInner({
   onClickMapPlace,
   onDiscoverMapPlaces,
   readOnly = false,
+  catalogPlaces = [],
+  mapFilter = 'ALL',
+  hoveredStopId = null,
+  reducedMotion = false,
+  loadingRoute = false,
+  leftInsetPx = 0,
+  rightInsetPx = 0,
+  bottomInsetPx = 0,
 }: TourPlannerMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markersRef = useRef<Marker[]>([]);
-  const [baseLayer, setBaseLayer] = useState<'vector' | 'satellite'>('vector');
+  const fellBackToOfflineRef = useRef(false);
   const [styleLoaded, setStyleLoaded] = useState(false);
 
   const onClickMapPlaceRef = useRef(onClickMapPlace);
@@ -438,13 +593,17 @@ export default function TourPlannerMapInner({
   onDiscoverMapPlacesRef.current = onDiscoverMapPlaces;
   const readOnlyRef = useRef(readOnly);
   readOnlyRef.current = readOnly;
+  const reducedMotionRef = useRef(reducedMotion);
+  reducedMotionRef.current = reducedMotion;
 
-  // Initialize MapLibre once
+  // Initialize flat Coastline MapLibre instance once
   useEffect(() => {
     if (!containerRef.current) return;
     setWorkerUrl('/maplibre-gl-worker.mjs');
 
     let disposed = false;
+    fellBackToOfflineRef.current = false;
+
     const initialCenter: [number, number] = flyToTarget
       ? [flyToTarget.longitude, flyToTarget.latitude]
       : origin
@@ -453,31 +612,53 @@ export default function TourPlannerMapInner({
 
     const map = new MapLibreMap({
       container: containerRef.current,
-      style: SATELLITE_STYLE, // Replaced immediately once Liberty style loads
+      style: buildOfflinePlannerStyle(),
       center: initialCenter,
       zoom: flyToTarget?.zoom ?? 13.2,
-      pitch: PLANNER_PITCH,
-      maxPitch: 75,
+      pitch: 0,
+      maxPitch: 0,
       attributionControl: { compact: true },
-      transformRequest: terrainTransformRequest,
     });
 
-    map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
+    map.addControl(new NavigationControl({ visualizePitch: false }), 'top-right');
+
     map.on('style.load', () => {
       if (disposed) return;
-      // Terrain is added on top of whichever basemap loaded; the route then drapes over it.
-      try {
-        addTerrainToStyle(map);
-      } catch {
-        // The style may already be switching again; the next style.load retries.
-      }
       setStyleLoaded(true);
     });
 
-    const getExistingClickableLayers = () =>
-      CLICKABLE_SYMBOL_LAYERS.filter((id) => Boolean(map.getLayer(id)));
+    map.on('error', (event) => {
+      if (disposed || fellBackToOfflineRef.current) return;
+      const sourceId = (event as { sourceId?: string }).sourceId;
+      if (sourceId === 'openmaptiles' || !sourceId) {
+        fellBackToOfflineRef.current = true;
+        setStyleLoaded(false);
+        try {
+          map.setStyle(buildOfflinePlannerStyle());
+        } catch {
+          // Ignore if map is already tearing down
+        }
+      }
+    });
 
-    // Pointer cursor when hovering over any real place name on the vector map
+    // Switch to OpenFreeMap Coastline light style; fall back cleanly if unavailable
+    try {
+      map.setStyle(buildCoastlinePlannerStyle());
+    } catch {
+      fellBackToOfflineRef.current = true;
+      map.setStyle(buildOfflinePlannerStyle());
+    }
+
+    const getExistingClickableLayers = () => {
+      const candidateLayers = [
+        PLACES_CLUSTERS_LAYER_ID,
+        PLACES_UNCLUSTERED_PIN_LAYER_ID,
+        PLACES_UNCLUSTERED_LABEL_LAYER_ID,
+        ...CLICKABLE_SYMBOL_LAYERS,
+      ];
+      return candidateLayers.filter((id) => Boolean(map.getLayer(id)));
+    };
+
     map.on('mousemove', (e) => {
       if (readOnlyRef.current) return;
       const layers = getExistingClickableLayers();
@@ -492,18 +673,106 @@ export default function TourPlannerMapInner({
       map.getCanvas().style.cursor = hits.length > 0 ? 'pointer' : '';
     });
 
-    // Click any real place name/icon already drawn on the map -> trigger Action Card
     map.on('click', (e) => {
+      const existingClusters = map.getLayer(PLACES_CLUSTERS_LAYER_ID)
+        ? map.queryRenderedFeatures(
+            [
+              [e.point.x - 8, e.point.y - 8],
+              [e.point.x + 8, e.point.y + 8],
+            ],
+            { layers: [PLACES_CLUSTERS_LAYER_ID] },
+          )
+        : [];
+
+      const clusterHit = existingClusters[0];
+      if (clusterHit && clusterHit.geometry.type === 'Point') {
+        const clusterId = Number(clusterHit.properties?.cluster_id);
+        const source = map.getSource(PLACES_SOURCE_ID) as GeoJSONSource | undefined;
+        if (source && Number.isFinite(clusterId)) {
+          const [lon, lat] = clusterHit.geometry.coordinates as [number, number];
+          void source
+            .getClusterExpansionZoom(clusterId)
+            .then((zoom) => {
+              if (disposed) return;
+              map.easeTo({
+                center: [lon, lat],
+                zoom,
+                duration: reducedMotionRef.current ? 0 : 400,
+              });
+            })
+            .catch(() => {
+              // Ignore cluster zoom errors on style transitions
+            });
+        }
+        return;
+      }
+
       if (readOnlyRef.current || !onClickMapPlaceRef.current) return;
-      const layers = getExistingClickableLayers();
-      if (layers.length === 0) return;
+
+      const pinLayers = [
+        PLACES_UNCLUSTERED_PIN_LAYER_ID,
+        PLACES_UNCLUSTERED_LABEL_LAYER_ID,
+      ].filter((id) => Boolean(map.getLayer(id)));
+
+      if (pinLayers.length > 0) {
+        const pinHits = map.queryRenderedFeatures(
+          [
+            [e.point.x - 8, e.point.y - 8],
+            [e.point.x + 8, e.point.y + 8],
+          ],
+          { layers: pinLayers },
+        );
+        const pinHit = pinHits[0];
+        if (pinHit) {
+          const props = (pinHit.properties ?? {}) as Record<string, unknown>;
+          const geom = pinHit.geometry;
+          const [lon, lat] =
+            geom.type === 'Point'
+              ? (geom.coordinates as [number, number])
+              : [e.lngLat.lng, e.lngLat.lat];
+
+          const listingTypeRaw = toOptionalString(props.listingType);
+          const listingType =
+            listingTypeRaw === 'SPOT' ||
+            listingTypeRaw === 'STAY' ||
+            listingTypeRaw === 'DINING' ||
+            listingTypeRaw === 'ACTIVITY'
+              ? listingTypeRaw
+              : undefined;
+
+          const place: RealMapPlace = {
+            id: String(props.id ?? `coastline:${lat.toFixed(4)},${lon.toFixed(4)}`),
+            name: String(props.name ?? 'Coastline Place'),
+            nameBn: toOptionalString(props.nameBn),
+            category: (toOptionalString(props.category) as TourStopCategory | null) ?? 'TOURIST_SPOT',
+            subtitle: toOptionalString(props.subtitle) ?? 'Coastline Place',
+            latitude: toOptionalNumber(props.latitude) ?? Number(lat.toFixed(6)),
+            longitude: toOptionalNumber(props.longitude) ?? Number(lon.toFixed(6)),
+            sourceName: 'Coastline',
+            href: toOptionalString(props.href),
+            listingPublicId: toOptionalString(props.listingPublicId),
+            imageUrl: toOptionalString(props.imageUrl),
+            fromPriceMinor: toOptionalNumber(props.fromPriceMinor),
+            currency: toOptionalString(props.currency),
+            ratingAvg: toOptionalNumber(props.ratingAvg),
+            ratingCount: toOptionalNumber(props.ratingCount),
+            bookHref: toOptionalString(props.bookHref),
+            listingType,
+          };
+          onClickMapPlaceRef.current(place);
+          return;
+        }
+      }
+
+      const osmLayers = CLICKABLE_SYMBOL_LAYERS.filter((id) => Boolean(map.getLayer(id)));
+      if (osmLayers.length === 0) return;
 
       const hits = map.queryRenderedFeatures(
         [
           [e.point.x - 8, e.point.y - 8],
           [e.point.x + 8, e.point.y + 8],
         ],
-        { layers },
+        { layers: osmLayers },
       );
       const hit = hits[0];
       if (!hit) return;
@@ -547,33 +816,14 @@ export default function TourPlannerMapInner({
     };
   }, []);
 
-  // Load the OpenFreeMap Liberty vector style (light) or Satellite
+  // Apply OSM POI filter and sync clustered Coastline GeoJSON pins
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || !styleLoaded) return;
 
-    let cancelled = false;
-    setStyleLoaded(false);
-
-    if (baseLayer === 'satellite') {
-      map.setStyle(SATELLITE_STYLE);
-      return;
-    }
-
-    fetchLibertyStyle()
-      .then((liberty) => {
-        if (cancelled) return;
-        map.setStyle(liberty);
-      })
-      .catch(() => {
-        // No vector basemap (offline or fixture mode): draw relief from the bundled terrain tiles.
-        if (!cancelled) map.setStyle(offlineTerrainStyle());
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [baseLayer]);
+    applyPlannerMapFilter(map, mapFilter);
+    syncCatalogPlaceLayers(map, catalogPlaces, mapFilter);
+  }, [styleLoaded, catalogPlaces, mapFilter]);
 
   // Smooth flyTo when destination tab or search result is chosen
   useEffect(() => {
@@ -582,17 +832,17 @@ export default function TourPlannerMapInner({
     map.flyTo({
       center: [flyToTarget.longitude, flyToTarget.latitude],
       zoom: flyToTarget.zoom,
-      pitch: PLANNER_PITCH,
-      duration: 650,
+      pitch: 0,
+      duration: reducedMotion ? 0 : 650,
     });
-  }, [flyToTarget]);
+  }, [flyToTarget, reducedMotion]);
 
-  // Sync route polyline, fit bounds, and harvest real OpenStreetMap POIs along the route from vector tiles
+  // Sync route polyline, fit bounds with drawer-aware padding, and harvest OSM POIs along route
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !styleLoaded) return;
 
-    syncRouteLayers(map, geometry, isDemoGeometry, baseLayer === 'satellite');
+    syncRouteLayers(map, geometry, isDemoGeometry, loadingRoute);
 
     if (!geometry || geometry.coordinates.length < 2) {
       onDiscoverMapPlacesRef.current?.([]);
@@ -604,16 +854,15 @@ export default function TourPlannerMapInner({
       bounds.extend([lon, lat]);
     }
     if (!bounds.isEmpty()) {
-      const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
       map.fitBounds(bounds, {
-        padding: isDesktop ? { top: 120, bottom: 96, left: 404, right: 80 } : 72,
+        padding: computeFitBoundsPadding({ leftInsetPx, rightInsetPx, bottomInsetPx }),
         maxZoom: 15,
-        pitch: PLANNER_PITCH,
-        duration: 550,
+        pitch: 0,
+        duration: reducedMotion ? 0 : 550,
       });
     }
 
-    if (baseLayer !== 'vector' || !onDiscoverMapPlacesRef.current) return;
+    if (!onDiscoverMapPlacesRef.current) return;
 
     const harvest = () => {
       const places = discoverVectorPlacesAlongRoute(map, geometry);
@@ -622,16 +871,24 @@ export default function TourPlannerMapInner({
       }
     };
 
-    // Harvest once tiles settle after fitBounds, and again on map idle/zoom so zoomed-in POIs appear too
     map.on('idle', harvest);
     const initialTimer = window.setTimeout(harvest, 750);
     return () => {
       map.off('idle', harvest);
       window.clearTimeout(initialTimer);
     };
-  }, [styleLoaded, geometry, isDemoGeometry, baseLayer]);
+  }, [
+    styleLoaded,
+    geometry,
+    isDemoGeometry,
+    loadingRoute,
+    leftInsetPx,
+    rightInsetPx,
+    bottomInsetPx,
+    reducedMotion,
+  ]);
 
-  // Render ONLY the tourist's chosen route markers (A, 1, 2..., B) + active clicked focus pin
+  // Render route markers (A, 1, 2..., B) + active focus ring using Coastline tokens
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -639,9 +896,8 @@ export default function TourPlannerMapInner({
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = [];
 
-    const isDark = baseLayer === 'satellite';
-
     const addPillMarker = (
+      id: string,
       badgeText: string,
       title: string,
       bg: string,
@@ -650,6 +906,7 @@ export default function TourPlannerMapInner({
       lat: number,
       zIndex: number,
     ) => {
+      const isHovered = hoveredStopId === id;
       const el = document.createElement('div');
       el.title = title;
       el.style.display = 'inline-flex';
@@ -662,9 +919,12 @@ export default function TourPlannerMapInner({
       el.style.fontSize = '12px';
       el.style.fontWeight = '700';
       el.style.whiteSpace = 'nowrap';
-      el.style.border = `2px solid ${isDark ? '#0f1415' : '#ffffff'}`;
-      el.style.boxShadow = '0 8px 22px rgba(6, 20, 19, 0.36)';
-      el.style.zIndex = String(zIndex);
+      el.style.border = `2px solid ${COASTLINE_SURFACE}`;
+      el.style.boxShadow = isHovered
+        ? '0 10px 26px rgba(20, 32, 27, 0.34)'
+        : '0 6px 18px rgba(20, 32, 27, 0.24)';
+      el.style.transform = isHovered ? 'scale(1.06)' : 'scale(1)';
+      el.style.zIndex = String(isHovered ? zIndex + 5 : zIndex);
 
       const badge = document.createElement('span');
       badge.textContent = badgeText;
@@ -675,8 +935,8 @@ export default function TourPlannerMapInner({
       badge.style.placeItems = 'center';
       badge.style.fontSize = '11px';
       badge.style.fontWeight = '800';
-      badge.style.background = 'rgba(0,0,0,0.22)';
-      badge.style.color = '#ffffff';
+      badge.style.background = 'rgba(0, 0, 0, 0.22)';
+      badge.style.color = COASTLINE_SURFACE;
 
       const label = document.createElement('span');
       label.textContent = title.length > 22 ? `${title.slice(0, 20)}…` : title;
@@ -687,15 +947,25 @@ export default function TourPlannerMapInner({
     };
 
     if (origin) {
-      addPillMarker('A', origin.name, '#16a34a', '#ffffff', origin.longitude, origin.latitude, 20);
+      addPillMarker(
+        origin.id,
+        'A',
+        origin.name,
+        COASTLINE_FLAG_GREEN,
+        COASTLINE_SURFACE,
+        origin.longitude,
+        origin.latitude,
+        20,
+      );
     }
 
     checkpoints.forEach((cp, index) => {
       addPillMarker(
+        cp.id,
         String(index + 1),
         cp.name,
-        isDark ? '#5fd0c6' : '#0e6e6a',
-        isDark ? '#00302d' : '#ffffff',
+        COASTLINE_OK_GREEN,
+        COASTLINE_SURFACE,
         cp.longitude,
         cp.latitude,
         18,
@@ -704,17 +974,17 @@ export default function TourPlannerMapInner({
 
     if (destination) {
       addPillMarker(
+        destination.id,
         'B',
         destination.name,
-        '#e11d48',
-        '#ffffff',
+        COASTLINE_DANGER_RED,
+        COASTLINE_SURFACE,
         destination.longitude,
         destination.latitude,
         20,
       );
     }
 
-    // Subtle focus ring on the currently clicked real map place (if not already A/B/Checkpoint)
     if (
       activePlace &&
       activePlace.id !== origin?.id &&
@@ -725,46 +995,23 @@ export default function TourPlannerMapInner({
       ring.style.width = '22px';
       ring.style.height = '22px';
       ring.style.borderRadius = '9999px';
-      ring.style.background = 'rgba(232, 169, 58, 0.25)';
-      ring.style.border = '3px solid #e8a93a';
-      ring.style.boxShadow = '0 0 0 6px rgba(232, 169, 58, 0.18)';
+      ring.style.background = 'rgba(0, 106, 78, 0.2)';
+      ring.style.border = `3px solid ${COASTLINE_FLAG_GREEN}`;
+      ring.style.boxShadow = '0 0 0 6px rgba(0, 106, 78, 0.14)';
       markersRef.current.push(
         new Marker({ element: ring })
           .setLngLat([activePlace.longitude, activePlace.latitude])
           .addTo(map),
       );
     }
-  }, [origin, checkpoints, destination, activePlace, baseLayer]);
+  }, [origin, checkpoints, destination, activePlace, hoveredStopId]);
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-surface-alt">
+    <div
+      data-loading-route={loadingRoute ? 'true' : 'false'}
+      className="relative h-full w-full overflow-hidden bg-surface-alt max-lg:[&_.maplibregl-ctrl-bottom-right]:bottom-[calc(var(--bottombar-h)+16px)] max-lg:[&_.maplibregl-ctrl-bottom-left]:bottom-[calc(var(--bottombar-h)+16px)]"
+    >
       <div ref={containerRef} className="h-full w-full" />
-
-      {/* Floating Map | Satellite toggle at bottom-right above attribution strip */}
-      <div className="pointer-events-none absolute bottom-8 right-4 z-10 flex items-center gap-2">
-        <div className="pointer-events-auto inline-flex rounded-full border border-line bg-surface/90 p-1 text-xs shadow-lg backdrop-blur-xl">
-          <button
-            type="button"
-            onClick={() => setBaseLayer('vector')}
-            className={`rounded-full px-3 py-1 font-semibold transition ${
-              baseLayer === 'vector' ? 'bg-primary text-on-primary' : 'text-fg hover:bg-surface-alt'
-            }`}
-          >
-            Map
-          </button>
-          <button
-            type="button"
-            onClick={() => setBaseLayer('satellite')}
-            className={`rounded-full px-3 py-1 font-semibold transition ${
-              baseLayer === 'satellite'
-                ? 'bg-primary text-on-primary'
-                : 'text-fg hover:bg-surface-alt'
-            }`}
-          >
-            Satellite
-          </button>
-        </div>
-      </div>
     </div>
   );
 }
