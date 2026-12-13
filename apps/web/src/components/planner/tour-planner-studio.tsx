@@ -217,7 +217,7 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
 
   const [undoRoute, setUndoRoute] = useState<UndoSnapshot | null>(null);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const sessionHydratedRef = useRef(false);
+  const [sessionHydrated, setSessionHydrated] = useState(false);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   // Restore saved route from sessionStorage once on mount.
@@ -241,14 +241,14 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
         setMobileSheetState('half');
       }
     }
-    sessionHydratedRef.current = true;
+    setSessionHydrated(true);
   }, [regions]);
 
-  // Persist route updates into sessionStorage.
+  // Persist route updates into sessionStorage after initial hydration commits.
   useEffect(() => {
-    if (!sessionHydratedRef.current) return;
+    if (!sessionHydrated) return;
     savePlannerSession({ activeRegion, origin, checkpoints, destination });
-  }, [activeRegion, origin, checkpoints, destination]);
+  }, [sessionHydrated, activeRegion, origin, checkpoints, destination]);
 
   useEffect(() => {
     return () => {
@@ -262,6 +262,14 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
     [destination],
   );
   const shareCheckpoints = useMemo(() => checkpoints.map(toCheckpointDto), [checkpoints]);
+  const timelineCheckpoints = useMemo(
+    () =>
+      checkpoints.map((cp) => ({
+        ...toCheckpointDto(cp),
+        bookHref: cp.bookHref ?? null,
+      })),
+    [checkpoints],
+  );
 
   const guideRoute = useMemo(
     () =>
@@ -671,7 +679,7 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
     <>
       <PlannerRouteTimeline
         origin={origin}
-        checkpoints={shareCheckpoints}
+        checkpoints={timelineCheckpoints}
         destination={destination}
         distanceMeters={routeData?.distanceMeters ?? null}
         durationSeconds={routeData?.durationSeconds ?? null}

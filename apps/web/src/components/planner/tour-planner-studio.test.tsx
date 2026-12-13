@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlannerCatalogResponse } from '@coastline/api-contracts';
@@ -511,6 +512,47 @@ describe('TourPlannerStudio', () => {
       const toggle = screen.getByRole('button', { name: /Expand route drawer/i });
       fireEvent.click(toggle);
       expect(sheet.getAttribute('data-sheet-state')).toBe('half');
+    });
+
+    it('preserves pre-existing sessionStorage route across React StrictMode mount', async () => {
+      setDesktop(true);
+      const seeded = {
+        activeRegion: 'coxs-bazar',
+        origin: MOCK_PLACE_A,
+        checkpoints: [
+          {
+            ...MOCK_PLACE_A,
+            id: 'hotel:sayeman',
+            name: 'Sayeman Beach Resort',
+            sourceName: 'Coastline',
+            listingPublicId: 'LST-STAY-1',
+            bookHref: '/l/hotel-sayeman-beach-resort/book',
+          },
+        ],
+        destination: MOCK_PLACE_B,
+      };
+      window.sessionStorage.setItem(PLANNER_SESSION_STORAGE_KEY, JSON.stringify(seeded));
+
+      render(
+        <StrictMode>
+          <LanguageProvider initial="en">
+            <TourPlannerStudio initialCatalog={MOCK_CATALOG} />
+          </LanguageProvider>
+        </StrictMode>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('Laboni Beach')).toBeTruthy();
+        expect(screen.getByText('Sayeman Beach Resort')).toBeTruthy();
+        expect(screen.getByText('Inani Beach')).toBeTruthy();
+      });
+
+      const saved = JSON.parse(
+        window.sessionStorage.getItem(PLANNER_SESSION_STORAGE_KEY) ?? '{}',
+      );
+      expect(saved.origin?.name).toBe('Laboni Beach');
+      expect(saved.checkpoints).toHaveLength(1);
+      expect(saved.destination?.name).toBe('Inani Beach');
     });
   });
 });

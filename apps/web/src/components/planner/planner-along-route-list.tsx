@@ -114,9 +114,7 @@ export function PlannerAlongRouteList({
               candidate.distanceFromRouteMeters,
               lang,
             );
-            const rawBookHref =
-              candidate.source.url ??
-              (candidate.listingPublicId ? `/listings/${candidate.listingPublicId}` : null);
+            const rawBookHref = candidate.source.url ?? null;
             const bookHref =
               isCoastline && rawBookHref ? withPlannerReturnQuery(rawBookHref) : null;
 

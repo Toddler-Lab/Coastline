@@ -323,7 +323,7 @@ describe('PlannerRouteTimeline', () => {
       <LanguageProvider initial="en">
         <PlannerRouteTimeline
           origin={coastlinePlace}
-          checkpoints={[sampleCheckpoint]}
+          checkpoints={[{ ...sampleCheckpoint, bookHref: '/l/inani-beach/book' }]}
           destination={osmPlace}
           distanceMeters={18500}
           durationSeconds={2700}
@@ -406,6 +406,46 @@ describe('PlannerRouteTimeline', () => {
     expect(
       screen.getByText('Select both a Start (A) and End (B) to share with a hired ride.'),
     ).toBeTruthy();
+  });
+
+  it('links checkpoint Book button to checkpoint bookHref and never falls back to /listings/<id>', () => {
+    render(
+      <LanguageProvider initial="en">
+        <PlannerRouteTimeline
+          origin={null}
+          checkpoints={[
+            {
+              ...sampleCheckpoint,
+              id: 'cp-with-book',
+              name: 'Sayeman Beach Resort',
+              bookHref: '/l/hotel-sayeman-beach-resort/book',
+            } as TourCheckpointDto & { bookHref?: string | null },
+            sampleCheckpoint,
+          ]}
+          destination={null}
+          distanceMeters={null}
+          durationSeconds={null}
+          computingRoute={false}
+          routeError={null}
+          limitations={[]}
+          clearedUndoAvailable={false}
+          onUndoClear={vi.fn()}
+          onSwapEndpoints={vi.fn()}
+          onClearRoute={vi.fn()}
+          onRemoveOrigin={vi.fn()}
+          onRemoveDestination={vi.fn()}
+          onMoveCheckpoint={vi.fn()}
+          onRemoveCheckpoint={vi.fn()}
+          onHoverStop={vi.fn()}
+          onRetryRoute={vi.fn()}
+          onOpenShare={vi.fn()}
+        />
+      </LanguageProvider>,
+    );
+
+    const bookLinks = screen.getAllByRole('link', { name: 'Book' });
+    expect(bookLinks).toHaveLength(1);
+    expect(bookLinks[0]?.getAttribute('href')).toBe('/l/hotel-sayeman-beach-resort/book?from=plan');
   });
 });
 

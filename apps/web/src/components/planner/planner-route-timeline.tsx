@@ -19,9 +19,13 @@ import { formatPlannerDistance, formatPlannerDuration } from './planner-format';
 import { withPlannerReturnQuery } from './planner-session';
 import type { RealMapPlace } from './tour-planner-map-inner';
 
+export type PlannerTimelineCheckpoint = TourCheckpointDto & {
+  bookHref?: string | null;
+};
+
 export interface PlannerRouteTimelineProps {
   origin: RealMapPlace | null;
-  checkpoints: TourCheckpointDto[];
+  checkpoints: PlannerTimelineCheckpoint[];
   destination: RealMapPlace | null;
   distanceMeters: number | null;
   durationSeconds: number | null;
@@ -229,10 +233,7 @@ export function PlannerRouteTimeline({
 
           {checkpoints.map((cp, idx) => {
             const cpName = lang === 'bn' && cp.nameBn ? cp.nameBn : cp.name;
-            const cpBookHref =
-              cp.kind === 'COASTLINE_LISTING' && cp.listingPublicId
-                ? withPlannerReturnQuery(`/listings/${cp.listingPublicId}`)
-                : null;
+            const cpBookHref = cp.bookHref ? withPlannerReturnQuery(cp.bookHref) : null;
 
             return (
               <li
