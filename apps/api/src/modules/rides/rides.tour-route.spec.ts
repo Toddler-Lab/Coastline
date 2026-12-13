@@ -58,7 +58,7 @@ describe('RidesService.attachRouteToJob', () => {
       provider: { name: 'Dhaka Rides' },
       tourRoute: {
         id: 'route-1',
-        expiresAt: new Date(Date.now() + 86400000),
+        expiresAt: null,
         shareCode: 'RT-ABC123',
         title: 'House Building → Diyabari',
         origin: {

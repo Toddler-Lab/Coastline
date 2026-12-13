@@ -21,7 +21,7 @@ export default async function PlannerPage() {
   const catalog = await getPlannerCatalogServer(viewer.userId).catch(() => EMPTY_CATALOG);
   return (
     <Suspense fallback={null}>
-      <TourPlannerStudio initialCatalog={catalog} />
+      <TourPlannerStudio initialCatalog={catalog} isSignedIn={Boolean(viewer.user)} />
     </Suspense>
   );
 }

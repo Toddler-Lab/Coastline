@@ -104,7 +104,30 @@ function makePrismaMock() {
         updatedAt: new Date('2026-12-04T12:00:00Z'),
       })),
       findUnique: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
+      findFirst: vi.fn().mockResolvedValue(null),
+      update: vi.fn(),
     },
+    auditEvent: {
+      create: vi.fn().mockResolvedValue({ id: 'audit-1' }),
+    },
+    rideQuoteRequest: {
+      findMany: vi.fn().mockResolvedValue([]),
+    },
+    rideJob: {
+      findMany: vi.fn().mockResolvedValue([]),
+    },
+    $transaction: vi.fn().mockImplementation(async (cb) =>
+      cb({
+        tourRoute: {
+          findFirst: vi.fn().mockResolvedValue(null),
+          update: vi.fn(),
+        },
+        auditEvent: {
+          create: vi.fn().mockResolvedValue({ id: 'audit-1' }),
+        },
+      }),
+    ),
   };
 }
 
@@ -623,5 +646,233 @@ describe('TourPlannerService enriched catalog & stop filtering', () => {
     expect(res.candidates.find((c) => c.listingPublicId === 'LST-ACT')?.source.url).toBe(
       '/l/activity-kayak-adventure',
     );
+  });
+
+  it('creates permanent plans (expiresAt: null), logs audit, and resolves bookHref server-side', async () => {
+    const prisma = makePrismaMock();
+    prisma.listing.findMany.mockResolvedValue([
+      {
+        publicId: 'LST-STAY-1',
+        slug: 'stay-1',
+        type: 'STAY',
+        hotel: { slug: 'sayeman-beach', isActive: true },
+        diningVenue: null,
+      },
+      {
+        publicId: 'LST-DIN-1',
+        slug: 'din-1',
+        type: 'DINING',
+        hotel: null,
+        diningVenue: { code: 'SUG-SEAFOOD', isActive: true },
+      },
+    ]);
+    const config = makeConfig('fixture');
+    const service = new TourPlannerService(
+      prisma as never,
+      new NominatimGeocodingProvider(prisma as never, config),
+      new OsrmRouteProvider(config),
+      new OverpassPlaceDiscoveryProvider(prisma as never, config),
+    );
+    const actor = {
+      id: 'user-1',
+      username: 'rafiq',
+      role: 'TOURIST',
+      name: 'Rafiq',
+      email: 'rafiq@example.com',
+    } as const;
+
+    const created = await service.createSharedRoute(actor, {
+      title: 'My Beach Plan',
+      origin: {
+        name: 'Sayeman Resort',
+        latitude: 21.4272,
+        longitude: 91.9702,
+        source: 'COASTLINE',
+        listingPublicId: 'LST-STAY-1',
+        bookHref: 'https://evil.example/phish',
+      } as never,
+      destination: {
+        name: 'Inani Beach',
+        latitude: 21.2244,
+        longitude: 92.0497,
+        source: 'COASTLINE',
+      },
+      checkpoints: [
+        {
+          id: 'cp-1',
+          name: 'Sugandha Seafood',
+          category: 'FOOD',
+          kind: 'COASTLINE_LISTING',
+          latitude: 21.4198,
+          longitude: 91.9756,
+          sourceName: 'Coastline',
+          listingPublicId: 'LST-DIN-1',
+          bookHref: 'https://evil.example/forged',
+        } as never,
+      ],
+      geometry: { type: 'LineString', coordinates: [[91.9702, 21.4272], [92.0497, 21.2244]] },
+      geometrySource: 'Fixture',
+      isDemoGeometry: true,
+    });
+
+    expect(created.expiresAt).toBeNull();
+    expect(created.isOwner).toBe(true);
+    expect(created.canEdit).toBe(true);
+    expect(created.canDelete).toBe(true);
+    expect(created.origin.bookHref).toBe('/l/hotel-sayeman-beach/book');
+    expect(created.checkpoints[0]?.bookHref).toBe('/l/dining-sug-seafood/book');
+    expect(created.destination.bookHref).toBeNull();
+    expect(prisma.auditEvent.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ action: 'tour_route.created', actorUserId: 'user-1' }),
+      }),
+    );
+  });
+
+  it('lists user planning history with bookableStopCount and rejects anonymous callers', async () => {
+    const prisma = makePrismaMock();
+    prisma.tourRoute.findMany.mockResolvedValue([
+      {
+        id: 'route-1',
+        shareCode: 'RT-ABC123',
+        creatorId: 'user-1',
+        title: 'Day 1 Plan',
+        origin: { name: 'Laboni', latitude: 21.427, longitude: 91.97, source: 'COASTLINE', listingPublicId: 'LST-1' },
+        destination: { name: 'Inani', latitude: 21.224, longitude: 92.049, source: 'COASTLINE' },
+        checkpoints: [{ id: 'cp-1', name: 'Cafe', category: 'FOOD', kind: 'COASTLINE_LISTING', latitude: 21.4, longitude: 91.98, sourceName: 'Coastline', listingPublicId: 'LST-2' }],
+        distanceMeters: 12000,
+        durationSeconds: 1800,
+        _count: { rideQuoteRequests: 1, rideJobs: 2 },
+        createdAt: new Date('2026-12-13T10:00:00Z'),
+        updatedAt: new Date('2026-12-13T10:05:00Z'),
+      },
+    ]);
+    prisma.listing.findMany.mockResolvedValue([
+      {
+        publicId: 'LST-1',
+        slug: 'stay-1',
+        type: 'STAY',
+        hotel: { slug: 'laboni-hotel', isActive: true },
+        diningVenue: null,
+      },
+    ]);
+    const config = makeConfig('fixture');
+    const service = new TourPlannerService(
+      prisma as never,
+      new NominatimGeocodingProvider(prisma as never, config),
+      new OsrmRouteProvider(config),
+      new OverpassPlaceDiscoveryProvider(prisma as never, config),
+    );
+
+    await expect(service.listMyRoutes(null)).rejects.toThrow();
+
+    const list = await service.listMyRoutes({
+      id: 'user-1',
+      username: 'rafiq',
+      role: 'TOURIST',
+      name: 'Rafiq',
+      email: 'rafiq@example.com',
+    });
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      shareCode: 'RT-ABC123',
+      title: 'Day 1 Plan',
+      checkpointCount: 1,
+      bookableStopCount: 1,
+      linkedRideRequestCount: 1,
+      linkedRideJobCount: 2,
+    });
+  });
+
+  it('returns linkedRides only to the route owner and supports in-place rename', async () => {
+    const prisma = makePrismaMock();
+    const storedRoute = {
+      id: 'route-1',
+      shareCode: 'RT-OWNER1',
+      creatorId: 'owner-1',
+      title: 'Original Title',
+      origin: { name: 'Laboni', latitude: 21.427, longitude: 91.97, source: 'COASTLINE' },
+      destination: { name: 'Inani', latitude: 21.224, longitude: 92.049, source: 'COASTLINE' },
+      checkpoints: [],
+      geometry: { type: 'LineString', coordinates: [[91.97, 21.427], [92.049, 21.224]] },
+      geometrySource: 'Fixture',
+      attribution: 'Fixture',
+      isDemoGeometry: true,
+      distanceMeters: 12000,
+      durationSeconds: 1800,
+      expiresAt: null,
+      createdAt: new Date('2026-12-13T10:00:00Z'),
+      updatedAt: new Date('2026-12-13T10:00:00Z'),
+    };
+    prisma.tourRoute.findUnique.mockResolvedValue(storedRoute);
+    prisma.rideQuoteRequest.findMany.mockResolvedValue([
+      { id: 'rq-1', publicRef: 'RREQ-1', vehicleType: 'CAR', rideDate: '2026-12-14', status: 'OPEN', _count: { bids: 2 } },
+    ]);
+    prisma.rideJob.findMany.mockResolvedValue([
+      { id: 'rj-1', publicRef: 'RIDE-1', vehicleLabel: 'Toyota Noah', rideDate: '2026-12-14', status: 'CONFIRMED', provider: { name: 'Coxs Rides' } },
+    ]);
+
+    const config = makeConfig('fixture');
+    const service = new TourPlannerService(
+      prisma as never,
+      new NominatimGeocodingProvider(prisma as never, config),
+      new OsrmRouteProvider(config),
+      new OverpassPlaceDiscoveryProvider(prisma as never, config),
+    );
+
+    const ownerView = await service.getSharedRoute('RT-OWNER1', {
+      id: 'owner-1',
+      username: 'owner',
+      role: 'TOURIST',
+      name: 'Owner',
+      email: 'owner@example.com',
+    });
+    expect(ownerView.isOwner).toBe(true);
+    expect(ownerView.canEdit).toBe(true);
+    expect(ownerView.linkedRides?.rideRequests).toHaveLength(1);
+    expect(ownerView.linkedRides?.rideJobs).toHaveLength(1);
+
+    const guestView = await service.getSharedRoute('RT-OWNER1', null);
+    expect(guestView.isOwner).toBe(false);
+    expect(guestView.canEdit).toBe(false);
+    expect(guestView.linkedRides).toBeUndefined();
+
+    const adminView = await service.getSharedRoute('RT-OWNER1', {
+      id: 'admin-1',
+      username: 'admin',
+      role: 'ADMIN',
+      name: 'Admin',
+      email: 'admin@example.com',
+    });
+    expect(adminView.isOwner).toBe(false);
+    expect(adminView.canEdit).toBe(true);
+    expect(adminView.canDelete).toBe(true);
+    expect(adminView.linkedRides).toBeUndefined();
+
+    // Rename: non-owner fails with NotFoundException, owner succeeds
+    await expect(
+      service.renameSharedRoute(
+        { id: 'other-1', username: 'other', role: 'TOURIST', name: 'Other', email: 'o@e.com' },
+        'RT-OWNER1',
+        { title: 'Hacked' },
+      ),
+    ).rejects.toThrow(NotFoundException);
+
+    prisma.$transaction.mockImplementationOnce(async (cb) =>
+      cb({
+        tourRoute: {
+          findFirst: vi.fn().mockResolvedValue(storedRoute),
+          update: vi.fn().mockResolvedValue({ ...storedRoute, title: 'Sunset Marine Drive' }),
+        },
+        auditEvent: { create: vi.fn().mockResolvedValue({ id: 'a-2' }) },
+      }),
+    );
+
+    const renamed = await service.renameSharedRoute(
+      { id: 'owner-1', username: 'owner', role: 'TOURIST', name: 'Owner', email: 'owner@example.com' },
+      'RT-OWNER1',
+      { title: '  Sunset Marine Drive  ' },
+    );
+    expect(renamed.title).toBe('Sunset Marine Drive');
   });
 });

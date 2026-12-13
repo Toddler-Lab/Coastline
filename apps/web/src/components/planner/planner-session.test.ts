@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clearPlannerSession,
+  getPlannerReturnRoute,
   loadPlannerSession,
+  PLANNER_SESSION_STORAGE_KEY,
   savePlannerSession,
   withPlannerReturnQuery,
   type PlannerSessionState,
@@ -182,5 +185,23 @@ describe('planner-session', () => {
     expect(withPlannerReturnQuery('/l/hotel-sea-pearl?from=search')).toBe(
       '/l/hotel-sea-pearl?from=plan',
     );
+    expect(withPlannerReturnQuery('/l/hotel-sea-pearl/book', 'rt-abc123')).toBe(
+      '/l/hotel-sea-pearl/book?from=plan&route=RT-ABC123',
+    );
+  });
+
+  it('getPlannerReturnRoute validates share codes and clearPlannerSession removes storage key', () => {
+    expect(getPlannerReturnRoute({ from: 'plan', route: 'rt-1a2b3c' })).toBe('RT-1A2B3C');
+    expect(getPlannerReturnRoute({ from: 'plan', route: '../evil' })).toBeNull();
+    expect(getPlannerReturnRoute(undefined)).toBeNull();
+
+    const storage = createMemoryStorage();
+    savePlannerSession(
+      { activeRegion: 'coxs-bazar', origin: SAMPLE_ORIGIN, checkpoints: [], destination: null },
+      storage,
+    );
+    expect(storage.getItem(PLANNER_SESSION_STORAGE_KEY)).not.toBeNull();
+    clearPlannerSession(storage);
+    expect(storage.getItem(PLANNER_SESSION_STORAGE_KEY)).toBeNull();
   });
 });

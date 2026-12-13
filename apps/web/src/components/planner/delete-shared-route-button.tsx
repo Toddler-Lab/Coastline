@@ -21,14 +21,14 @@ export function DeleteSharedRouteButton({ shareCode }: { shareCode: string }) {
             await clientApi(`/tour-planner/routes/${encodeURIComponent(shareCode)}`, {
               method: 'DELETE',
             });
-            router.replace('/plan');
+            router.replace('/trips?tab=plans');
           } catch {
             setError(true);
             setBusy(false);
           }
         }}
       >
-        {t('Delete shared route', 'শেয়ার করা রুট মুছুন')}
+        {t('Delete plan', 'পরিকল্পনা মুছুন')}
       </Button>
       {error && (
         <p role="alert" className="mt-2 text-sm text-danger">

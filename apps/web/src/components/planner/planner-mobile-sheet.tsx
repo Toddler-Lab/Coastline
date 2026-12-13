@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Car, ChevronDown, ChevronUp } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
 import { useLanguage } from '@/components/patterns/language';
 import { localizeDigits } from '@/lib/format';
 
@@ -85,11 +85,11 @@ export function PlannerMobileSheet({
             <button
               type="button"
               onClick={onShare}
-              aria-label={t('Share with Hired Ride', 'ভাড়া গাড়ির সাথে শেয়ার করুন')}
+              aria-label={t('Confirm & Create Plan', 'পরিকল্পনা নিশ্চিত ও তৈরি করুন')}
               className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3 text-body-sm font-semibold text-on-primary transition-colors hover:bg-primary-press"
             >
-              <Car className="h-4 w-4" aria-hidden="true" />
-              <span>{t('Share', 'শেয়ার')}</span>
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+              <span>{t('Confirm', 'নিশ্চিত করুন')}</span>
             </button>
           )}
         </div>

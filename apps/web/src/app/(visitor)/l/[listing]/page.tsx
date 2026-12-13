@@ -42,6 +42,7 @@ import { withPlannerReturnQuery } from '@/components/planner/planner-session';
 import { reviewListingKey } from '@/lib/reviews';
 import { PLACE_PLACEHOLDER } from '@/lib/place-media';
 import { isFromPlanner, PlannerReturnBar } from './planner-return-bar';
+import { getPlannerReturnRoute } from '@/components/planner/planner-session';
 
 type Params = { listing: string };
 type Search = Record<string, string | string[] | undefined>;
@@ -184,6 +185,7 @@ export default async function ListingPage({
   const id = (await params).listing;
   const query = searchParams ? await searchParams : undefined;
   const fromPlan = isFromPlanner(query);
+  const planRoute = getPlannerReturnRoute(query);
   const data = await load(id);
   const { lang, m, t } = await getI18n();
   const bn = lang === 'bn';
@@ -196,7 +198,7 @@ export default async function ListingPage({
   if (data.kind === 'error') {
     return (
       <>
-        {fromPlan ? <PlannerReturnBar lang={lang} /> : null}
+        {fromPlan ? <PlannerReturnBar lang={lang} routeCode={planRoute} /> : null}
         <div className="page py-10">
           <ErrorState
             title={t('This listing could not be loaded', 'এই লিস্টিংটি লোড করা যায়নি')}
@@ -243,7 +245,7 @@ export default async function ListingPage({
 
     return (
       <>
-        {fromPlan ? <PlannerReturnBar lang={lang} /> : null}
+        {fromPlan ? <PlannerReturnBar lang={lang} routeCode={planRoute} /> : null}
         <DetailLayout
           backHref={`/d/${activity.destinationSlug}/s/${activity.spotSlug}`}
         backLabel={t(`Back to ${activity.spotName}`, `${activity.spotName}-এ ফিরে যান`)}
@@ -357,7 +359,7 @@ export default async function ListingPage({
     );
     return (
       <>
-        {fromPlan ? <PlannerReturnBar lang={lang} /> : null}
+        {fromPlan ? <PlannerReturnBar lang={lang} routeCode={planRoute} /> : null}
         <DetailLayout
           backHref={`/d/${hotel.destinationSlug}/stay`}
         backLabel={t('All stays', 'সব থাকার জায়গা')}
@@ -583,7 +585,7 @@ export default async function ListingPage({
 
   return (
     <>
-      {fromPlan ? <PlannerReturnBar lang={lang} /> : null}
+      {fromPlan ? <PlannerReturnBar lang={lang} routeCode={planRoute} /> : null}
       <DetailLayout
         backHref={`/d/${venue.destinationSlug}/food`}
       backLabel={t('All food', 'সব খাবার')}

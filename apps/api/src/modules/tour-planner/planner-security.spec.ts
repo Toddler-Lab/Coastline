@@ -64,14 +64,15 @@ db('planner public sharing safeguards', () => {
     expect(route.durationSeconds).toBeNull();
     expect(route.distanceMeters).toBeNull();
     expect(route.canDelete).toBe(true);
-    expect(new Date(route.expiresAt).getTime() - new Date(route.createdAt).getTime()).toBeCloseTo(
-      30 * 86400000,
-      -3,
-    );
+    expect(route.isOwner).toBe(true);
+    expect(route.canEdit).toBe(true);
+    expect(route.expiresAt).toBeNull();
     const publicRead = await request(app.getHttpServer())
       .get(`/api/v1/tour-planner/routes/${route.shareCode}`)
       .expect(200);
     expect(publicRead.body.data.canDelete).toBe(false);
+    expect(publicRead.body.data.isOwner).toBe(false);
+    expect(publicRead.body.data.linkedRides).toBeUndefined();
   });
   it('allows creator/admin deletion, rejects foreign visitors and audits without keeping route labels', async () => {
     const res = await create().expect(201),

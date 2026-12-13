@@ -1,7 +1,8 @@
 import { OfflineTickets } from '@/components/trips/offline-tickets';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CalendarDays, Camera, ShieldCheck, Ticket } from '@/components/ui/icons';
+import { CalendarDays, Camera, Car, ShieldCheck, Ticket } from '@/components/ui/icons';
+import { Route } from 'lucide-react';
 import { getViewer } from '@/lib/session';
 import { loadTrips } from '@/lib/trips-server';
 import { isUpcoming, type TripItem } from '@/lib/trips';
@@ -15,6 +16,11 @@ import { SignInPrompt } from '@/components/auth/sign-in-prompt';
 import { TripCard } from '@/components/patterns/trip-card';
 import { TripRequestCard } from '@/components/trips/trip-request-card';
 import { loadTripRequests, openRequestCount } from '@/lib/trip-requests';
+import { listMyTourRoutesServer } from '@/lib/tour-planner-server';
+import {
+  formatPlannerDistance,
+  formatPlannerDuration,
+} from '@/components/planner/planner-format';
 import { TabLinks } from '@/components/ui/tabs';
 import { TripsReports } from '@/components/lost-found/trips-reports';
 
@@ -26,6 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const TABS = [
   { id: 'upcoming', label: 'trips.upcoming' },
   { id: 'past', label: 'trips.past' },
+  { id: 'plans', label: 'trips.plans' },
   { id: 'requests', label: 'trips.requests' },
   { id: 'reports', label: 'trips.reports' },
 ] as const satisfies ReadonlyArray<{ id: string; label: MessageKey }>;
@@ -119,10 +126,12 @@ export default async function TripsPage({
       </div>
     );
   }
-  const [{ trips, tickets, failed }, { requests, failed: failedRequests }] = await Promise.all([
-    loadTrips(viewer.userId, lang),
-    loadTripRequests(viewer.userId),
-  ]);
+  const [{ trips, tickets, failed }, { requests, failed: failedRequests }, plans] =
+    await Promise.all([
+      loadTrips(viewer.userId, lang),
+      loadTripRequests(viewer.userId),
+      listMyTourRoutesServer(viewer.userId).catch(() => []),
+    ]);
   const today = dhakaDateKey();
 
   const upcoming = trips
@@ -135,6 +144,7 @@ export default async function TripsPage({
   const counts: Partial<Record<TabId, number>> = {
     upcoming: upcoming.length,
     past: past.length,
+    plans: plans.length,
     requests: openRequestCount(requests),
   };
 
@@ -210,6 +220,88 @@ export default async function TripsPage({
                     <TripCard trip={trip} lang={lang} />
                   </li>
                 ))}
+              </ul>
+            )
+          ) : tab === 'plans' ? (
+            plans.length === 0 ? (
+              <EmptyState
+                icon={Route}
+                title={lang === 'bn' ? 'এখনো কোনো নিশ্চিত পরিকল্পনা নেই' : 'No tour plans yet'}
+                body={
+                  lang === 'bn'
+                    ? 'ট্যুর প্ল্যানারে রুট তৈরি ও নিশ্চিত করলে এখান থেকে সহজে বুকিং ও রাইড শেয়ার করতে পারবেন।'
+                    : 'Build and confirm a route in Tour Planner to book stops, share with drivers, and hire rides from here.'
+                }
+                action={{
+                  label: lang === 'bn' ? 'ট্যুর প্ল্যানার খুলুন' : 'Open Tour Planner',
+                  href: '/plan',
+                }}
+              />
+            ) : (
+              <ul className="grid gap-3 md:grid-cols-2">
+                {plans.map((plan) => {
+                  const originName =
+                    lang === 'bn' && plan.origin.nameBn ? plan.origin.nameBn : plan.origin.name;
+                  const destName =
+                    lang === 'bn' && plan.destination.nameBn
+                      ? plan.destination.nameBn
+                      : plan.destination.name;
+                  const stopCount = 2 + plan.checkpointCount;
+                  const distanceLabel = formatPlannerDistance(plan.distanceMeters, lang);
+                  const durationLabel = formatPlannerDuration(plan.durationSeconds, lang);
+                  const rideCount = plan.linkedRideRequestCount + plan.linkedRideJobCount;
+
+                  return (
+                    <li key={plan.id}>
+                      <Link
+                        href={`/routes/${encodeURIComponent(plan.shareCode)}`}
+                        className="block rounded-2xl border border-line bg-surface p-4 shadow-1 transition hover:border-primary"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-title-sm text-ink">{plan.title}</p>
+                            <p className="mt-0.5 truncate text-body-sm text-muted">
+                              {originName} → {destName}
+                            </p>
+                          </div>
+                          <span className="shrink-0 rounded-full bg-surface-alt px-2.5 py-0.5 font-mono text-xs text-muted">
+                            {plan.shareCode}
+                          </span>
+                        </div>
+
+                        <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
+                          <span>
+                            {localizeDigits(stopCount, lang)}{' '}
+                            {lang === 'bn' ? 'টি স্টপ' : 'stops'}
+                          </span>
+                          {plan.bookableStopCount > 0 && (
+                            <span className="text-primary-ink">
+                              · {localizeDigits(plan.bookableStopCount, lang)}{' '}
+                              {lang === 'bn' ? 'টি বুকযোগ্য' : 'bookable'}
+                            </span>
+                          )}
+                          {distanceLabel && <span>· {distanceLabel}</span>}
+                          {durationLabel && <span>· {durationLabel}</span>}
+                          {rideCount > 0 && (
+                            <span className="inline-flex items-center gap-1 text-fg">
+                              · <Car className="size-3" aria-hidden="true" />
+                              {localizeDigits(rideCount, lang)}{' '}
+                              {lang === 'bn' ? 'রাইড' : 'rides'}
+                            </span>
+                          )}
+                          <span>
+                            ·{' '}
+                            {relativeDateLabel(
+                              dhakaDateKey(new Date(plan.createdAt)),
+                              today,
+                              lang,
+                            )}
+                          </span>
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             )
           ) : tab === 'requests' ? (

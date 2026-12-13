@@ -1,6 +1,7 @@
 import type {
   PlannerCatalogResponse,
   SharedTourRouteDto,
+  TourRouteHistoryItemDto,
   TourRoutePresetDto,
 } from '@coastline/api-contracts';
 import { serverApi } from './server-api';
@@ -26,4 +27,8 @@ export async function getSharedTourRouteServer(
     `/tour-planner/routes/${encodeURIComponent(shareCode)}`,
     userId,
   );
+}
+
+export async function listMyTourRoutesServer(userId: string): Promise<TourRouteHistoryItemDto[]> {
+  return serverApi<TourRouteHistoryItemDto[]>('/tour-planner/routes', userId);
 }

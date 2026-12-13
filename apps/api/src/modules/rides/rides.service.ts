@@ -193,7 +193,7 @@ export class RidesService {
       status: req.status,
       bids: visibleBids.map((b) => this.serializeBid(b)),
       tourRoute:
-        req.tourRoute && req.tourRoute.expiresAt > new Date()
+        req.tourRoute && (!req.tourRoute.expiresAt || req.tourRoute.expiresAt > new Date())
           ? mapTourRouteSummary(req.tourRoute)
           : null,
       createdAt: req.createdAt.toISOString(),
@@ -278,7 +278,7 @@ export class RidesService {
       completedAt: job.completedAt?.toISOString() ?? null,
       settledAt: job.settledAt?.toISOString() ?? null,
       tourRoute:
-        job.tourRoute && job.tourRoute.expiresAt > new Date()
+        job.tourRoute && (!job.tourRoute.expiresAt || job.tourRoute.expiresAt > new Date())
           ? mapTourRouteSummary(job.tourRoute)
           : null,
       createdAt: job.createdAt.toISOString(),
@@ -364,7 +364,10 @@ export class RidesService {
 
     if (dto.tourRouteId) {
       const route = await this.prisma.tourRoute.findFirst({
-        where: { id: dto.tourRouteId, expiresAt: { gt: new Date() } },
+        where: {
+          id: dto.tourRouteId,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        },
         select: { id: true },
       });
       if (!route) {
@@ -826,7 +829,10 @@ export class RidesService {
     }
 
     const route = await this.prisma.tourRoute.findFirst({
-      where: { id: dto.tourRouteId, expiresAt: { gt: new Date() } },
+      where: {
+        id: dto.tourRouteId,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      },
       select: { id: true, shareCode: true },
     });
     if (!route) {

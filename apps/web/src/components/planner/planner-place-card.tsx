@@ -1,11 +1,9 @@
 'use client';
 
-import Link from 'next/link';
-import { ExternalLink, MapPin, Plus, Star, X } from 'lucide-react';
+import { MapPin, Plus, Star, X } from 'lucide-react';
 import { useLanguage } from '@/components/patterns/language';
 import { localizeDigits } from '@/lib/format';
 import { formatPlannerPrice } from './planner-format';
-import { withPlannerReturnQuery } from './planner-session';
 import type { RealMapPlace } from './tour-planner-map-inner';
 
 export interface PlannerPlaceCardProps {
@@ -54,8 +52,6 @@ export function PlannerPlaceCard({
     typeof place.ratingCount === 'number' &&
     Number.isFinite(place.ratingCount) &&
     place.ratingCount > 0;
-  const bookHref =
-    isCoastlineListing && place.bookHref ? withPlannerReturnQuery(place.bookHref) : null;
 
   const atMaxCheckpoints = checkpointCount >= maxCheckpoints;
   const primaryMode: 'origin' | 'destination' | 'checkpoint' = !hasOrigin
@@ -176,16 +172,6 @@ export function PlannerPlaceCard({
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>{primaryLabel}</span>
         </button>
-
-        {bookHref && (
-          <Link
-            href={bookHref}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-body-sm font-semibold text-ink transition-colors hover:bg-surface-alt"
-          >
-            <span>{t('Book', 'বুক করুন')}</span>
-            <ExternalLink className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
-          </Link>
-        )}
 
         {primaryMode !== 'origin' && (
           <button

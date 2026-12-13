@@ -1,10 +1,11 @@
-import { Body, Controller, Delete, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type {
   ComputeTourRouteResponse,
   PlannerCatalogResponse,
   SharedTourRouteDto,
   TourPlacePoint,
+  TourRouteHistoryItemDto,
   TourRoutePresetDto,
 } from '@coastline/api-contracts';
 import type { Actor } from '../../common/auth/actor';
@@ -14,6 +15,7 @@ import {
   ComputeTourRouteDto,
   CreateSharedTourRouteDto,
   GeocodeQueryDto,
+  UpdateTourRouteTitleDto,
 } from './dto/tour-planner.dto';
 import { PlannerRateLimitGuard } from './planner-rate-limit.guard';
 import { TourPlannerService } from './tour-planner.service';
@@ -52,6 +54,13 @@ export class TourPlannerController {
     return { data: await this.service.computeRoute(dto) };
   }
 
+  @Get('routes')
+  async listMyRoutes(
+    @CurrentActor() actor: Actor | null,
+  ): Promise<{ data: TourRouteHistoryItemDto[] }> {
+    return { data: await this.service.listMyRoutes(actor) };
+  }
+
   @Post('routes')
   async createSharedRoute(
     @CurrentActor() actor: Actor | null,
@@ -67,6 +76,15 @@ export class TourPlannerController {
     @CurrentActor() actor: Actor | null,
   ): Promise<{ data: SharedTourRouteDto }> {
     return { data: await this.service.getSharedRoute(shareCode, actor) };
+  }
+
+  @Patch('routes/:shareCode')
+  async renameSharedRoute(
+    @CurrentActor() actor: Actor | null,
+    @Param('shareCode') shareCode: string,
+    @Body() dto: UpdateTourRouteTitleDto,
+  ): Promise<{ data: SharedTourRouteDto }> {
+    return { data: await this.service.renameSharedRoute(actor, shareCode, dto) };
   }
   @Delete('routes/:shareCode')
   async deleteSharedRoute(@CurrentActor() actor: Actor, @Param('shareCode') shareCode: string) {

@@ -14,13 +14,15 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type {
   ComputeTourRouteResponse,
   PlannerCatalogResponse,
+  SharedTourRouteDto,
   TourCheckpointDto,
   TourPlacePoint,
   TourStopCandidateDto,
   TourStopCategory,
 } from '@coastline/api-contracts';
-import { Compass, MapPin, Route, Sparkles } from 'lucide-react';
+import { Compass, FolderClock, MapPin, Route, Sparkles } from 'lucide-react';
 import { useLanguage } from '@/components/patterns/language';
+import { localizeDigits } from '@/lib/format';
 import { useLite } from '@/lib/use-motion';
 import { computeTourRoute, geocodeTourPlaces } from '@/lib/tour-planner-api';
 import type { PlannerMapFilter } from './coastline-map-style';
@@ -37,8 +39,9 @@ import { PlannerMobileSheet, type PlannerMobileSheetState } from './planner-mobi
 import { PlannerPlaceCard } from './planner-place-card';
 import { PlannerRouteTimeline } from './planner-route-timeline';
 import { PlannerSearchCombobox } from './planner-search-combobox';
+import { ConfirmPlanSheet } from './confirm-plan-sheet';
+import { MyPlansDrawer } from './my-plans-drawer';
 import { loadPlannerSession, savePlannerSession } from './planner-session';
-import { ShareRouteSheet } from './share-route-sheet';
 import { buildStarterRoutes, type StarterDayRoute } from './starter-routes';
 import { TourPlannerMap } from './tour-planner-map';
 import type { RealMapPlace } from './tour-planner-map-inner';
@@ -110,6 +113,39 @@ function toPlacePoint(place: RealMapPlace): TourPlacePoint {
     longitude: place.longitude,
     placeRef: place.id,
     source: place.sourceName === 'Coastline' ? 'COASTLINE' : 'OSM',
+    listingPublicId: place.listingPublicId ?? null,
+  };
+}
+
+function pointToRealMapPlace(
+  point: TourPlacePoint,
+  fallbackId: string,
+  subtitle: string,
+): RealMapPlace {
+  return {
+    id: point.placeRef ?? fallbackId,
+    name: point.name,
+    nameBn: point.nameBn ?? null,
+    category: 'TOURIST_SPOT',
+    subtitle: point.subtitle ?? subtitle,
+    latitude: point.latitude,
+    longitude: point.longitude,
+    sourceName: point.source === 'COASTLINE' ? 'Coastline' : 'OpenStreetMap',
+    listingPublicId: point.listingPublicId ?? null,
+  };
+}
+
+function checkpointDtoToRealMapPlace(cp: TourCheckpointDto): RealMapPlace {
+  return {
+    id: cp.id,
+    name: cp.name,
+    nameBn: cp.nameBn ?? null,
+    category: cp.category,
+    subtitle: `${cp.category.replace('_', ' ')} · ${cp.sourceName}`,
+    latitude: cp.latitude,
+    longitude: cp.longitude,
+    sourceName: cp.sourceName,
+    listingPublicId: cp.listingPublicId ?? null,
   };
 }
 
@@ -150,7 +186,13 @@ interface UndoSnapshot {
   destination: RealMapPlace | null;
 }
 
-export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerCatalogResponse }) {
+export function TourPlannerStudio({
+  initialCatalog,
+  isSignedIn = false,
+}: {
+  initialCatalog: PlannerCatalogResponse;
+  isSignedIn?: boolean;
+}) {
   const { lang, t } = useLanguage();
   const lite = useLite();
   const isDesktop = useIsDesktop();
@@ -212,6 +254,8 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
   const [mapFilter, setMapFilter] = useState<PlannerMapFilter>('ALL');
   const [hoveredStopId, setHoveredStopId] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const [myPlansOpen, setMyPlansOpen] = useState(false);
+  const [myPlansCount, setMyPlansCount] = useState<number | null>(null);
   const [mobileSheetState, setMobileSheetState] = useState<PlannerMobileSheetState>('peek');
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
@@ -789,16 +833,30 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
                 </h1>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setGuideOpen(!guideOpen)}
-                aria-expanded={guideOpen}
-                aria-controls={PLANNER_GUIDE_PANEL_ID}
-                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface-alt px-3 text-body-sm font-semibold text-ink transition-colors hover:border-primary hover:bg-primary-soft"
-              >
-                <Sparkles className="size-4 text-primary" aria-hidden="true" />
-                <span>{t('Guide', 'গাইড')}</span>
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setMyPlansOpen(true)}
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface-alt px-3 text-body-sm font-semibold text-ink transition-colors hover:border-primary hover:bg-primary-soft"
+                >
+                  <FolderClock className="size-4 text-primary" aria-hidden="true" />
+                  <span>
+                    {t('My Plans', 'আমার পরিকল্পনা')}
+                    {myPlansCount !== null ? ` (${localizeDigits(myPlansCount, lang)})` : ''}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen(!guideOpen)}
+                  aria-expanded={guideOpen}
+                  aria-controls={PLANNER_GUIDE_PANEL_ID}
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface-alt px-3 text-body-sm font-semibold text-ink transition-colors hover:border-primary hover:bg-primary-soft"
+                >
+                  <Sparkles className="size-4 text-primary" aria-hidden="true" />
+                  <span>{t('Guide', 'গাইড')}</span>
+                </button>
+              </div>
             </div>
 
             <div
@@ -922,6 +980,15 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
 
               <button
                 type="button"
+                onClick={() => setMyPlansOpen(true)}
+                aria-label={t('My Plans', 'আমার পরিকল্পনা')}
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 text-body-sm font-semibold text-ink transition-colors hover:border-primary hover:bg-primary-soft"
+              >
+                <FolderClock className="size-4 text-primary" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setGuideOpen(!guideOpen)}
                 aria-expanded={guideOpen}
                 aria-controls={PLANNER_GUIDE_PANEL_ID}
@@ -1033,9 +1100,10 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
       <PlannerGuidePanel open={guideOpen} onClose={() => setGuideOpen(false)} route={guideRoute} />
 
       {shareOrigin && shareDestination && (
-        <ShareRouteSheet
+        <ConfirmPlanSheet
           open={shareOpen}
           onClose={() => setShareOpen(false)}
+          isSignedIn={isSignedIn}
           origin={shareOrigin}
           destination={shareDestination}
           checkpoints={shareCheckpoints}
@@ -1043,6 +1111,23 @@ export function TourPlannerStudio({ initialCatalog }: { initialCatalog: PlannerC
           lang={lang}
         />
       )}
+
+      <MyPlansDrawer
+        open={myPlansOpen}
+        onClose={() => setMyPlansOpen(false)}
+        isSignedIn={isSignedIn}
+        lang={lang}
+        onCountChange={setMyPlansCount}
+        onEditAsNew={(route) => {
+          setOrigin(pointToRealMapPlace(route.origin, 'plan-origin', 'Start point'));
+          setDestination(pointToRealMapPlace(route.destination, 'plan-destination', 'Destination'));
+          setCheckpoints(route.checkpoints.map(checkpointDtoToRealMapPlace));
+          setUndoRoute(null);
+          setLiveAnnouncement(
+            t(`Loaded ${route.title} as a new draft`, `${route.title} নতুন খসড়া হিসেবে লোড হয়েছে`),
+          );
+        }}
+      />
     </div>
   );
 }

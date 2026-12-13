@@ -1,12 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import type { TourStopCandidateDto, TourStopCategory } from '@coastline/api-contracts';
-import { Check, ExternalLink, Plus } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import { useLanguage } from '@/components/patterns/language';
 import { localizeDigits } from '@/lib/format';
 import { formatPlannerDistance } from './planner-format';
-import { withPlannerReturnQuery } from './planner-session';
 
 export interface PlannerAlongRouteListProps {
   candidates: TourStopCandidateDto[];
@@ -114,9 +112,6 @@ export function PlannerAlongRouteList({
               candidate.distanceFromRouteMeters,
               lang,
             );
-            const rawBookHref = candidate.source.url ?? null;
-            const bookHref =
-              isCoastline && rawBookHref ? withPlannerReturnQuery(rawBookHref) : null;
 
             return (
               <li
@@ -146,16 +141,6 @@ export function PlannerAlongRouteList({
                 </button>
 
                 <div className="flex shrink-0 items-center gap-1.5">
-                  {bookHref && (
-                    <Link
-                      href={bookHref}
-                      className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-line bg-surface px-3 text-body-sm font-semibold text-ink hover:bg-primary-soft"
-                    >
-                      <span>{t('Book', 'বুক করুন')}</span>
-                      <ExternalLink className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
-                    </Link>
-                  )}
-
                   <button
                     type="button"
                     onClick={() => onAddCandidate(candidate)}

@@ -8,8 +8,8 @@ import type {
   TourPlacePoint,
 } from '@coastline/api-contracts';
 import { LanguageProvider } from '@/components/patterns/language';
-import { listMyRideJobs } from '@/lib/rides-api';
-import { createSharedTourRoute } from '@/lib/tour-planner-api';
+import { attachRouteToRideJob, listMyRideJobs } from '@/lib/rides-api';
+import { createSharedTourRoute, renameTourRoute } from '@/lib/tour-planner-api';
 import { loadPlannerSession, PLANNER_SESSION_STORAGE_KEY } from './planner-session';
 import { ShareRouteSheet } from './share-route-sheet';
 import { SharedRouteView } from './shared-route-view';
@@ -42,6 +42,7 @@ vi.mock('./delete-shared-route-button', () => ({
 
 vi.mock('@/lib/tour-planner-api', () => ({
   createSharedTourRoute: vi.fn(),
+  renameTourRoute: vi.fn(),
 }));
 
 vi.mock('@/lib/rides-api', () => ({
@@ -115,6 +116,8 @@ const SHARED_ROUTE: SharedTourRouteDto = {
   isDemoGeometry: false,
   externalNavigationUrl: 'https://www.google.com/maps/dir/?api=1&origin=21.4285,91.9705',
   expiresAt: '2026-12-30T12:00:00.000Z',
+  isOwner: false,
+  canEdit: false,
   canDelete: true,
   attribution: '© OpenStreetMap contributors',
   geometry: ROUTE_DATA.geometry,
@@ -347,5 +350,121 @@ describe('SharedRouteView', () => {
     expect(restored?.activeRegion).toBe('coxs-bazar');
 
     expect(routerMocks.push).toHaveBeenCalledWith('/plan');
+  });
+
+  it('renders full Plan Hub for the route owner with Book links, rename, ride hire post, attach ride, and linked rides', async () => {
+    vi.mocked(listMyRideJobs).mockResolvedValueOnce([
+      {
+        id: 'job-1',
+        publicRef: 'RIDE-1001',
+        vehicleLabel: 'Toyota Axio',
+        providerName: 'Coxs Rides',
+        rideDate: '2026-12-14',
+        status: 'CONFIRMED',
+      } as RideJobDto,
+    ]);
+    vi.mocked(attachRouteToRideJob).mockResolvedValueOnce({} as RideJobDto);
+
+    const ownerRoute: SharedTourRouteDto = {
+      ...SHARED_ROUTE,
+      expiresAt: null,
+      isOwner: true,
+      canEdit: true,
+      canDelete: true,
+      origin: { ...ORIGIN_POINT, bookHref: '/l/hotel-sayeman-beach-resort/book' },
+      checkpoints: [{ ...CHECKPOINTS[0]!, bookHref: '/l/dining-sug-seafood/book' }],
+      destination: { ...DESTINATION_POINT, bookHref: '/l/activity-inani-kayak' },
+      linkedRides: {
+        rideRequests: [
+          {
+            id: 'rq-1',
+            publicRef: 'RREQ-22',
+            vehicleType: 'CAR',
+            rideDate: '2026-12-15',
+            status: 'OPEN',
+            bidCount: 3,
+          },
+        ],
+        rideJobs: [
+          {
+            id: 'rj-1',
+            publicRef: 'RIDE-99',
+            vehicleLabel: 'HiAce',
+            providerName: 'Bay Transport',
+            rideDate: '2026-12-16',
+            status: 'CONFIRMED',
+          },
+        ],
+      },
+    };
+
+    vi.mocked(renameTourRoute).mockResolvedValueOnce({
+      ...ownerRoute,
+      title: 'Marine Drive Sunset',
+    });
+
+    render(
+      <LanguageProvider initial="en">
+        <SharedRouteView route={ownerRoute} />
+      </LanguageProvider>,
+    );
+
+    const bookLinks = screen.getAllByRole('link', { name: 'Book' });
+    expect(bookLinks).toHaveLength(3);
+    expect(bookLinks[0]?.getAttribute('href')).toBe(
+      '/l/hotel-sayeman-beach-resort/book?from=plan&route=COX-2026-AB12',
+    );
+    expect(bookLinks[1]?.getAttribute('href')).toBe(
+      '/l/dining-sug-seafood/book?from=plan&route=COX-2026-AB12',
+    );
+    expect(bookLinks[2]?.getAttribute('href')).toBe(
+      '/l/activity-inani-kayak?from=plan&route=COX-2026-AB12',
+    );
+
+    const hireLink = screen.getByRole('link', { name: /Create Ride Hire Post/i });
+    expect(hireLink.getAttribute('href')).toBe('/search?type=rides&route=COX-2026-AB12');
+    expect(screen.getByText(/RREQ-22 · CAR/)).toBeTruthy();
+    expect(screen.getByText(/HiAce · Bay Transport/)).toBeTruthy();
+
+    // Attach to active ride
+    await waitFor(() => {
+      expect(screen.getByText(/Toyota Axio · Coxs Rides/)).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Attach' }));
+    await waitFor(() => {
+      expect(vi.mocked(attachRouteToRideJob)).toHaveBeenCalledWith('RIDE-1001', 'route-1');
+    });
+
+    // Rename inline
+    fireEvent.click(screen.getByRole('button', { name: 'Rename plan' }));
+    const titleInput = screen.getByLabelText('Plan title') as HTMLInputElement;
+    fireEvent.change(titleInput, { target: { value: 'Marine Drive Sunset' } });
+    fireEvent.submit(titleInput.closest('form')!);
+    await waitFor(() => {
+      expect(vi.mocked(renameTourRoute)).toHaveBeenCalledWith('COX-2026-AB12', 'Marine Drive Sunset');
+      expect(screen.getByRole('heading', { level: 1, name: 'Marine Drive Sunset' })).toBeTruthy();
+    });
+  });
+
+  it('shows Rename and Delete for an admin non-owner while hiding owner Book and Ride Hub controls', () => {
+    const adminViewRoute: SharedTourRouteDto = {
+      ...SHARED_ROUTE,
+      expiresAt: null,
+      isOwner: false,
+      canEdit: true,
+      canDelete: true,
+      origin: { ...ORIGIN_POINT, bookHref: '/l/hotel-sayeman-beach-resort/book' },
+    };
+
+    render(
+      <LanguageProvider initial="en">
+        <SharedRouteView route={adminViewRoute} />
+      </LanguageProvider>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Rename plan' })).toBeTruthy();
+    expect(screen.getByTestId('delete-shared-route-btn')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Book' })).toBeNull();
+    expect(screen.queryByTestId('plan-driver-hub')).toBeNull();
   });
 });

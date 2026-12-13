@@ -13,6 +13,7 @@ import { StayFlow } from '@/components/flows/stay-flow';
 import { TableFlow } from '@/components/flows/table-flow';
 import { FoodOrderFlow } from '@/components/flows/food-order-flow';
 import { isFromPlanner, PlannerReturnBar } from '../planner-return-bar';
+import { getPlannerReturnRoute } from '@/components/planner/planner-session';
 
 export const metadata: Metadata = { title: 'Book' };
 
@@ -29,6 +30,7 @@ export default async function BookPage({
   const id = (await params).listing;
   const query = await searchParams;
   const fromPlan = isFromPlanner(query);
+  const planRoute = getPlannerReturnRoute(query);
   const ref = parseListingId(id);
   if (!ref) notFound();
   if (ref.kind === 'activity') {
@@ -58,7 +60,7 @@ export default async function BookPage({
     if (isNotFound(error)) notFound();
     return (
       <>
-        {fromPlan ? <PlannerReturnBar lang={lang} /> : null}
+        {fromPlan ? <PlannerReturnBar lang={lang} routeCode={planRoute} /> : null}
         <div className="page py-10">
           <ErrorState
             title="Booking could not start"
@@ -74,7 +76,7 @@ export default async function BookPage({
     const room = typeof query.room === 'string' ? query.room : undefined;
     return (
       <>
-        {fromPlan ? <PlannerReturnBar lang={lang} /> : null}
+        {fromPlan ? <PlannerReturnBar lang={lang} routeCode={planRoute} /> : null}
         <StayFlow hotel={listing.hotel} today={today} backHref={backHref} initialRoomId={room} />
       </>
     );
@@ -83,7 +85,7 @@ export default async function BookPage({
   if (query.mode === 'table' && venue.reservationsEnabled) {
     return (
       <>
-        {fromPlan ? <PlannerReturnBar lang={lang} /> : null}
+        {fromPlan ? <PlannerReturnBar lang={lang} routeCode={planRoute} /> : null}
         <TableFlow venue={venue} today={today} backHref={backHref} />
       </>
     );
@@ -93,7 +95,7 @@ export default async function BookPage({
   if (venue.deliveryEnabled || venue.reservationsEnabled) {
     return (
       <>
-        {fromPlan ? <PlannerReturnBar lang={lang} /> : null}
+        {fromPlan ? <PlannerReturnBar lang={lang} routeCode={planRoute} /> : null}
         <FoodOrderFlow
           venue={venue}
           backHref={backHref}

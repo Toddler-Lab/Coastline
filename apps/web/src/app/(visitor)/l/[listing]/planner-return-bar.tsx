@@ -9,9 +9,22 @@ export function isFromPlanner(
   return Array.isArray(from) ? from[0] === 'plan' : from === 'plan';
 }
 
-export function PlannerReturnBar({ lang }: { lang: Language }) {
+export function PlannerReturnBar({
+  lang,
+  routeCode,
+}: {
+  lang: Language;
+  routeCode?: string | null;
+}) {
   const bn = lang === 'bn';
-  const label = bn ? 'প্ল্যানারে ফিরে যান' : 'Back to planner';
+  const href = routeCode ? `/routes/${encodeURIComponent(routeCode)}` : '/plan';
+  const label = routeCode
+    ? bn
+      ? 'পরিকল্পনায় ফিরুন'
+      : 'Back to plan'
+    : bn
+      ? 'প্ল্যানারে ফিরে যান'
+      : 'Back to planner';
   const note = bn ? 'ট্যুর প্ল্যানার থেকে খোলা হয়েছে' : 'Opened from Tour Planner';
 
   return (
@@ -19,7 +32,7 @@ export function PlannerReturnBar({ lang }: { lang: Language }) {
       <div className="page flex flex-wrap items-center justify-between gap-2 py-1.5">
         <span className="text-body-sm text-muted">{note}</span>
         <Link
-          href="/plan"
+          href={href}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-label text-primary hover:bg-surface"
         >
           <ArrowLeft aria-hidden className="size-4" />

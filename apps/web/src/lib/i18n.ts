@@ -412,6 +412,7 @@ export const MESSAGES = {
   'trips.tabs': { en: 'Trip types', bn: 'ট্রিপের ধরন' },
   'trips.upcoming': { en: 'Upcoming', bn: 'আসন্ন' },
   'trips.past': { en: 'Past', bn: 'আগের' },
+  'trips.plans': { en: 'Plans', bn: 'পরিকল্পনা' },
   'trips.requests': { en: 'Requests', bn: 'অনুরোধ' },
   'trips.reports': { en: 'Reports', bn: 'রিপোর্ট' },
   'trips.failed': { en: 'Some bookings did not load', bn: 'কিছু বুকিং লোড হয়নি' },

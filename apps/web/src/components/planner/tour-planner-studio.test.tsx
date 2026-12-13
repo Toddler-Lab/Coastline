@@ -3,7 +3,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlannerCatalogResponse } from '@coastline/api-contracts';
 import { LanguageProvider } from '@/components/patterns/language';
-import { computeTourRoute } from '@/lib/tour-planner-api';
+import {
+  computeTourRoute,
+  createSharedTourRoute,
+  listMyTourRoutes,
+} from '@/lib/tour-planner-api';
 import { PLANNER_SESSION_STORAGE_KEY } from './planner-session';
 import type { RealMapPlace, TourPlannerMapProps } from './tour-planner-map-inner';
 import { TourPlannerStudio } from './tour-planner-studio';
@@ -20,10 +24,11 @@ vi.mock('@/lib/use-motion', () => ({
 const navState = vi.hoisted(() => ({
   params: new URLSearchParams(),
   replace: vi.fn(),
+  push: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: navState.replace, push: vi.fn() }),
+  useRouter: () => ({ replace: navState.replace, push: navState.push }),
   usePathname: () => '/plan',
   useSearchParams: () => navState.params,
 }));
@@ -124,6 +129,8 @@ vi.mock('@/lib/tour-planner-api', () => ({
     externalNavigationUrl: 'https://www.google.com/maps/dir/?api=1',
   }),
   createSharedTourRoute: vi.fn(),
+  listMyTourRoutes: vi.fn().mockResolvedValue([]),
+  getSharedTourRouteClient: vi.fn(),
 }));
 
 vi.mock('@/lib/rides-api', () => ({
@@ -409,8 +416,8 @@ describe('TourPlannerStudio', () => {
         expect(screen.getByRole('button', { name: label })).toBeTruthy();
       }
 
-      // Only the single docked Share with Hired Ride button in PlannerRouteTimeline footer exists.
-      expect(screen.getAllByRole('button', { name: /Share with Hired Ride/i })).toHaveLength(1);
+      // Only the single docked Confirm & Create Plan button in PlannerRouteTimeline footer exists.
+      expect(screen.getAllByRole('button', { name: /Confirm & Create Plan/i })).toHaveLength(1);
     });
 
     it('restores route from sessionStorage on mount and persists updates', async () => {
@@ -435,6 +442,7 @@ describe('TourPlannerStudio', () => {
 
       await waitFor(() => {
         expect(vi.mocked(computeTourRoute)).toHaveBeenCalled();
+        expect(screen.getByText('24.5 km')).toBeTruthy();
       });
 
       fireEvent.click(screen.getByRole('button', { name: 'Remove start point' }));
@@ -553,6 +561,109 @@ describe('TourPlannerStudio', () => {
       expect(saved.origin?.name).toBe('Laboni Beach');
       expect(saved.checkpoints).toHaveLength(1);
       expect(saved.destination?.name).toBe('Inani Beach');
+    });
+
+    it('confirms a plan when signed in, clears draft, and opens My Plans drawer', async () => {
+      vi.mocked(createSharedTourRoute).mockResolvedValueOnce({
+        id: 'route-new',
+        shareCode: 'RT-NEW123',
+        title: 'Laboni Beach → Inani Beach',
+        origin: { name: 'Laboni Beach', latitude: 21.4285, longitude: 91.9705, source: 'COASTLINE' },
+        destination: { name: 'Inani Beach', latitude: 21.2266, longitude: 92.0497, source: 'COASTLINE' },
+        checkpoints: [],
+        distanceMeters: 24500,
+        durationSeconds: 2100,
+        isDemoGeometry: true,
+        externalNavigationUrl: 'https://www.google.com/maps/dir/?api=1',
+        expiresAt: null,
+        isOwner: true,
+        canEdit: true,
+        canDelete: true,
+        attribution: 'Fixture',
+        geometry: { type: 'LineString', coordinates: [[91.9705, 21.4285], [92.0497, 21.2266]] },
+        geometrySource: 'Fixture',
+        createdAt: '2026-12-13T10:00:00Z',
+      });
+      vi.mocked(listMyTourRoutes).mockResolvedValueOnce([
+        {
+          id: 'route-prev',
+          shareCode: 'RT-PREV1',
+          title: 'Sunset Drive',
+          origin: { name: 'Laboni Beach', nameBn: null },
+          destination: { name: 'Inani Beach', nameBn: null },
+          checkpointCount: 1,
+          bookableStopCount: 1,
+          distanceMeters: 24500,
+          durationSeconds: 2100,
+          linkedRideRequestCount: 0,
+          linkedRideJobCount: 1,
+          createdAt: '2026-12-13T09:00:00Z',
+          updatedAt: '2026-12-13T09:00:00Z',
+        },
+      ]);
+
+      window.sessionStorage.setItem(
+        PLANNER_SESSION_STORAGE_KEY,
+        JSON.stringify({
+          activeRegion: 'coxs-bazar',
+          origin: MOCK_PLACE_A,
+          checkpoints: [],
+          destination: MOCK_PLACE_B,
+        }),
+      );
+
+      render(
+        <LanguageProvider initial="en">
+          <TourPlannerStudio initialCatalog={MOCK_CATALOG} isSignedIn />
+        </LanguageProvider>,
+      );
+
+      await waitFor(() => {
+        expect(vi.mocked(computeTourRoute)).toHaveBeenCalled();
+        expect(screen.getByText('24.5 km')).toBeTruthy();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'My Plans' }));
+      await waitFor(() => {
+        expect(screen.getByText('Sunset Drive')).toBeTruthy();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm & Create Plan' }));
+      fireEvent.submit(screen.getByRole('button', { name: 'Create Plan' }).closest('form')!);
+
+      await waitFor(() => {
+        expect(vi.mocked(createSharedTourRoute)).toHaveBeenCalledTimes(1);
+        expect(navState.push).toHaveBeenCalledWith('/routes/RT-NEW123');
+      });
+    });
+
+    it('prompts guests to sign in when confirming while preserving sessionStorage draft', async () => {
+      window.sessionStorage.setItem(
+        PLANNER_SESSION_STORAGE_KEY,
+        JSON.stringify({
+          activeRegion: 'coxs-bazar',
+          origin: MOCK_PLACE_A,
+          checkpoints: [],
+          destination: MOCK_PLACE_B,
+        }),
+      );
+
+      render(
+        <LanguageProvider initial="en">
+          <TourPlannerStudio initialCatalog={MOCK_CATALOG} isSignedIn={false} />
+        </LanguageProvider>,
+      );
+
+      await waitFor(() => {
+        expect(vi.mocked(computeTourRoute)).toHaveBeenCalled();
+        expect(screen.getByText('24.5 km')).toBeTruthy();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm & Create Plan' }));
+      const signInLink = screen.getByRole('link', { name: 'Sign in to confirm plan' });
+      expect(signInLink.getAttribute('href')).toBe('/sign-in?next=%2Fplan');
+      expect(window.sessionStorage.getItem(PLANNER_SESSION_STORAGE_KEY)).toContain('Laboni Beach');
     });
   });
 });

@@ -1,8 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import type {
   ComputeTourRouteResponse,
   GeoJsonLineString,
+  LinkedRideSummaryDto,
   ListedPlannerPlaceDto,
   PlannerCatalogResponse,
   PlannerDestinationDto,
@@ -10,6 +11,7 @@ import type {
   SharedTourRouteSummaryDto,
   TourCheckpointDto,
   TourPlacePoint,
+  TourRouteHistoryItemDto,
   TourRoutePresetDto,
   TourStopCategory,
 } from '@coastline/api-contracts';
@@ -23,7 +25,25 @@ import { OsrmRouteProvider } from './adapters/osrm-route.provider';
 import { OverpassPlaceDiscoveryProvider } from './adapters/overpass-place-discovery.provider';
 import { TOUR_PLANNER_PRESETS } from './fixtures/tour-planner.fixtures';
 import { buildGoogleMapsDirectionsUrl, haversineMeters } from './geo-utils';
-import type { ComputeTourRouteDto, CreateSharedTourRouteDto } from './dto/tour-planner.dto';
+import type {
+  ComputeTourRouteDto,
+  CreateSharedTourRouteDto,
+  UpdateTourRouteTitleDto,
+} from './dto/tour-planner.dto';
+
+export function isTourRouteExpired(route: { expiresAt: Date | null }, now = Date.now()): boolean {
+  return Boolean(route.expiresAt && route.expiresAt.getTime() <= now);
+}
+
+function stripPointBookHref(point: TourPlacePoint): TourPlacePoint {
+  const { bookHref: _ignored, ...rest } = point;
+  return rest;
+}
+
+function stripCheckpointBookHref(cp: TourCheckpointDto): TourCheckpointDto {
+  const { bookHref: _ignored, ...rest } = cp;
+  return rest;
+}
 
 function generateShareCode(): string {
   return `RT-${randomBytes(3).toString('hex').toUpperCase()}`;
@@ -445,6 +465,75 @@ export class TourPlannerService {
     };
   }
 
+  async listMyRoutes(actor: Actor | null): Promise<TourRouteHistoryItemDto[]> {
+    if (!actor) throw unauthenticated('Sign in to view your tour plans.');
+    const now = new Date();
+    const routes = await this.prisma.tourRoute.findMany({
+      where: {
+        creatorId: actor.id,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      include: {
+        _count: {
+          select: {
+            rideQuoteRequests: true,
+            rideJobs: true,
+          },
+        },
+      },
+    });
+
+    const listingIds: string[] = [];
+    for (const r of routes) {
+      const origin = r.origin as unknown as TourPlacePoint;
+      const destination = r.destination as unknown as TourPlacePoint;
+      const checkpoints = (r.checkpoints as unknown as TourCheckpointDto[]) ?? [];
+      if (origin?.listingPublicId) listingIds.push(origin.listingPublicId);
+      if (destination?.listingPublicId) listingIds.push(destination.listingPublicId);
+      for (const cp of checkpoints) {
+        if (cp?.listingPublicId) listingIds.push(cp.listingPublicId);
+      }
+    }
+    const bookHrefMap = await this.resolveBookHrefMap(listingIds);
+
+    return routes.map((r) => {
+      const origin = r.origin as unknown as TourPlacePoint;
+      const destination = r.destination as unknown as TourPlacePoint;
+      const checkpoints = (r.checkpoints as unknown as TourCheckpointDto[]) ?? [];
+      let bookableStopCount = 0;
+      if (origin?.listingPublicId && bookHrefMap.get(origin.listingPublicId)) bookableStopCount++;
+      for (const cp of checkpoints) {
+        if (cp?.listingPublicId && bookHrefMap.get(cp.listingPublicId)) bookableStopCount++;
+      }
+      if (destination?.listingPublicId && bookHrefMap.get(destination.listingPublicId)) {
+        bookableStopCount++;
+      }
+      return {
+        id: r.id,
+        shareCode: r.shareCode,
+        title: r.title,
+        origin: {
+          name: origin.name,
+          nameBn: origin.nameBn ?? null,
+        },
+        destination: {
+          name: destination.name,
+          nameBn: destination.nameBn ?? null,
+        },
+        checkpointCount: checkpoints.length,
+        bookableStopCount,
+        distanceMeters: r.distanceMeters,
+        durationSeconds: r.durationSeconds,
+        linkedRideRequestCount: r._count?.rideQuoteRequests ?? 0,
+        linkedRideJobCount: r._count?.rideJobs ?? 0,
+        createdAt: r.createdAt.toISOString(),
+        updatedAt: r.updatedAt.toISOString(),
+      };
+    });
+  }
+
   async createSharedRoute(
     actor: Actor | null,
     dto: CreateSharedTourRouteDto,
@@ -456,6 +545,9 @@ export class TourPlannerService {
       dto.destination,
     ]);
     const title = dto.title?.trim() || `${dto.origin.name} → ${dto.destination.name}`;
+    const cleanOrigin = stripPointBookHref(dto.origin);
+    const cleanDestination = stripPointBookHref(dto.destination);
+    const cleanCheckpoints = dto.checkpoints.map(stripCheckpointBookHref);
 
     let created: TourRoute | null = null;
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -465,11 +557,11 @@ export class TourPlannerService {
           data: {
             shareCode,
             creatorId: actor.id,
-            expiresAt: new Date(Date.now() + 30 * 86400000),
+            expiresAt: null,
             title,
-            origin: dto.origin as unknown as object,
-            destination: dto.destination as unknown as object,
-            checkpoints: dto.checkpoints as unknown as object,
+            origin: cleanOrigin as unknown as object,
+            destination: cleanDestination as unknown as object,
+            checkpoints: cleanCheckpoints as unknown as object,
             geometry: verified.geometry as unknown as object,
             geometrySource: verified.geometrySource,
             attribution: verified.attribution,
@@ -488,6 +580,17 @@ export class TourPlannerService {
       throw new Error('Failed to create shared tour route');
     }
 
+    if (this.prisma.auditEvent?.create) {
+      await this.prisma.auditEvent.create({
+        data: {
+          actorUserId: actor.id,
+          action: 'tour_route.created',
+          entityType: 'TourRoute',
+          entityId: created.id,
+        },
+      });
+    }
+
     return this.mapFullRoute(created, actor);
   }
 
@@ -495,10 +598,49 @@ export class TourPlannerService {
     const route = await this.prisma.tourRoute.findUnique({
       where: { shareCode: shareCode.trim().toUpperCase() },
     });
-    if (!route || route.expiresAt.getTime() <= Date.now()) {
+    if (!route || isTourRouteExpired(route)) {
       throw new NotFoundException(`Shared route ${shareCode} not found`);
     }
     return this.mapFullRoute(route, actor);
+  }
+
+  async renameSharedRoute(
+    actor: Actor | null,
+    shareCode: string,
+    dto: UpdateTourRouteTitleDto,
+  ): Promise<SharedTourRouteDto> {
+    if (!actor) throw unauthenticated('Sign in to rename a tour plan.');
+    const trimmed = dto.title.trim();
+    if (!trimmed) {
+      throw new BadRequestException('Plan title cannot be empty.');
+    }
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const route = await tx.tourRoute.findFirst({
+        where: {
+          shareCode: shareCode.trim().toUpperCase(),
+          ...(actor.role === 'ADMIN' ? {} : { creatorId: actor.id }),
+        },
+      });
+      if (!route || isTourRouteExpired(route)) {
+        throw new NotFoundException('Shared route not found.');
+      }
+      const next = await tx.tourRoute.update({
+        where: { id: route.id },
+        data: { title: trimmed },
+      });
+      await tx.auditEvent.create({
+        data: {
+          actorUserId: actor.id,
+          action: 'tour_route.renamed',
+          entityType: 'TourRoute',
+          entityId: route.id,
+        },
+      });
+      return next;
+    });
+
+    return this.mapFullRoute(updated, actor);
   }
 
   async deleteSharedRoute(actor: Actor, shareCode: string): Promise<void> {
@@ -527,7 +669,7 @@ export class TourPlannerService {
     return this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<
         Array<{ id: string }>
-      >`DELETE FROM tour_routes WHERE expires_at <= ${now} RETURNING id`;
+      >`DELETE FROM tour_routes WHERE expires_at IS NOT NULL AND expires_at <= ${now} RETURNING id`;
       if (rows.length)
         await tx.auditEvent.createMany({
           data: rows.map((r) => ({
@@ -541,15 +683,145 @@ export class TourPlannerService {
     });
   }
 
-  private mapFullRoute(route: TourRoute, actor: Actor | null = null): SharedTourRouteDto {
+  private async resolveBookHrefMap(listingPublicIds: string[]): Promise<Map<string, string | null>> {
+    const map = new Map<string, string | null>();
+    const uniqueIds = Array.from(
+      new Set(listingPublicIds.map((id) => id.trim()).filter((id) => id.length > 0)),
+    );
+    if (uniqueIds.length === 0 || !this.prisma.listing?.findMany) {
+      return map;
+    }
+
+    const rows = await this.prisma.listing.findMany({
+      where: {
+        publicId: { in: uniqueIds },
+        status: 'ACTIVE',
+        provider: { status: 'APPROVED' },
+      },
+      select: {
+        publicId: true,
+        slug: true,
+        type: true,
+        hotel: { select: { slug: true, isActive: true } },
+        diningVenue: { select: { code: true, isActive: true } },
+      },
+    });
+
+    for (const row of rows) {
+      let href: string | null = null;
+      if (row.hotel && row.hotel.isActive !== false) {
+        href = `/l/hotel-${row.hotel.slug}/book`;
+      } else if (row.diningVenue && row.diningVenue.isActive !== false) {
+        href = `/l/dining-${row.diningVenue.code.toLowerCase()}/book`;
+      } else if (VISITABLE_ACTIVITY_SET.has(row.type)) {
+        href = `/l/activity-${row.slug}`;
+      }
+      map.set(row.publicId, href);
+    }
+
+    return map;
+  }
+
+  private async loadLinkedRides(routeId: string): Promise<LinkedRideSummaryDto> {
+    const [rideRequests, rideJobs] = await Promise.all([
+      this.prisma.rideQuoteRequest?.findMany
+        ? this.prisma.rideQuoteRequest.findMany({
+            where: { tourRouteId: routeId },
+            orderBy: { createdAt: 'desc' },
+            select: {
+              id: true,
+              publicRef: true,
+              vehicleType: true,
+              rideDate: true,
+              status: true,
+              _count: { select: { bids: true } },
+            },
+          })
+        : Promise.resolve([]),
+      this.prisma.rideJob?.findMany
+        ? this.prisma.rideJob.findMany({
+            where: { tourRouteId: routeId },
+            orderBy: { createdAt: 'desc' },
+            select: {
+              id: true,
+              publicRef: true,
+              vehicleLabel: true,
+              rideDate: true,
+              status: true,
+              provider: { select: { name: true } },
+            },
+          })
+        : Promise.resolve([]),
+    ]);
+
     return {
-      ...mapTourRouteSummary(route),
+      rideRequests: rideRequests.map((r) => ({
+        id: r.id,
+        publicRef: r.publicRef,
+        vehicleType: r.vehicleType,
+        rideDate: r.rideDate,
+        status: r.status,
+        bidCount: r._count?.bids ?? 0,
+      })),
+      rideJobs: rideJobs.map((j) => ({
+        id: j.id,
+        publicRef: j.publicRef,
+        vehicleLabel: j.vehicleLabel,
+        providerName: j.provider?.name ?? '',
+        rideDate: j.rideDate,
+        status: j.status,
+      })),
+    };
+  }
+
+  private async mapFullRoute(
+    route: TourRoute,
+    actor: Actor | null = null,
+  ): Promise<SharedTourRouteDto> {
+    const summary = mapTourRouteSummary(route);
+    const listingIds: string[] = [];
+    if (summary.origin.listingPublicId) listingIds.push(summary.origin.listingPublicId);
+    if (summary.destination.listingPublicId) listingIds.push(summary.destination.listingPublicId);
+    for (const cp of summary.checkpoints) {
+      if (cp.listingPublicId) listingIds.push(cp.listingPublicId);
+    }
+    const bookHrefMap = await this.resolveBookHrefMap(listingIds);
+
+    const origin: TourPlacePoint = {
+      ...summary.origin,
+      bookHref: summary.origin.listingPublicId
+        ? (bookHrefMap.get(summary.origin.listingPublicId) ?? null)
+        : null,
+    };
+    const destination: TourPlacePoint = {
+      ...summary.destination,
+      bookHref: summary.destination.listingPublicId
+        ? (bookHrefMap.get(summary.destination.listingPublicId) ?? null)
+        : null,
+    };
+    const checkpoints: TourCheckpointDto[] = summary.checkpoints.map((cp) => ({
+      ...cp,
+      bookHref: cp.listingPublicId ? (bookHrefMap.get(cp.listingPublicId) ?? null) : null,
+    }));
+
+    const isOwner = Boolean(actor && route.creatorId === actor.id);
+    const canEdit = Boolean(actor && (actor.role === 'ADMIN' || actor.id === route.creatorId));
+    const linkedRides = isOwner ? await this.loadLinkedRides(route.id) : undefined;
+
+    return {
+      ...summary,
+      origin,
+      destination,
+      checkpoints,
       geometry: route.geometry as unknown as GeoJsonLineString,
       geometrySource: route.geometrySource,
       createdAt: route.createdAt.toISOString(),
-      expiresAt: route.expiresAt.toISOString(),
+      expiresAt: route.expiresAt ? route.expiresAt.toISOString() : null,
       attribution: route.attribution,
-      canDelete: !!actor && (actor.role === 'ADMIN' || actor.id === route.creatorId),
+      isOwner,
+      canEdit,
+      canDelete: canEdit,
+      ...(linkedRides ? { linkedRides } : {}),
     };
   }
 }

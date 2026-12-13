@@ -34,6 +34,8 @@ export interface TourPlacePoint {
   longitude: number;
   placeRef?: string | null;
   source: TourPlaceSource;
+  listingPublicId?: string | null;
+  bookHref?: string | null;
 }
 
 export interface TourCheckpointDto {
@@ -47,6 +49,7 @@ export interface TourCheckpointDto {
   sourceName: string;
   attribution?: string | null;
   listingPublicId?: string | null;
+  bookHref?: string | null;
 }
 
 export interface TourStopSourceDto {
@@ -146,9 +149,55 @@ export interface SharedTourRouteSummaryDto {
   externalNavigationUrl: string;
 }
 
+export interface LinkedRideRequestSummaryDto {
+  id: string;
+  publicRef: string;
+  vehicleType: string;
+  rideDate: string;
+  status: string;
+  bidCount: number;
+}
+
+export interface LinkedRideJobSummaryDto {
+  id: string;
+  publicRef: string;
+  vehicleLabel: string;
+  providerName: string;
+  rideDate: string;
+  status: string;
+}
+
+export interface LinkedRideSummaryDto {
+  rideRequests: LinkedRideRequestSummaryDto[];
+  rideJobs: LinkedRideJobSummaryDto[];
+}
+
+export interface TourRouteHistoryItemDto {
+  id: string;
+  shareCode: string;
+  title: string;
+  origin: Pick<TourPlacePoint, 'name' | 'nameBn'>;
+  destination: Pick<TourPlacePoint, 'name' | 'nameBn'>;
+  checkpointCount: number;
+  bookableStopCount: number;
+  distanceMeters: number | null;
+  durationSeconds: number | null;
+  linkedRideRequestCount: number;
+  linkedRideJobCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpdateTourRouteTitleRequest {
+  title: string;
+}
+
 export interface SharedTourRouteDto extends SharedTourRouteSummaryDto {
-  expiresAt: string;
+  expiresAt: string | null;
+  isOwner: boolean;
+  canEdit: boolean;
   canDelete: boolean;
+  linkedRides?: LinkedRideSummaryDto;
   attribution: string;
   geometry: GeoJsonLineString;
   geometrySource: string;

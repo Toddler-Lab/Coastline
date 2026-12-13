@@ -66,6 +66,11 @@ export class TourPlacePointDto {
 
   @IsIn(TOUR_PLACE_SOURCES)
   source!: TourPlaceSource;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  listingPublicId?: string | null;
 }
 
 export class TourCheckpointInputDto {
@@ -204,4 +209,11 @@ export class CreateSharedTourRouteDto {
   @IsInt()
   @Min(0)
   durationSeconds?: number | null;
+}
+
+export class UpdateTourRouteTitleDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  title!: string;
 }

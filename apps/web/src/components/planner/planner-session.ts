@@ -152,11 +152,34 @@ export function savePlannerSession(state: PlannerSessionState, storage?: Storage
   }
 }
 
+export function clearPlannerSession(storage?: Storage): void {
+  const target = resolveSessionStorage(storage);
+  if (!target) return;
+  try {
+    target.removeItem(PLANNER_SESSION_STORAGE_KEY);
+  } catch {
+    // Ignore storage quota or security restrictions so planning continues uninterrupted.
+  }
+}
+
+const SHARE_CODE_PATTERN = /^[A-Z0-9-]{4,24}$/i;
+
+export function getPlannerReturnRoute(
+  searchParams: Record<string, string | string[] | undefined> | undefined,
+): string | null {
+  const raw = searchParams?.route;
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!SHARE_CODE_PATTERN.test(trimmed)) return null;
+  return trimmed.toUpperCase();
+}
+
 /**
- * Appends `?from=plan` to a listing or booking link while preserving existing
- * query parameters and URL hash fragments.
+ * Appends `?from=plan` (and optional `&route=<code>`) to a listing or booking link
+ * while preserving existing query parameters and URL hash fragments.
  */
-export function withPlannerReturnQuery(href: string): string {
+export function withPlannerReturnQuery(href: string, routeCode?: string | null): string {
   const trimmed = href.trim();
   if (!trimmed) return href;
 
@@ -168,6 +191,10 @@ export function withPlannerReturnQuery(href: string): string {
   const basePath = queryIndex >= 0 ? beforeHash.slice(0, queryIndex) : beforeHash;
   const params = new URLSearchParams(queryIndex >= 0 ? beforeHash.slice(queryIndex + 1) : '');
   params.set('from', 'plan');
+  const normalizedRoute = routeCode?.trim();
+  if (normalizedRoute && SHARE_CODE_PATTERN.test(normalizedRoute)) {
+    params.set('route', normalizedRoute.toUpperCase());
+  }
 
   return `${basePath}?${params.toString()}${hashPart}`;
 }

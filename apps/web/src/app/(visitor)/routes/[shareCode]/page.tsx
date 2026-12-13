@@ -5,7 +5,7 @@ import { getSharedTourRouteServer } from '@/lib/tour-planner-server';
 import { SharedRouteView } from '@/components/planner/shared-route-view';
 
 export const metadata: Metadata = {
-  title: 'Shared Tour Route | Coastline',
+  title: 'Tour Plan | Coastline',
 };
 
 export default async function SharedRoutePage({

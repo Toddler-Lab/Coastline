@@ -1850,7 +1850,7 @@ model TourRoute {
   isDemoGeometry  Boolean  @default(false) @map("is_demo_geometry")
   distanceMeters  Int?     @map("distance_meters")
   durationSeconds Int?     @map("duration_seconds")
-  expiresAt       DateTime @default(dbgenerated("(now() + '30 days'::interval)")) @map("expires_at") @db.Timestamptz(6)
+  expiresAt       DateTime? @map("expires_at") @db.Timestamptz(6)
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 

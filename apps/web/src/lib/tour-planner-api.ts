@@ -5,6 +5,7 @@ import type {
   PlannerCatalogResponse,
   SharedTourRouteDto,
   TourPlacePoint,
+  TourRouteHistoryItemDto,
   TourRoutePresetDto,
 } from '@coastline/api-contracts';
 import { clientApi } from './api';
@@ -46,4 +47,21 @@ export async function createSharedTourRoute(
 
 export async function getSharedTourRouteClient(shareCode: string): Promise<SharedTourRouteDto> {
   return clientApi<SharedTourRouteDto>(`/tour-planner/routes/${encodeURIComponent(shareCode)}`);
+}
+
+export async function listMyTourRoutes(): Promise<TourRouteHistoryItemDto[]> {
+  return clientApi<TourRouteHistoryItemDto[]>('/tour-planner/routes');
+}
+
+export async function renameTourRoute(
+  shareCode: string,
+  title: string,
+): Promise<SharedTourRouteDto> {
+  return clientApi<SharedTourRouteDto>(
+    `/tour-planner/routes/${encodeURIComponent(shareCode)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ title }),
+    },
+  );
 }

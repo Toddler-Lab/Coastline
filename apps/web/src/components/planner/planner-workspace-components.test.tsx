@@ -181,7 +181,7 @@ describe('PlannerSearchCombobox', () => {
 });
 
 describe('PlannerPlaceCard', () => {
-  it('renders On Coastline badge, Book link with ?from=plan, price, rating, and omits raw lat/lng', () => {
+  it('renders On Coastline badge, price, rating, omits Book during drafting and omits raw lat/lng', () => {
     const { container } = render(
       <LanguageProvider initial="en">
         <PlannerPlaceCard
@@ -206,8 +206,7 @@ describe('PlannerPlaceCard', () => {
     expect(screen.getByText('(42)')).toBeTruthy();
     expect(screen.getByAltText('Mermaid Beach Resort')).toBeTruthy();
 
-    const bookLink = screen.getByRole('link', { name: 'Book' });
-    expect(bookLink.getAttribute('href')).toBe('/stays/mermaid-beach-resort?unit=villa&from=plan');
+    expect(screen.queryByRole('link', { name: 'Book' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Set as Start (A)' })).toBeTruthy();
   });
 
@@ -313,7 +312,7 @@ describe('PlannerPlaceCard', () => {
 });
 
 describe('PlannerRouteTimeline', () => {
-  it('renders A, checkpoints, B, Book links, Swap/Clear/Undo, and Share with Hired Ride footer', () => {
+  it('renders A, checkpoints, B, Swap/Clear/Undo, omits inline Book links during drafting, and shows Confirm & Create Plan footer', () => {
     const onUndoClear = vi.fn();
     const onSwapEndpoints = vi.fn();
     const onClearRoute = vi.fn();
@@ -360,19 +359,17 @@ describe('PlannerRouteTimeline', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear route' }));
     expect(onClearRoute).toHaveBeenCalledTimes(1);
 
-    const shareBtn = screen.getByRole('button', {
-      name: 'Share with Hired Ride',
+    const confirmBtn = screen.getByRole('button', {
+      name: 'Confirm & Create Plan',
     }) as HTMLButtonElement;
-    expect(shareBtn.disabled).toBe(false);
-    fireEvent.click(shareBtn);
+    expect(confirmBtn.disabled).toBe(false);
+    fireEvent.click(confirmBtn);
     expect(onOpenShare).toHaveBeenCalledTimes(1);
 
-    const bookLinks = screen.getAllByRole('link', { name: 'Book' });
-    expect(bookLinks.length).toBeGreaterThanOrEqual(2);
-    expect(bookLinks[0]?.getAttribute('href')).toContain('from=plan');
+    expect(screen.queryByRole('link', { name: 'Book' })).toBeNull();
   });
 
-  it('disables Share with Hired Ride with helper text when origin or destination is missing', () => {
+  it('disables Confirm & Create Plan with helper text when origin or destination is missing', () => {
     render(
       <LanguageProvider initial="en">
         <PlannerRouteTimeline
@@ -399,58 +396,18 @@ describe('PlannerRouteTimeline', () => {
       </LanguageProvider>,
     );
 
-    const shareBtn = screen.getByRole('button', {
-      name: 'Share with Hired Ride',
+    const confirmBtn = screen.getByRole('button', {
+      name: 'Confirm & Create Plan',
     }) as HTMLButtonElement;
-    expect(shareBtn.disabled).toBe(true);
+    expect(confirmBtn.disabled).toBe(true);
     expect(
-      screen.getByText('Select both a Start (A) and End (B) to share with a hired ride.'),
+      screen.getByText('Select both a Start (A) and End (B) to confirm and create a plan.'),
     ).toBeTruthy();
-  });
-
-  it('links checkpoint Book button to checkpoint bookHref and never falls back to /listings/<id>', () => {
-    render(
-      <LanguageProvider initial="en">
-        <PlannerRouteTimeline
-          origin={null}
-          checkpoints={[
-            {
-              ...sampleCheckpoint,
-              id: 'cp-with-book',
-              name: 'Sayeman Beach Resort',
-              bookHref: '/l/hotel-sayeman-beach-resort/book',
-            } as TourCheckpointDto & { bookHref?: string | null },
-            sampleCheckpoint,
-          ]}
-          destination={null}
-          distanceMeters={null}
-          durationSeconds={null}
-          computingRoute={false}
-          routeError={null}
-          limitations={[]}
-          clearedUndoAvailable={false}
-          onUndoClear={vi.fn()}
-          onSwapEndpoints={vi.fn()}
-          onClearRoute={vi.fn()}
-          onRemoveOrigin={vi.fn()}
-          onRemoveDestination={vi.fn()}
-          onMoveCheckpoint={vi.fn()}
-          onRemoveCheckpoint={vi.fn()}
-          onHoverStop={vi.fn()}
-          onRetryRoute={vi.fn()}
-          onOpenShare={vi.fn()}
-        />
-      </LanguageProvider>,
-    );
-
-    const bookLinks = screen.getAllByRole('link', { name: 'Book' });
-    expect(bookLinks).toHaveLength(1);
-    expect(bookLinks[0]?.getAttribute('href')).toBe('/l/hotel-sayeman-beach-resort/book?from=plan');
   });
 });
 
 describe('PlannerAlongRouteList', () => {
-  it('uses semantic button rows, separate Book link with ?from=plan, deduplicated On Coastline chip, and filter chips', () => {
+  it('uses semantic button rows, omits Book links during drafting, deduplicates On Coastline chip, and renders filter chips', () => {
     const onFilterChange = vi.fn();
     const onSelectCandidate = vi.fn();
     const onAddCandidate = vi.fn();
@@ -474,9 +431,7 @@ describe('PlannerAlongRouteList', () => {
     expect(screen.getAllByText('On Coastline')).toHaveLength(1);
     expect(screen.getByText('350 m')).toBeTruthy();
     expect(screen.getByText('1.2 km')).toBeTruthy();
-
-    const bookLink = screen.getByRole('link', { name: 'Book' });
-    expect(bookLink.getAttribute('href')).toBe('/dining/shugandha-grill?from=plan');
+    expect(screen.queryByRole('link', { name: 'Book' })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Food & Cafes' }));
     expect(onFilterChange).toHaveBeenCalledWith('FOOD');
@@ -507,7 +462,7 @@ describe('PlannerAlongRouteList', () => {
 
     expect(screen.getByText('সুগন্ধা সিফুড গ্রিল')).toBeTruthy();
     expect(screen.getByText('কোস্টলাইনে তালিকাভুক্ত')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'বুক করুন' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'বুক করুন' })).toBeNull();
     expect(screen.getByRole('button', { name: 'সব জায়গা' })).toBeTruthy();
   });
 });

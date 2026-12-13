@@ -1,14 +1,12 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import Link from 'next/link';
 import type { TourCheckpointDto } from '@coastline/api-contracts';
 import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  Car,
-  ExternalLink,
+  CheckCircle2,
   RotateCcw,
   Trash2,
   X,
@@ -16,7 +14,6 @@ import {
 import { useLanguage } from '@/components/patterns/language';
 import { localizeDigits } from '@/lib/format';
 import { formatPlannerDistance, formatPlannerDuration } from './planner-format';
-import { withPlannerReturnQuery } from './planner-session';
 import type { RealMapPlace } from './tour-planner-map-inner';
 
 export type PlannerTimelineCheckpoint = TourCheckpointDto & {
@@ -208,15 +205,6 @@ export function PlannerRouteTimeline({
                         {t('On Coastline', 'কোস্টলাইনে তালিকাভুক্ত')}
                       </span>
                     )}
-                    {origin.bookHref && (
-                      <Link
-                        href={withPlannerReturnQuery(origin.bookHref)}
-                        className="inline-flex min-h-11 items-center gap-1 text-body-sm font-semibold text-primary underline underline-offset-2"
-                      >
-                        <span>{t('Book', 'বুক করুন')}</span>
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
-                    )}
                   </div>
                 </div>
               </div>
@@ -233,7 +221,6 @@ export function PlannerRouteTimeline({
 
           {checkpoints.map((cp, idx) => {
             const cpName = lang === 'bn' && cp.nameBn ? cp.nameBn : cp.name;
-            const cpBookHref = cp.bookHref ? withPlannerReturnQuery(cp.bookHref) : null;
 
             return (
               <li
@@ -253,15 +240,6 @@ export function PlannerRouteTimeline({
                         <span className="text-xs font-medium text-primary-ink">
                           {t('On Coastline', 'কোস্টলাইনে তালিকাভুক্ত')}
                         </span>
-                      )}
-                      {cpBookHref && (
-                        <Link
-                          href={cpBookHref}
-                          className="inline-flex min-h-11 items-center gap-1 text-body-sm font-semibold text-primary underline underline-offset-2"
-                        >
-                          <span>{t('Book', 'বুক করুন')}</span>
-                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
                       )}
                     </div>
                   </div>
@@ -320,15 +298,6 @@ export function PlannerRouteTimeline({
                         {t('On Coastline', 'কোস্টলাইনে তালিকাভুক্ত')}
                       </span>
                     )}
-                    {destination.bookHref && (
-                      <Link
-                        href={withPlannerReturnQuery(destination.bookHref)}
-                        className="inline-flex min-h-11 items-center gap-1 text-body-sm font-semibold text-primary underline underline-offset-2"
-                      >
-                        <span>{t('Book', 'বুক করুন')}</span>
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
-                    )}
                   </div>
                 </div>
               </div>
@@ -360,14 +329,14 @@ export function PlannerRouteTimeline({
           disabled={!canShare}
           className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-body-sm font-semibold text-on-primary transition-colors hover:bg-primary-press disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Car className="h-4 w-4" aria-hidden="true" />
-          <span>{t('Share with Hired Ride', 'ভাড়া গাড়ির সাথে শেয়ার করুন')}</span>
+          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+          <span>{t('Confirm & Create Plan', 'পরিকল্পনা নিশ্চিত ও তৈরি করুন')}</span>
         </button>
         {!canShare && (
           <p className="mt-1.5 text-center text-body-sm text-muted">
             {t(
-              'Select both a Start (A) and End (B) to share with a hired ride.',
-              'ভাড়া গাড়ির সাথে শেয়ার করতে শুরু (A) এবং গন্তব্য (B) দুটিই নির্বাচন করুন।',
+              'Select both a Start (A) and End (B) to confirm and create a plan.',
+              'পরিকল্পনা তৈরি করতে শুরু (A) এবং গন্তব্য (B) দুটিই নির্বাচন করুন।',
             )}
           </p>
         )}
