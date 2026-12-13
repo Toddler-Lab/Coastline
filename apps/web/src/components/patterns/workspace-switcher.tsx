@@ -219,7 +219,7 @@ export function AccountMenuButton({ current }: { current: Workspace }) {
       >
         <div className="space-y-6">
           <div className="flex flex-wrap gap-2">
-            <NavLink
+            <NavLink pendingStyle="button"
               href="/account"
               onClick={() => setOpen(false)}
               className={cn(buttonClass('secondary'), 'flex-1')}

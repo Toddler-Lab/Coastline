@@ -334,6 +334,7 @@ export function PhotographerMarketplace({
           ? caught.message
           : bookingCopy('The booking could not be created. Check your connection and try again.'),
       );
+    } finally {
       setBookingBusy(false);
     }
   }
@@ -1421,7 +1422,7 @@ export function PhotographerMarketplace({
                 </Notice>
               ) : null}
               {checkout ? (
-                <Button type="submit" block loading={bookingBusy}>
+                <Button type="submit" block pending={bookingBusy || nav.pending}>
                   {bookingCopy('Book this package')}
                 </Button>
               ) : (

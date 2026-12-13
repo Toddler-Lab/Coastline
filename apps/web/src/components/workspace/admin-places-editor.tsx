@@ -459,7 +459,7 @@ export function AdminDestinationDetailClient({
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
             />
-            <Button type="submit" block loading={savingDest}>
+            <Button type="submit" block pending={savingDest || nav.pending}>
               Save destination
             </Button>
           </Card>
@@ -576,7 +576,7 @@ export function AdminDestinationDetailClient({
         onClose={() => setSpotOpen(false)}
         title={`Add spot to ${dest.name}`}
         footer={
-          <Button size="lg" block loading={savingSpot} onClick={() => void addSpot()}>
+          <Button size="lg" block pending={savingSpot || nav.pending} onClick={() => void addSpot()}>
             Create spot
           </Button>
         }
@@ -640,7 +640,7 @@ export function AdminDestinationDetailClient({
         onClose={() => setContactOpen(false)}
         title="Add public emergency contact"
         footer={
-          <Button size="lg" block loading={savingContact} onClick={() => void addContact()}>
+          <Button size="lg" block pending={savingContact || nav.pending} onClick={() => void addContact()}>
             Save number
           </Button>
         }

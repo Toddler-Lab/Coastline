@@ -25,7 +25,7 @@ export default function VisitorError({
         retryLabel={t('Try again', 'আবার চেষ্টা করুন')}
         onRetry={reset}
       />
-      <NavLink href="/trips" className={buttonClass('text', 'md', 'mt-4')}>
+      <NavLink pendingStyle="button" href="/trips" className={buttonClass('text', 'md', 'mt-4')}>
         {t('Open Trips', 'ট্রিপ খুলুন')}
       </NavLink>
     </Container>

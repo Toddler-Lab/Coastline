@@ -435,14 +435,14 @@ export function ProviderListingEditor({
             </div>
             {isOwner ? (
               <div className="flex flex-wrap gap-2 pt-2">
-                <Button type="submit" loading={savingCore}>
+                <Button type="submit" pending={savingCore || nav.pending}>
                   {listing.status === 'ACTIVE' ? 'Submit revision' : 'Save draft'}
                 </Button>
                 {listing.status === 'DRAFT' || listing.status === 'CHANGES_REQUESTED' ? (
                   <Button
                     type="button"
                     variant="secondary"
-                    loading={submitting}
+                    pending={submitting || nav.pending}
                     onClick={() => void submitReview()}
                   >
                     <Send aria-hidden className="size-4" /> Send for review
@@ -452,7 +452,7 @@ export function ProviderListingEditor({
                   <Button
                     type="button"
                     variant="text"
-                    loading={submitting}
+                    pending={submitting || nav.pending}
                     onClick={() => void archiveListing()}
                   >
                     <Archive aria-hidden className="size-4" /> Archive
@@ -639,7 +639,7 @@ export function ProviderListingEditor({
         onClose={() => setAddOfferingOpen(false)}
         title="Add bookable offering"
         footer={
-          <Button size="lg" block loading={savingOff} onClick={() => void addOffering()}>
+          <Button size="lg" block pending={savingOff || nav.pending} onClick={() => void addOffering()}>
             Create offering & generate slots
           </Button>
         }

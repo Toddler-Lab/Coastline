@@ -259,12 +259,12 @@ export function AdminProviderDetailClient({
         </div>
         <div className="flex flex-wrap gap-2">
           {provider.status !== 'APPROVED' && provider.status !== 'SUSPENDED' ? (
-            <Button loading={busy} onClick={() => void runDecision('approve')}>
+            <Button pending={busy || nav.pending} onClick={() => void runDecision('approve')}>
               Approve provider
             </Button>
           ) : null}
           {provider.status === 'SUSPENDED' ? (
-            <Button loading={busy} onClick={() => void runDecision('reinstate')}>
+            <Button pending={busy || nav.pending} onClick={() => void runDecision('reinstate')}>
               Reinstate
             </Button>
           ) : null}
@@ -384,7 +384,7 @@ export function AdminProviderDetailClient({
               <option value="OWNER">OWNER</option>
               <option value="STAFF">STAFF</option>
             </Select>
-            <Button size="sm" loading={busy} onClick={() => void addMember()}>
+            <Button size="sm" pending={busy || nav.pending} onClick={() => void addMember()}>
               <UserPlus aria-hidden className="size-4" /> Assign
             </Button>
           </div>
@@ -423,7 +423,7 @@ export function AdminProviderDetailClient({
             size="lg"
             block
             variant="danger"
-            loading={busy}
+            pending={busy || nav.pending}
             onClick={() => decisionAction && void runDecision(decisionAction, reason)}
           >
             Confirm decision

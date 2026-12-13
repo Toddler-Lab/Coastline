@@ -168,7 +168,7 @@ export function AlertsManager({
         onClose={() => setOpen(false)}
         title="Publish destination or spot alert"
         footer={
-          <Button size="lg" block loading={saving} onClick={() => void publishAlert()}>
+          <Button size="lg" block pending={saving || nav.pending} onClick={() => void publishAlert()}>
             Publish alert
           </Button>
         }

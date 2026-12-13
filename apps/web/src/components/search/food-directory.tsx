@@ -144,7 +144,7 @@ export async function FoodDirectory({
           {filteredVenues.map((venue) => {
             const imageSrc = venue.imageUrl || venueFallbackImage(venue);
             return (
-              <NavLink
+              <NavLink veil
                 key={venue.id}
                 href={listingHref(venueListingId(venue))}
                 className="bg-surface shadow-1 ring-1 ring-line group flex flex-col overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"

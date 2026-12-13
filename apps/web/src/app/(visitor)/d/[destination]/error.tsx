@@ -25,7 +25,7 @@ export default function DestinationError({
         retryLabel={t('Try again', 'আবার চেষ্টা করুন')}
         onRetry={reset}
       />
-      <NavLink href="/" className={buttonClass('text', 'md', 'mt-4')}>
+      <NavLink pendingStyle="button" href="/" className={buttonClass('text', 'md', 'mt-4')}>
         {t('Explore other places', 'অন্য স্থান দেখুন')}
       </NavLink>
     </Container>

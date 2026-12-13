@@ -163,7 +163,7 @@ export function AdminPayoutsClient({ initialPayouts, providers }: AdminPayoutsCl
             />
           </Field>
           <div className="flex items-end">
-            <Button type="submit" loading={creating} className="w-full sm:w-auto">
+            <Button type="submit" pending={creating || nav.pending} className="w-full sm:w-auto">
               Create draft
             </Button>
           </div>

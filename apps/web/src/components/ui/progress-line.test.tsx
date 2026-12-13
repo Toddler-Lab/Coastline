@@ -1,8 +1,15 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NavLink, ProgressLine, navigationProgress, useNavigate } from './progress-line';
+import {
+  NavLink,
+  NavigationResetObserver,
+  ProgressLine,
+  navigationProgress,
+  useNavigate,
+} from './progress-line';
 
 let mockLinkPending = false;
+let mockPathname = '/';
 const mockPush = vi.fn();
 const mockReplace = vi.fn();
 const mockRefresh = vi.fn();
@@ -15,6 +22,7 @@ vi.mock('next/link', () => ({
 }));
 
 vi.mock('next/navigation', () => ({
+  usePathname: () => mockPathname,
   useRouter: () => ({
     push: mockPush,
     replace: mockReplace,
@@ -26,6 +34,7 @@ afterEach(() => {
   cleanup();
   navigationProgress.reset();
   mockLinkPending = false;
+  mockPathname = '/';
   vi.clearAllMocks();
 });
 
@@ -92,6 +101,7 @@ describe('NavLink', () => {
     const link = screen.getByRole('link', { name: 'View trips' });
     expect(link.getAttribute('data-pending')).toBe('true');
     expect(link.getAttribute('aria-busy')).toBe('true');
+    expect(link.getAttribute('aria-disabled')).toBe('true');
     expect(link.querySelector('[data-spinner="true"]')).toBeTruthy();
   });
 
@@ -133,5 +143,16 @@ describe('NavLink', () => {
     link.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
     expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+describe('NavigationResetObserver', () => {
+  it('clears leaked navigationProgress counts when pathname changes', () => {
+    const { rerender } = render(<NavigationResetObserver />);
+    act(() => navigationProgress.start());
+    expect(navigationProgress.pending()).toBe(1);
+    mockPathname = '/trips';
+    rerender(<NavigationResetObserver />);
+    expect(navigationProgress.pending()).toBe(0);
   });
 });

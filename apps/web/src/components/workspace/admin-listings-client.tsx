@@ -238,7 +238,7 @@ export function AdminListingsClient({
                         <>
                           <Button
                             size="sm"
-                            loading={busy}
+                            pending={busy || nav.pending}
                             onClick={() => void decideListing(l.id, 'approve')}
                           >
                             <Check aria-hidden className="size-4" /> Approve
@@ -295,7 +295,7 @@ export function AdminListingsClient({
                       {l.status === 'SUSPENDED' ? (
                         <Button
                           size="sm"
-                          loading={busy}
+                          pending={busy || nav.pending}
                           onClick={() => void decideListing(l.id, 'reinstate')}
                         >
                           Reinstate
@@ -351,7 +351,7 @@ export function AdminListingsClient({
                       <div className="flex flex-wrap gap-2">
                         <Button
                           size="sm"
-                          loading={busy}
+                          pending={busy || nav.pending}
                           onClick={() => void decideRevision(rev.id, 'approve')}
                         >
                           <Check aria-hidden className="size-4" /> Approve & apply live

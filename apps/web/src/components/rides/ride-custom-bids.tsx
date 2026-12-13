@@ -74,6 +74,7 @@ export function RideCustomBids({
   const nav = useNavigate();
   const [requests, setRequests] = useState<RideQuoteRequest[]>([]);
   const [jobs, setJobs] = useState<RideJob[]>([]);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
   const [attachedRoute, setAttachedRoute] = useState<SharedTourRouteDto | null>(null);
 
   // New request form state
@@ -340,6 +341,8 @@ export function RideCustomBids({
   };
 
   const handleAcceptBid = async (_req: RideQuoteRequest, bid: RideBid) => {
+    if (busyKey) return;
+    setBusyKey(`bid:${bid.id}`);
     try {
       const job = await acceptRideBid(bid.id);
       nav.push(
@@ -351,11 +354,15 @@ export function RideCustomBids({
           ? 'বুকিং করা যায়নি। কোনো টাকা নেওয়া হয়নি।'
           : 'The ride could not be booked. Nothing was charged. Please retry.',
       );
+    } finally {
+      setBusyKey(null);
     }
   };
   const handleSettleJob = async (jobId: string) => {
+    if (busyKey) return;
     const target = jobs.find((j) => j.id === jobId);
     if (!target) return;
+    setBusyKey(`settle:${jobId}`);
     try {
       const job = await settleRideJob(target.publicRef);
       nav.push(
@@ -367,6 +374,8 @@ export function RideCustomBids({
           ? 'চেকআউট খোলা যায়নি।'
           : 'Checkout could not be opened. Please retry.',
       );
+    } finally {
+      setBusyKey(null);
     }
   };
 
@@ -644,6 +653,7 @@ export function RideCustomBids({
 
                   {job.status === 'PENDING_DEPOSIT' && (
                     <Button
+                      pending={nav.pending}
                       onClick={() =>
                         nav.push(
                           `/checkout/${saveJobDraft('ride', job.publicRef, job.vehicleLabel, job.depositMinor, `${job.rideDate} · ${job.timeWindow}`)}`,
@@ -657,7 +667,11 @@ export function RideCustomBids({
                     job.balanceMinor !== null &&
                     job.balanceMinor > 0 && (
                       <div className="flex items-center justify-end gap-2 pt-1">
-                        <Button size="sm" onClick={() => handleSettleJob(job.id)}>
+                        <Button
+                          size="sm"
+                          pending={busyKey === `settle:${job.id}` || nav.pending}
+                          onClick={() => handleSettleJob(job.id)}
+                        >
                           {bookingCopy('Settle Balance (')}
                           {formatBdtMinor(job.balanceMinor, bookingCopy.lang)})
                         </Button>
@@ -822,7 +836,11 @@ export function RideCustomBids({
                             {req.status === 'OPEN' && bid.status === 'ACTIVE' && (
                               <div className="space-y-2.5 pt-1">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <Button size="sm" onClick={() => handleAcceptBid(req, bid)}>
+                                  <Button
+                                    size="sm"
+                                    pending={busyKey === `bid:${bid.id}` || nav.pending}
+                                    onClick={() => handleAcceptBid(req, bid)}
+                                  >
                                     {bookingCopy('Accept & Pay 20% Deposit (')}
                                     {formatBdtMinor(deposit, bookingCopy.lang)})
                                   </Button>

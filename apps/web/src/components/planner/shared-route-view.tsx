@@ -372,6 +372,7 @@ export function SharedRouteView({ route }: { route: SharedTourRouteDto }) {
               type="button"
               variant="secondary"
               className="min-h-11 shrink-0"
+              pending={nav.pending}
               onClick={handleCopyToPlanner}
             >
               <Copy className="size-4" aria-hidden="true" />

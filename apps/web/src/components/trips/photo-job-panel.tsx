@@ -302,7 +302,7 @@ export function PhotoJobPanel({
                         ))}
                       </Select>
                     </Field>
-                    <Button type="submit" block disabled={busy}>
+                    <Button type="submit" block pending={busy || nav.pending}>
                       {bookingCopy('Save review')}
                     </Button>
                   </form>
@@ -314,7 +314,7 @@ export function PhotoJobPanel({
               </>
             ) : (
               <>
-                <Button className="mt-4 w-full" disabled={!selectedCount || busy} onClick={unlock}>
+                <Button className="mt-4 w-full" pending={busy || nav.pending} disabled={!selectedCount} onClick={unlock}>
                   {balance < 0
                     ? bookingCopy('Preview refund & unlock')
                     : bookingCopy('Settle balance & unlock')}

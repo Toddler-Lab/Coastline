@@ -284,7 +284,7 @@ export function UnifiedBookingsBoard({
                   {item.canCheckIn ? (
                     <Button
                       size="sm"
-                      loading={busy}
+                      pending={busy || nav.pending}
                       onClick={() => void runAction(item, 'check-in')}
                     >
                       <LogIn aria-hidden className="size-4" /> Check in
@@ -294,7 +294,7 @@ export function UnifiedBookingsBoard({
                     <Button
                       size="sm"
                       variant="secondary"
-                      loading={busy}
+                      pending={busy || nav.pending}
                       onClick={() => void runAction(item, 'no-show')}
                     >
                       <XCircle aria-hidden className="size-4" /> No-show

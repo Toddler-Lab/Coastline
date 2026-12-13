@@ -121,7 +121,7 @@ export async function StayDirectory({
       ) : (
         <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {filteredHotels.map((hotel) => (
-            <NavLink
+            <NavLink veil
               key={hotel.id}
               href={listingHref(hotelListingId(hotel))}
               className="bg-surface shadow-1 ring-1 ring-line group flex flex-col overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"

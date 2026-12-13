@@ -175,7 +175,7 @@ export function PlanBand({ lang }: { lang: Lang }) {
             </p>
           </div>
         </div>
-        <NavLink href="/plan" className={cn(buttonClass('primary'), 'shrink-0')}>
+        <NavLink pendingStyle="button" href="/plan" className={cn(buttonClass('primary'), 'shrink-0')}>
           {lang === 'bn' ? 'প্ল্যানার খুলুন' : 'Open planner'}
           <ArrowRight aria-hidden className="size-4" />
         </NavLink>

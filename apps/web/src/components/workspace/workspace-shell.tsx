@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn';
 import { localizeDigits } from '@/lib/format';
 import { useUnreadCount } from '@/lib/messaging';
 import { Sheet } from '@/components/ui/sheet';
-import { NavLink, ProgressLine } from '@/components/ui/progress-line';
+import { NavLink, NavigationResetObserver, ProgressLine } from '@/components/ui/progress-line';
 import { Logo } from '@/components/patterns/logo';
 import { useLanguage } from '@/components/patterns/language';
 import { AccountMenuButton } from '@/components/patterns/workspace-switcher';
@@ -134,6 +134,7 @@ export function WorkspaceShell({
               <AccountMenuButton current={workspace} />
             </div>
           </div>
+          <NavigationResetObserver />
           <ProgressLine className="inset-x-0 rounded-none" />
         </header>
         <main

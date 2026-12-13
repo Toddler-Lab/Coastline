@@ -13,6 +13,7 @@ export function RideOffers({ refreshKey = 0 }: { refreshKey?: number }) {
   const [offers, setOffers] = useState<RideVehicleOfferDto[]>([]),
     [jobs, setJobs] = useState<RideJobDto[]>([]),
     [reload, setReload] = useState(0),
+    [busyRef, setBusyRef] = useState<string | null>(null),
     [error, setError] = useState(false);
   useEffect(() => {
     let active = true;
@@ -81,11 +82,16 @@ export function RideOffers({ refreshKey = 0 }: { refreshKey?: number }) {
             </p>
             {o.status === 'COUNTERED' && (
               <Button
+                pending={busyRef === o.publicRef || (busyRef === null && nav.pending)}
                 onClick={async () => {
+                  if (busyRef) return;
+                  setBusyRef(o.publicRef);
                   try {
                     checkout(await acceptRideVehicleCounter(o.publicRef));
                   } catch {
                     setError(true);
+                  } finally {
+                    setBusyRef(null);
                   }
                 }}
               >
@@ -96,7 +102,7 @@ export function RideOffers({ refreshKey = 0 }: { refreshKey?: number }) {
               </Button>
             )}
             {job?.status === 'PENDING_DEPOSIT' && (
-              <Button onClick={() => checkout(job)}>
+              <Button pending={nav.pending} onClick={() => checkout(job)}>
                 {t('Continue to checkout', 'চেকআউটে যান')} ·{' '}
                 {formatMoney(job.depositMinor, job.currency, lang)}
               </Button>

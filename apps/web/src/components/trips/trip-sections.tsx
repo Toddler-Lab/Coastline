@@ -95,7 +95,7 @@ export function CancelBooking({
             <Button variant="secondary" size="lg" onClick={() => setOpen(false)}>
               Keep booking
             </Button>
-            <Button variant="danger" size="lg" loading={pending} onClick={() => void confirm()}>
+            <Button variant="danger" size="lg" pending={pending || nav.pending} onClick={() => void confirm()}>
               {label}
             </Button>
           </div>

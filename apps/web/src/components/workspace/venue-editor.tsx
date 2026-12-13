@@ -176,7 +176,7 @@ export function VenueSettingsForm({
           />
         </Field>
         {error ? <Notice tone="danger">{error}</Notice> : null}
-        <Button type="submit" size="lg" block loading={pending} disabled={!canEdit}>
+        <Button type="submit" size="lg" block pending={pending || nav.pending} disabled={!canEdit}>
           Save details
         </Button>
       </Card>

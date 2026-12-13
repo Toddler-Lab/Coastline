@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import Link, { useLinkStatus } from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { LoaderCircle } from '@/components/ui/icons';
 import { useLanguage } from '@/components/patterns/language';
 import { cn } from '@/lib/cn';
@@ -98,6 +98,17 @@ export function ProgressLine({ className }: { className?: string }) {
   );
 }
 
+/** Resets any leaked navigation progress count after a route change settles. */
+export function NavigationResetObserver() {
+  const pathname = usePathname();
+  const prev = useRef(pathname);
+  useEffect(() => {
+    if (prev.current === pathname) return;
+    prev.current = pathname;
+    navigationProgress.reset();
+  }, [pathname]);
+  return null;
+}
 /**
  * Mounted inside route skeletons (`loading.tsx`): prefetched navigations skip `useLinkStatus`,
  * so the route skeleton itself keeps the progress line running until the page arrives.
@@ -193,24 +204,36 @@ export function NavLink({
 }: NavLinkProps) {
   const mode: NavLinkPendingStyle = pendingStyle ?? (veil ? 'veil' : 'subtle');
   const [pending, setPending] = useState(false);
+  const clickedRef = useRef(false);
   const busy = pending || Boolean(ariaBusyProp);
+
+  useEffect(() => {
+    if (!pending) clickedRef.current = false;
+  }, [pending]);
 
   return (
     <Link
       {...props}
       data-pending={busy ? 'true' : undefined}
       aria-busy={busy ? 'true' : undefined}
+      aria-disabled={busy ? 'true' : undefined}
       className={cn(
         (mode === 'button' || mode === 'veil') && 'relative',
         mode === 'subtle' && busy && 'opacity-70 transition-opacity duration-[var(--t-fast)]',
         className,
       )}
       onClick={(event) => {
-        if (pending) {
+        if (pending || clickedRef.current) {
           event.preventDefault();
           return;
         }
         onClick?.(event);
+        if (!event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+          clickedRef.current = true;
+          window.setTimeout(() => {
+            clickedRef.current = false;
+          }, 800);
+        }
       }}
     >
       <LinkPending mode={mode} onPendingChange={setPending}>

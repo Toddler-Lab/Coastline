@@ -110,7 +110,7 @@ export function OrderList({
             ) : null}
             <div className="flex flex-wrap gap-2">
               {canCheckIn ? (
-                <Button loading={busy} onClick={() => void act(order, 'check-in')}>
+                <Button pending={busy || nav.pending} onClick={() => void act(order, 'check-in')}>
                   <LogIn aria-hidden className="size-5" /> Check in
                 </Button>
               ) : null}

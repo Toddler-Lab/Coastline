@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { motion } from 'motion/react';
 import { Search } from '@/components/ui/icons';
-import { NavLink, ProgressLine } from '@/components/ui/progress-line';
+import { NavLink, NavigationResetObserver, ProgressLine } from '@/components/ui/progress-line';
 import { useLanguage } from '@/components/patterns/language';
 import { LogoMark } from '@/components/patterns/logo';
 import { AccountMenuButton } from '@/components/patterns/workspace-switcher';
@@ -119,6 +119,7 @@ export function AppHeader() {
         </div>
       </div>
 
+      <NavigationResetObserver />
       <ProgressLine />
       <SearchSheet open={searchOpen} onClose={() => setSearchOpen(false)} />
     </header>

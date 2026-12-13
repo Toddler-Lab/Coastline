@@ -242,7 +242,7 @@ function CommissionRules({
               onChange={(event) => setRate(event.target.value)}
             />
           </Field>
-          <Button type="submit" loading={saving}>
+          <Button type="submit" pending={saving || nav.pending}>
             Add rule
           </Button>
         </form>
@@ -553,7 +553,7 @@ function PaymentsSection({ initial }: { initial: AdminPaymentsPageDto }) {
                     />
                   </Field>
                   <div className="flex items-end gap-2">
-                    <Button size="sm" loading={busy} onClick={() => void submitRefund(payment)}>
+                    <Button size="sm" pending={busy || nav.pending} onClick={() => void submitRefund(payment)}>
                       Confirm refund
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => setRefundingId(null)}>

@@ -156,7 +156,7 @@ export default async function SearchPage({
               <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {destinations.slice(0, 6).map((dest) => (
                   <li key={dest.slug}>
-                    <NavLink
+                    <NavLink veil
                       href={`/d/${dest.slug}`}
                       className="group block overflow-hidden rounded-2xl bg-surface shadow-1 ring-1 ring-line transition-all hover:-translate-y-0.5 hover:shadow-2"
                     >

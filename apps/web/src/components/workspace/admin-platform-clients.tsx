@@ -272,7 +272,7 @@ export function AdminUsersClient({
                   <Button
                     size="sm"
                     variant="secondary"
-                    loading={busy}
+                    pending={busy || nav.pending}
                     onClick={() => void toggleActive(user)}
                   >
                     {user.isActive ? 'Deactivate' : 'Activate'}
@@ -414,7 +414,7 @@ export function AdminSettingsClient({
             />
           </Field>
         ))}
-        <Button type="submit" size="lg" loading={saving}>
+        <Button type="submit" size="lg" pending={saving || nav.pending}>
           Save platform settings
         </Button>
       </Card>

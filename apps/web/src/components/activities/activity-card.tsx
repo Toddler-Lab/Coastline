@@ -33,7 +33,7 @@ export function ActivityCard({
       style={{ animationDelay: `${Math.min(index, 6) * 45}ms` }}
       className="activity-reveal bg-surface shadow-1 ring-1 ring-line group flex h-full flex-col overflow-hidden rounded-2xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
     >
-      <NavLink
+      <NavLink veil
         href={href}
         className="relative block h-40 w-full overflow-hidden bg-surface-alt sm:h-44"
       >

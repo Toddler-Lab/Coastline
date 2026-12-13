@@ -77,7 +77,6 @@ export function ConfirmPlanSheet({
         durationSeconds: routeData.durationSeconds,
       });
       clearPlannerSession();
-      onClose();
       nav.push(`/routes/${encodeURIComponent(created.shareCode)}`);
     } catch (err) {
       setError(
@@ -162,7 +161,8 @@ export function ConfirmPlanSheet({
               <Button
                 type="submit"
                 className="min-h-11"
-                disabled={!routeData || submitting}
+                pending={submitting || nav.pending}
+                disabled={!routeData}
               >
                 <CheckCircle2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
                 {submitting
